@@ -6,6 +6,7 @@ Lantern Squad, a small side-scrolling auto-battle game that runs in the browser.
 - Only on this PC: `npm start`, then open http://127.0.0.1:8080/ (Ctrl+C stops it). It needs Node.js and nothing else.
 - Accounts: the first visit asks you to log in or create an account. Creating one needs the invite code, see below. You stay logged in on that browser for 30 days.
 - Saves: progress saves by itself to `users/<player-id>/save.json` on this computer, with one previous copy beside it. The browser keeps a spare copy, so the game carries on if the server stops and catches up when it returns.
+- Gear: monsters sometimes drop it and bosses always do. Open the bag under the fight to wear or dismantle it.
 - Test the rules: `npm test`
 - See the balance numbers: `npm run simulate`
 - First prototype: double-click `lantern-squad-v1.html`
