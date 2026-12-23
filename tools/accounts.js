@@ -45,8 +45,8 @@ export async function runCommand([command, ...args], { dir, print = console.log,
     async reset(name) {
       const password = easyCode(4);
       const account = await accounts.setPassword(name, password);
-      await sessions.endAll(name);
       print(`Temporary password for ${account.name}: ${password}\nIt is shown only this once. Type it with the capitals and dashes. ${account.name} is logged out everywhere, and can pick a new password under "Change password" in the game.`);
+      await sessions.endAll(name);
     },
     async adopt(name, playerId) {
       const { name: owner, replaced } = await accounts.adopt(name, playerId);

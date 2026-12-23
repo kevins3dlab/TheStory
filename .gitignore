@@ -1,3 +1,6 @@
 # Player saves. The repo is public, so these must never be committed.
 users/
 node_modules/
+
+# Separate working copies made by Claude Code.
+.claude/worktrees/

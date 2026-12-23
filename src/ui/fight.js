@@ -1,9 +1,10 @@
 // Draws the fight window from the game state. It reads the game and never changes it.
 import { SKILLS } from '../data/skills.js';
 import { MONSTERS } from '../data/monsters.js';
-import { maxHp, REVIVE_TIME } from '../rules/combat.js';
+import { maxHp, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { drawBackdrop, drawForeground } from './backdrop.js';
-import { drawHero, drawFallen, drawMonster, drawShot, glow } from './sprites.js';
+import { drawPart, fromSky, partOf, visualOf } from './effects.js';
+import { drawHero, drawFallen, drawMonster, drawShot, forgetPictures, glow } from './sprites.js';
 
 const HEIGHT = 300; // world units from top to bottom
 const GROUND = 246;
@@ -11,13 +12,22 @@ const MIN_WIDTH = 460; // narrow phones still see this much
 const MAX_WIDTH = 760;
 const SWING_TIME = 0.32;
 const FLASH_TIME = 0.16;
-const MAX_EFFECTS = 80;
+const CAST_TIME = 0.35; // wind-up, then snap forward; over by the time the next attack can come
+const MAX_EFFECTS = 18; // the oldest make room for new ones
+const MAX_TEXTS = 12;
+const SHAKE_TIME = 0.35;
+const SHAKE_SIZE = 4;
+const STILL = 0.4; // the moment at which dazed and beaten monsters are drawn
+const MUZZLE = { archer: [28, -17], mage: [27, -57] }; // where shots leave the bow and the staff
+const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
 
 export function createFightView(canvas) {
   const ctx = canvas.getContext('2d');
   let width = MAX_WIDTH;
   let time = 0;
   let effects = [];
+  let texts = [];
+  let shake = 0;
   let motion = {}; // per hero or monster: how far through a swing or flash they are
   let banner = null;
   let fade = 0;
@@ -36,38 +46,89 @@ export function createFightView(canvas) {
   new ResizeObserver(resize).observe(canvas.parentElement);
   resize();
 
-  const moving = (id) => (motion[id] ??= { swing: 0, flash: 0 });
+  const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const moving = (id) => (motion[id] ??= { swing: 0, flash: 0, cast: 0 });
   const add = (effect) => {
     effects.push({ age: 0, ...effect });
     if (effects.length > MAX_EFFECTS) effects.shift();
   };
-  const text = (x, y, words, color, size = 16, life = 0.9) => add({ kind: 'text', x: x + (Math.random() - 0.5) * 18, y, words, color, size, life });
+
+  // Floating words. The same key within a short time adds up in one number, so a crowd does not bury the screen in digits.
+  const KEEP_ADDING = 0.4;
+  const halfWidth = (t) => String(t.words).length * t.size * 0.29 + 3;
+  function text(key, x, y, words, color, size, life = 0.8) {
+    const same = texts.find((t) => t.key === key && t.age < KEEP_ADDING);
+    if (same) {
+      if (typeof words === 'number') same.words += words;
+      else same.words = words;
+      if (size >= same.size) Object.assign(same, { size, color });
+      same.age = Math.min(same.age, 0.1);
+      return;
+    }
+    const t = { key, x, y, words, color, size, life, age: 0 };
+    // Move up until there is a free spot.
+    for (let tries = 0; tries < 5; tries++) {
+      const hit = texts.find((o) => Math.abs(o.x - t.x) < halfWidth(o) + halfWidth(t) && Math.abs(o.y - rise(o) - t.y) < (o.size + t.size) / 2);
+      if (!hit) break;
+      t.y = hit.y - rise(hit) - (hit.size + t.size) / 2 - 1;
+    }
+    t.y = Math.max(14, t.y);
+    texts.push(t);
+    if (texts.length > MAX_TEXTS) texts.shift();
+  }
+  const rise = (t) => 18 * (t.age / t.life);
+  const lane = (monster) => (monster.boss ? -LANE : ((monster.id % 3) - 1) * LANE);
+
   const say = (words, small = '', life = 1.8) => { banner = { words, small, life, age: 0 }; };
 
   function onEvent(game, e) {
     const monster = e.monster && game.monsters.find((m) => m.id === e.monster);
     switch (e.type) {
-      case 'attack': moving(e.hero).swing = 1; break;
-      case 'bite': moving(e.monster).swing = 1; break;
+      case 'attack': Object.assign(moving(e.hero), { swing: 1, cast: 0 }); break; // an attack ends the skill pose
+      case 'bite': Object.assign(moving(e.monster), { swing: 1, away: e.away }); break;
       case 'skill':
-        moving(e.hero).swing = 1;
-        add({ kind: 'text', x: e.x, y: GROUND - 96, words: SKILLS[e.skill].name, color: '#f2b84b', size: 15, life: 1.1 });
-        if (SKILLS[e.skill].kind === 'guard') add({ kind: 'ring', x: e.x, radius: 40, color: '150,205,240', life: 0.5 });
+        Object.assign(moving(e.hero), { swing: 0, cast: 1, skill: e.skill });
+        // One name per hero, and each place in the line-up has its own row, so names do not cover each other.
+        texts = texts.filter((t) => t.key !== `name ${e.hero}`);
+        text(`name ${e.hero}`, e.x, GROUND - 92 - game.heroes.findIndex((h) => h.cls === e.hero) * 17, SKILLS[e.skill].name, `rgb(${visualOf(e.skill).color})`, 14, 1);
+        skillEffect(e.skill, 'cast', { x: e.x, dir: Math.sign(e.toX - e.x) || 1, far: Math.abs(e.toX - e.x) });
+        break;
+      case 'impact':
+        skillEffect(e.skill, 'hit', { x: e.x, radius: e.radius, n: impacts++ });
+        if (visualOf(e.skill).shake && !lessMotion.matches) shake = Math.max(shake, visualOf(e.skill).shake);
         break;
       case 'damage':
         moving(e.hero ?? e.monster).flash = 1;
-        if (e.hero) text(e.x, GROUND - 74, e.amount, '#ff9d8a');
-        else text(e.x, GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 14, e.amount, '#fff6e0', 18);
+        if (e.hero) text(`hurt ${e.hero}`, e.x, GROUND - 74, e.amount, '#ff9d8a', 15);
+        else {
+          const y = GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 24;
+          // Skills hit with big numbers in their own colour, normal attacks stay small. Each adds up on its own.
+          text(`hit ${e.monster} ${e.skill ?? ''}`, e.x, y, e.amount, e.skill ? `rgb(${visualOf(e.skill).color})` : '#d9d3c4', e.skill ? 19 : 13, e.skill ? 0.9 : 0.6);
+        }
         break;
-      case 'heal': text(e.x, GROUND - 82, `+${e.amount}`, '#9bea94'); break;
-      case 'burst': add({ kind: 'ring', x: e.x, radius: e.radius, color: '255,190,90', life: 0.45 }); break;
+      case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
       case 'defeat': delete motion[e.monster]; add({ kind: 'puff', x: e.x, monster: e.kind, dir: e.dir, life: 0.6 }); break;
-      case 'levelup': text(e.x, GROUND - 112, 'Level up!', '#f2b84b', 18, 1.5); break;
+      case 'levelup': text(`level ${e.hero}`, e.x, GROUND - 112, 'Level up!', '#f2b84b', 17, 1.5); break;
       case 'revive': add({ kind: 'ring', x: e.x + 30, radius: 50, color: '242,184,75', life: 0.7 }); break;
       case 'boss': say('Boss!', MONSTERS.oldStump.name); break;
       case 'stageclear': say(`Stage ${e.stage} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${game.stage}`); break;
       case 'wipe': say('The lanterns went out...', 'Trying again', 2); break;
-      case 'restart': effects = []; motion = {}; fade = 1; break;
+      case 'restart': effects = []; texts = []; shake = 0; motion = {}; fade = 1; break;
+    }
+  }
+
+  let impacts = 0; // gives two arrows in a row a different height
+  function skillEffect(skill, part, d) {
+    if (partOf(skill, part) || partOf(skill, `${part}Under`)) add({ kind: 'skill', skill, part, life: visualOf(skill).life, ...d });
+  }
+  function drawSkills(under) {
+    for (const e of effects) {
+      if (e.kind !== 'skill') continue;
+      ctx.save();
+      ctx.translate(e.x, 0);
+      drawPart(ctx, e.skill, under ? `${e.part}Under` : e.part, { ...e, t: e.age / e.life, time }, lessMotion.matches);
+      ctx.restore();
     }
   }
 
@@ -77,9 +138,13 @@ export function createFightView(canvas) {
     for (const key in motion) {
       motion[key].swing = Math.max(0, motion[key].swing - dt / SWING_TIME);
       motion[key].flash = Math.max(0, motion[key].flash - dt / FLASH_TIME);
+      motion[key].cast = Math.max(0, motion[key].cast - dt / CAST_TIME);
     }
     for (const e of effects) e.age += dt;
     effects = effects.filter((e) => e.age < e.life);
+    for (const t of texts) t.age += dt;
+    texts = texts.filter((t) => t.age < t.life);
+    shake = Math.max(0, shake - dt / SHAKE_TIME);
     fade = Math.max(0, fade - dt * 1.8);
     if (banner && (banner.age += dt) > banner.life) banner = null;
 
@@ -88,17 +153,28 @@ export function createFightView(canvas) {
     drawBackdrop(ctx, width, HEIGHT, GROUND, game.camera, time);
 
     ctx.save();
-    ctx.translate(-game.camera, GROUND + 8);
+    const jolt = shake * shake * SHAKE_SIZE;
+    ctx.translate(-game.camera + Math.sin(time * 71) * jolt, GROUND + 8 + Math.sin(time * 83) * jolt);
+    drawSkills(true);
     for (const e of effects) if (e.kind === 'puff') drawPuff(e);
-    for (const monster of game.monsters) drawOneMonster(monster);
+    // Furthest away first. A boss stands behind its helpers.
+    const crowd = [...game.monsters].sort((a, b) => lane(a) - lane(b));
+    for (const monster of crowd) drawOneMonster(monster);
     // Last place first, so 1st place is drawn in front.
     for (const hero of [...game.heroes].reverse()) if (!hero.fallen) drawOneHero(hero);
-    // Fallen heroes lie nearest to us, so a big monster cannot hide them or their countdown.
-    for (const hero of game.heroes) if (hero.fallen) drawDown(hero);
     for (const shot of game.shots) if (!(shot.wait > 0)) drawOneShot(shot);
+    drawSkills(false);
+    // Everything the player has to read comes last, so no effect can hide it. Skill names stay behind the HP bars.
+    const isName = (t) => t.key.startsWith('name');
+    ctx.translate(0, -GROUND - 8);
+    for (const t of texts) if (isName(t)) drawText(t, game.camera);
+    ctx.translate(0, GROUND + 8);
+    for (const monster of crowd) drawMonsterBar(monster);
+    for (const hero of game.heroes) if (!hero.fallen) drawHeroBar(hero);
+    for (const hero of game.heroes) if (hero.fallen) drawDown(hero, game.wipeIn > 0 ? WIPE_PAUSE - game.wipeIn : 0);
     ctx.translate(0, -GROUND - 8);
     for (const e of effects) if (e.kind === 'ring') drawRing(e);
-    for (const e of effects) if (e.kind === 'text') drawText(e);
+    for (const t of texts) if (!isName(t)) drawText(t, game.camera);
     ctx.restore();
 
     drawForeground(ctx, width, HEIGHT, game.camera, time);
@@ -117,41 +193,57 @@ export function createFightView(canvas) {
     ctx.beginPath(); ctx.ellipse(0, 1, size, size * 0.22, 0, 0, 7); ctx.fill();
   }
 
-  function hpBar(y, w, part, color) {
+  function hpBar(x, y, w, part, color) {
     ctx.fillStyle = '#16202b';
-    ctx.beginPath(); ctx.roundRect(-w / 2 - 1.5, y - 1.5, w + 3, 8, 4); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x - w / 2 - 1.5, y - 1.5, w + 3, 8, 4); ctx.fill();
     if (part <= 0) return;
     ctx.fillStyle = color;
-    ctx.beginPath(); ctx.roundRect(-w / 2, y, Math.max(3, w * Math.min(1, part)), 5, 2.5); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y, Math.max(3, w * Math.min(1, part)), 5, 2.5); ctx.fill();
+  }
+
+  function drawHeroBar(hero) {
+    const part = hero.hp / maxHp(hero);
+    hpBar(hero.x, 9, 42, part, part < 0.3 ? '#e4634f' : '#7fd67a');
+  }
+
+  function drawMonsterBar(monster) {
+    hpBar(monster.x, lane(monster) - MONSTERS[monster.kind].size - 14, monster.boss ? 120 : 28, monster.hp / monster.maxHp, '#e4634f');
+  }
+
+  // A glow in the colour of the skill. The pose itself belongs to drawHero. With less motion only this glow is shown.
+  function castGlow({ cast, skill }) {
+    if (!cast) return;
+    const { color } = visualOf(skill);
+    glow(ctx, 10, -32, 46, 0.55 * cast, color);
+    ctx.strokeStyle = `rgba(${color},${cast})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(0, 2, 34 - cast * 10, 8 - cast * 2, 0, 0, 7); ctx.stroke();
   }
 
   function drawOneHero(hero) {
-    const { swing, flash } = moving(hero.cls);
+    const pose = moving(hero.cls);
+    const { swing, cast, flash } = pose;
     ctx.save();
     ctx.translate(hero.x, 0);
     glow(ctx, 0, -28, 62, 0.22);
     shadow(20);
     ctx.save();
     ctx.scale(hero.dir, 1);
-    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, flash: flash * 0.6 });
+    castGlow(pose);
+    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : cast, flash: flash * 0.6 });
     ctx.restore();
-    if (hero.guardFor > 0) {
-      ctx.strokeStyle = 'rgba(160,215,245,.8)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(2, -32, 32, 40, 0, 0, 7); ctx.stroke();
-    }
-    const part = hero.hp / maxHp(hero);
-    hpBar(9, 42, part, part < 0.3 ? '#e4634f' : '#7fd67a');
+    if (hero.guardFor > 0) drawPart(ctx, 'standFirm', 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
     ctx.restore();
   }
 
-  function drawDown(hero) {
+  // paused: the countdown stands still while everyone is down, but the last hero still has to finish falling.
+  function drawDown(hero, paused) {
     ctx.save();
     ctx.translate(hero.x, 14);
     shadow(34);
-    drawFallen(ctx, hero.cls, REVIVE_TIME - hero.reviveIn, time);
+    drawFallen(ctx, hero.cls, REVIVE_TIME - hero.reviveIn + paused, time);
     // Countdown in a paper lantern
-    ctx.translate(0, -62 + Math.sin(time * 2) * 2);
+    ctx.translate(0, -74 + Math.sin(time * 2) * 2);
     glow(ctx, 0, 0, 34, 0.45);
     ctx.fillStyle = '#f2b84b';
     ctx.strokeStyle = '#16202b';
@@ -162,34 +254,48 @@ export function createFightView(canvas) {
   }
 
   function drawOneMonster(monster) {
-    const { swing, flash } = moving(monster.id);
+    const dazed = monster.stunFor > 0;
+    const { flash, away = 0, swing: started } = moving(monster.id);
+    const swing = dazed ? 0 : started;
     const { size } = MONSTERS[monster.kind];
+    const lunge = lessMotion.matches ? 0 : Math.sin(swing * Math.PI); // from the second row it jumps at the hero and back
     ctx.save();
-    ctx.translate(monster.x, 0);
+    ctx.translate(monster.x + monster.dir * lunge * Math.max(0, away - 34), lane(monster));
     shadow(monster.boss ? 70 : 22);
     ctx.save();
+    ctx.translate(0, -lunge * Math.min(16, away * 0.2));
     ctx.scale(-monster.dir, 1);
-    const dazed = monster.stunFor > 0;
-    drawMonster(ctx, monster.kind, { time: dazed ? 0.4 : time + monster.id * 0.7, swing, flash: flash * 0.75 });
+    drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * 0.75 });
     ctx.restore();
     if (dazed) {
       ctx.fillStyle = '#f2b84b';
       for (let i = 0; i < 3; i++) {
-        const a = time * 5 + i * 2.1;
+        const a = (lessMotion.matches ? 0 : time * 5) + i * 2.1;
         ctx.beginPath(); ctx.arc(Math.cos(a) * 18, -size - 4 + Math.sin(a) * 5, 3, 0, 7); ctx.fill();
       }
     }
-    hpBar(-size - 18, monster.boss ? 120 : 40, monster.hp / monster.maxHp, '#e4634f');
     ctx.restore();
   }
 
   function drawOneShot(shot) {
     const way = Math.sign(shot.aimX - shot.fromX) || 1;
-    const trip = Math.min(1, Math.abs(shot.x - shot.fromX) / Math.max(1, Math.abs(shot.aimX - shot.fromX)));
+    const far = Math.abs(shot.aimX - shot.fromX);
+    const trip = Math.min(1, Math.abs(shot.x - shot.fromX) / Math.max(1, far));
+    const { skill } = shot.hit;
+    const calm = lessMotion.matches;
+    if (calm && skill && fromSky(skill)) return; // only the landing is shown
     ctx.save();
-    ctx.translate(shot.x + way * 20 * (1 - trip), -28 - Math.sin(trip * Math.PI) * 10);
+    if (skill && fromSky(skill)) {
+      ctx.translate(shot.aimX, 0);
+      drawPart(ctx, skill, 'shot', { t: trip, far, dir: way, time }, calm);
+      ctx.restore();
+      return;
+    }
+    const [startX, startY] = MUZZLE[shot.owner] ?? [20, -28];
+    ctx.translate(shot.x + way * startX * (1 - trip), startY + (-28 - startY) * trip - Math.sin(trip * Math.PI) * 6);
     ctx.scale(way, 1);
-    drawShot(ctx, shot, time);
+    if (skill) drawPart(ctx, skill, 'shot', { t: trip, far, n: shot.id, time }, calm);
+    else drawShot(ctx, shot, time);
     ctx.restore();
   }
 
@@ -200,7 +306,7 @@ export function createFightView(canvas) {
     ctx.globalAlpha = 1 - t;
     ctx.save();
     ctx.scale(-e.dir * (1 - t * 0.5), 1 - t * 0.7);
-    drawMonster(ctx, e.monster, { time: 0.4, flash: 0.5 });
+    drawMonster(ctx, e.monster, { time: STILL, dazed: true, flash: 0.5 });
     ctx.restore();
     ctx.fillStyle = '#ffe2a0';
     for (let i = 0; i < 7; i++) {
@@ -233,22 +339,26 @@ export function createFightView(canvas) {
     ctx.fillText(words, x, y);
   }
 
-  function drawText(e) {
+  function drawText(e, left) {
+    const side = halfWidth(e) + 4; // keep the whole word on the screen
+    const x = Math.min(left + width - side, Math.max(left + side, e.x));
     ctx.globalAlpha = Math.min(1, (1 - e.age / e.life) * 2.5);
-    label(e.words, e.x, e.y - 26 * (e.age / e.life), e.size, e.color);
+    label(e.words, x, e.y - rise(e), e.size, e.color);
     ctx.globalAlpha = 1;
   }
 
   function drawBanner() {
     ctx.globalAlpha = Math.min(1, banner.age * 5, (banner.life - banner.age) * 3);
-    label(banner.words, width / 2, 84, 30, '#f2b84b');
-    label(banner.small, width / 2, 112, 17, '#f3ead7');
+    label(banner.words, width / 2, 44, 30, '#f2b84b');
+    label(banner.small, width / 2, 72, 17, '#f3ead7');
     ctx.globalAlpha = 1;
   }
 
   // A different player's game starts: nothing from the last one may linger.
   function reset() {
     effects = [];
+    texts = [];
+    shake = 0;
     motion = {};
     banner = null;
     fade = 1;
@@ -257,8 +367,13 @@ export function createFightView(canvas) {
   return { draw, reset };
 }
 
-// One small still picture for a character card.
+// One small still picture for a character card. Nothing draws it again by itself, so it has to come back after a graphics reset.
 export function drawPortrait(canvas, cls) {
+  paintPortrait(canvas, cls);
+  canvas.addEventListener('contextrestored', () => { forgetPictures(); paintPortrait(canvas, cls); });
+}
+
+function paintPortrait(canvas, cls) {
   const dots = Math.min(3, window.devicePixelRatio || 1);
   canvas.width = canvas.height = 84 * dots;
   const ctx = canvas.getContext('2d');

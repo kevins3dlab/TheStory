@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLASSES } from '../src/data/classes.js';
-import { MAX_STAGE } from '../src/data/monsters.js';
+import { FIGHTS, MAX_STAGE, MONSTERS, STAGE_GROWTH } from '../src/data/monsters.js';
+import { SKILLS } from '../src/data/skills.js';
 import {
   newGame, step, takeEvents, changeLineup, spawnFight, maxHp, progressOf, REVIVE_TIME, MAX_EVENTS, MAX_DT, WALK, RETURN_SPEED,
 } from '../src/rules/combat.js';
-import { simulate } from './simulate.js';
+import { LINEUPS, enemyInReach, simulate } from './simulate.js';
 
 const DT = 1 / 60;
 const run = (game, seconds, each = () => {}) => {
@@ -18,6 +19,7 @@ const hero = (game, cls) => game.heroes.find((h) => h.cls === cls);
 // Replaces the fight with one harmless, very tough monster at x.
 const dummy = (game, x, extra = {}) => {
   spawnFight(game);
+  game.waves = [];
   game.monsters = [{ ...game.monsters[0], x, hp: 1e9, maxHp: 1e9, atk: 0, ...extra }];
   return game.monsters[0];
 };
@@ -26,10 +28,6 @@ const only = (game, cls) => {
   for (const h of game.heroes) if (h.cls !== cls) Object.assign(h, { fallen: true, hp: 0, reviveIn: 1e9 });
   return hero(game, cls);
 };
-const LINEUPS = [
-  ['fighter', 'mage', 'archer'], ['fighter', 'archer', 'mage'], ['mage', 'fighter', 'archer'],
-  ['mage', 'archer', 'fighter'], ['archer', 'fighter', 'mage'], ['archer', 'mage', 'fighter'],
-];
 
 test('each class walks up to its own range, stops there and attacks', () => {
   assert.ok(CLASSES.fighter.range < CLASSES.mage.range && CLASSES.mage.range < CLASSES.archer.range);
@@ -179,9 +177,17 @@ test('repeat replays the stage after the boss, otherwise the next one starts', (
     const game = newGame();
     Object.assign(game, { repeat, stage, fight: 9 });
     spawnFight(game);
-    assert.ok(game.monsters[0].boss);
-    game.monsters[0].hp = 0;
-    step(game, DT);
+    let bossSeen = false;
+    // Beat every monster as it comes. The stage may only end after the last wave, with the boss beaten.
+    for (let i = 0; i < 1000 && (game.waves.length || game.monsters.length); i++) {
+      assert.equal(game.stage, stage);
+      assert.equal(game.fight, 9);
+      bossSeen ||= game.monsters.some((m) => m.boss);
+      for (const m of game.monsters) m.hp = 0;
+      step(game, DT);
+    }
+    assert.ok(bossSeen);
+    assert.ok(takeEvents(game).some((e) => e.type === 'stageclear'));
     assert.equal(game.stage, expected);
     assert.equal(game.fight, 0);
   }
@@ -267,6 +273,123 @@ test('balance: stage 1 is comfortable, and the squad falls and revives within fi
   }
 });
 
+// ---------- crowds and waves ----------
+
+test('a fight comes in waves, and the next one arrives before the last is beaten', () => {
+  const game = newGame();
+  const plan = FIGHTS[0][5];
+  game.fight = 5;
+  spawnFight(game);
+  assert.equal(game.monsters.length, plan[0].length);
+  assert.ok(game.monsters.every((m) => m.x > game.camera + 760), 'they start outside the widest screen');
+  game.monsters.forEach((m) => { m.hp = 1e9; });
+  let mostAtOnce = 0;
+  run(game, 8, () => { mostAtOnce = Math.max(mostAtOnce, game.monsters.length); });
+  assert.equal(mostAtOnce, plan.flat().length);
+  assert.equal(game.fight, 5);
+});
+
+test('a fight is only won when every wave is beaten', () => {
+  const game = newGame();
+  spawnFight(game);
+  const waves = game.waves.length;
+  assert.ok(waves > 0);
+  game.monsters.forEach((m) => { m.hp = 0; });
+  step(game, DT);
+  assert.deepEqual([game.fight, game.monsters.length, game.waves.length], [0, 0, waves]);
+  run(game, 2);
+  assert.ok(game.monsters.length > 0, 'the next wave comes even if nobody is left');
+});
+
+test('fights have 4 to 8 monsters, and the boss brings helpers', () => {
+  for (const plan of FIGHTS) for (const fight of plan) {
+    const size = fight.flat().length;
+    assert.ok(size >= 4 && size <= 8 && fight.length >= 2, String(size));
+  }
+});
+
+test('a crowd spreads out in a row, and only the front few bite', () => {
+  const game = newGame();
+  const h = only(game, 'fighter');
+  const start = dummy(game, h.x + 300, { atk: 0.001 });
+  game.monsters = Array.from({ length: 8 }, (_, i) => ({ ...start, id: 100 + i, x: h.x + 600 + i * 3 }));
+  h.equipped = [null, null, null, null];
+  run(game, 25);
+  takeEvents(game);
+  const places = game.monsters.map((m) => m.x).sort((a, b) => a - b);
+  for (let i = 1; i < 8; i++) assert.ok(places[i] - places[i - 1] >= MONSTERS[start.kind].room - 0.01, `gap ${places[i] - places[i - 1]}`);
+  const biters = new Set();
+  run(game, 5, () => { for (const e of takeEvents(game)) if (e.type === 'bite') biters.add(e.monster); });
+  assert.ok(biters.size >= 2 && biters.size <= 3, `${biters.size} bite`);
+});
+
+test('in real fights, monsters near the squad never share a spot', () => {
+  const game = newGame();
+  game.stage = 4;
+  run(game, 240, () => {
+    const near = game.monsters.filter((m) => !m.boss && m.x < game.camera + 600).sort((a, b) => a.x - b.x);
+    for (let i = 1; i < near.length; i++) if (near[i].dir === near[i - 1].dir) assert.ok(near[i].x - near[i - 1].x > 20, `${near[i].x - near[i - 1].x}`);
+  });
+});
+
+test('a fight never gets stuck, in any line-up and on easy or hard stages', () => {
+  for (const lineup of LINEUPS) {
+    for (const stage of [1, 6, 17]) {
+      const game = newGame({ ...progressOf(newGame()), lineup, stage });
+      let quiet = 0;
+      run(game, 150, () => {
+        quiet = takeEvents(game).some((e) => e.type === 'damage' || e.type === 'restart') ? 0 : quiet + DT;
+        assert.ok(quiet < 15, `${lineup} on stage ${game.stage}, fight ${game.fight}`);
+      });
+    }
+  }
+});
+
+test('there is an enemy in reach at least 80% of the time, and a stage takes about 90 seconds', () => {
+  for (const lineup of LINEUPS) {
+    const { rows } = simulate({ minutes: 15, lineup });
+    const sum = (key) => rows.reduce((total, r) => total + r[key], 0);
+    assert.ok(rows.reduce((total, r) => total + r.inReach * r.seconds, 0) / sum('seconds') >= 80, `${lineup} overall`);
+    for (const r of rows.slice(0, 6)) {
+      assert.ok(r.inReach >= 78, `${lineup} stage ${r.stage}: ${r.inReach}%`);
+      assert.ok(r.clearTime >= 65 && r.clearTime <= 115, `${lineup} stage ${r.stage}: ${r.clearTime}s`);
+    }
+  }
+});
+
+test('EXP and gold per stage stay within 15% of what they were with fewer, bigger monsters', () => {
+  // Monsters per kind and stage before step 1e, and what each gave.
+  const before = [
+    { mossling: 7, puddlekin: 3, cinderBat: 4, bramblehog: 2, oldStump: 1 },
+    { mossling: 4, puddlekin: 5, cinderBat: 4, bramblehog: 5, oldStump: 1 },
+  ];
+  const gave = {
+    exp: { mossling: 9, puddlekin: 10, cinderBat: 10, bramblehog: 14, oldStump: 90 },
+    gold: { mossling: 5, puddlekin: 6, cinderBat: 6, bramblehog: 8, oldStump: 80 },
+  };
+  for (let stage = 1; stage <= MAX_STAGE; stage++) {
+    const grow = 1 + (stage - 1) * STAGE_GROWTH.reward;
+    const plan = (stage - 1) % 2;
+    for (const key of ['exp', 'gold']) {
+      const old = Object.entries(before[plan]).reduce((sum, [kind, n]) => sum + n * Math.round(gave[key][kind] * grow), 0);
+      const now = FIGHTS[plan].flat(2).reduce((sum, kind) => sum + Math.round(MONSTERS[kind][key] * grow), 0);
+      assert.ok(Math.abs(now / old - 1) <= 0.15, `stage ${stage} ${key}: ${old} before, ${now} now`);
+    }
+  }
+});
+
+test('skill events say which skill, from where and at whom', () => {
+  const game = newGame();
+  const h = only(game, 'archer');
+  const monster = dummy(game, h.x + 150, { stunFor: 1e9 });
+  const seen = [];
+  run(game, 1, () => seen.push(...takeEvents(game)));
+  const skill = seen.find((e) => e.type === 'skill');
+  assert.deepEqual(skill, { type: 'skill', hero: 'archer', skill: 'twinArrows', x: h.x, toX: monster.x, targets: [monster.id] });
+  assert.equal(seen.filter((e) => e.type === 'impact' && e.skill === 'twinArrows' && e.monster === monster.id).length, SKILLS.twinArrows.hits);
+  assert.ok(seen.some((e) => e.type === 'damage' && e.skill === 'twinArrows'));
+});
+
 test('an archer who falls mid-volley lets go of no more arrows', () => {
   const progress = progressOf(newGame());
   Object.assign(progress.heroes.archer, { level: 22, equipped: ['fireflyVolley', null, null, null] });
@@ -281,4 +404,24 @@ test('an archer who falls mid-volley lets go of no more arrows', () => {
   step(game, DT);
   assert.ok(h.fallen && monster.hp > 0);
   assert.ok(!game.shots.some((s) => s.owner === 'archer' && s.wait > 0));
+});
+
+test('an arrow whose target is beaten flies on to the next monster, or ends quietly', () => {
+  for (const neighbour of [true, false]) {
+    const game = newGame();
+    const archer = only(game, 'archer');
+    archer.equipped = ['twinArrows', null, null, null];
+    const first = dummy(game, archer.x + 200, { stunFor: 1e9 });
+    const second = { ...first, id: game.nextId++, x: first.x + 40 };
+    game.monsters.push(second);
+    while (!game.shots.length) step(game, DT);
+    takeEvents(game);
+    game.monsters = neighbour ? [second] : [];
+    game.spawnIn = 1e9;
+    archer.attackIn = archer.castIn = 1e9;
+    run(game, 1);
+    assert.equal(game.shots.length, 0);
+    assert.equal(second.hp < second.maxHp, neighbour);
+    assert.equal(takeEvents(game).some((e) => e.type === 'impact'), neighbour);
+  }
 });

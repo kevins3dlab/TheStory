@@ -1,22 +1,42 @@
 // Monsters and what each fight is made of. Numbers and names only.
 // speed: walking speed. size: rough height, used to place HP bars.
+// room: how much ground it takes up, so a crowd stands in a row and not on one spot.
 export const MONSTERS = {
-  mossling: { name: 'Mossling', hp: 50, atk: 6.5, speed: 55, attackEvery: 1.3, exp: 9, gold: 5, size: 40 },
-  puddlekin: { name: 'Puddlekin', hp: 66, atk: 6.5, speed: 48, attackEvery: 1.5, exp: 10, gold: 6, size: 46 },
-  cinderBat: { name: 'Cinder Bat', hp: 42, atk: 9, speed: 78, attackEvery: 1.1, exp: 10, gold: 6, size: 62 },
-  bramblehog: { name: 'Bramblehog', hp: 90, atk: 9, speed: 44, attackEvery: 1.6, exp: 14, gold: 8, size: 44 },
-  oldStump: { name: 'Old Stump', hp: 630, atk: 22, speed: 40, attackEvery: 1.5, exp: 90, gold: 80, size: 128, boss: true },
+  mossling: { name: 'Mossling', hp: 30, atk: 2.4, speed: 55, attackEvery: 1.3, exp: 3, gold: 2, size: 40, room: 34 },
+  puddlekin: { name: 'Puddlekin', hp: 40, atk: 2.4, speed: 48, attackEvery: 1.5, exp: 4, gold: 2, size: 46, room: 36 },
+  cinderBat: { name: 'Cinder Bat', hp: 25, atk: 3.2, speed: 78, attackEvery: 1.1, exp: 3, gold: 2, size: 62, room: 36 },
+  bramblehog: { name: 'Bramblehog', hp: 58, atk: 3.6, speed: 44, attackEvery: 1.6, exp: 5, gold: 3, size: 44, room: 44 },
+  oldStump: { name: 'Old Stump', hp: 540, atk: 21, speed: 40, attackEvery: 1.5, exp: 90, gold: 80, size: 128, room: 100, boss: true },
 };
 
+const [moss, pud, bat, hog, stump] = Object.keys(MONSTERS);
+
 // Ten fights per stage. Odd stages use the first plan, even stages the second.
+// A fight is a list of waves. The next wave comes before the last one is beaten, see rules/combat.js.
 export const FIGHTS = [
   [
-    ['mossling'], ['mossling', 'mossling'], ['puddlekin'], ['cinderBat', 'mossling'], ['puddlekin', 'mossling'],
-    ['bramblehog'], ['cinderBat', 'cinderBat'], ['mossling', 'mossling', 'puddlekin'], ['bramblehog', 'cinderBat'], ['oldStump'],
+    [[moss, moss], [moss, moss, moss]],
+    [[moss, moss], [pud, moss, moss]],
+    [[pud, moss], [moss, bat], [moss]],
+    [[bat, moss, moss], [bat, moss]],
+    [[pud, moss], [pud, moss, moss]],
+    [[hog, moss], [bat, moss, moss]],
+    [[bat, bat], [bat, bat], [moss]],
+    [[moss, moss, pud], [moss, moss, pud]],
+    [[hog, bat], [moss, moss, moss], [bat, pud]],
+    [[moss, moss], [stump], [bat, moss]],
   ],
   [
-    ['cinderBat'], ['puddlekin', 'puddlekin'], ['bramblehog'], ['mossling', 'mossling', 'mossling'], ['bramblehog', 'puddlekin'],
-    ['cinderBat', 'cinderBat'], ['bramblehog', 'mossling'], ['puddlekin', 'puddlekin', 'cinderBat'], ['bramblehog', 'bramblehog'], ['oldStump'],
+    [[bat, moss], [bat, moss]],
+    [[pud, pud], [moss, pud]],
+    [[hog, moss], [moss, moss, moss]],
+    [[moss, moss, moss], [bat, moss, moss]],
+    [[hog, pud], [pud, moss, moss]],
+    [[bat, bat, bat], [bat, bat]],
+    [[hog, moss], [hog, moss, moss]],
+    [[pud, pud], [bat, bat], [pud, moss]],
+    [[hog, hog], [moss, moss, moss], [hog, pud, bat]],
+    [[moss, moss], [stump], [bat]],
   ],
 ];
 

@@ -15,9 +15,17 @@ const GAP = 55; // space between heroes while walking
 const LEAD = 200; // where the front hero sits, measured from the left screen edge
 const OFFSCREEN = 30; // how far outside the left edge a revived hero starts
 const SPAWN_AHEAD = 800; // past the right edge of the widest screen
-const WIPE_PAUSE = 1.8; // a short look at the fallen squad before the restart
+export const WIPE_PAUSE = 1.8; // a short look at the fallen squad before the restart
 const REST_HEAL = 0.08; // part of max HP restored after each fight
 const SHOT_SPEED = 620;
+const FLY_ON = 150; // how far past a beaten target a shot still finds a new one
+const WAVE_EVERY = 3; // the next wave comes after this many seconds,
+const WAVE_AT = 2; // or when this few monsters are left,
+const WAVE_GAP = 1.2; // but never sooner than this
+const RUSH_SPEED = 340; // monsters run in from far away, so there is less waiting
+const RUSH_UNTIL = 270; // and slow to a walk this close to a hero
+const TOUCH = 24; // a monster walks on until it is this close to a hero
+const BITE_ROWS = 1.9; // how many places back from the front a monster can still lunge from
 
 export function newGame(progress = freshProgress()) {
   const game = {
@@ -26,7 +34,7 @@ export function newGame(progress = freshProgress()) {
       const { level, exp, equipped } = progress.heroes[cls];
       return { cls, level, exp, equipped: [...equipped] };
     }),
-    monsters: [], shots: [], events: [], nextId: 1,
+    monsters: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
   };
   resetPositions(game);
   return game;
@@ -41,10 +49,12 @@ export const progressOf = (game) => ({
 
 function resetPositions(game) {
   game.monsters = [];
+  game.waves = [];
+  game.waveIn = 0;
   game.shots = [];
   game.camera = 0;
   game.wipeIn = 0;
-  game.spawnIn = 0.4;
+  game.spawnIn = 0.25;
   game.heroes.forEach((hero, i) => Object.assign(hero, {
     x: LEAD - i * GAP, dir: 1, hp: maxHp(hero), fallen: false, reviveIn: 0, returning: false,
     moving: false, attackIn: 0, castIn: 0, cooldowns: {}, guardFor: 0, guard: 0,
@@ -90,7 +100,11 @@ export function step(game, dt) {
     return;
   }
 
-  if (!game.monsters.length) {
+  if (game.waves.length) {
+    game.waveIn -= dt;
+    const early = game.monsters.length <= WAVE_AT && game.waveIn <= WAVE_EVERY - WAVE_GAP;
+    if (game.waveIn <= 0 || early) spawnWave(game);
+  } else if (!game.monsters.length) {
     game.spawnIn -= dt;
     if (game.spawnIn <= 0) spawnFight(game);
   }
@@ -106,19 +120,27 @@ export function step(game, dt) {
 }
 
 export function spawnFight(game) {
-  const plan = FIGHTS[(game.stage - 1) % FIGHTS.length][game.fight];
+  game.monsters = [];
+  game.waves = [...FIGHTS[(game.stage - 1) % FIGHTS.length][game.fight]];
+  spawnWave(game);
+}
+
+function spawnWave(game) {
   const grow = (rate) => 1 + (game.stage - 1) * rate;
-  game.monsters = plan.map((kind, i) => {
+  let x = game.camera + SPAWN_AHEAD;
+  for (const kind of game.waves.shift()) {
     const m = MONSTERS[kind];
     const hp = Math.round(m.hp * grow(STAGE_GROWTH.hp));
-    return {
-      id: game.nextId++, kind, boss: !!m.boss, x: game.camera + SPAWN_AHEAD + i * 45, dir: -1,
+    const touch = m.boss ? 50 : TOUCH;
+    game.monsters.push({
+      id: game.nextId++, kind, boss: !!m.boss, x, dir: -1,
       hp, maxHp: hp, atk: m.atk * grow(STAGE_GROWTH.atk),
-      reach: m.boss ? 50 : 24 + i * 18, // small gaps so a group does not stand in one spot
-      attackIn: 0.4, stunFor: 0,
-    };
-  });
-  if (game.fight === 9) emit(game, { type: 'boss' });
+      touch, reach: m.boss ? touch : touch + m.room * BITE_ROWS, attackIn: 0.4, stunFor: 0,
+    });
+    x += m.room;
+    if (m.boss) emit(game, { type: 'boss' });
+  }
+  game.waveIn = WAVE_EVERY;
 }
 
 // ---------- heroes ----------
@@ -172,12 +194,11 @@ function heroActs(game, hero, dt) {
   if (target && target.x !== hero.x) hero.dir = Math.sign(target.x - hero.x);
 
   if (hero.castIn <= 0) {
-    const id = hero.equipped.find((s) => s && !(hero.cooldowns[s] > 0) && castSkill(game, hero, SKILLS[s], target));
+    const id = hero.equipped.find((s) => s && !(hero.cooldowns[s] > 0) && castSkill(game, hero, s, target));
     if (id) {
       hero.cooldowns[id] = SKILLS[id].cd;
       hero.castIn = 0.6;
       hero.attackIn = Math.max(hero.attackIn, 0.35);
-      emit(game, { type: 'skill', hero: hero.cls, skill: id, x: hero.x });
     }
   }
   if (target && hero.attackIn <= 0) {
@@ -187,28 +208,34 @@ function heroActs(game, hero, dt) {
   }
 }
 
-// Returns true if the skill was used.
-function castSkill(game, hero, skill, target) {
+// Returns true if the skill was used. The event says who was aimed at, so the screen can show it.
+function castSkill(game, hero, id, target) {
+  const skill = SKILLS[id];
+  const used = (at) => emit(game, { type: 'skill', hero: hero.cls, skill: id, x: hero.x, ...at });
   const hurt = (h) => h.hp / maxHp(h) < skill.below;
   if (skill.kind === 'heal') {
     const friends = skill.self ? [hero] : standing(game);
     const worst = friends.reduce((a, b) => (b.hp / maxHp(b) < a.hp / maxHp(a) ? b : a));
     if (!hurt(worst)) return false;
+    used({ toX: worst.x, targets: [worst.cls] });
     heal(game, worst, maxHp(worst) * skill.amount);
     return true;
   }
   if (skill.kind === 'healAll') {
     if (!standing(game).some(hurt)) return false;
+    used({ toX: hero.x, targets: standing(game).map((h) => h.cls) });
     standing(game).forEach((h) => heal(game, h, maxHp(h) * skill.amount));
     return true;
   }
   if (!target) return false;
   if (skill.kind === 'guard') {
+    used({ toX: hero.x, targets: [hero.cls] });
     hero.guardFor = skill.time;
     hero.guard = skill.amount;
     return true;
   }
-  for (let i = 0; i < (skill.hits ?? 1); i++) launch(game, hero, target, skill, i * 0.12);
+  used({ toX: target.x, targets: [target.id] });
+  for (let i = 0; i < (skill.hits ?? 1); i++) launch(game, hero, target, skill, i * 0.12, id);
   return true;
 }
 
@@ -220,26 +247,27 @@ function heal(game, hero, amount) {
 }
 
 // Close-up hits land at once. Arrows and orbs have to fly there.
-function launch(game, hero, target, skill, wait = 0) {
-  const hit = { damage: attackOf(hero) * skill.power, radius: skill.radius ?? 0, stun: skill.stun ?? 0 };
+// id: the skill, or null for a normal attack.
+function launch(game, hero, target, skill, wait = 0, id = null) {
+  const hit = { skill: id, damage: attackOf(hero) * skill.power, radius: skill.radius ?? 0, stun: skill.stun ?? 0 };
   const kind = CLASSES[hero.cls].shot;
   if (!kind) return land(game, target.id, target.x, hit);
   game.shots.push({
-    id: game.nextId++, owner: hero.cls, kind, big: skill.power > 1.2, x: hero.x, fromX: hero.x, aimX: target.x, targetId: target.id, wait, hit,
+    id: game.nextId++, owner: hero.cls, kind, speed: skill.speed ?? SHOT_SPEED, x: hero.x, fromX: hero.x, aimX: target.x, targetId: target.id, wait, hit,
   });
 }
 
 function moveShots(game, dt) {
   game.shots = game.shots.filter((shot) => {
-    const target = game.monsters.find((m) => m.id === shot.targetId && m.hp > 0);
-    if (target) shot.aimX = target.x;
+    const target = game.monsters.find((m) => m.id === shot.targetId && m.hp > 0) ?? nextTarget(game, shot);
+    if (target) Object.assign(shot, { targetId: target.id, aimX: target.x });
     if (shot.wait > 0) {
       shot.wait -= dt;
       return true;
     }
     const left = shot.aimX - shot.x;
-    if (Math.abs(left) > SHOT_SPEED * dt) {
-      shot.x += Math.sign(left) * SHOT_SPEED * dt;
+    if (Math.abs(left) > shot.speed * dt) {
+      shot.x += Math.sign(left) * shot.speed * dt;
       return true;
     }
     land(game, shot.targetId, shot.aimX, shot.hit);
@@ -247,13 +275,22 @@ function moveShots(game, dt) {
   });
 }
 
-function land(game, targetId, x, { damage, radius, stun }) {
-  if (radius) emit(game, { type: 'burst', x, radius });
+// The target is already beaten: fly on to the closest one ahead. Skills that hit an area keep their spot.
+function nextTarget(game, shot) {
+  if (shot.hit.radius) return null;
+  const way = Math.sign(shot.aimX - shot.fromX) || 1;
+  const ahead = game.monsters.filter((m) => m.hp > 0 && (m.x - shot.x) * way > 0 && Math.abs(m.x - shot.aimX) <= FLY_ON);
+  return nearest(ahead, shot.aimX);
+}
+
+function land(game, targetId, x, { skill, damage, radius, stun }) {
+  // With nobody left to hit, a single shot ends quietly.
+  if (skill && (radius || game.monsters.some((m) => m.id === targetId && m.hp > 0))) emit(game, { type: 'impact', skill, x, radius, monster: targetId });
   for (const m of game.monsters) {
     if (m.hp <= 0 || (radius ? Math.abs(m.x - x) > radius : m.id !== targetId)) continue;
     m.hp -= damage;
     m.stunFor = Math.max(m.stunFor, stun);
-    emit(game, { type: 'damage', monster: m.id, amount: Math.round(damage), x: m.x });
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(damage), x: m.x, skill });
   }
 }
 
@@ -269,20 +306,39 @@ function monsterActs(game, monster, dt) {
   const close = nearest(heroes, monster.x);
   if (!close) return;
 
-  if (Math.abs(close.x - monster.x) > monster.reach) {
+  const away = Math.abs(close.x - monster.x);
+  if (away > monster.touch) {
     // Walk left. Only turn round if every hero is already behind.
     monster.dir = heroes.some((h) => h.x <= monster.x) ? -1 : 1;
-    const x = monster.x + monster.dir * MONSTERS[monster.kind].speed * dt;
-    monster.x = monster.dir < 0 ? Math.max(x, Math.min(monster.x, game.camera + OFFSCREEN + 10)) : x;
-    return;
+    const room = roomAhead(game, monster);
+    if (room > 0) {
+      const speed = away > RUSH_UNTIL ? RUSH_SPEED : MONSTERS[monster.kind].speed;
+      const x = monster.x + monster.dir * Math.min(room, speed * dt);
+      monster.x = monster.dir < 0 ? Math.max(x, Math.min(monster.x, game.camera + OFFSCREEN + 10)) : x;
+      return;
+    }
+    if (away > monster.reach) return; // waiting behind the others for a turn
   }
   if (close.x !== monster.x) monster.dir = Math.sign(close.x - monster.x);
   if (monster.attackIn > 0) return;
   monster.attackIn = MONSTERS[monster.kind].attackEvery;
   const damage = monster.atk * (close.guardFor > 0 ? 1 - close.guard : 1);
   close.hp -= damage;
-  emit(game, { type: 'bite', monster: monster.id });
+  emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
   emit(game, { type: 'damage', hero: close.cls, amount: Math.round(damage), x: close.x });
+}
+
+// How far a monster can walk before it bumps into the one in front of it.
+// A boss and its helpers share the ground, so neither can block the other.
+function roomAhead(game, monster) {
+  let room = Infinity;
+  for (const other of game.monsters) {
+    if (other === monster || other.boss !== monster.boss) continue;
+    const gap = (other.x - monster.x) * monster.dir;
+    if (gap < 0 || (gap === 0 && other.id > monster.id)) continue;
+    room = Math.min(room, gap - (MONSTERS[monster.kind].room + MONSTERS[other.kind].room) / 2);
+  }
+  return room;
 }
 
 function clearDefeated(game) {
@@ -298,7 +354,7 @@ function clearDefeated(game) {
     // Fallen heroes still learn a little: half EXP.
     for (const hero of game.heroes) reward(game, hero, Math.round(base.exp * grow * (hero.fallen ? 0.5 : 1)));
   }
-  if (!game.monsters.length) winFight(game);
+  if (!game.monsters.length && !game.waves.length) winFight(game);
 }
 
 function reward(game, hero, exp) {
@@ -311,7 +367,7 @@ function reward(game, hero, exp) {
 
 function winFight(game) {
   for (const hero of standing(game)) heal(game, hero, maxHp(hero) * REST_HEAL);
-  game.spawnIn = 0.4;
+  game.spawnIn = 0.25;
   if (game.fight < 9) {
     game.fight++;
     return;

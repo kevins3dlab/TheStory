@@ -393,3 +393,33 @@ test('made-up cookies never touch the disk, and piles of requests are cut off', 
     await own.end();
   }
 });
+
+test('one visitor with many unfinished requests cannot take everybody\'s place', async () => {
+  const own = await startWorld({ publicOrigin: 'https://game.example.com', clientIpHeader: 'X-Forwarded-For' });
+  const sockets = [];
+  try {
+    const from = (address) => newClient(own, { host: 'game.example.com', origin: 'https://game.example.com', headers: { 'x-forwarded-for': address } });
+    const tia = from('198.51.100.1');
+    await tia.signUp('Tia');
+    let closed = 0; // refused ones are hung up on
+    for (let i = 0; i < 300; i++) {
+      const socket = connect(own.port, '127.0.0.1');
+      socket.on('error', () => {});
+      socket.on('close', () => { closed++; });
+      socket.resume();
+      // A made-up first address does not help: the tunnel adds the real one at the end.
+      socket.write(`POST /api/login HTTP/1.1\r\nHost: game.example.com\r\nOrigin: https://game.example.com\r\nX-Forwarded-For: 10.0.0.${i % 250}, 203.0.113.7\r\nContent-Type: application/json\r\nContent-Length: 500\r\n\r\n{`);
+      sockets.push(socket);
+    }
+    while (closed < 280) await new Promise((done) => { setTimeout(done, 20); });
+    assert.equal((await tia.call('GET', '/api/me')).status, 200);
+    assert.equal((await tia.call('GET', '/')).status, 200);
+    assert.equal((await from('203.0.113.7').call('GET', '/')).status, 503);
+    for (const socket of sockets) socket.destroy();
+    await new Promise((done) => { setTimeout(done, 200); });
+    assert.equal((await from('203.0.113.7').call('GET', '/')).status, 200, 'the count goes back down');
+  } finally {
+    for (const socket of sockets) socket.destroy();
+    await own.end();
+  }
+});

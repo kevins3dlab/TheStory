@@ -2,7 +2,8 @@
 
 Lantern Squad, a small side-scrolling auto-battle game that runs in the browser.
 
-- Play: `npm start`, then open http://127.0.0.1:8080/ (Ctrl+C stops it). It needs Node.js and nothing else.
+- Play: double-click `Start game.cmd`. It opens the game and shows the link for friends, if Tailscale is set up. `Stop game.cmd` ends both. Closing the start window does the same.
+- Only on this PC: `npm start`, then open http://127.0.0.1:8080/ (Ctrl+C stops it). It needs Node.js and nothing else.
 - Accounts: the first visit asks you to log in or create an account. Creating one needs the invite code, see below. You stay logged in on that browser for 30 days.
 - Saves: progress saves by itself to `users/<player-id>/save.json` on this computer, with one previous copy beside it. The browser keeps a spare copy, so the game carries on if the server stops and catches up when it returns.
 - Test the rules: `npm test`
@@ -23,10 +24,20 @@ Run these on the PC, in the game folder:
 
 The last three need the game server to be stopped first, and say so if it is not. Friends who are playing can keep going, their browsers catch up afterwards.
 
-Settings (environment variables): `PORT` changes the port. `USERS_DIR` changes the users folder. For playing through a tunnel (not set up yet):
+Settings (environment variables): `PORT` changes the port. `USERS_DIR` changes the users folder. `Start game.cmd` sets the next two by itself. For another tunnel, set them yourself:
 
 - `PUBLIC_ORIGIN`: the public address, such as `https://game.example.com`. The game refuses any address it does not know.
 - `CLIENT_IP_HEADER`: the header in which the tunnel puts the visitor's address, such as `CF-Connecting-IP`. It is used to slow down password guessing for each address. The game does not start with `PUBLIC_ORIGIN` alone, because one stranger could then block log ins for everybody. Only set it if every visitor comes through that tunnel, because otherwise anyone can make the header up.
+
+## Friends and phones
+
+Friends use a link such as `https://my-pc.tail1234.ts.net/`, made by [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel). They install nothing, but need the invite code to create an account. The link works while the PC is awake and the game is started.
+
+1. Install Tailscale on this PC and sign in.
+2. Double-click `Start game.cmd`. The first time, Tailscale may show an address to open and approve Funnel.
+3. Send the link and the invite code to friends, not in the same public place.
+
+Anyone on the internet can open the link and see the log in page, so keep the invite code private.
 
 ## The users folder
 

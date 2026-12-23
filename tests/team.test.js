@@ -11,7 +11,7 @@ test('data makes sense: 6 skills per class, 10 fights with a boss only at the en
   assert.ok(Object.values(SKILLS).every((s) => s.level >= 1 && s.level <= MAX_LEVEL && s.cd > 0));
   for (const plan of FIGHTS) {
     assert.equal(plan.length, 10);
-    plan.forEach((fight, i) => assert.equal(fight.some((m) => MONSTERS[m].boss === true), i === 9));
+    plan.forEach((fight, i) => assert.equal(fight.flat().filter((m) => MONSTERS[m].boss === true).length, i === 9 ? 1 : 0));
   }
 });
 

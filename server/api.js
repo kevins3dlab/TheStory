@@ -14,6 +14,7 @@ import { DEVICE_DAYS, SESSION_DAYS, createSessions } from './sessions.js';
 
 export const MAX_BODY = 32 * 1024;
 const GIVE_UP = 1024 * 1024;
+const BODY_TIME = 10_000; // a save is tiny, so this is plenty on a slow phone
 const DAY_SECONDS = 24 * 60 * 60;
 const STATUS = {
   name: 400, password: 400, bad: 400, login: 401, wrong: 401, forbidden: 403, invite: 403, full: 403, missing: 404, method: 405,
@@ -46,9 +47,13 @@ export function siteOf(req, publicOrigin) {
 
 // Only used to count failed tries. Behind a tunnel every connection comes from this computer,
 // so the tunnel's own header can be named in CLIENT_IP_HEADER. Anyone could make up a header, so by default none is believed.
-export function addressOf(req, header) {
+export function toldAddress(req, header) {
   const told = header ? String(req.headers[header.toLowerCase()] ?? '').split(',').at(-1).trim() : '';
-  const address = (isIP(told) ? told : req.socket.remoteAddress ?? '').toLowerCase().replace(/^::ffff:(?=\d+\.)/, '');
+  return isIP(told) ? told : null;
+}
+
+export function addressOf(req, header) {
+  const address = (toldAddress(req, header) ?? req.socket.remoteAddress ?? '').toLowerCase().replace(/^::ffff:(?=\d+\.)/, '');
   if (isIP(address) !== 6) return address;
   // One home gets a whole block of IPv6 addresses, so count the block: the first four groups.
   const [head, tail] = address.split('%')[0].split('::');
@@ -88,10 +93,15 @@ async function readBody(req) {
   }
   const chunks = [];
   let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size <= MAX_BODY) chunks.push(chunk);
-    else if (size > GIVE_UP) break; // leaving the loop closes the connection
+  const tooSlow = setTimeout(() => req.destroy(), BODY_TIME);
+  try {
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size <= MAX_BODY) chunks.push(chunk);
+      else if (size > GIVE_UP) break; // leaving the loop closes the connection
+    }
+  } finally {
+    clearTimeout(tooSlow);
   }
   if (size > MAX_BODY) throw new PlayerError('size', 'That is too big to be a save.');
   let body;

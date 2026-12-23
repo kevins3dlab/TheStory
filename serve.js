@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { readFile, realpath } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createApi, readPublicOrigin, siteOf } from './server/api.js';
+import { addressOf, createApi, readPublicOrigin, siteOf, toldAddress } from './server/api.js';
 import { holdFolder, usersFolder } from './server/files.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
@@ -47,37 +47,53 @@ const HEADERS = {
 };
 // Far more than a group of friends needs, and little enough for this PC to survive.
 const MAX_CONNECTIONS = 500;
-const MAX_WORKING = 200;
+const MAX_WORKING = 400;
+const MAX_PER_VISITOR = 20; // so nobody can take all the places
 const MAX_PER_CONNECTION = 10;
 const QUIET = 60_000;
+const KEEP = 95_000; // longer than tunnels keep a quiet connection, so they never use one that just closed
 const HTTPS_ONLY = { 'Strict-Transport-Security': 'max-age=31536000' };
 
 export async function createGameServer(usersDir, { publicOrigin = null, ...options } = {}) {
   const answerApi = await createApi(usersDir, options);
   // Slow or stuck connections are dropped, so they cannot pile up.
   const limits = { headersTimeout: 10_000, requestTimeout: 30_000, connectionsCheckingInterval: 5000 };
+  const { clientIpHeader = '' } = options;
   let working = 0;
+  let warned = false;
+  const perVisitor = new Map();
   const perSocket = new WeakMap();
   const server = createServer(limits, (req, res) => {
     // Browsers wait for an answer before they ask again on the same connection. A pile of requests is an attack.
     const mine = (perSocket.get(req.socket) ?? 0) + 1;
     if (mine > MAX_PER_CONNECTION) return req.socket.destroy();
     perSocket.set(req.socket, mine);
+    const site = siteOf(req, publicOrigin);
+    if (site && site.origin === publicOrigin && !toldAddress(req, clientIpHeader) && !warned) {
+      warned = true;
+      console.error(`The tunnel does not send a visitor address in ${clientIpHeader || 'CLIENT_IP_HEADER'}. All visitors share one allowance, so one of them could block the rest.`);
+    }
+    const visitor = addressOf(req, clientIpHeader);
+    const theirs = (perVisitor.get(visitor) ?? 0) + 1;
+    perVisitor.set(visitor, theirs);
     working++;
     res.once('close', () => {
       working--;
+      const left = perVisitor.get(visitor) - 1;
+      if (left) perVisitor.set(visitor, left); else perVisitor.delete(visitor);
       perSocket.set(req.socket, perSocket.get(req.socket) - 1);
     });
-    if (working > MAX_WORKING) {
+    if (working > MAX_WORKING || theirs > MAX_PER_VISITOR) {
       res.writeHead(503, { 'Retry-After': 5, Connection: 'close' });
       return res.end();
     }
-    answer(req, res, siteOf(req, publicOrigin), answerApi).catch((error) => {
+    answer(req, res, site, answerApi).catch((error) => {
       console.error('Game server:', error.code ?? error.name);
       res.destroy();
     });
   });
   server.maxConnections = MAX_CONNECTIONS;
+  server.keepAliveTimeout = KEEP;
   server.timeout = QUIET; // also drops visitors who ask for things but never read the answers
   return server;
 }

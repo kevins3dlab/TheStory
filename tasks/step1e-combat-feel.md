@@ -1,5 +1,5 @@
 # Step 1e: More action, clearer skills, cooler look
-Status: approved 2026-12-23, starts after step 1d is built. The owner approves the new hero look first.
+Status: all three parts are built, 2026-12-23. Still to do: a check on a real phone, and the owner's verdict on the polished art. The first try at part 3 (tall heroes) was turned down.
 Goal: fights feel busy, every skill is recognisable at a glance, and the squad looks cool instead of only cute.
 
 ## Requested by the owner (2026-12-23)
@@ -22,10 +22,16 @@ Stages 1 and 2: 36 monsters in 130 seconds, and an enemy in reach for only 73 of
    - A wind-up pose before a skill, a short impact, and a small screen shake only for the biggest ones.
    - Skill icons with cooldowns under each hero, lighting up when used.
    - Effects never hide heroes, monsters or HP bars. Follows the "reduce motion" setting.
-3. Cooler look
-   - Taller heroes with smaller heads, sharper outlines, darker colours with glowing accents, real armour, robe and cloak shapes.
-   - Monsters get a more dangerous look to match.
-   - The owner sees a side-by-side of old and new heroes and approves it before the rest is drawn.
+3. Cooler look: small but powerful (owner, 2026-12-23)
+   - Keep the heroes at their current size and cuteness: big heads, small bodies. Not tall, not adult.
+   - Make them look cooler: determined eyes, sharper hair and helmets, better outfits and weapons, shading and glowing accents. Small, but clearly strong.
+   - Monsters must stop looking like a child drew them: cartoonish but serious. Solid shapes, shading, texture, claws, horns and good faces. Bosses look big and dangerous.
+   - The owner sent pictures of another game as a mood only. Nothing is copied from them: no characters, monsters, poses or outfits, and the pictures are not kept in this repo.
+   - The owner saw a side-by-side of old and new and said to polish it and put it in the game.
+   - Polished: each hero has a face of their own (stern fighter, calm mage, sly archer), the archer aims high with three arrows for a skill, Mossling is a mossy boulder with a glowing lure, Old Stump's moss hangs in clumps, fallen heroes sit up more, and monsters have less small detail so a crowd stays readable.
+   - The art is in src/ui/sprites.js.
+   - A skill has a pose of its own instead of the normal attack swing. Shots and Warm Glow start at the bow and the staff.
+   - Measured with 8 monsters on the owner's PC: drawing one frame takes the same time as with the old art, about 0.7 ms, and about 3 ms on a sharp screen with the processor slowed 4 times. Not measured on a real phone.
 
 All art stays our own and drawn in code.
 

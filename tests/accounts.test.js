@@ -221,3 +221,17 @@ test('the real server holds its folder, says no secrets, and lets go when it is 
   assert.equal(await broken.done, 1);
   assert.match(broken.text, /did not start and nothing was changed/);
 });
+
+test('a password can be changed while many others are logging in', async () => {
+  const { accounts } = await setup({ hashing: CHEAP });
+  await accounts.create('Ann', PASSWORD);
+  let busy = true;
+  const crowd = Array.from({ length: 15 }, async () => { while (busy) await accounts.check('Ann', PASSWORD).catch(() => {}); });
+  try {
+    for (let i = 0; i < 15; i++) await accounts.setPassword('Ann', `brand new words ${i}`);
+  } finally {
+    busy = false;
+    await Promise.all(crowd);
+  }
+  assert.ok(await accounts.check('Ann', 'brand new words 14'));
+});

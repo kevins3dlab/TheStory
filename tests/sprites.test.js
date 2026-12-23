@@ -1,0 +1,77 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fakeCanvas, made } from './fake-canvas.js';
+import { CLASSES } from '../src/data/classes.js';
+import { MONSTERS } from '../src/data/monsters.js';
+import { drawFallen, drawHero, drawMonster } from '../src/ui/sprites.js';
+import { createFightView } from '../src/ui/fight.js';
+
+const steps = [0, 0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95, 1];
+const BLINK = 3.75;
+
+function draws(what, draw) {
+  const { ctx, count } = fakeCanvas();
+  assert.doesNotThrow(() => draw(ctx), what);
+  assert.ok(count.drawn > 0, `${what} draws something`);
+  assert.equal(count.open, 0, `${what} puts the canvas back`);
+}
+
+test('every class has art for every state', () => {
+  for (const cls of Object.keys(CLASSES)) {
+    for (const time of [1, BLINK]) for (const walking of [false, true]) draws(`${cls} walking ${walking}`, (ctx) => drawHero(ctx, cls, { time, walking }));
+    for (const t of steps) {
+      draws(`${cls} attack ${t}`, (ctx) => drawHero(ctx, cls, { time: 1, swing: t }));
+      draws(`${cls} skill ${t}`, (ctx) => drawHero(ctx, cls, { time: 1, cast: t }));
+      draws(`${cls} hit ${t}`, (ctx) => drawHero(ctx, cls, { time: 1, flash: t }));
+      draws(`${cls} fallen ${t}`, (ctx) => drawFallen(ctx, cls, t, 1));
+    }
+  }
+});
+
+test('every monster has art for every state', () => {
+  for (const kind of Object.keys(MONSTERS)) {
+    for (const dazed of [false, true]) for (const t of steps) {
+      draws(`${kind} dazed ${dazed} attack ${t}`, (ctx) => drawMonster(ctx, kind, { time: t * 4, swing: t, dazed }));
+      draws(`${kind} dazed ${dazed} hit ${t}`, (ctx) => drawMonster(ctx, kind, { time: t * 4, flash: t, dazed }));
+    }
+  }
+});
+
+test('after a graphics reset the kept pictures are painted again, once', () => {
+  const draw = () => { const before = made.length; drawHero(fakeCanvas().ctx, 'mage', { time: 1 }); return made.length - before; };
+  draw();
+  assert.equal(draw(), 0, 'kept');
+  const old = [...made];
+  for (const canvas of old) canvas.dispatchEvent(new Event('contextlost'));
+  assert.equal(draw(), 0, 'nothing is painted while the graphics are away');
+  for (const canvas of old.slice(0, old.length / 2)) canvas.dispatchEvent(new Event('contextrestored'));
+  assert.ok(draw() > 0, 'painted again');
+  for (const canvas of old) canvas.dispatchEvent(new Event('contextrestored'));
+  assert.equal(draw(), 0, 'late news about old pictures changes nothing');
+});
+
+// Plays events in the fight view and gives back how far everything was turned in the last frame.
+function lastFrame(calm, frames) {
+  globalThis.window = { devicePixelRatio: 1, matchMedia: () => ({ matches: calm }) };
+  globalThis.ResizeObserver = class { observe() {} };
+  const { ctx, count } = fakeCanvas();
+  const view = createFightView(Object.assign(new EventTarget(), { style: {}, parentElement: { clientWidth: 760 }, getContext: () => ctx }));
+  const hero = { cls: 'fighter', x: 200, dir: 1, level: 1, hp: 50, moving: false };
+  const game = { camera: 0, stage: 1, wipeIn: 0, shots: [], monsters: [], heroes: [hero] };
+  for (const [dt, type] of frames) {
+    count.turns.length = 0;
+    view.draw(game, type ? [{ type, hero: 'fighter', skill: 'secondWind', x: 200, toX: 200 }] : [], dt);
+  }
+  return [...count.turns];
+}
+
+test('a skill has a pose of its own, but not with less motion', () => {
+  const skill = [[0, 'skill'], [0.2]];
+  const nothing = [[0], [0.2]];
+  assert.notDeepEqual(lastFrame(false, skill), lastFrame(false, nothing));
+  assert.deepEqual(lastFrame(true, skill), lastFrame(true, nothing));
+});
+
+test('an attack ends the skill pose', () => {
+  assert.deepEqual(lastFrame(false, [[0, 'skill'], [0.35], [0, 'attack'], [0.05]]), lastFrame(false, [[0], [0.35], [0, 'attack'], [0.05]]));
+});

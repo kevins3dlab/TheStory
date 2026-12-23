@@ -97,7 +97,10 @@ export function createAccounts(dir, players, { hashing = HASHING, rename } = {})
 
   const damaged = () => new PlayerError('accounts', 'The list of accounts cannot be read, so nobody can log in. The owner of the game needs to repair it. No progress is lost.');
 
-  async function read() {
+  // Reading takes turns with writing, because Windows cannot replace a file while somebody reads it.
+  const read = () => inTurn('accounts', readNow);
+
+  async function readNow() {
     const text = await readText(file);
     if (text === null) {
       // Missing is only normal before the very first start.
@@ -111,7 +114,7 @@ export function createAccounts(dir, players, { hashing = HASHING, rename } = {})
 
   // change(accounts) edits the list, or throws to leave everything as it is.
   const update = (change) => inTurn('accounts', async () => {
-    const { text, accounts } = await read();
+    const { text, accounts } = await readNow(); // already its turn
     const result = await change(accounts);
     if (text !== null) await replaceFile(previousFile, text);
     await replaceFile(file, `${JSON.stringify({ version: VERSION, accounts }, null, 2)}\n`);
@@ -141,9 +144,9 @@ export function createAccounts(dir, players, { hashing = HASHING, rename } = {})
   const scramble = (password, { salt, N, r, p }, known = false) =>
     inGate(() => scryptAsync(password, Buffer.from(salt, 'hex'), 32, { N, r, p, maxmem: 256 * N * r }), known);
 
-  async function hashPassword(password) {
+  async function hashPassword(password, known = false) {
     const recipe = { N: hashing.N, r: hashing.r, p: hashing.p, salt: randomBytes(16).toString('hex') };
-    return { ...recipe, hash: (await scramble(tidyPassword(password), recipe)).toString('hex') };
+    return { ...recipe, hash: (await scramble(tidyPassword(password), recipe, known)).toString('hex') };
   }
 
   const nobody = { ...hashing, salt: randomBytes(16).toString('hex'), hash: randomBytes(32).toString('hex') };
@@ -182,7 +185,7 @@ export function createAccounts(dir, players, { hashing = HASHING, rename } = {})
   // checked: the account as it was when the current password was checked.
   async function setPassword(name, password, checked) {
     checkNewLogin({ password });
-    const hashed = await hashPassword(password);
+    const hashed = await hashPassword(password, !!checked);
     return update((accounts) => {
       const account = pickOrFail(accounts, name);
       if (checked && checked.password.salt !== account.password.salt) throw new PlayerError('wrong', 'The password was changed somewhere else. Try again.');
