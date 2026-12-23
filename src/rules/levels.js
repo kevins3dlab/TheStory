@@ -1,13 +1,24 @@
 // Levels, EXP and the stats that come from them.
 import { CLASSES } from '../data/classes.js';
+import { gearBonus } from './gear.js';
 
 export const MAX_LEVEL = 60;
+const EXP_STEEP = 0.5;
 
-export const expNeeded = (level) => 25 + level * 25;
+// The first levels come quickly. From level 10 on each one takes a good deal longer than the last.
+export const expNeeded = (level) => 25 + level * 25 + Math.round(EXP_STEEP * Math.max(0, level - 10) ** 3);
 
-export function heroStats(cls, level) {
+// The only place where hero numbers are worked out: level first, then gear.
+// block: the part of each hit that the shoes take away.
+export function heroStats({ cls, level, gear }) {
   const c = CLASSES[cls];
-  return { maxHp: c.hp + (level - 1) * c.hpUp, atk: c.atk + (level - 1) * c.atkUp };
+  const more = gearBonus(gear);
+  return {
+    maxHp: Math.round((c.hp + (level - 1) * c.hpUp) * (1 + more.hp)),
+    atk: (c.atk + (level - 1) * c.atkUp) * (1 + more.atk),
+    attackEvery: c.attackEvery / (1 + more.speed),
+    block: more.block,
+  };
 }
 
 // Adds EXP and returns how many levels were gained (can be more than one).

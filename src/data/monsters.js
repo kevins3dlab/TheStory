@@ -42,3 +42,6 @@ export const FIGHTS = [
 
 export const MAX_STAGE = 30; // 3 areas of 10, see docs/DESIGN.md
 export const STAGE_GROWTH = { hp: 0.9, atk: 0.9, reward: 0.25 }; // added per stage after the first
+export const LATE_GROWTH = { from: 4, times: 1.05 }; // every stage after this one is also this much harder
+// Bosses that are stronger than their stage: a first test on stage 5, and the last boss of each area.
+export const BIG_BOSSES = { 5: { hp: 1.1, atk: 1.15 }, 10: { hp: 1.25, atk: 1.15 }, 20: { hp: 1.1, atk: 1.05 }, 30: { hp: 1.25, atk: 1.1 } };

@@ -1,6 +1,7 @@
 // Line-up and skill slots. A "hero" here only needs cls, level and equipped.
 import { CLASSES, STARTING_LINEUP } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
+import { noGear } from './gear.js';
 
 export const SLOTS = 4;
 
@@ -45,14 +46,14 @@ export function unlockSkills(hero, fromLevel) {
 }
 
 export function freshHero(cls) {
-  const hero = { cls, level: 1, exp: 0, equipped: Array(SLOTS).fill(null) };
+  const hero = { cls, level: 1, exp: 0, equipped: Array(SLOTS).fill(null), gear: noGear() };
   unlockSkills(hero, 0);
   return hero;
 }
 
 // Everything worth remembering between visits.
 export const freshProgress = () => ({
-  stage: 1, fight: 0, gold: 0, repeat: false,
+  stage: 1, fight: 0, gold: 0, repeat: false, bag: [], nextItem: 1,
   lineup: [...STARTING_LINEUP],
   heroes: Object.fromEntries(Object.keys(CLASSES).map((cls) => [cls, freshHero(cls)])),
 });

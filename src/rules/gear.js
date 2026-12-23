@@ -1,0 +1,102 @@
+// Gear rules: what drops, who may wear it, and what happens in the bag.
+// An item is { id, type, tier, rank }. A "state" here only needs heroes, bag, nextItem and gold, so a running game fits.
+import { BAG_SIZE, DROP_CHANCE, GEAR, GEAR_SLOTS, RANKS, STAGES_PER_TIER, TIERS } from '../data/gear.js';
+
+export const noGear = () => Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot) => [slot, null]));
+
+export const slotOf = (item) => GEAR[item.type].slot;
+export const canWear = (cls, item) => !GEAR[item.type].cls || GEAR[item.type].cls === cls;
+export const strengthOf = (item) => (item ? TIERS[item.tier - 1].power * RANKS[item.rank].power : 0);
+export const goldFor = (items) => items.reduce((sum, item) => sum + TIERS[item.tier - 1].gold, 0);
+
+export function bonusOf(item) {
+  if (!item) return 0;
+  const { each, most = Infinity } = GEAR_SLOTS[slotOf(item)];
+  return Math.min(most, each * strengthOf(item));
+}
+
+// Everything the worn gear adds: { atk, speed, hp, block }.
+export const gearBonus = (gear) =>
+  Object.fromEntries(Object.entries(GEAR_SLOTS).map(([slot, { stat }]) => [stat, bonusOf(gear?.[slot])]));
+
+// ---------- drops. random is a function like Math.random ----------
+
+export const tierAt = (stage) => Math.min(TIERS.length, 1 + Math.floor((stage - 1) / STAGES_PER_TIER));
+
+function pick(table, key, random) {
+  const names = Object.keys(table);
+  let left = random() * names.reduce((sum, name) => sum + table[name][key], 0);
+  return names.find((name) => (left -= table[name][key]) < 0) ?? names[0];
+}
+
+// What a beaten monster leaves behind, or null.
+export function rollDrop(stage, boss, random) {
+  if (!boss && random() >= DROP_CHANCE) return null;
+  return { type: pick(GEAR, 'weight', random), tier: tierAt(stage), rank: pick(RANKS, boss ? 'bossOdds' : 'odds', random) };
+}
+
+// ---------- the bag. Worn items are not in it ----------
+
+export const bagFull = (state) => state.bag.length >= BAG_SIZE;
+
+// Every item gets a number of its own, and numbers are never used again. Returns the item, or null if the bag is full.
+export function putInBag(state, drop) {
+  if (bagFull(state)) return null;
+  const item = { id: state.nextItem++, ...drop };
+  state.bag.push(item);
+  return item;
+}
+
+const heroOf = (state, cls) => state.heroes.find((h) => h.cls === cls);
+
+// The item worn before takes the free place in the bag, so this also works with a full bag.
+export function wear(state, cls, id) {
+  const hero = heroOf(state, cls);
+  const place = state.bag.findIndex((item) => item.id === id);
+  if (place < 0 || !canWear(cls, state.bag[place])) return false;
+  const item = state.bag[place];
+  const before = hero.gear[slotOf(item)];
+  state.bag.splice(place, 1, ...(before ? [before] : []));
+  hero.gear[slotOf(item)] = item;
+  return true;
+}
+
+export function takeOff(state, cls, slot) {
+  const { gear } = heroOf(state, cls);
+  if (!gear[slot] || bagFull(state)) return false;
+  state.bag.push(gear[slot]);
+  gear[slot] = null;
+  return true;
+}
+
+// Above 0: better than what the hero wears now. 0: just as good.
+export const compare = (hero, item) => strengthOf(item) - strengthOf(hero.gear[slotOf(item)]);
+
+export const byBest = (a, b) => strengthOf(b) - strengthOf(a) || a.type.localeCompare(b.type) || a.id - b.id;
+
+// The items in the bag that beat what this hero wears, at most one per slot.
+export function betterFor(state, cls) {
+  const hero = heroOf(state, cls);
+  const better = state.bag.filter((item) => canWear(cls, item) && compare(hero, item) > 0).sort(byBest);
+  return Object.keys(GEAR_SLOTS).map((slot) => better.find((item) => slotOf(item) === slot)).filter(Boolean);
+}
+
+// Only looks in the bag: it never takes gear from another hero. Returns how many items were put on.
+export const wearBest = (state, cls) => betterFor(state, cls).filter((item) => wear(state, cls, item.id)).length;
+
+// ---------- dismantling ----------
+
+// Weaker: every hero who could wear it already wears something at least as strong in that slot.
+// With an empty slot, or a weaker item on anybody, it is kept.
+export const isWeaker = (state, item) =>
+  state.heroes.every((hero) => !canWear(hero.cls, item) || compare(hero, item) <= 0);
+export const weakerItems = (state) => state.bag.filter((item) => isWeaker(state, item));
+
+// Only takes items that are in the bag right now, so nothing worn is touched and nothing pays twice.
+export function dismantle(state, ids) {
+  const gone = state.bag.filter((item) => ids.includes(item.id));
+  state.bag = state.bag.filter((item) => !gone.includes(item));
+  const gold = goldFor(gone);
+  state.gold += gold;
+  return { count: gone.length, gold };
+}

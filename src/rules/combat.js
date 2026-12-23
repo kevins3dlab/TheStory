@@ -2,7 +2,8 @@
 // Positions are world units. Heroes only ever add to x; the camera follows them.
 import { CLASSES } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
-import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH } from '../data/monsters.js';
+import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, BIG_BOSSES } from '../data/monsters.js';
+import { putInBag, rollDrop } from './gear.js';
 import { heroStats, gainExp } from './levels.js';
 import { isValidLineup, unlockSkills, freshProgress } from './team.js';
 
@@ -27,12 +28,14 @@ const RUSH_UNTIL = 270; // and slow to a walk this close to a hero
 const TOUCH = 24; // a monster walks on until it is this close to a hero
 const BITE_ROWS = 1.9; // how many places back from the front a monster can still lunge from
 
-export function newGame(progress = freshProgress()) {
+// random decides what drops. Tests pass their own, so the same things drop every time.
+export function newGame(progress = freshProgress(), random = Math.random) {
   const game = {
-    stage: progress.stage, fight: progress.fight, gold: progress.gold, repeat: progress.repeat,
+    random, stage: progress.stage, fight: progress.fight, gold: progress.gold, repeat: progress.repeat,
+    bag: [...progress.bag], nextItem: progress.nextItem,
     heroes: progress.lineup.map((cls) => {
-      const { level, exp, equipped } = progress.heroes[cls];
-      return { cls, level, exp, equipped: [...equipped] };
+      const { level, exp, equipped, gear } = progress.heroes[cls];
+      return { cls, level, exp, equipped: [...equipped], gear: { ...gear } };
     }),
     monsters: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
   };
@@ -43,8 +46,9 @@ export function newGame(progress = freshProgress()) {
 // The part of the game that gets saved.
 export const progressOf = (game) => ({
   stage: game.stage, fight: game.fight, gold: game.gold, repeat: game.repeat,
+  bag: [...game.bag], nextItem: game.nextItem,
   lineup: game.heroes.map((h) => h.cls),
-  heroes: Object.fromEntries(game.heroes.map((h) => [h.cls, { level: h.level, exp: h.exp, equipped: [...h.equipped] }])),
+  heroes: Object.fromEntries(game.heroes.map((h) => [h.cls, { level: h.level, exp: h.exp, equipped: [...h.equipped], gear: { ...h.gear } }])),
 });
 
 function resetPositions(game) {
@@ -76,6 +80,14 @@ export function changeLineup(game, lineup) {
   return true;
 }
 
+// Every change of gear goes through here: change(game) is wear, takeOff or wearBest from rules/gear.js.
+// HP stays what it was, or drops to the new top. So a hat never heals and never kills, however often it is swapped.
+export function changeGear(game, change) {
+  const result = change(game);
+  for (const hero of game.heroes) hero.hp = Math.min(hero.hp, maxHp(hero));
+  return result;
+}
+
 // The screen collects events to draw numbers and effects. Oldest are dropped if nobody does.
 export const takeEvents = (game) => game.events.splice(0);
 
@@ -84,8 +96,7 @@ function emit(game, event) {
   if (game.events.length > MAX_EVENTS) game.events.shift();
 }
 
-export const maxHp = (hero) => heroStats(hero.cls, hero.level).maxHp;
-const attackOf = (hero) => heroStats(hero.cls, hero.level).atk;
+export const maxHp = (hero) => heroStats(hero).maxHp;
 const standing = (game) => game.heroes.filter((h) => !h.fallen);
 const nearest = (list, x) =>
   list.reduce((best, one) => (!best || Math.abs(one.x - x) < Math.abs(best.x - x) ? one : best), null);
@@ -126,15 +137,18 @@ export function spawnFight(game) {
 }
 
 function spawnWave(game) {
-  const grow = (rate) => 1 + (game.stage - 1) * rate;
+  const { stage } = game;
+  const late = LATE_GROWTH.times ** Math.max(0, stage - LATE_GROWTH.from);
   let x = game.camera + SPAWN_AHEAD;
   for (const kind of game.waves.shift()) {
     const m = MONSTERS[kind];
-    const hp = Math.round(m.hp * grow(STAGE_GROWTH.hp));
+    const big = m.boss && BIG_BOSSES[stage];
+    const grow = (key) => (1 + (stage - 1) * STAGE_GROWTH[key]) * late * (big ? big[key] : 1);
+    const hp = Math.round(m.hp * grow('hp'));
     const touch = m.boss ? 50 : TOUCH;
     game.monsters.push({
       id: game.nextId++, kind, boss: !!m.boss, x, dir: -1,
-      hp, maxHp: hp, atk: m.atk * grow(STAGE_GROWTH.atk),
+      hp, maxHp: hp, atk: m.atk * grow('atk'),
       touch, reach: m.boss ? touch : touch + m.room * BITE_ROWS, attackIn: 0.4, stunFor: 0,
     });
     x += m.room;
@@ -202,7 +216,7 @@ function heroActs(game, hero, dt) {
     }
   }
   if (target && hero.attackIn <= 0) {
-    hero.attackIn = CLASSES[hero.cls].attackEvery;
+    hero.attackIn = heroStats(hero).attackEvery;
     emit(game, { type: 'attack', hero: hero.cls });
     launch(game, hero, target, { power: 1 });
   }
@@ -249,7 +263,7 @@ function heal(game, hero, amount) {
 // Close-up hits land at once. Arrows and orbs have to fly there.
 // id: the skill, or null for a normal attack.
 function launch(game, hero, target, skill, wait = 0, id = null) {
-  const hit = { skill: id, damage: attackOf(hero) * skill.power, radius: skill.radius ?? 0, stun: skill.stun ?? 0 };
+  const hit = { skill: id, damage: heroStats(hero).atk * skill.power, radius: skill.radius ?? 0, stun: skill.stun ?? 0 };
   const kind = CLASSES[hero.cls].shot;
   if (!kind) return land(game, target.id, target.x, hit);
   game.shots.push({
@@ -322,7 +336,8 @@ function monsterActs(game, monster, dt) {
   if (close.x !== monster.x) monster.dir = Math.sign(close.x - monster.x);
   if (monster.attackIn > 0) return;
   monster.attackIn = MONSTERS[monster.kind].attackEvery;
-  const damage = monster.atk * (close.guardFor > 0 ? 1 - close.guard : 1);
+  // Guard works on what the shoes let through, so the two together never stop everything.
+  const damage = monster.atk * (1 - heroStats(close).block) * (close.guardFor > 0 ? 1 - close.guard : 1);
   close.hp -= damage;
   emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
   emit(game, { type: 'damage', hero: close.cls, amount: Math.round(damage), x: close.x });
@@ -351,10 +366,17 @@ function clearDefeated(game) {
     const grow = 1 + (game.stage - 1) * STAGE_GROWTH.reward;
     game.gold += Math.round(base.gold * grow);
     emit(game, { type: 'defeat', monster: m.id, kind: m.kind, x: m.x, dir: m.dir });
+    dropFrom(game, m);
     // Fallen heroes still learn a little: half EXP.
     for (const hero of game.heroes) reward(game, hero, Math.round(base.exp * grow * (hero.fallen ? 0.5 : 1)));
   }
   if (!game.monsters.length && !game.waves.length) winFight(game);
+}
+
+// The item goes in the bag. Nobody puts it on by themselves. With a full bag it stays on the road.
+function dropFrom(game, monster) {
+  const drop = rollDrop(game.stage, monster.boss, game.random);
+  if (drop) emit(game, { type: 'drop', item: drop, left: !putInBag(game, drop), x: monster.x });
 }
 
 function reward(game, hero, exp) {
