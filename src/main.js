@@ -69,6 +69,7 @@ $('reset').onclick = () => {
   game = newGame();
   view.reset();
   hud.reset();
+  bagPage.open(); // item numbers start again, so forget the old rows
   save();
 };
 $('notice-ok').onclick = () => { $('notice').hidden = true; };
