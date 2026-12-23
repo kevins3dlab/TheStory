@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lantern Squad</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231d2b3a'/%3E%3Crect x='5' y='5' width='6' height='8' rx='2' fill='%23f2b84b'/%3E%3Cpath d='M5.500 5a2.500 2.500 0 0 1 5 0' fill='none' stroke='%23f3ead7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p id="boot">Lighting the lanterns... If this stays here, start the game with <code>npm start</code> and open the address it prints. Opening the file directly does not work.</p>
+<div id="app" hidden>
+  <header><h1>Lantern Squad</h1></header>
+
+  <main>
+    <section id="fight" aria-label="Fight window">
+      <div class="bar">
+        <strong id="stage"></strong>
+        <ol id="gauge" role="img"></ol>
+        <button id="repeat" type="button" aria-pressed="false">Repeat: off</button>
+      </div>
+      <div id="scene"><canvas id="view" role="img" aria-label="The squad walking through the night and fighting monsters"></canvas></div>
+      <div id="plates"></div>
+      <div class="bar">
+        <p id="news" role="status">The squad fights by itself. You choose the line-up and skills.</p>
+        <button type="button" disabled>Chest <small>step 2</small></button>
+        <button type="button" disabled>Bag <small>step 2</small></button>
+      </div>
+    </section>
+
+    <section id="characters" aria-labelledby="characters-title">
+      <h2 id="characters-title">Characters</h2>
+      <div id="lineup"></div>
+      <div id="cards"></div>
+      <div id="detail"></div>
+    </section>
+  </main>
+
+  <nav id="menu" aria-label="Side menu">
+    <p id="gold-line">Gold <strong id="gold">0</strong></p>
+    <button id="open-characters" type="button" aria-expanded="true" aria-controls="characters">Characters</button>
+    <button type="button" disabled>Cube Rerolls <small>coming soon</small></button>
+    <button type="button" disabled>Combine <small>coming soon</small></button>
+    <button type="button" disabled>Dismantle <small>coming soon</small></button>
+    <button type="button" disabled>Upgrades <small>coming soon</small></button>
+    <button type="button" disabled>Map <small>coming soon</small></button>
+    <button id="reset" type="button">Start over</button>
+    <p id="save-note"></p>
+  </nav>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "the-story",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "simulate": "node tests/simulate.js"
+  }
+}
