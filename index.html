@@ -68,13 +68,20 @@
         <ol id="gauge" role="img"></ol>
         <button id="repeat" type="button" aria-pressed="false">Repeat: off</button>
       </div>
-      <div id="scene"><canvas id="view" role="img" aria-label="The squad walking through the night and fighting monsters"></canvas></div>
+      <div id="scene"><canvas id="view" role="img" aria-label="The squad walking through the night and fighting monsters"></canvas><p id="drops" aria-hidden="true" hidden></p></div>
       <div id="plates"></div>
       <div class="bar">
         <p id="news" role="status">The squad fights by itself. You choose the line-up and skills.</p>
-        <button type="button" disabled>Chest <small>step 2</small></button>
-        <button type="button" disabled>Bag <small>step 2</small></button>
+        <button type="button" disabled>Chest <small>coming soon</small></button>
+        <button id="open-bag" type="button" aria-expanded="false" aria-controls="bag">Bag <span id="bag-count"></span></button>
       </div>
+    </section>
+
+    <section id="bag" aria-labelledby="bag-title" hidden>
+      <h2 id="bag-title" tabindex="-1">Bag</h2>
+      <p id="bag-note" role="status"></p>
+      <div id="bag-top"></div>
+      <ul id="bag-items" aria-label="Items in the bag"></ul>
     </section>
 
     <section id="characters" aria-labelledby="characters-title">
@@ -92,7 +99,6 @@
     <button id="open-characters" type="button" aria-expanded="true" aria-controls="characters">Characters</button>
     <button type="button" disabled>Cube Rerolls <small>coming soon</small></button>
     <button type="button" disabled>Combine <small>coming soon</small></button>
-    <button type="button" disabled>Dismantle <small>coming soon</small></button>
     <button type="button" disabled>Upgrades <small>coming soon</small></button>
     <button type="button" disabled>Map <small>coming soon</small></button>
     <button id="reset" type="button">Start over</button>

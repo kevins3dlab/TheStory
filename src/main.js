@@ -1,7 +1,9 @@
 // Joins everything up: log in, load the save, run the rules, draw, save again.
-import { newGame, step, takeEvents, changeLineup, progressOf } from './rules/combat.js';
+import { newGame, step, takeEvents, changeGear, changeLineup, progressOf } from './rules/combat.js';
+import { dismantle, takeOff, wear, wearBest } from './rules/gear.js';
 import { equip, unequip } from './rules/team.js';
 import { createSaves } from './save.js';
+import { createBagPage } from './ui/bag-page.js';
 import { createFightView } from './ui/fight.js';
 import { createHud } from './ui/hud.js';
 import { createLanding, setUpForm } from './ui/landing.js';
@@ -22,7 +24,7 @@ const saves = createSaves({
   fetch: (...args) => window.fetch(...args),
   onNote(words) { if ($('save-note').textContent !== words) $('save-note').textContent = words; },
   pickBrowser({ name, server, browser }) {
-    const about = (p) => `stage ${p.stage}, ${p.gold} gold, levels ${p.lineup.map((cls) => p.heroes[cls].level).join('/')}`;
+    const about = (p) => `stage ${p.stage}, ${p.gold} gold, ${p.bag.length} items in the bag, levels ${p.lineup.map((cls) => p.heroes[cls].level).join('/')}`;
     return confirm(`${name} has two different saves.\n\nThis browser's copy: ${about(browser)}\nThe game server's copy: ${about(server)}\n\nOK uses this browser's copy. Cancel uses the game server's copy, for example if you just restored a backup.\nThe other one is put aside, not deleted.`);
   },
   onStopped(words) { pauseGame(); game = null; landing.pause(words, 'Continue'); },
@@ -36,23 +38,48 @@ const save = () => { if (game) saves.save(progressOf(game)); };
 // ---------- the game page ----------
 
 const view = createFightView($('view'));
-const updateHud = createHud({ onRepeat() { game.repeat = !game.repeat; save(); } });
+const hud = createHud({ onRepeat() { game.repeat = !game.repeat; save(); } });
+// Changes gear, saves, and passes on what the rules answered.
+const gear = (change) => {
+  const result = changeGear(game, change);
+  save();
+  return result;
+};
+const onTakeOff = (cls, slot) => gear((g) => takeOff(g, cls, slot));
+const onWearBest = (cls) => gear((g) => wearBest(g, cls));
+const bagPage = createBagPage({
+  onTakeOff, onWearBest,
+  onWear: (cls, id) => gear((g) => wear(g, cls, id)),
+  onDismantle: (ids) => gear((g) => dismantle(g, ids)),
+});
 const updateTeam = createTeamPage({
+  onTakeOff, onWearBest,
   onLineup(change) { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); },
   onEquip(cls, id) { equip(heroOf(cls), id); save(); },
   onUnequip(cls, slot) { unequip(heroOf(cls), slot); save(); },
 });
 
-$('open-characters').onclick = () => {
-  const page = $('characters');
-  page.hidden = !page.hidden;
-  $('open-characters').setAttribute('aria-expanded', !page.hidden);
+// One page at a time under the fight. The same button closes it again.
+function togglePage(id) {
+  for (const page of ['characters', 'bag']) {
+    $(page).hidden = page !== id || !$(page).hidden;
+    $(`open-${page}`).setAttribute('aria-expanded', !$(page).hidden);
+  }
+}
+$('open-characters').onclick = () => togglePage('characters');
+$('open-bag').onclick = () => {
+  togglePage('bag');
+  if ($('bag').hidden) return;
+  bagPage.open();
+  bagPage.update(game);
+  $('bag-title').focus();
 };
 $('reset').onclick = () => {
-  if (!confirm(`Start over as ${playerName}? ${playerName}'s levels, gold and stages will be lost.`)) return;
+  if (!confirm(`Start over as ${playerName}? ${playerName}'s levels, gear, gold and stages will be lost.`)) return;
   if (!game) return; // another tab may have taken over while the question was open
   game = newGame();
   view.reset();
+  hud.reset();
   save();
 };
 $('notice-ok').onclick = () => { $('notice').hidden = true; };
@@ -63,8 +90,9 @@ function frame(now) {
   step(game, dt);
   const events = takeEvents(game);
   view.draw(game, events, dt);
-  updateHud(game, events);
+  hud.update(game, events);
   updateTeam(game);
+  bagPage.update(game);
   nextFrame = requestAnimationFrame(frame);
   if (events.some((e) => e.type === 'levelup' || e.type === 'stageclear')) save();
 }
@@ -106,6 +134,8 @@ async function play() {
     $('news').textContent = WELCOME;
     game = newGame(progress);
     view.reset();
+    hud.reset();
+    bagPage.open();
   }
   showGame();
 }

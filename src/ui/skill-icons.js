@@ -25,12 +25,22 @@ export const ICONS = {
   moon: (p) => { p.f(Array.from({ length: 21 }, (_, i) => (i <= 10 ? [11 + Math.cos(-2 + i * 0.4) * 9, 12 + Math.sin(-2 + i * 0.4) * 9] : [6 + Math.cos(2.1 - (i - 10) * 0.42) * 8, 12 + Math.sin(2.1 - (i - 10) * 0.42) * 8])), 1); p.d(5, 6, 1.5, 2); p.d(4, 16, 1.2, 2); },
 };
 
-export function drawSkillIcon(canvas, id, size = 24) {
+export function drawSkillIcon(canvas, id) {
+  const { shape, color, accent } = SKILL_VISUALS[id];
+  drawIcon(canvas, ICONS[shape], color, accent);
+}
+
+// Draws it now, and again after a graphics reset. draw is a function that takes the canvas.
+export function keepDrawn(canvas, draw) {
+  draw(canvas);
+  canvas.addEventListener('contextrestored', () => draw(canvas));
+}
+
+export function drawIcon(canvas, picture, color, accent, size = 24) {
   const dots = Math.min(3, window.devicePixelRatio || 1) * 1.5;
   canvas.width = canvas.height = Math.round(size * dots);
   const ctx = canvas.getContext('2d');
   ctx.scale(canvas.width / 24, canvas.width / 24);
-  const { shape, color, accent } = SKILL_VISUALS[id];
   ctx.fillStyle = '#131c27';
   ctx.fillRect(0, 0, 24, 24);
   ctx.fillStyle = `rgba(${color},.2)`;
@@ -38,7 +48,7 @@ export function drawSkillIcon(canvas, id, size = 24) {
   ctx.lineCap = ctx.lineJoin = 'round';
   const rgb = (c) => `rgb(${c === 1 ? color : accent})`;
   const trace = (points) => { ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); };
-  ICONS[shape]({
+  picture({
     l(points, c, width) { trace(points); ctx.strokeStyle = rgb(c); ctx.lineWidth = width; ctx.stroke(); },
     f(points, c) { trace(points); ctx.closePath(); ctx.fillStyle = rgb(c); ctx.fill(); },
     o(x, y, r, c, width) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.strokeStyle = rgb(c); ctx.lineWidth = width; ctx.stroke(); },

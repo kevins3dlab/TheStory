@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAX_STAGE } from '../src/data/monsters.js';
 import { MAX_LEVEL, expNeeded } from '../src/rules/levels.js';
+import { noGear } from '../src/rules/gear.js';
 import { freshProgress } from '../src/rules/team.js';
 import { newGame, step } from '../src/rules/combat.js';
 import { sanitise } from '../src/save.js';
@@ -13,7 +14,9 @@ test('missing or broken saves start fresh', () => {
 test('a good save comes back unchanged', () => {
   const progress = freshProgress();
   Object.assign(progress, { stage: 4, fight: 7, gold: 123, repeat: true, lineup: ['archer', 'mage', 'fighter'] });
-  progress.heroes.fighter = { cls: 'fighter', level: 6, exp: 10, equipped: [null, 'standFirm', 'heavySwing', null] };
+  progress.heroes.fighter = { cls: 'fighter', level: 6, exp: 10, equipped: [null, 'standFirm', 'heavySwing', null], gear: { ...noGear(), hat: { id: 3, type: 'hat', tier: 2, rank: 'epic' } } };
+  progress.bag = [{ id: 1, type: 'bow', tier: 8, rank: 'legendary' }];
+  progress.nextItem = 9;
   assert.deepEqual(sanitise(JSON.parse(JSON.stringify(progress))), progress);
 });
 

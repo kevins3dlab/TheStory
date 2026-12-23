@@ -131,6 +131,8 @@ export function createPlayers(dir, { rename } = {}) {
   // tab and seq say which browser tab is saving, and count its saves.
   async function write(id, { version, tab, seq, baseRevision, progress } = {}) {
     checkId(id);
+    // A page that was open during an update does not know the new parts of a save and would wipe them.
+    if (isCount(version, 1) && version < SAVE_VERSION) throw new PlayerError('version', 'The game was updated. Reload the page to carry on where you were.');
     if (version !== SAVE_VERSION) throw new PlayerError('version', 'This page is from a different version of the game. Reload the page.');
     if (typeof tab !== 'string' || !TAB_ID.test(tab) || !isCount(seq, 1) || !isCount(baseRevision, 1) || !looksLikeProgress(progress)) {
       throw new PlayerError('bad', 'That save cannot be read.');

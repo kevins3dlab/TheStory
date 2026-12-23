@@ -1,11 +1,16 @@
 // Loading and saving. The game only talks to this file, so where saves live can change later.
 // 1. Checking: anything odd in a save is replaced with a safe value. The server uses this part too.
 // 2. createSaves: logs in, talks to the server and keeps a backup of each player in the browser.
+import { BAG_SIZE, GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
 import { MAX_STAGE } from './data/monsters.js';
+import { canWear, noGear, slotOf } from './rules/gear.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { SLOTS, canUse, freshHero, freshProgress, isValidLineup } from './rules/team.js';
 
-export const SAVE_VERSION = 1; // raise this when the shape of a save changes, and upgrade old ones
+// Raise this when the shape of a save changes, and make sure sanitise can read the old ones.
+// 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. A version 1 save simply has none yet.
+export const SAVE_VERSION = 2;
+const MAX_ITEM_ID = 1e12; // far more items than anyone can find
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
 export const asideKey = (id) => `lantern-squad-aside-${id}`; // copies that lost, newest first
@@ -31,7 +36,37 @@ export function sanitise(raw) {
     const saved = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls] : null;
     if (isObject(saved)) out.heroes[cls] = cleanHero(cls, saved);
   }
+  cleanGear(raw, out);
   return out;
+}
+
+// Anything that is not a real item is dropped, and so is a second item with the same id.
+// An item worn by the wrong hero or in the wrong slot goes to the bag, if there is room.
+function cleanGear(raw, out) {
+  const seen = new Set();
+  const cleanItem = (item) => {
+    if (!isObject(item)) return null;
+    const { id, type, tier, rank } = item;
+    const known = typeof type === 'string' && Object.hasOwn(GEAR, type) && typeof rank === 'string' && Object.hasOwn(RANKS, rank)
+      && Number.isInteger(tier) && tier >= 1 && tier <= TIERS.length && Number.isInteger(id) && id >= 1 && id <= MAX_ITEM_ID;
+    if (!known || seen.has(id)) return null;
+    seen.add(id);
+    return { id, type, tier, rank };
+  };
+  const misplaced = [];
+  for (const [cls, hero] of Object.entries(out.heroes)) {
+    hero.gear = noGear();
+    const worn = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls]?.gear : null;
+    for (const slot of Object.keys(GEAR_SLOTS)) {
+      const item = isObject(worn) ? cleanItem(worn[slot]) : null;
+      if (item && slotOf(item) === slot && canWear(cls, item)) hero.gear[slot] = item;
+      else if (item) misplaced.push(item);
+    }
+  }
+  const bag = (Array.isArray(raw.bag) ? raw.bag : []).map(cleanItem).filter(Boolean);
+  out.bag = [...bag, ...misplaced].slice(0, BAG_SIZE);
+  const next = Math.max(0, ...seen) + 1;
+  out.nextItem = whole(raw.nextItem, next, MAX_ITEM_ID, next);
 }
 
 function cleanHero(cls, saved) {
@@ -67,7 +102,7 @@ const tidy = (progress) => JSON.stringify(sanitise(progress)); // same progress,
 export function chooseCopy(server, backup) {
   const useServer = (setAside) => ({ from: 'server', progress: server.progress, setAside });
   if (backup === null || backup === undefined) return useServer(false);
-  if (!isObject(backup) || backup.version !== SAVE_VERSION || !looksLikeProgress(backup.progress)) return useServer(true);
+  if (!isObject(backup) || !(backup.version >= 1 && backup.version <= SAVE_VERSION) || !looksLikeProgress(backup.progress)) return useServer(true);
   if (tidy(backup.progress) === tidy(server.progress)) return useServer(false);
   // The server only ever counts up. If this browser has seen a later save, the server went back to an older copy.
   // That may be damage or somebody restoring a copy on purpose, so ask: the player has to pick.
@@ -193,6 +228,8 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
   async function open() {
     const server = await api('GET', '/api/save');
     const { id } = server;
+    // The page is newer than the server: files are replaced at once, but a running server keeps its old code.
+    if (server.version < SAVE_VERSION) throw new SaveError('version', 'The game was updated, but the game server still runs the older version. The owner has to stop and start it once. Your progress is safe: try again after that.');
     if (server.version !== SAVE_VERSION) throw new SaveError('version', 'This page is from a different version of the game. Reload the page.');
     const backup = read(backupKey(id));
     let choice = chooseCopy(server, backup);

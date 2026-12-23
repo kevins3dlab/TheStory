@@ -1,14 +1,16 @@
 // The Characters page: line-up, three cards, equipped skills and the skill list.
 import { CLASSES } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
+import { bagFull, betterFor } from '../rules/gear.js';
 import { MAX_LEVEL, expNeeded, heroStats } from '../rules/levels.js';
 import { canUse, placeInLineup, skillsOf } from '../rules/team.js';
 import { drawPortrait } from './fight.js';
+import { drawGearIcons, percent, wornGear } from './gear-parts.js';
 
 const $ = (id) => document.getElementById(id);
 const PLACES = ['1st', '2nd', '3rd'];
 
-export function createTeamPage({ onLineup, onEquip, onUnequip }) {
+export function createTeamPage({ onLineup, onEquip, onUnequip, onTakeOff, onWearBest }) {
   const root = $('characters');
   let chosen = Object.keys(CLASSES)[0];
   let shown = '';
@@ -20,6 +22,8 @@ export function createTeamPage({ onLineup, onEquip, onUnequip }) {
     const { do: action, value } = button.dataset;
     if (action === 'choose') chosen = value;
     if (action === 'equip') onEquip(chosen, value);
+    if (action === 'takeOff') onTakeOff(chosen, value);
+    if (action === 'best') onWearBest(chosen);
     if (action === 'unequip') onUnequip(chosen, Number(value));
   });
   root.addEventListener('change', (event) => {
@@ -48,10 +52,14 @@ export function createTeamPage({ onLineup, onEquip, onUnequip }) {
     for (const cls of Object.keys(CLASSES)) drawPortrait($(`card-${cls}`).querySelector('canvas'), cls);
 
     const hero = game.heroes.find((h) => h.cls === chosen);
-    const stats = heroStats(chosen, hero.level);
+    const stats = heroStats(hero);
+    const better = betterFor(game, chosen).length;
     const full = !hero.equipped.includes(null);
     $('detail').innerHTML = `
-      <p>${CLASSES[chosen].about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, range ${CLASSES[chosen].range}.</p>
+      <p>${CLASSES[chosen].about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, one attack every ${stats.attackEvery.toFixed(2)}s, ${percent(stats.block)} less damage taken, range ${CLASSES[chosen].range}.</p>
+      <div class="gear-head"><h3>Gear</h3>
+        <button type="button" id="team-best" data-do="best"${better ? ' class="primary"' : ' disabled'}>${better ? `Wear best (${better} better in the bag)` : 'Nothing better in the bag'}</button></div>
+      ${wornGear(hero, 'team', bagFull(game))}
       <div class="columns">
         <div><h3>Equipped skills</h3><ul>${hero.equipped.map((id, i) => `<li>${id
           ? `<button type="button" class="slot" id="slot-${i}" data-do="unequip" data-value="${i}" aria-label="Remove ${SKILLS[id].name}">
@@ -67,13 +75,16 @@ export function createTeamPage({ onLineup, onEquip, onUnequip }) {
         }).join('')}</ul></div>
       </div>`;
 
-    if (active) ($(active) ?? $(`card-${chosen}`)).focus({ preventScroll: true });
+    drawGearIcons($('detail'));
+
+    const again = active && $(active);
+    if (active) (again && !again.disabled ? again : $(`card-${chosen}`)).focus({ preventScroll: true });
   }
 
   return function update(game) {
     if (root.hidden) return;
     // Only rebuild when something other than EXP changed.
-    const now = JSON.stringify([chosen, game.heroes.map((h) => [h.cls, h.level, h.equipped])]);
+    const now = JSON.stringify([chosen, game.heroes.map((h) => [h.cls, h.level, h.equipped, h.gear]), betterFor(game, chosen).length, bagFull(game)]);
     if (now !== shown) {
       shown = now;
       rebuild(game);
