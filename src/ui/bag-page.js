@@ -2,6 +2,7 @@
 import { CLASSES } from '../data/classes.js';
 import { BAG_SIZE, GEAR, RANKS, TIERS } from '../data/gear.js';
 import { bagFull, betterFor, bonusOf, byBest, canWear, compare, goldFor, isWeaker, slotOf, weakerItems } from '../rules/gear.js';
+import { SETTLE, createSteady } from './steady.js';
 import { drawGearIcons, effectOf, iconOf, nameOf, percent, wornGear } from './gear-parts.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,14 +12,20 @@ const goldText = (items) => `${goldFor(items).toLocaleString('en')} gold`;
 export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
   const root = $('bag');
   let chosen = Object.keys(CLASSES)[0];
-  let order = []; // ids as shown. New finds go last, so nothing moves away under a finger.
+  // Ids as shown. Nothing may move under a finger: new finds go last, and an item that left the bag
+  // leaves an empty row until the next sort.
+  let order = [];
   let shown = '';
+  let arrived = { ids: [], at: 0 }; // on a phone a new row pushes the menu down, and lands where a finger may be aiming
   let game = null;
+  const steady = createSteady(() => [$('bag-top'), $('bag-items')]);
 
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-do]');
     if (!button || !game) return;
+    if (event.detail && !steady.look()) return; // the keyboard has no detail, and always knows its button
     const { do: action, value } = button.dataset;
+    if (event.detail && arrived.ids.includes(Number(value)) && performance.now() - arrived.at < SETTLE) return;
     const item = game.bag.find((one) => one.id === Number(value));
     let words = '';
     if (action === 'choose') chosen = value;
@@ -26,11 +33,11 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     if (action === 'wear' && item && onWear(chosen, item.id)) words = `The ${CLASSES[chosen].name} now wears ${nameOf(item)}.`;
     if (action === 'takeOff' && onTakeOff(chosen, value)) words = 'Taken off. It is in the bag.';
     if (action === 'best') words = `The ${CLASSES[chosen].name} put on ${countOf(onWearBest(chosen))}.`;
-    // The second click of a double-click would hit the item that moved up.
-    if (action === 'dismantle' && item && event.detail < 2) words = dismantle([item], isWeaker(game, item) ? '' : `${nameOf(item)} is better than what somebody wears now. Dismantle it for ${goldText([item])}?`);
+    if (action === 'dismantle' && item) words = dismantle([item], isWeaker(game, item) ? '' : `${nameOf(item)} is better than what somebody wears now. Dismantle it for ${goldText([item])}?`);
     if (action === 'weaker') {
       const items = weakerItems(game);
       words = dismantle(items, `Dismantle ${countOf(items.length)} for ${goldText(items)}?\n\nEverybody who could use them already wears something at least as good. Worn gear stays.`);
+      if (words) sort();
     }
     $('bag-note').textContent = words;
     update(game);
@@ -44,13 +51,19 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
 
   const countOf = (n) => `${n} ${n === 1 ? 'item' : 'items'}`;
 
+  // An item that was put on or dismantled just now.
+  function emptyRow(id) {
+    const by = game.heroes.find((h) => Object.values(h.gear).some((item) => item?.id === id));
+    return `<li class="item gone" id="item-${id}" tabindex="-1">${by ? `Worn by the ${CLASSES[by.cls].name}` : 'Dismantled'}</li>`;
+  }
+
   function row(hero, item) {
     const { cls, name } = GEAR[item.type];
     const fits = canWear(chosen, item);
     const more = compare(hero, item);
     const now = hero.gear[slotOf(item)];
-    const versus = !fits ? `Only for the ${CLASSES[cls].name}`
-      : `${more > 0 ? '▲ Better' : more < 0 ? '▼ Weaker' : '= The same'}: ${now ? `wears ${percent(bonusOf(now))}` : 'slot is empty'}`;
+    const versus = !fits ? `${CLASSES[cls].name} only`
+      : `${more > 0 ? '▲ Better' : more < 0 ? '▼ Weaker' : '= Same'}: ${now ? `wears ${percent(bonusOf(now))}` : 'slot empty'}`;
     return `<li class="item" id="item-${item.id}" tabindex="-1" aria-label="${nameOf(item)}, tier ${item.tier}">${iconOf(item)}
       <span class="words"><strong>${TIERS[item.tier - 1].name} ${name}</strong><span class="rank rank-${item.rank}">${RANKS[item.rank].name}</span>
         <small>${effectOf(item)}</small><small class="${fits && more > 0 ? 'better' : ''}">${versus}</small></span>
@@ -65,30 +78,31 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
 
     const known = new Map(game.bag.map((item) => [item.id, item]));
     const fresh = game.bag.filter((item) => !order.includes(item.id)).sort(byBest).map((item) => item.id);
-    order = [...order.filter((id) => known.has(id)), ...fresh];
+    if (order.length) arrived = { ids: fresh, at: performance.now() };
+    order = [...order, ...fresh];
 
     const hero = game.heroes.find((h) => h.cls === chosen);
     const weaker = weakerItems(game);
     const better = betterFor(game, chosen).length;
     const full = bagFull(game);
+    $('bag-full').textContent = full ? 'Full: new finds are left behind.' : '';
     $('bag-title').textContent = `Bag ${game.bag.length}/${BAG_SIZE}`;
     $('bag-top').innerHTML = `
-      ${full ? '<p class="warning">The bag is full. New finds are left behind until you dismantle something.</p>' : ''}
       <ul class="counts" aria-label="Items of each kind">${Object.entries(GEAR).map(([type, { many }]) =>
         `<li><canvas data-gear="${type}" aria-hidden="true"></canvas> ${many} <b>${game.bag.filter((item) => item.type === type).length}</b></li>`).join('')}</ul>
       <div class="choose" role="group" aria-label="Compare with">${Object.keys(CLASSES).map((cls) =>
         `<button type="button" id="bag-${cls}" data-do="choose" data-value="${cls}" aria-pressed="${cls === chosen}">${CLASSES[cls].name}</button>`).join('')}</div>
       ${wornGear(hero, 'bag', full)}
-      <div class="choose">
+      <div class="bulk">
         <button type="button" id="bag-best" data-do="best"${better ? ' class="primary"' : ' disabled'}>Wear best${better ? ` (${better})` : ''}</button>
         <button type="button" id="bag-sort" data-do="sort">Sort by best</button>
         <button type="button" id="bag-weaker" data-do="weaker"${weaker.length ? '' : ' disabled'}>Dismantle weaker gear${weaker.length ? ` (${weaker.length}, ${goldText(weaker)})` : ''}</button>
       </div>`;
-    $('bag-items').innerHTML = order.map((id) => row(hero, known.get(id))).join('') || '<li class="none">Nothing here yet. Monsters sometimes drop gear, and a boss always does.</li>';
+    $('bag-items').innerHTML = order.map((id) => (known.has(id) ? row(hero, known.get(id)) : emptyRow(id))).join('') || '<li class="none">Nothing here yet. Monsters sometimes drop gear, and a boss always does.</li>';
     drawGearIcons(root);
 
     if (!active) return;
-    // A button that is gone or switched off cannot take focus. Then the row that moved up gets it, or the title.
+    // A button that is gone or switched off cannot take focus. Then its row gets it, or the title.
     const again = $(active.id);
     const next = again && !again.disabled ? again : $('bag-items').querySelectorAll('.item')[Math.min(place, order.length - 1)] ?? $('bag-title');
     next.focus({ preventScroll: true });
@@ -96,14 +110,17 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
 
   function update(now) {
     game = now;
-    if (root.hidden) return;
+    if (root.hidden) return steady.reset();
     const state = JSON.stringify([chosen, game.bag.map((item) => item.id), game.heroes.map((h) => Object.values(h.gear).map((item) => item?.id))]);
-    if (state === shown) return;
-    shown = state;
-    rebuild();
+    if (state !== shown) {
+      shown = state;
+      rebuild();
+    }
+    steady.look();
   }
 
   function sort() {
+    arrived.ids = [];
     order = [];
     shown = '';
   }

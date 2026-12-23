@@ -69,8 +69,8 @@ export function takeOff(state, cls, slot) {
   return true;
 }
 
-// Above 0: better than what the hero wears now. 0: just as good.
-export const compare = (hero, item) => strengthOf(item) - strengthOf(hero.gear[slotOf(item)]);
+// Above 0: gives more than what the hero wears now. 0: just as good. Counts what items really give, so also the limit on shoes.
+export const compare = (hero, item) => bonusOf(item) - bonusOf(hero.gear[slotOf(item)]);
 
 export const byBest = (a, b) => strengthOf(b) - strengthOf(a) || a.type.localeCompare(b.type) || a.id - b.id;
 
@@ -86,7 +86,7 @@ export const wearBest = (state, cls) => betterFor(state, cls).filter((item) => w
 
 // ---------- dismantling ----------
 
-// Weaker: every hero who could wear it already wears something at least as strong in that slot.
+// Weaker: every hero who could wear it already wears something at least as good in that slot.
 // With an empty slot, or a weaker item on anybody, it is kept.
 export const isWeaker = (state, item) =>
   state.heroes.every((hero) => !canWear(hero.cls, item) || compare(hero, item) <= 0);

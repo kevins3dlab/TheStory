@@ -12,10 +12,11 @@ Goal: the squad stalls, finds and wears better gear, and breaks through.
 - Hero numbers: level first, then gear, in heroStats (src/rules/levels.js).
 - Shoes work first, then guard on what is left. So the best shoes (40%) and Stand Firm (50%) stop 70% together.
 - A change of hat keeps the HP a hero has, cut to the new top. It never heals or kills.
-- Weaker gear: every hero who could wear it already wears something at least as strong. An empty slot keeps it.
+- Weaker gear: every hero who could wear it already wears something at least as good. An empty slot keeps it. Shoes past the 40% limit count as 40%.
 - Dismantling one item that is not weaker asks first.
 - Taking off needs a free place in the bag. Swapping does not.
-- New finds go to the end of the open bag page, so buttons do not move under a finger. Opening the bag or "Sort by best" sorts it.
+- Nothing on the bag page moves under a finger. New finds go to the end, and a used item leaves an empty row. Opening the bag or "Sort by best" tidies up.
+- Notes, the full warning and the news line have their own space. If the page moves anyway, clicks and taps do not count for 0.7 seconds. The keyboard always works.
 
 ## Numbers
 | | |

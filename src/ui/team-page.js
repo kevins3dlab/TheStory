@@ -4,6 +4,7 @@ import { SKILLS } from '../data/skills.js';
 import { bagFull, betterFor } from '../rules/gear.js';
 import { MAX_LEVEL, expNeeded, heroStats } from '../rules/levels.js';
 import { canUse, placeInLineup, skillsOf } from '../rules/team.js';
+import { createSteady } from './steady.js';
 import { drawPortrait } from './fight.js';
 import { drawGearIcons, percent, wornGear } from './gear-parts.js';
 
@@ -15,10 +16,12 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onTakeOff, onWear
   let chosen = Object.keys(CLASSES)[0];
   let shown = '';
   let shownLineup = '';
+  const steady = createSteady(() => [$('detail'), ...$('detail').querySelectorAll('.worn, .columns')]);
 
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-do]');
     if (!button) return;
+    if (event.detail && !steady.look()) return; // the keyboard has no detail, and always knows its button
     const { do: action, value } = button.dataset;
     if (action === 'choose') chosen = value;
     if (action === 'equip') onEquip(chosen, value);
@@ -56,7 +59,7 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onTakeOff, onWear
     const better = betterFor(game, chosen).length;
     const full = !hero.equipped.includes(null);
     $('detail').innerHTML = `
-      <p>${CLASSES[chosen].about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, one attack every ${stats.attackEvery.toFixed(2)}s, ${percent(stats.block)} less damage taken, range ${CLASSES[chosen].range}.</p>
+      <p class="stats">${CLASSES[chosen].about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, one attack every ${stats.attackEvery.toFixed(2)}s, ${percent(stats.block)} less damage taken, range ${CLASSES[chosen].range}.</p>
       <div class="gear-head"><h3>Gear</h3>
         <button type="button" id="team-best" data-do="best"${better ? ' class="primary"' : ' disabled'}>${better ? `Wear best (${better} better in the bag)` : 'Nothing better in the bag'}</button></div>
       ${wornGear(hero, 'team', bagFull(game))}
@@ -82,7 +85,7 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onTakeOff, onWear
   }
 
   return function update(game) {
-    if (root.hidden) return;
+    if (root.hidden) return steady.reset();
     // Only rebuild when something other than EXP changed.
     const now = JSON.stringify([chosen, game.heroes.map((h) => [h.cls, h.level, h.equipped, h.gear]), betterFor(game, chosen).length, bagFull(game)]);
     if (now !== shown) {
@@ -90,6 +93,7 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onTakeOff, onWear
       rebuild(game);
     }
     exp(game);
+    steady.look();
   };
 
   function exp(game) {

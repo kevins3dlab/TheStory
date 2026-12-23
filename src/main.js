@@ -1,7 +1,7 @@
 // Joins everything up: log in, load the save, run the rules, draw, save again.
-import { newGame, step, takeEvents, changeGear, changeLineup, progressOf } from './rules/combat.js';
-import { dismantle, takeOff, wear, wearBest } from './rules/gear.js';
+import { newGame, step, takeEvents, changeLineup, progressOf } from './rules/combat.js';
 import { equip, unequip } from './rules/team.js';
+import { createGearActions } from './gear-actions.js';
 import { createSaves } from './save.js';
 import { createBagPage } from './ui/bag-page.js';
 import { createFightView } from './ui/fight.js';
@@ -39,21 +39,10 @@ const save = () => { if (game) saves.save(progressOf(game)); };
 
 const view = createFightView($('view'));
 const hud = createHud({ onRepeat() { game.repeat = !game.repeat; save(); } });
-// Changes gear, saves, and passes on what the rules answered.
-const gear = (change) => {
-  const result = changeGear(game, change);
-  save();
-  return result;
-};
-const onTakeOff = (cls, slot) => gear((g) => takeOff(g, cls, slot));
-const onWearBest = (cls) => gear((g) => wearBest(g, cls));
-const bagPage = createBagPage({
-  onTakeOff, onWearBest,
-  onWear: (cls, id) => gear((g) => wear(g, cls, id)),
-  onDismantle: (ids) => gear((g) => dismantle(g, ids)),
-});
+const gearActions = createGearActions(() => game, save);
+const bagPage = createBagPage(gearActions);
 const updateTeam = createTeamPage({
-  onTakeOff, onWearBest,
+  ...gearActions,
   onLineup(change) { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); },
   onEquip(cls, id) { equip(heroOf(cls), id); save(); },
   onUnequip(cls, slot) { unequip(heroOf(cls), slot); save(); },

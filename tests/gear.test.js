@@ -241,3 +241,37 @@ test('drops close together share one message', () => {
   assert.equal(found([drop(false, 'hat', 7, 'epic')]), 'Found Epic Moon Hat.');
   assert.equal(found([drop(false, 'hat'), drop(false, 'bow'), drop(false, 'bow'), drop(true, 'shoes')]), 'Found 3 items. Bag full! Left behind: Rare Twig Shoes.');
 });
+
+test('a whole game with the same luck finds the same things', () => {
+  const play = (seed) => progressOf(simulate({ minutes: 12, seed }).game).bag;
+  assert.ok(play(4).length > 5);
+  assert.deepEqual(play(4), play(4));
+  assert.notDeepEqual(play(4), play(5));
+});
+
+test('a normal monster drops something 3.6% of the time', () => {
+  const luck = seeded(1);
+  let drops = 0;
+  for (let i = 0; i < 100_000; i++) if (rollDrop(1, false, luck)) drops++;
+  assert.ok(drops > 3400 && drops < 3800, String(drops));
+});
+
+test('monsters grow as planned, and some bosses are stronger', () => {
+  const first = (stage, fight) => {
+    const game = newGame({ ...progressOf(newGame()), stage, fight });
+    spawnFight(game);
+    while (fight === 9 && !game.monsters.some((m) => m.boss)) { game.monsters = []; step(game, 0.1); }
+    const m = fight === 9 ? game.monsters.find((one) => one.boss) : game.monsters[0];
+    return [m.maxHp, Number(m.atk.toFixed(1))];
+  };
+  // Mossling, stages 1, 3, 5 and 29. Old Stump, stages 1, 5, 10, 20 and 30.
+  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0)), [[30, 2.4], [84, 6.7], [145, 11.6], [2662, 212.9]]);
+  assert.deepEqual([1, 5, 10, 20, 30].map((stage) => first(stage, 9)), [[540, 21], [2869, 116.6], [8232, 294.5], [23469, 871.2], [65042, 2225.9]]);
+});
+
+test('shoes past the limit are no better than shoes at the limit', () => {
+  const game = withBag(gear('shoes', 7, 'legendary'), gear('shoes', 8, 'legendary'));
+  for (const h of game.heroes) h.gear.shoes = game.bag[0];
+  assert.equal(compare(game.heroes[0], game.bag[1]), 0);
+  assert.deepEqual([betterFor(game, 'fighter'), isWeaker(game, game.bag[1])], [[], true]);
+});

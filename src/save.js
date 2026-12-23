@@ -10,7 +10,7 @@ import { SLOTS, canUse, freshHero, freshProgress, isValidLineup } from './rules/
 // Raise this when the shape of a save changes, and make sure sanitise can read the old ones.
 // 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. A version 1 save simply has none yet.
 export const SAVE_VERSION = 2;
-const MAX_ITEM_ID = 1e12; // far more items than anyone can find
+const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
 export const asideKey = (id) => `lantern-squad-aside-${id}`; // copies that lost, newest first
@@ -48,7 +48,7 @@ function cleanGear(raw, out) {
     if (!isObject(item)) return null;
     const { id, type, tier, rank } = item;
     const known = typeof type === 'string' && Object.hasOwn(GEAR, type) && typeof rank === 'string' && Object.hasOwn(RANKS, rank)
-      && Number.isInteger(tier) && tier >= 1 && tier <= TIERS.length && Number.isInteger(id) && id >= 1 && id <= MAX_ITEM_ID;
+      && Number.isInteger(tier) && tier >= 1 && tier <= TIERS.length && Number.isSafeInteger(id) && id >= 1;
     if (!known || seen.has(id)) return null;
     seen.add(id);
     return { id, type, tier, rank };
@@ -65,8 +65,13 @@ function cleanGear(raw, out) {
   }
   const bag = (Array.isArray(raw.bag) ? raw.bag : []).map(cleanItem).filter(Boolean);
   out.bag = [...bag, ...misplaced].slice(0, BAG_SIZE);
-  const next = Math.max(0, ...seen) + 1;
-  out.nextItem = whole(raw.nextItem, next, MAX_ITEM_ID, next);
+  const kept = [...out.bag, ...Object.values(out.heroes).flatMap((hero) => Object.values(hero.gear))].filter(Boolean);
+  let next = kept.reduce((top, item) => Math.max(top, item.id), 0) + 1;
+  if (next > RENUMBER) {
+    kept.forEach((item, i) => { item.id = i + 1; });
+    next = kept.length + 1;
+  }
+  out.nextItem = raw.nextItem <= RENUMBER ? whole(raw.nextItem, next, RENUMBER, next) : next;
 }
 
 function cleanHero(cls, saved) {
