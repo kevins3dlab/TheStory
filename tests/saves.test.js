@@ -172,6 +172,8 @@ test('choosing between the server and the backup', () => {
   assert.deepEqual(pick({ baseRevision: 9, tab: 'tab-one', seq: 5 }), ['backup', false], 'follows its own save');
   assert.deepEqual(pick({ baseRevision: 9, tab: 'tab-one', seq: 3 }), ['server', true]);
   assert.deepEqual(pick({ version: SAVE_VERSION + 1 }), ['server', true]);
+  assert.deepEqual(pick({ version: 1 }), ['backup', false], 'an older backup is upgraded');
+  assert.deepEqual(pick({ version: 'x' }), ['server', true]);
   assert.deepEqual(chooseCopy(server, 'garbage').from, 'server');
 });
 
@@ -357,4 +359,29 @@ test('changing the password does not interrupt the game', async () => {
   await change;
   await tab.saves.save(gold(21));
   assert.deepEqual([tab.expired, tab.stopped.length, await onServer(id)], [0, 0, 21]);
+});
+
+test('a page that is newer than the running server waits for the owner and changes nothing', async () => {
+  const where = browser({ 'lantern-squad-backup-p-0000000000000000': 'mine' });
+  const saves = createSaves({
+    getStorage: where.getStorage,
+    fetch: async () => Response.json({ id: 'p-0000000000000000', name: 'Ann', version: SAVE_VERSION - 1, revision: 5, progress: gold(1) }),
+  });
+  await assert.rejects(saves.open(), (e) => e.code === 'version' && /owner has to stop and start/.test(e.message));
+  assert.deepEqual([...where.data], [['lantern-squad-backup-p-0000000000000000', 'mine']]);
+});
+
+test('unsent progress from before the update is upgraded after a reload', async () => {
+  const where = browser();
+  const tab = openTab(where);
+  const id = await newPlayer(tab);
+  await tab.saves.open();
+  await stop();
+  await tab.saves.save(gold(55));
+  const { bag, nextItem, ...old } = where.json(backupKey(id)).progress;
+  for (const hero of Object.values(old.heroes)) delete hero.gear;
+  where.data.set(backupKey(id), JSON.stringify({ ...where.json(backupKey(id)), version: 1, progress: old }));
+  await start();
+  const { progress } = await openTab(where).saves.open();
+  assert.deepEqual([progress.gold, progress.bag, where.json(backupKey(id)).version], [55, [], SAVE_VERSION]);
 });

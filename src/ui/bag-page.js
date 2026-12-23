@@ -22,7 +22,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     const item = game.bag.find((one) => one.id === Number(value));
     let words = '';
     if (action === 'choose') chosen = value;
-    if (action === 'sort') order = [];
+    if (action === 'sort') sort();
     if (action === 'wear' && item && onWear(chosen, item.id)) words = `The ${CLASSES[chosen].name} now wears ${nameOf(item)}.`;
     if (action === 'takeOff' && onTakeOff(chosen, value)) words = 'Taken off. It is in the bag.';
     if (action === 'best') words = `The ${CLASSES[chosen].name} put on ${countOf(onWearBest(chosen))}.`;
@@ -50,7 +50,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     const more = compare(hero, item);
     const now = hero.gear[slotOf(item)];
     const versus = !fits ? `Only for the ${CLASSES[cls].name}`
-      : `${more > 0 ? '▲ Better' : more < 0 ? '▼ Weaker' : '= The same'}: ${now ? `wears ${percent(bonusOf(now))}` : 'wears nothing here'}`;
+      : `${more > 0 ? '▲ Better' : more < 0 ? '▼ Weaker' : '= The same'}: ${now ? `wears ${percent(bonusOf(now))}` : 'slot is empty'}`;
     return `<li class="item" id="item-${item.id}" tabindex="-1" aria-label="${nameOf(item)}, tier ${item.tier}">${iconOf(item)}
       <span class="words"><strong>${TIERS[item.tier - 1].name} ${name}</strong><span class="rank rank-${item.rank}">${RANKS[item.rank].name}</span>
         <small>${effectOf(item)}</small><small class="${fits && more > 0 ? 'better' : ''}">${versus}</small></span>
@@ -97,16 +97,20 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
   function update(now) {
     game = now;
     if (root.hidden) return;
-    const state = JSON.stringify([chosen, order.length, game.bag.map((item) => item.id), game.heroes.map((h) => Object.values(h.gear).map((item) => item?.id))]);
+    const state = JSON.stringify([chosen, game.bag.map((item) => item.id), game.heroes.map((h) => Object.values(h.gear).map((item) => item?.id))]);
     if (state === shown) return;
+    shown = state;
     rebuild();
-    shown = JSON.stringify([chosen, order.length, ...JSON.parse(state).slice(2)]);
+  }
+
+  function sort() {
+    order = [];
+    shown = '';
   }
 
   // Every visit starts with the best on top.
   function open() {
-    order = [];
-    shown = '';
+    sort();
     $('bag-note').textContent = '';
   }
 

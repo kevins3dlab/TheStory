@@ -6,6 +6,7 @@ import { connect } from 'node:net';
 import { join } from 'node:path';
 import { MAX_BODY, addressOf, readPublicOrigin } from '../server/api.js';
 import { SAVE_VERSION } from '../src/save.js';
+import { BAG_SIZE, GEAR_SLOTS } from '../src/data/gear.js';
 import { freshProgress } from '../src/rules/team.js';
 import { PASSWORD, newClient, startWorld } from './helpers.js';
 
@@ -422,4 +423,23 @@ test('one visitor with many unfinished requests cannot take everybody\'s place',
     for (const socket of sockets) socket.destroy();
     await own.end();
   }
+});
+
+test('a full bag and full gear fit in a save with plenty of room', async () => {
+  const zoe = newClient(world);
+  const { id } = (await zoe.signUp('ZoeFullBag')).data;
+  const { revision } = (await zoe.call('GET', '/api/save')).data;
+  const body = save(id, revision, Number.MAX_SAFE_INTEGER);
+  let next = 1e12 - 100; // the longest ids there can be
+  const item = (type) => ({ id: next++, type, tier: 8, rank: 'legendary' });
+  body.progress.bag = Array.from({ length: BAG_SIZE }, () => item('gloves'));
+  const weapons = { fighter: 'sword', mage: 'staff', archer: 'bow' };
+  for (const [cls, hero] of Object.entries(body.progress.heroes)) {
+    for (const slot of Object.keys(GEAR_SLOTS)) hero.gear[slot] = item(slot === 'weapon' ? weapons[cls] : slot);
+  }
+  body.progress.nextItem = next;
+  const size = JSON.stringify(body).length;
+  assert.ok(size < MAX_BODY / 3, String(size));
+  assert.equal((await zoe.call('PUT', '/api/save', body)).status, 200);
+  assert.deepEqual((await zoe.call('GET', '/api/save')).data.progress, body.progress);
 });

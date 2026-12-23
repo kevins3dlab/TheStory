@@ -191,6 +191,7 @@ button[aria-pressed="true"], button.primary { background: var(--amber); border-c
   #cards canvas { width: 68px; height: 68px; }
   .columns, .worn, #bag-items { grid-template-columns: minmax(0, 1fr); }
   #drops { font-size: .75rem; top: 2px; }
+  .worn .slot.empty { min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .icons li { transition: none; }

@@ -48,3 +48,40 @@ test('odd shapes never crash the game', () => {
     step(newGame(clean), 0.1);
   }
 });
+
+test('a version 1 save keeps everything and starts with an empty bag', () => {
+  const old = {
+    stage: 11, fight: 4, gold: 4321, repeat: true, lineup: ['mage', 'fighter', 'archer'],
+    heroes: Object.fromEntries(['fighter', 'mage', 'archer'].map((cls) => [cls, { cls, level: 25, exp: 600, equipped: [null, null, null, null] }])),
+  };
+  const { bag, nextItem, ...rest } = sanitise(old);
+  assert.deepEqual([bag, nextItem], [[], 1]);
+  for (const hero of Object.values(rest.heroes)) {
+    assert.deepEqual(hero.gear, noGear());
+    delete hero.gear;
+  }
+  assert.deepEqual(rest, old);
+});
+
+test('bad items are dropped, misplaced ones go to the bag, and cleaning twice changes nothing', () => {
+  const item = (id, type = 'hat', more = {}) => ({ id, type, tier: 1, rank: 'rare', ...more });
+  const raw = {
+    nextItem: 2,
+    bag: [
+      item(1), item(1), item(2, 'constructor'), item(3, 'hat', { tier: 9 }), item(4, 'hat', { tier: 1.5 }), item(5, 'hat', { rank: 'toString' }),
+      item('6'), item(-1), item(NaN), null, 7, [], item(8, ['hat']), item(9, 'hat', { name: '<b>hi</b>' }), item(20),
+    ],
+    heroes: {
+      fighter: { gear: { weapon: item(20, 'sword'), hat: item(21, 'shoes'), gloves: 'x', cape: item(22) } },
+      mage: { gear: { weapon: item(23, 'bow') } }, archer: { gear: [item(24)] },
+    },
+  };
+  const clean = sanitise(raw);
+  assert.deepEqual(clean.bag.map((i) => i.id), [1, 9, 21, 23]);
+  assert.deepEqual(Object.keys(clean.bag[1]), ['id', 'type', 'tier', 'rank'], 'nothing extra comes along');
+  assert.deepEqual([clean.heroes.fighter.gear.weapon.id, clean.heroes.fighter.gear.hat, clean.heroes.mage.gear.weapon], [20, null, null]);
+  assert.equal(clean.nextItem, 24, 'above every number in use');
+  assert.deepEqual(sanitise(clean), clean);
+  assert.equal(sanitise({ bag: Array.from({ length: 5000 }, (_, i) => item(i + 1)) }).bag.length, 40);
+  for (const bag of [null, 'x', {}, 5]) assert.deepEqual(sanitise({ bag, heroes: { mage: { gear: bag } } }).bag, []);
+});

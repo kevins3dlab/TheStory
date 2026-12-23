@@ -191,3 +191,24 @@ test('a busy file is retried; a real disk failure leaves the old save in place',
   await players.write(ann.id, put(one.revision, 2, 2)); // and the queue is not stuck
   assert.equal((await players.load(ann.id)).progress.gold, 2);
 });
+
+test('version 1 saves and their previous copies are upgraded, and a page from before is refused', async () => {
+  const { players, main, previous } = setup();
+  const ann = await players.create('Ann');
+  const old = (gold) => {
+    const { bag, nextItem, ...rest } = progress(gold, 11);
+    for (const hero of Object.values(rest.heroes)) { delete hero.gear; hero.level = 24; }
+    return JSON.stringify({ version: 1, name: 'Ann', revision: ann.revision, savedAt: ann.savedAt, writer: null, progress: rest });
+  };
+  await fs.writeFile(main(ann.id), old(20));
+  await fs.writeFile(previous(ann.id), old(10));
+  const now = await players.load(ann.id);
+  assert.deepEqual([now.version, now.progress.stage, now.progress.gold, now.progress.heroes.mage.level, now.progress.bag], [SAVE_VERSION, 11, 20, 24, []]);
+
+  await assert.rejects(players.write(ann.id, { ...put(ann.revision, 99), version: 1 }), (e) => e.code === 'version' && /Reload the page/.test(e.message));
+  assert.equal(await fs.readFile(main(ann.id), 'utf8'), old(20), 'nothing was written');
+
+  await fs.writeFile(main(ann.id), '{oops');
+  const back = await players.load(ann.id);
+  assert.deepEqual([back.recovered, back.version, back.progress.gold], [true, SAVE_VERSION, 10]);
+});
