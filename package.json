@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node serve.js",
+    "accounts": "node tools/accounts.js",
     "test": "node --test \"tests/**/*.test.js\"",
     "simulate": "node tests/simulate.js"
   }

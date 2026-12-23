@@ -1,25 +1,41 @@
-// Joins everything up: load the save, run the rules, draw, save again.
+// Joins everything up: log in, load the save, run the rules, draw, save again.
 import { newGame, step, takeEvents, changeLineup, progressOf } from './rules/combat.js';
 import { equip, unequip } from './rules/team.js';
-import { load, store } from './save.js';
+import { createSaves } from './save.js';
 import { createFightView } from './ui/fight.js';
 import { createHud } from './ui/hud.js';
+import { createLanding, setUpForm } from './ui/landing.js';
 import { createTeamPage } from './ui/team-page.js';
 
 const $ = (id) => document.getElementById(id);
-const storage = () => window.localStorage;
+const AUTOSAVE = 3000;
+const WELCOME = $('news').textContent;
 
-let game = newGame(load(storage));
+let game = null; // null while nobody is playing
+let playerName = '';
+let nextFrame = 0;
+let last = 0;
 const heroOf = (cls) => game.heroes.find((h) => h.cls === cls);
 
-$('boot').remove();
-$('app').hidden = false;
+const saves = createSaves({
+  getStorage: () => window.localStorage,
+  fetch: (...args) => window.fetch(...args),
+  onNote(words) { if ($('save-note').textContent !== words) $('save-note').textContent = words; },
+  pickBrowser({ name, server, browser }) {
+    const about = (p) => `stage ${p.stage}, ${p.gold} gold, levels ${p.lineup.map((cls) => p.heroes[cls].level).join('/')}`;
+    return confirm(`${name} has two different saves.\n\nThis browser's copy: ${about(browser)}\nThe game server's copy: ${about(server)}\n\nOK uses this browser's copy. Cancel uses the game server's copy, for example if you just restored a backup.\nThe other one is put aside, not deleted.`);
+  },
+  onStopped(words) { pauseGame(); game = null; landing.pause(words, 'Continue'); },
+  onExpired(backedUp) {
+    pauseGame();
+    landing.forms(`Your log in has ended. Log in again to carry on where you were.${backedUp ? '' : ' Keep this page open until then: this browser could not keep a copy of your latest progress.'}`);
+  },
+});
+const save = () => { if (game) saves.save(progressOf(game)); };
 
-const save = () => {
-  $('save-note').textContent = store(storage, progressOf(game)) ? '' : 'This browser is blocking saves, so progress will be lost when you close the page.';
-};
+// ---------- the game page ----------
 
-const drawFight = createFightView($('view')).draw;
+const view = createFightView($('view'));
 const updateHud = createHud({ onRepeat() { game.repeat = !game.repeat; save(); } });
 const updateTeam = createTeamPage({
   onLineup(change) { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); },
@@ -33,24 +49,94 @@ $('open-characters').onclick = () => {
   $('open-characters').setAttribute('aria-expanded', !page.hidden);
 };
 $('reset').onclick = () => {
-  if (!confirm('Start over? Levels, gold and stages will be lost.')) return;
+  if (!confirm(`Start over as ${playerName}? ${playerName}'s levels, gold and stages will be lost.`)) return;
+  if (!game) return; // another tab may have taken over while the question was open
   game = newGame();
+  view.reset();
   save();
 };
+$('notice-ok').onclick = () => { $('notice').hidden = true; };
 
-setInterval(save, 3000);
-addEventListener('pagehide', save);
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-
-let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
   step(game, dt);
   const events = takeEvents(game);
-  drawFight(game, events, dt);
+  view.draw(game, events, dt);
   updateHud(game, events);
   updateTeam(game);
-  requestAnimationFrame(frame);
+  nextFrame = requestAnimationFrame(frame);
+  if (events.some((e) => e.type === 'levelup' || e.type === 'stageclear')) save();
 }
-requestAnimationFrame(frame);
+
+// ---------- starting, pausing and logging out ----------
+
+function notice(words) {
+  $('notice-text').textContent = words;
+  $('notice').hidden = !words;
+}
+
+function showGame() {
+  landing.hide();
+  $('app').hidden = false;
+  $('game-title').focus();
+  last = performance.now();
+  cancelAnimationFrame(nextFrame);
+  nextFrame = requestAnimationFrame(frame);
+  save();
+}
+
+function pauseGame() {
+  cancelAnimationFrame(nextFrame);
+  $('app').hidden = true;
+}
+
+async function play() {
+  // After logging in again the game is still here. Anything else starts from the saved progress.
+  if (!game || !saves.isOpen()) {
+    game = null;
+    const { name, progress, news } = await saves.open();
+    playerName = name;
+    $('player-name').textContent = name;
+    $('change').reset();
+    $('change-name').value = name;
+    $('password-box').open = false;
+    notice(news);
+    $('save-note').textContent = '';
+    $('news').textContent = WELCOME;
+    game = newGame(progress);
+    view.reset();
+  }
+  showGame();
+}
+
+const landing = createLanding({ saves, onPlay: play });
+
+$('log-out').onclick = async () => {
+  if (!game) return;
+  pauseGame();
+  landing.wait();
+  try {
+    const words = await saves.logOut(progressOf(game));
+    if (words === null) return; // the reason is already on the screen
+    game = null;
+    landing.forms(words);
+  } catch (error) {
+    showGame();
+    notice(`You are still logged in. ${error.message} Try to log out again in a moment.`);
+  }
+};
+
+setUpForm($('change'), async () => {
+  await saves.changePassword($('change-current').value, $('change-new').value);
+  $('password-box').open = false;
+  notice('Your password is changed. Other browsers have to log in again.');
+});
+
+setInterval(save, AUTOSAVE);
+// Closing usually fires both of these. The second finds nothing new to save.
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+$('boot').remove();
+landing.start();

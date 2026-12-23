@@ -1,11 +1,17 @@
 // Tiny local web server. Only this computer can reach it (127.0.0.1).
 // Start with: npm start      Another port: set PORT first, e.g. PORT=9000
+// Accounts and saves go in users/. Set USERS_DIR to use another folder.
+// PUBLIC_ORIGIN and CLIENT_IP_HEADER are for playing through a tunnel, see README.md.
 import { createServer } from 'node:http';
 import { readFile, realpath } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createApi, readPublicOrigin, siteOf } from './server/api.js';
+import { holdFolder, usersFolder } from './server/files.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
+// The only things the browser may fetch. Everything else, such as users/, server/ and tests/, stays private.
+const PUBLIC = new Set(['index.html', 'style.css', 'src']);
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -24,37 +30,101 @@ async function findFile(url) {
     const root = await realpath(ROOT);
     const file = await realpath(join(root, path.endsWith('/') ? `${path}index.html` : path));
     const inside = relative(root, file);
-    if (isAbsolute(inside) || inside.split(sep).some((part) => part.startsWith('.'))) return null;
+    const parts = inside.split(sep);
+    if (isAbsolute(inside) || !PUBLIC.has(parts[0]) || parts.some((part) => part.startsWith('.'))) return null;
     return Object.hasOwn(TYPES, extname(file).toLowerCase()) ? file : null;
   } catch {
     return null;
   }
 }
 
-export const server = createServer(async (req, res) => {
-  const send = (status, type, body) => {
-    res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+// The page may only use its own files, and no other site may show it in a frame.
+const HEADERS = {
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+};
+// Far more than a group of friends needs, and little enough for this PC to survive.
+const MAX_CONNECTIONS = 500;
+const MAX_WORKING = 200;
+const MAX_PER_CONNECTION = 10;
+const QUIET = 60_000;
+const HTTPS_ONLY = { 'Strict-Transport-Security': 'max-age=31536000' };
+
+export async function createGameServer(usersDir, { publicOrigin = null, ...options } = {}) {
+  const answerApi = await createApi(usersDir, options);
+  // Slow or stuck connections are dropped, so they cannot pile up.
+  const limits = { headersTimeout: 10_000, requestTimeout: 30_000, connectionsCheckingInterval: 5000 };
+  let working = 0;
+  const perSocket = new WeakMap();
+  const server = createServer(limits, (req, res) => {
+    // Browsers wait for an answer before they ask again on the same connection. A pile of requests is an attack.
+    const mine = (perSocket.get(req.socket) ?? 0) + 1;
+    if (mine > MAX_PER_CONNECTION) return req.socket.destroy();
+    perSocket.set(req.socket, mine);
+    working++;
+    res.once('close', () => {
+      working--;
+      perSocket.set(req.socket, perSocket.get(req.socket) - 1);
+    });
+    if (working > MAX_WORKING) {
+      res.writeHead(503, { 'Retry-After': 5, Connection: 'close' });
+      return res.end();
+    }
+    answer(req, res, siteOf(req, publicOrigin), answerApi).catch((error) => {
+      console.error('Game server:', error.code ?? error.name);
+      res.destroy();
+    });
+  });
+  server.maxConnections = MAX_CONNECTIONS;
+  server.timeout = QUIET; // also drops visitors who ask for things but never read the answers
+  return server;
+}
+
+async function answer(req, res, site, answerApi) {
+  const send = (status, type, body, extra = {}) => {
+    res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-cache', ...HEADERS, ...(site?.secure ? HTTPS_ONLY : {}), ...extra });
     res.end(req.method === 'HEAD' ? undefined : body);
   };
+  if (!site) return send(403, 'text/plain', 'Wrong address');
+  if (req.url.startsWith('/api/')) {
+    const [status, data, extra] = await answerApi(req, site);
+    return send(status, TYPES['.json'], JSON.stringify(data), { 'Cache-Control': 'no-store', ...extra });
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'Not allowed');
   const file = await findFile(req.url);
-  if (!file) return send(404, 'text/plain', 'Not found');
-  try {
-    send(200, TYPES[extname(file).toLowerCase()], await readFile(file));
-  } catch {
-    send(404, 'text/plain', 'Not found');
+  let body = null;
+  try { body = file && await readFile(file); } catch { /* it went away just now */ }
+  if (body === null) return send(404, 'text/plain', 'Not found');
+  return send(200, TYPES[extname(file).toLowerCase()], body);
+}
+
+async function main() {
+  const port = Number(process.env.PORT) || 8080;
+  const publicOrigin = readPublicOrigin(process.env.PUBLIC_ORIGIN);
+  if (publicOrigin && !process.env.CLIENT_IP_HEADER) {
+    throw new Error('PUBLIC_ORIGIN also needs CLIENT_IP_HEADER, such as CF-Connecting-IP. Without it one stranger could block log ins for everybody. See README.md.');
   }
-});
+  const usersDir = usersFolder();
+  if (!await holdFolder(usersDir)) throw new Error('Another game server or accounts command is using the same users folder. Close it first.');
+  const server = await createGameServer(usersDir, { publicOrigin, clientIpHeader: process.env.CLIENT_IP_HEADER });
+  await new Promise((done, fail) => {
+    server.once('error', fail);
+    server.listen(port, '127.0.0.1', done); // only this computer, a tunnel connects from here too
+  }).catch((error) => {
+    throw error.code === 'EADDRINUSE' ? new Error(`Port ${port} is already in use. Close the other program or set PORT to another number.`) : error;
+  });
+  console.log(`Lantern Squad is running at http://127.0.0.1:${port}/  (press Ctrl+C to stop)`);
+  if (publicOrigin) console.log(`It also answers to ${publicOrigin}${publicOrigin.startsWith('https:') ? '' : '. Without https, passwords can be read along the way.'}`);
+  console.log('A new account needs the invite code. To see it: npm run accounts -- code');
+}
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const port = Number(process.env.PORT) || 8080;
-  server.on('error', (error) => {
-    console.error(error.code === 'EADDRINUSE'
-      ? `Port ${port} is already in use. Close the other program or set PORT to another number.`
+  main().catch((error) => {
+    console.error(error.code === 'accounts'
+      ? 'users/accounts.json is missing or damaged, so the game did not start and nothing was changed. See "If something breaks" in README.md.'
       : error.message);
     process.exitCode = 1;
-  });
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`Lantern Squad is running at http://127.0.0.1:${port}/  (press Ctrl+C to stop)`);
   });
 }

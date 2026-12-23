@@ -1,10 +1,16 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { request } from 'node:http';
-import { server } from '../serve.js';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createGameServer } from '../serve.js';
+
+const dir = await mkdtemp(join(tmpdir(), 'story-serve-'));
+const server = await createGameServer(dir);
 
 await new Promise((done) => { server.listen(0, '127.0.0.1', done); });
-after(() => server.close());
+after(async () => { server.close(); await rm(dir, { recursive: true, force: true }); });
 
 // Raw requests, because fetch tidies up ".." before sending.
 const get = (path, method = 'GET') => new Promise((done, fail) => {

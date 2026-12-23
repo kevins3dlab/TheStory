@@ -1,0 +1,213 @@
+// The JSON API. Everything after the first three needs a log in, and always means "the player of whoever is logged in".
+//   POST /api/signup    { name, password, invite }   create an account and log in
+//   POST /api/login     { name, password }
+//   POST /api/logout    {}
+//   GET  /api/me        { id, name }
+//   GET  /api/save      load
+//   PUT  /api/save      { player, version, tab, seq, baseRevision, progress }   save
+//   POST /api/password  { current, password }        change it, and log out everywhere else
+import { isIP } from 'node:net';
+import { checkNewLogin, createAccounts, nameKey } from './accounts.js';
+import { createLimits } from './limits.js';
+import { PlayerError, createPlayers } from './players.js';
+import { DEVICE_DAYS, SESSION_DAYS, createSessions } from './sessions.js';
+
+export const MAX_BODY = 32 * 1024;
+const GIVE_UP = 1024 * 1024;
+const DAY_SECONDS = 24 * 60 * 60;
+const STATUS = {
+  name: 400, password: 400, bad: 400, login: 401, wrong: 401, forbidden: 403, invite: 403, full: 403, missing: 404, method: 405,
+  taken: 409, conflict: 409, switched: 409, newer: 409, version: 409, size: 413, type: 415, slow: 429,
+  damaged: 500, accounts: 500, 'invite-file': 500,
+};
+
+// ---------- where a request comes from ----------
+
+// The one address besides this computer's own that may be used, such as https://game.example.com.
+export function readPublicOrigin(text) {
+  if (!text) return null;
+  let url;
+  try { url = new URL(text); } catch { /* handled below */ }
+  if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password || `${url.origin}/` !== url.href) {
+    throw new Error('PUBLIC_ORIGIN must look like https://game.example.com, with nothing after it.');
+  }
+  return url.origin;
+}
+
+// Which of our own addresses this request was made to, or null.
+// Another website could aim its own name at this computer. Its requests would then carry the wrong Host.
+export function siteOf(req, publicOrigin) {
+  const host = req.headers.host?.toLowerCase();
+  const port = req.socket.localPort;
+  if (publicOrigin && host === new URL(publicOrigin).host) return { origin: publicOrigin, secure: publicOrigin.startsWith('https:') };
+  const local = ['127.0.0.1', 'localhost'].some((name) => host === `${name}:${port}` || (port === 80 && host === name));
+  return local ? { origin: `http://${host}`, secure: false } : null;
+}
+
+// Only used to count failed tries. Behind a tunnel every connection comes from this computer,
+// so the tunnel's own header can be named in CLIENT_IP_HEADER. Anyone could make up a header, so by default none is believed.
+export function addressOf(req, header) {
+  const told = header ? String(req.headers[header.toLowerCase()] ?? '').split(',').at(-1).trim() : '';
+  const address = (isIP(told) ? told : req.socket.remoteAddress ?? '').toLowerCase().replace(/^::ffff:(?=\d+\.)/, '');
+  if (isIP(address) !== 6) return address;
+  // One home gets a whole block of IPv6 addresses, so count the block: the first four groups.
+  const [head, tail] = address.split('%')[0].split('::');
+  const groups = head ? head.split(':') : [];
+  if (tail !== undefined) {
+    const rest = tail ? tail.split(':').length : 0;
+    while (groups.length + rest < 8 && groups.length < 4) groups.push('0');
+    groups.push(...tail.split(':'));
+  }
+  return groups.slice(0, 4).map((g) => parseInt(g, 16) || 0).map((g) => g.toString(16)).join(':');
+}
+
+// ---------- cookies ----------
+
+const COOKIES = { session: SESSION_DAYS, device: DEVICE_DAYS };
+// With __Host-, browsers insist on HTTPS and refuse a cookie planted by a neighbouring site.
+const cookieName = (site, kind) => `${site.secure ? '__Host-' : ''}lantern-${kind}`;
+
+function readCookies(req, site) {
+  const pairs = (req.headers.cookie ?? '').split(';').map((part) => part.trim().split('='));
+  return Object.fromEntries(Object.keys(COOKIES).map((kind) => [kind, pairs.find(([name]) => name === cookieName(site, kind))?.[1]]));
+}
+
+const setCookie = (site, kind, value) =>
+  `${cookieName(site, kind)}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${value ? COOKIES[kind] * DAY_SECONDS : 0}${site.secure ? '; Secure' : ''}`;
+
+// ---------- requests ----------
+
+// Browsers add Origin to every write, and a page cannot fake it.
+function checkOrigin(req, site) {
+  if (req.headers.origin?.toLowerCase() !== site.origin) throw new PlayerError('forbidden', 'Only the game itself may do that.');
+}
+
+async function readBody(req) {
+  if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    throw new PlayerError('type', 'Expected application/json.');
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size <= MAX_BODY) chunks.push(chunk);
+    else if (size > GIVE_UP) break; // leaving the loop closes the connection
+  }
+  if (size > MAX_BODY) throw new PlayerError('size', 'That is too big to be a save.');
+  let body;
+  try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { /* handled below */ }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new PlayerError('bad', 'Expected a JSON object.');
+  return body;
+}
+
+// hashing and now are only changed by tests.
+export async function createApi(dir, { clientIpHeader = '', hashing, now } = {}) {
+  const players = createPlayers(dir);
+  const accounts = createAccounts(dir, players, { hashing });
+  const sessions = createSessions(dir, { now });
+  const limits = createLimits(now);
+  await accounts.prepare();
+
+  // The account this request is logged in to. A new password or another player for the account ends its sessions.
+  async function whoIs(cookies) {
+    const session = await sessions.find(cookies.session);
+    const account = session && await accounts.find(session.name);
+    if (!account || account.playerId !== session.playerId || account.password.salt !== session.salt) {
+      throw new PlayerError('login', 'Please log in.');
+    }
+    return account;
+  }
+
+  async function welcome(account, site, cookies) {
+    const tokens = await sessions.start(account, cookies);
+    return [200, { id: account.playerId, name: account.name }, Object.keys(tokens).map((kind) => setCookie(site, kind, tokens[kind]))];
+  }
+
+  // Counts a try, does the check, and gives the try back unless the check says it was a wrong guess.
+  async function guess(tries, check) {
+    const giveBack = limits.take(...tries);
+    let right;
+    try {
+      right = await check();
+    } catch (error) {
+      giveBack();
+      throw error;
+    }
+    if (right) giveBack();
+    return right;
+  }
+
+  const open = {
+    async signup(req, site, cookies) {
+      const { name, password, invite } = await readBody(req);
+      checkNewLogin({ name: name ?? '', password });
+      limits.take(['signup', addressOf(req, clientIpHeader)]); // also counts the ones that work
+      if (!await accounts.inviteMatches(invite)) throw new PlayerError('invite', 'That invite code is not right. Ask the owner of the game for it.');
+      return welcome(await accounts.create(name, password), site, cookies);
+    },
+    async login(req, site, cookies) {
+      const { name, password } = await readBody(req);
+      const key = nameKey(name) ?? '';
+      const device = await sessions.knownDevice(cookies.device, name);
+      const address = addressOf(req, clientIpHeader);
+      const tries = device ? [['device', `${device} ${key}`]] : [['pair', `${address} ${key}`], ['account', key], ['address', address]];
+      const account = await guess(tries, () => accounts.check(name, password, !!device));
+      if (!account) throw new PlayerError('wrong', 'That user name and password do not match.');
+      return welcome(account, site, cookies);
+    },
+    async logout(req, site, cookies) {
+      await sessions.end(cookies.session);
+      return [200, {}, [setCookie(site, 'session', '')]];
+    },
+  };
+
+  async function route(req, site) {
+    const path = req.url.split('?')[0];
+    const reading = req.method === 'GET' || req.method === 'HEAD';
+    const cookies = readCookies(req, site);
+    if (!reading) checkOrigin(req, site);
+    const action = path.slice('/api/'.length);
+    if (req.method === 'POST' && Object.hasOwn(open, action)) return open[action](req, site, cookies);
+
+    const account = await whoIs(cookies);
+    const mine = { id: account.playerId, name: account.name };
+    switch (`${reading ? 'GET' : req.method} ${path}`) {
+      case 'GET /api/me': return [200, mine];
+      case 'GET /api/save': return [200, { ...(await players.load(mine.id)), ...mine }];
+      case 'PUT /api/save': {
+        const body = await readBody(req);
+        await whoIs(cookies); // again: the body may have taken a while, and the session may have ended
+        // The page says whose progress this is. That never chooses the player, it only stops a mix-up
+        // when a second tab in the same browser has logged in to another account.
+        if (body.player !== mine.id) throw new PlayerError('switched', 'Another account was logged in on this browser, so this game stopped.');
+        return [200, await players.write(mine.id, body)];
+      }
+      case 'POST /api/password': {
+        const { current, password } = await readBody(req);
+        await whoIs(cookies);
+        checkNewLogin({ password });
+        const checked = await guess([['change', mine.id]], () => accounts.check(account.name, current, true));
+        if (!checked) throw new PlayerError('wrong', 'The current password is not right.');
+        return welcome(await accounts.setPassword(account.name, password, checked), site, cookies);
+      }
+      default:
+    }
+    if (['/api/me', '/api/save', '/api/password', ...Object.keys(open).map((name) => `/api/${name}`)].includes(path)) throw new PlayerError('method', 'Not allowed.');
+    throw new PlayerError('missing', 'Not found.');
+  }
+
+  // Returns [status, data, headers] and never throws.
+  return async function answerApi(req, site) {
+    try {
+      const [status, data, cookies = []] = await route(req, site);
+      return [status, data, cookies.length ? { 'Set-Cookie': cookies } : {}];
+    } catch (error) {
+      if (error instanceof PlayerError) {
+        return [STATUS[error.code] ?? 400, { code: error.code, message: error.message }, error.retryAfter ? { 'Retry-After': error.retryAfter } : {}];
+      }
+      // Only the kind of error: never anything the player typed.
+      if (!req.destroyed || req.complete) console.error('Game server:', error.code ?? error.name, error.syscall ?? '');
+      return [500, { code: 'server', message: 'The game server could not read or write its files.' }, {}];
+    }
+  };
+}

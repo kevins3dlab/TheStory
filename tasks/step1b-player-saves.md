@@ -1,5 +1,5 @@
 # Step 1b: Player saves
-Status: proposed, not started. Begins after step 1 passes review. Needs the owner's OK on the plan.
+Status: done 2026-12-23. The "Who is playing" screen was replaced by accounts in step 1c.
 Goal: closing the game never loses progress, and each player's progress is kept separately.
 
 ## Requested by the owner
@@ -14,6 +14,7 @@ Step 1 includes an autosave inside the browser (src/save.js). It holds one playe
 - A simple "Who's playing?" screen: pick a player or add a new one. No passwords while it only runs on this PC.
 - Autosave every few seconds, after important changes, and when the page closes.
 - Keep the browser save as a backup if the server cannot be reached.
+- If the server has gone back to an older copy than the browser has seen, ask the player which to use and keep the other.
 - Move an existing step 1 browser save into the first player created.
 - All loading and saving goes through src/save.js, so files can become a database later without touching the game rules.
 

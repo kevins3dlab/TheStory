@@ -21,14 +21,34 @@ p { margin: 0; }
 small { font-size: .8rem; }
 #boot { max-width: 34rem; margin: 20vh auto; padding: 16px; }
 
+/* Landing page and account forms */
+#landing { max-width: 26rem; margin: 0 auto; padding: 8vh 16px 40px; gap: 14px; }
+#landing h2:focus, #game-title:focus { outline: none; }
+#landing h2 { margin-top: 8px; }
+#landing-note { color: var(--soft); }
+#landing-note:empty, .error:empty { display: none; }
+#landing-pause { display: flex; gap: 10px; }
+#landing-forms { display: grid; gap: 18px; }
+#choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#choice button { min-height: 54px; }
+.account { display: grid; gap: 6px; }
+.account label:not(:first-child) { margin-top: 8px; }
+.account input:not([type="checkbox"]) { width: 100%; min-width: 0; background: var(--deep); cursor: text; }
+.account .check { display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
+.check input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--amber); }
+.account button { margin-top: 10px; }
+.hint { color: var(--soft); font-size: .9rem; }
+.error { color: #ffb3a5; margin-top: 6px; }
+
 #app {
   max-width: 1120px; margin: auto; padding: 14px 16px 40px;
   display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 14px 18px;
 }
 header { grid-column: 1 / -1; }
+#notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
 main { min-width: 0; display: grid; gap: 22px; align-content: start; }
 
-button, select {
+button, select, input {
   font: inherit; color: var(--cream); background: var(--dusk); border: 1px solid var(--line);
   border-radius: 8px; padding: 8px 12px; min-height: 42px; cursor: pointer;
 }
@@ -68,7 +88,9 @@ button[aria-pressed="true"], button.primary { background: var(--amber); border-c
 #gold-line { padding: 4px 2px; font-size: 1.1rem; }
 #gold { color: var(--amber); font-variant-numeric: tabular-nums; }
 #reset { margin-top: 14px; background: none; }
-#save-note { font-size: .9rem; color: #ffb3a5; }
+#password-box summary { cursor: pointer; padding: 8px 2px; }
+#save-note { color: var(--soft); }
+#playing { padding: 4px 2px 0; overflow-wrap: anywhere; }
 
 /* Characters */
 #characters { display: grid; gap: 14px; }
@@ -98,7 +120,7 @@ button[aria-pressed="true"], button.primary { background: var(--amber); border-c
 @media (max-width: 760px) {
   #app { grid-template-columns: minmax(0, 1fr); padding: 10px 10px 30px; }
   #menu { display: grid; grid-template-columns: 1fr 1fr; }
-  #gold-line, #save-note { grid-column: 1 / -1; }
+  #playing, #gold-line, #password-box { grid-column: 1 / -1; }
   #reset { margin: 0; }
   .plate { padding: 8px; }
   .plate .top { display: block; }

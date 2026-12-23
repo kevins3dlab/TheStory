@@ -1,5 +1,5 @@
 # Step 1
-Status: built and reviewed 2026-12-23. Three small review findings fixed and tested. Waiting for the owner to play it.
+Status: done 2026-12-23. Built, reviewed, committed. Balance feedback from the owner welcome.
 Goal: new screen layout, team page, 3 classes with their ranges, 4 skill slots, simple sprites, fall and revive.
 
 ## Files

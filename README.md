@@ -3,6 +3,40 @@
 Lantern Squad, a small side-scrolling auto-battle game that runs in the browser.
 
 - Play: `npm start`, then open http://127.0.0.1:8080/ (Ctrl+C stops it). It needs Node.js and nothing else.
+- Accounts: the first visit asks you to log in or create an account. Creating one needs the invite code, see below. You stay logged in on that browser for 30 days.
+- Saves: progress saves by itself to `users/<player-id>/save.json` on this computer, with one previous copy beside it. The browser keeps a spare copy, so the game carries on if the server stops and catches up when it returns.
 - Test the rules: `npm test`
 - See the balance numbers: `npm run simulate`
 - First prototype: double-click `lantern-squad-v1.html`
+
+## For the owner
+
+Run these on the PC, in the game folder:
+
+| Command | What it does |
+| --- | --- |
+| `npm run accounts -- list` | Accounts, and players without an account, with stage and levels |
+| `npm run accounts -- code` | Shows the invite code to give to a friend |
+| `npm run accounts -- new-code` | Makes a new invite code. The old one stops working |
+| `npm run accounts -- reset <user name>` | Forgotten password: shows a temporary one, once, and logs that account out everywhere |
+| `npm run accounts -- adopt <user name> <player id>` | Gives an account the progress of a player without an account, such as one from before accounts existed. The progress it had before is kept, and the command shows how to go back |
+
+The last three need the game server to be stopped first, and say so if it is not. Friends who are playing can keep going, their browsers catch up afterwards.
+
+Settings (environment variables): `PORT` changes the port. `USERS_DIR` changes the users folder. For playing through a tunnel (not set up yet):
+
+- `PUBLIC_ORIGIN`: the public address, such as `https://game.example.com`. The game refuses any address it does not know.
+- `CLIENT_IP_HEADER`: the header in which the tunnel puts the visitor's address, such as `CF-Connecting-IP`. It is used to slow down password guessing for each address. The game does not start with `PUBLIC_ORIGIN` alone, because one stranger could then block log ins for everybody. Only set it if every visitor comes through that tunnel, because otherwise anyone can make the header up.
+
+## The users folder
+
+`users/` holds the accounts (passwords only as slow, salted hashes), who is logged in, the invite code and all saves. It is never committed or served. Keep it and its backups private.
+
+- Back up: stop the server and copy the whole folder. To restore, stop the server and copy it back. The game asks which save to use if a browser has a different one.
+
+## If something breaks
+
+- `accounts.json` is missing or damaged: the server does not start and nobody can log in, on purpose. Copy `accounts.previous.json` over it **and delete `sessions.json`**, so nobody who was logged out gets back in. That is the list from before the last change, so a password changed or an account created just then has to be done again.
+- `sessions.json` is damaged: everyone just logs in again.
+- "Too many tries" on a new device although the password is right: somebody is guessing at that account. Browsers that logged in before still work. Restarting the server clears the counts.
+- A save is lost: `save.previous.json` is the copy before the last save. Copies that lost out to a newer one are in the browser's local storage, under `lantern-squad-aside-<player-id>` (newest five).

@@ -4,27 +4,17 @@ import { MAX_STAGE } from '../src/data/monsters.js';
 import { MAX_LEVEL, expNeeded } from '../src/rules/levels.js';
 import { freshProgress } from '../src/rules/team.js';
 import { newGame, step } from '../src/rules/combat.js';
-import { SAVE_KEY, load, sanitise, store } from '../src/save.js';
+import { sanitise } from '../src/save.js';
 
-const memory = (text = null) => {
-  const data = new Map(text === null ? [] : [[SAVE_KEY, text]]);
-  return () => ({ getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) });
-};
-
-test('missing, broken or blocked saves start fresh', () => {
-  for (const text of [null, '', '{oops', 'null', '[]', '42', '"hi"']) assert.deepEqual(load(memory(text)), freshProgress());
-  const blocked = () => { throw new Error('blocked'); };
-  assert.deepEqual(load(blocked), freshProgress());
-  assert.equal(store(blocked, freshProgress()), false);
+test('missing or broken saves start fresh', () => {
+  for (const raw of [null, undefined, [], 42, 'hi', {}]) assert.deepEqual(sanitise(raw), freshProgress());
 });
 
 test('a good save comes back unchanged', () => {
   const progress = freshProgress();
   Object.assign(progress, { stage: 4, fight: 7, gold: 123, repeat: true, lineup: ['archer', 'mage', 'fighter'] });
   progress.heroes.fighter = { cls: 'fighter', level: 6, exp: 10, equipped: [null, 'standFirm', 'heavySwing', null] };
-  const storage = memory();
-  assert.ok(store(storage, progress));
-  assert.deepEqual(load(storage), progress);
+  assert.deepEqual(sanitise(JSON.parse(JSON.stringify(progress))), progress);
 });
 
 test('numbers are forced into range', () => {

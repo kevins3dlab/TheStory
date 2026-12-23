@@ -9,6 +9,11 @@
 - Death: cute, sad fall sprite, countdown (start at 8s), then walk back in from the left. All down: stage restarts.
 - Auto mode now. Later: control the main character, others follow.
 
+## Difficulty (owner, 2026-12-23)
+- Finishing a stage is never guaranteed. Monsters should outgrow the squad until gear, skills or levels improve.
+- Players should struggle, stall, replay earlier stages to get stronger, then break through. Stage 5 in step 1 felt like a good struggle.
+- Check stall points by simulation whenever gear, EXP or monster numbers change.
+
 ## Screens
 - Floating fight window: HP bars, repeat toggle, stage number, wave gauge ending in boss, chest and bag buttons, bag-full warning.
 - Side menu with currencies: Characters, Cube Rerolls, Combine, Dismantle, Upgrades, Map.
@@ -17,7 +22,18 @@
 - Combine: 9 of one tier make 1 of the next (8 tiers). Items show tier number and rank border.
 - Dismantle: like Combine, deletes items for gold.
 - Upgrades (gold): skill slots, bag space, offline time, gear drop rate, gold rate.
-- Map: Normal and Chaos modes, 3 areas of 10 stages, stage 10 is a boss.
+  - One row per upgrade, with a button for each step. Bought steps are lit, the next one can be bought, later ones are locked.
+  - Skill slots unlock one at a time. Bag space grows one slot at a time with a progress bar (reference: up to 256).
+  - Offline time grows by the hour (reference: up to 24h). Gear drop rate and bonus gold grow in 5% steps (reference: up to 30%).
+  - Right side: a summary of upgrades owned, then the price and details of the clicked upgrade, and a Buy button.
+  - To decide when building this: step 1 gives all 4 skill slots for free, so agree how many a new squad starts with.
+- Map: Normal and Chaos modes, 3 areas of 10 stages, stage 10 is a boss. Stages are named area-stage, such as 2-7.
+  - A winding path of numbered stages, one area at a time. Shows cleared, next and locked stages, and each first-clear reward.
+  - Side panel: selected stage, best clear time, highest stage cleared, and an Enter button that is disabled for locked stages.
+  - Any cleared stage can be replayed.
+- Fight window extras: a short message for each drop, bag button showing used and total space, bag shows how many drops of each gear type.
+- Chest: a gauge that fills while fighting, then becomes a button. Pressing it drops a chest in front of the squad, who break it for a lot of EXP. Amount to be tuned.
+- Keep fight effects readable. Do not cover the heroes, HP bars or monsters.
 - Coin shop: two tabs, prices, limited stock. Proposed: outfits and small boosts (not yet agreed).
 
 ## Gear

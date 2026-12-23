@@ -1,0 +1,3 @@
+# Player saves. The repo is public, so these must never be committed.
+users/
+node_modules/

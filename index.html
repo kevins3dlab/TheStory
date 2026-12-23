@@ -9,8 +9,57 @@
 </head>
 <body>
 <p id="boot">Lighting the lanterns... If this stays here, start the game with <code>npm start</code> and open the address it prints. Opening the file directly does not work.</p>
+<main id="landing" hidden>
+  <h1>Lantern Squad</h1>
+  <p>Three friends, one lantern and a long road through the night.</p>
+  <h2 id="landing-title" tabindex="-1">Welcome</h2>
+  <p id="landing-note" role="status"></p>
+
+  <div id="landing-pause" hidden>
+    <button id="landing-go" type="button" class="primary">Try again</button>
+    <button id="landing-log-out" type="button">Log out</button>
+  </div>
+
+  <div id="landing-forms" hidden>
+    <div id="choice" role="group" aria-label="Log in or create an account">
+      <button id="choose-login" type="button" aria-pressed="false" aria-controls="login">Log in</button>
+      <button id="choose-signup" type="button" aria-pressed="false" aria-controls="signup">Create account</button>
+    </div>
+    <form id="login" class="account" method="post" hidden>
+      <label for="login-name">User name</label>
+      <input id="login-name" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="login-password">Password</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      <label class="check"><input type="checkbox" data-show> Show password</label>
+      <p class="error" role="alert"></p>
+      <button type="submit" class="primary">Log in</button>
+      <p class="hint">Forgot your password? Ask the owner of the game to reset it.</p>
+    </form>
+    <form id="signup" class="account" method="post" hidden>
+      <label for="signup-name">User name</label>
+      <input id="signup-name" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" aria-describedby="signup-name-hint" required>
+      <p id="signup-name-hint" class="hint">3 to 20 letters, digits, _ or -.</p>
+      <label for="signup-password">Password</label>
+      <input id="signup-password" name="new-password" type="password" autocomplete="new-password" aria-describedby="signup-password-hint" required>
+      <p id="signup-password-hint" class="hint">At least 10 characters. A few random words work well.</p>
+      <label for="signup-again">Password again</label>
+      <input id="signup-again" name="new-password-again" type="password" autocomplete="new-password" required>
+      <label class="check"><input type="checkbox" data-show> Show passwords</label>
+      <label for="signup-invite">Invite code</label>
+      <input id="signup-invite" name="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="signup-invite-hint" required>
+      <p id="signup-invite-hint" class="hint">The owner of the game can give you one.</p>
+      <p class="error" role="alert"></p>
+      <button type="submit" class="primary">Create account and play</button>
+    </form>
+  </div>
+</main>
+
 <div id="app" hidden>
-  <header><h1>Lantern Squad</h1></header>
+  <header>
+    <h1 id="game-title" tabindex="-1">Lantern Squad</h1>
+    <p id="save-note" role="status"></p>
+    <div id="notice" role="status" hidden><p id="notice-text"></p><button id="notice-ok" type="button">OK</button></div>
+  </header>
 
   <main>
     <section id="fight" aria-label="Fight window">
@@ -37,6 +86,8 @@
   </main>
 
   <nav id="menu" aria-label="Side menu">
+    <p id="playing">Playing as <strong id="player-name"></strong></p>
+    <button id="log-out" type="button">Log out</button>
     <p id="gold-line">Gold <strong id="gold">0</strong></p>
     <button id="open-characters" type="button" aria-expanded="true" aria-controls="characters">Characters</button>
     <button type="button" disabled>Cube Rerolls <small>coming soon</small></button>
@@ -45,7 +96,21 @@
     <button type="button" disabled>Upgrades <small>coming soon</small></button>
     <button type="button" disabled>Map <small>coming soon</small></button>
     <button id="reset" type="button">Start over</button>
-    <p id="save-note"></p>
+    <details id="password-box">
+      <summary>Change password</summary>
+      <form id="change" class="account" method="post">
+        <input id="change-name" name="username" autocomplete="username" readonly hidden>
+        <label for="change-current">Current password</label>
+        <input id="change-current" name="password" type="password" autocomplete="current-password" required>
+        <label for="change-new">New password</label>
+        <input id="change-new" name="new-password" type="password" autocomplete="new-password" required>
+        <label for="change-again">New password again</label>
+        <input id="change-again" name="new-password-again" type="password" autocomplete="new-password" required>
+        <label class="check"><input type="checkbox" data-show> Show passwords</label>
+        <p class="error" role="alert"></p>
+        <button type="submit">Change password</button>
+      </form>
+    </details>
   </nav>
 </div>
 <script type="module" src="src/main.js"></script>

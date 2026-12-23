@@ -1,13 +1,23 @@
-// Loading and saving. Anything odd in a save is replaced with a safe value.
+// Loading and saving. The game only talks to this file, so where saves live can change later.
+// 1. Checking: anything odd in a save is replaced with a safe value. The server uses this part too.
+// 2. createSaves: logs in, talks to the server and keeps a backup of each player in the browser.
 import { MAX_STAGE } from './data/monsters.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { SLOTS, canUse, freshHero, freshProgress, isValidLineup } from './rules/team.js';
 
-export const SAVE_KEY = 'lantern-squad-v2';
+export const SAVE_VERSION = 1; // raise this when the shape of a save changes, and upgrade old ones
+// Backups belong to one player, so one account never sees another account's backup in the same browser.
+export const backupKey = (id) => `lantern-squad-backup-${id}`;
+export const asideKey = (id) => `lantern-squad-aside-${id}`; // copies that lost, newest first
+const MAX_ASIDE = 5;
+const TIMEOUT = 5000;
+const LOGIN_TIMEOUT = 20_000; // checking a password is slow on purpose
 
-const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+export const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const whole = (v, min, max, fallback) =>
   Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : fallback;
+
+export const looksLikeProgress = (v) => isObject(v) && Number.isFinite(v.stage) && isObject(v.heroes);
 
 export function sanitise(raw) {
   const out = freshProgress();
@@ -39,19 +49,264 @@ function cleanHero(cls, saved) {
 }
 
 // getStorage is a function because just touching localStorage can throw when it is blocked.
-export function load(getStorage) {
+function store(getStorage, value, key) {
   try {
-    return sanitise(JSON.parse(getStorage().getItem(SAVE_KEY)));
-  } catch {
-    return freshProgress();
-  }
-}
-
-export function store(getStorage, progress) {
-  try {
-    getStorage().setItem(SAVE_KEY, JSON.stringify(progress));
+    getStorage().setItem(key, JSON.stringify(value));
     return true;
   } catch {
     return false;
   }
+}
+
+// ---------- choosing a copy ----------
+
+const tidy = (progress) => JSON.stringify(sanitise(progress)); // same progress, same text
+
+// Chooses between the server's save and this browser's backup.
+// setAside: the backup lost, but holds something the server may not have.
+export function chooseCopy(server, backup) {
+  const useServer = (setAside) => ({ from: 'server', progress: server.progress, setAside });
+  if (backup === null || backup === undefined) return useServer(false);
+  if (!isObject(backup) || backup.version !== SAVE_VERSION || !looksLikeProgress(backup.progress)) return useServer(true);
+  if (tidy(backup.progress) === tidy(server.progress)) return useServer(false);
+  // The server only ever counts up. If this browser has seen a later save, the server went back to an older copy.
+  // That may be damage or somebody restoring a copy on purpose, so ask: the player has to pick.
+  if (backup.baseRevision > server.revision) return { from: 'backup', progress: sanitise(backup.progress), setAside: false, ask: true };
+  if (!backup.synced) {
+    // If the same tab wrote the server's save, the backup follows on from it. The reply just got lost.
+    const follows = isObject(server.writer) && server.writer.tab === backup.tab && backup.seq > server.writer.seq;
+    if (follows || backup.baseRevision === server.revision) return { from: 'backup', progress: sanitise(backup.progress), setAside: false };
+  }
+  return useServer(!backup.synced);
+}
+
+export class SaveError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+// onNote(text): something the player should know about saving; '' means all is well.
+// pickBrowser({ name, server, browser }): the server went back to an older copy. True means use the browser's progress.
+// onStopped(text): someone else is playing this player now. Stop the game, nothing more will be saved.
+// onExpired(backedUp): the log in has ended. Pause and ask to log in again. Until then only the browser backup is written.
+export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = () => {}, onExpired = () => {}, pickBrowser = () => true }) {
+  let session = null;
+
+  const readText = (key) => {
+    try { return getStorage().getItem(key); } catch { return null; }
+  };
+  const read = (key) => {
+    const text = readText(key);
+    try { return JSON.parse(text); } catch { return text; }
+  };
+
+  async function api(method, path, body, timeout = TIMEOUT) {
+    let response;
+    let data;
+    try {
+      response = await fetch(path, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body && JSON.stringify(body),
+        cache: 'no-store',
+        keepalive: method === 'PUT', // lets a save finish while the page is closing
+        signal: AbortSignal.timeout(timeout),
+      });
+      data = await response.json();
+    } catch {
+      throw new SaveError('offline', 'The game server is not answering.');
+    }
+    if (!response.ok || !isObject(data)) throw new SaveError(data?.code ?? 'server', data?.message ?? 'The game server had a problem.');
+    return data;
+  }
+
+  // ---------- logging in and out ----------
+
+  // Who is logged in on this browser: { id, name }, or null.
+  async function me() {
+    try {
+      return await api('GET', '/api/me');
+    } catch (error) {
+      if (error.code === 'login') return null;
+      throw error;
+    }
+  }
+
+  // If the same player logs in again after the log in ended, the game can carry on where it was.
+  async function enter(path, body) {
+    const { id } = await api('POST', path, body, LOGIN_TIMEOUT);
+    if (session?.expired && !session.stopped && session.id === id) session.expired = false;
+    else session = null; // its backup stays in this browser
+  }
+  const logIn = (name, password) => enter('/api/login', { name, password });
+  const signUp = (name, password, invite) => enter('/api/signup', { name, password, invite });
+
+  // The old log in stops working just before the new one arrives, so no save may be on its way at that moment.
+  async function changePassword(current, password) {
+    const s = session;
+    if (s) {
+      s.held = true;
+      await s.sending;
+    }
+    try {
+      await api('POST', '/api/password', { current, password }, LOGIN_TIMEOUT);
+    } finally {
+      if (s) s.held = false;
+    }
+  }
+
+  // Saves one last time (if there is a game to save) and logs out. Returns something to tell the player, or ''.
+  // Returns null if it did not work and onStopped or onExpired has already said why.
+  async function logOut(progress) {
+    const s = progress ? session : null;
+    if (s) {
+      s.closing = true;
+      await save(progress);
+    }
+    try {
+      await api('POST', '/api/logout', {});
+    } catch (error) {
+      if (!s) throw error;
+      s.closing = false;
+      if (s.stopped) onStopped(s.stopped);
+      else if (s.expired) onExpired(s.backedUp);
+      else throw error;
+      return null;
+    }
+    session = null;
+    if (!s) return '';
+    if (s.stopped) return s.stopped;
+    if (s.savedSeq === s.seq) return '';
+    return s.backedUp ? 'The latest progress did not reach the game server. It is kept in this browser and will be sent next time you log in here.'
+      : 'The latest progress could not be saved.';
+  }
+
+  // ---------- one player ----------
+
+  function putAside(id, copy) {
+    const before = read(asideKey(id));
+    return store(getStorage, [copy, ...(Array.isArray(before) ? before : [])].slice(0, MAX_ASIDE), asideKey(id));
+  }
+
+  async function open() {
+    const server = await api('GET', '/api/save');
+    const { id } = server;
+    if (server.version !== SAVE_VERSION) throw new SaveError('version', 'This page is from a different version of the game. Reload the page.');
+    const backup = read(backupKey(id));
+    let choice = chooseCopy(server, backup);
+    const news = [];
+    if (choice.ask) {
+      if (await pickBrowser({ name: server.name, server: server.progress, browser: choice.progress })) {
+        putAside(id, { ...backup, synced: true, baseRevision: server.revision, savedAt: server.savedAt, progress: server.progress });
+      } else choice = { from: 'server', progress: server.progress, setAside: true };
+    }
+    const kept = !choice.setAside || putAside(id, backup);
+    if (choice.setAside) {
+      news.push(kept
+        ? "This browser had a different copy of this player. The game server's save was used and the other copy was put aside."
+        : "This browser has a different copy of this player, and its storage is full. The game server's save was used. The other copy was left where it is, so this browser cannot keep a backup of what you play now.");
+    }
+    if (choice.ask) news.push("This browser's copy was used, as you chose.");
+    else if (choice.from === 'backup') news.push('This browser had newer progress than the game server, so that was used.');
+    else if (server.recovered) news.push('The newest save file could not be read, so the copy before it was used.');
+    // seq counts this tab's versions of the progress; savedSeq is the last one the server has.
+    session = {
+      id, name: server.name, tab: crypto.randomUUID(), base: server.revision, text: tidy(choice.progress),
+      seq: choice.from === 'backup' ? 1 : 0, savedSeq: 0, sendingSeq: 0, sending: null, stopped: '', expired: false, held: false, closing: false, trouble: false,
+      found: readText(backupKey(id)), // the backup as it was before this tab
+      keepFound: !kept, // it is the only copy of something, so never write over it
+    };
+    writeBackup(session); // also tells other tabs that this one has taken over
+    return { name: server.name, progress: JSON.parse(session.text), news: news.join(' ') };
+  }
+
+  const backupOf = (s) => ({
+    version: SAVE_VERSION, name: s.name, synced: s.savedSeq === s.seq, baseRevision: s.base, tab: s.tab, seq: s.seq,
+    savedAt: new Date().toISOString(), progress: JSON.parse(s.text),
+  });
+  const writeBackup = (s) => { s.backedUp = !s.keepFound && store(getStorage, backupOf(s), backupKey(s.id)); };
+
+  // Another tab in this browser shares the backup, so its mark there means it took over.
+  // The backup found at the start does not count: it is still there when storage is too full to replace it.
+  function takenOver(s) {
+    const text = readText(backupKey(s.id));
+    if (text === null || text === s.found) return false;
+    const backup = read(backupKey(s.id));
+    return isObject(backup) && backup.tab !== s.tab;
+  }
+
+  function stop(s, message) {
+    if (s.stopped) return;
+    s.stopped = message;
+    // The backup stays, and the next time this player is opened here it is compared with the server again.
+    if (s.savedSeq !== s.seq && (takenOver(s) || !s.backedUp)) putAside(s.id, backupOf(s));
+    if (!s.closing) onStopped(message);
+  }
+
+  const ELSEWHERE = "This account's save was changed somewhere else, such as another tab or browser. This one stopped, so nothing newer is overwritten.";
+
+  // Call as often as you like: it only writes when something changed or is still waiting to be sent.
+  function save(progress) {
+    const s = session;
+    if (!s || s.stopped) return Promise.resolve();
+    const text = tidy(progress);
+    const changed = text !== s.text;
+    if (changed) {
+      s.text = text;
+      s.seq++;
+    }
+    if (takenOver(s)) {
+      stop(s, ELSEWHERE);
+      return Promise.resolve();
+    }
+    if (changed) writeBackup(s);
+    if (s.savedSeq === s.seq || s.expired || s.held) return Promise.resolve();
+    if (s.sendingSeq !== s.seq) {
+      s.sendingSeq = s.seq;
+      s.sending = send(s, s.seq);
+    }
+    return s.sending;
+  }
+
+  async function send(s, seq) {
+    try {
+      const { revision } = await api('PUT', '/api/save', {
+        player: s.id, version: SAVE_VERSION, tab: s.tab, seq, baseRevision: s.base, progress: JSON.parse(s.text),
+      });
+      if (s.stopped) return;
+      s.savedSeq = Math.max(s.savedSeq, seq);
+      s.base = Math.max(s.base, revision);
+      if (takenOver(s)) return stop(s, ELSEWHERE);
+      writeBackup(s);
+      if (s === session) onNote(s.trouble ? 'Connected again. Your progress is saved.' : '');
+      s.trouble = false;
+    } catch (error) {
+      if (s.stopped) return;
+      if (error.code === 'conflict') return stop(s, ELSEWHERE);
+      if (error.code === 'login') return expire(s);
+      if (error.code === 'switched' || error.code === 'newer' || error.code === 'version') return stop(s, error.message);
+      s.trouble = true;
+      if (s !== session) return;
+      const why = error.code === 'offline' ? 'The game server is not answering.' : `The game server could not save: ${error.message}`;
+      onNote(s.backedUp
+        ? `${why} Keep playing: your progress is kept in this browser and will be sent when the server is back.`
+        : `${why} This browser is blocking backups too, so keep this page open until the server is back.`);
+    } finally {
+      if (s.sendingSeq === seq) s.sendingSeq = 0;
+    }
+  }
+
+  function expire(s) {
+    if (s.expired || s !== session) return;
+    s.expired = true;
+    s.trouble = true; // so the first save after logging in again says that all is well
+    if (!s.closing) onExpired(s.backedUp);
+  }
+
+  // Whether the game on the screen may carry on as it is, without loading it again.
+  const isOpen = () => session !== null && !session.stopped && !session.expired;
+
+  return { me, logIn, signUp, logOut, changePassword, open, save, isOpen };
 }

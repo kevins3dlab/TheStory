@@ -246,7 +246,15 @@ export function createFightView(canvas) {
     ctx.globalAlpha = 1;
   }
 
-  return { draw };
+  // A different player's game starts: nothing from the last one may linger.
+  function reset() {
+    effects = [];
+    motion = {};
+    banner = null;
+    fade = 1;
+  }
+
+  return { draw, reset };
 }
 
 // One small still picture for a character card.
