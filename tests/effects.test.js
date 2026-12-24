@@ -207,7 +207,7 @@ test('the skill texts have the real numbers and are short enough for a phone', (
   const most = `up to ${CRACKS.most} cracks`;
   says('shieldBump', `Dazes for ${SKILLS.shieldBump.stun}s`, `${BOSS * 100}% armor`, each, `${CRACKS.time}s`, most);
   says('weakSpot', each, `${CRACKS.time}s`, most);
-  says('recklessBlow', `${SKILLS.recklessBlow.cost * 100}% of max HP`, `${CRACKS.each * SKILLS.recklessBlow.cracks * 100}% less`, `${CRACKS.time}s`);
+  says('recklessBlow', `${SKILLS.recklessBlow.cost * 100}% of max HP`, `${CRACKS.each * SKILLS.recklessBlow.cracks * 100}% armor gone`, `${CRACKS.time}s`);
   says('pinningShot', `${SKILLS.pinningShot.stun}s`, `${MARK.more * 100}% more damage`, `${MARK.time}s`);
 });
 

@@ -43,6 +43,6 @@ export const SKILLS = {
   wildSwing: { cls: 'berserker', name: 'Wild Swing', level: 1, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits a small group.' },
   bloodFeast: { cls: 'berserker', name: 'Blood Feast', level: 8, cd: 14, kind: 'strike', power: 1.8, feast: 0.25, below: 0.4, about: 'A heavy hit that gives back 25% of max HP. By itself only when badly hurt.' },
   roar: { cls: 'berserker', name: 'Roar', level: 12, cd: 12, kind: 'area', power: 1, radius: 100, stun: 1.2, about: 'Hurts and dazes everything nearby.' },
-  recklessBlow: { cls: 'berserker', name: 'Reckless Blow', level: 20, cd: 12, kind: 'strike', power: 4, cost: 0.12, above: 0.3, cracks: 2, about: 'A giant hit that costs 12% of max HP, but never the last of it. Makes 2 cracks in the armor.' },
+  recklessBlow: { cls: 'berserker', name: 'Reckless Blow', level: 20, cd: 12, kind: 'strike', power: 4, cost: 0.12, above: 0.3, cracks: 2, about: 'A giant hit that costs 12% of max HP, but never the last of it. 2 cracks: 10% armor gone for 10s.' },
   redStorm: { cls: 'berserker', name: 'Red Storm', level: 30, cd: 16, kind: 'area', power: 3.6, radius: 120, about: 'Spins through a whole group.' },
 };
