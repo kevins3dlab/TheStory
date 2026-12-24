@@ -11,7 +11,14 @@ import { drawGearIcons, percent, wornGear } from './gear-parts.js';
 const $ = (id) => document.getElementById(id);
 const PLACES = ['1st', '2nd', '3rd'];
 
-export function createTeamPage({ onLineup, onEquip, onUnequip, onTakeOff, onWearBest }) {
+// Says how it is now. A press changes it to the other one.
+const modeButton = (hero, id) => {
+  const manual = hero.manual.includes(id);
+  const [now, other] = manual ? ['Manual', 'Auto'] : ['Auto', 'Manual'];
+  return `<button type="button" class="mode${manual ? ' manual' : ''}" id="mode-${id}" data-do="${other.toLowerCase()}" data-value="${id}" aria-label="${now}: ${SKILLS[id].name}. Change to ${other}">${now}</button>`;
+};
+
+export function createTeamPage({ onLineup, onEquip, onUnequip, onManual, onTakeOff, onWearBest }) {
   const root = $('characters');
   let chosen = Object.keys(CLASSES)[0];
   let shown = '';
@@ -27,6 +34,7 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onTakeOff, onWear
     if (action === 'equip') onEquip(chosen, value);
     if (action === 'takeOff') onTakeOff(chosen, value);
     if (action === 'best') onWearBest(chosen);
+    if (action === 'auto' || action === 'manual') onManual(chosen, value, action === 'manual');
     if (action === 'unequip') onUnequip(chosen, Number(value));
   });
   root.addEventListener('change', (event) => {
@@ -64,10 +72,11 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onTakeOff, onWear
         <button type="button" id="team-best" data-do="best"${better ? ' class="primary"' : ' disabled'}>${better ? `Wear best (${better} better in the bag)` : 'Nothing better in the bag'}</button></div>
       ${wornGear(hero, 'team', bagFull(game))}
       <div class="columns">
-        <div><h3>Equipped skills</h3><ul>${hero.equipped.map((id, i) => `<li>${id
+        <div><h3>Equipped skills</h3><ul class="equipped">${hero.equipped.map((id, i) => `<li>${id
           ? `<button type="button" class="slot" id="slot-${i}" data-do="unequip" data-value="${i}" aria-label="Remove ${SKILLS[id].name}">
-              <span>${SKILLS[id].name}</span><small>Remove</small></button>`
-          : `<div class="slot empty">Slot ${i + 1} is empty</div>`}</li>`).join('')}</ul></div>
+              <span>${SKILLS[id].name}</span><small>Remove</small></button>${modeButton(hero, id)}`
+          : `<div class="slot empty">Slot ${i + 1} is empty</div>`}</li>`).join('')}</ul>
+          <p class="hint">Auto: goes off by itself. Manual: only when you tap it in the fight window. The button "All auto" there goes before this.</p></div>
         <div><h3>${CLASSES[chosen].name} skills</h3><ul>${skillsOf(chosen).map((id) => {
           const skill = SKILLS[id];
           const open = canUse(hero, id);
@@ -87,7 +96,7 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onTakeOff, onWear
   return function update(game) {
     if (root.hidden) return steady.reset();
     // Only rebuild when something other than EXP changed.
-    const now = JSON.stringify([chosen, game.heroes.map((h) => [h.cls, h.level, h.equipped, h.gear]), betterFor(game, chosen).length, bagFull(game)]);
+    const now = JSON.stringify([chosen, game.heroes.map((h) => [h.cls, h.level, h.equipped, h.manual, h.gear]), betterFor(game, chosen).length, bagFull(game)]);
     if (now !== shown) {
       shown = now;
       rebuild(game);

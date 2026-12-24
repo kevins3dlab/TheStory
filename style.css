@@ -81,13 +81,25 @@ button[aria-pressed="true"], button.primary:not(:disabled) { background: var(--a
 .meter i { display: block; height: 100%; width: 100%; background: var(--green); transform-origin: left; }
 .meter.low i { background: var(--red); }
 .meter.exp i { background: var(--amber); }
-.icons { display: flex; gap: 5px; list-style: none; margin: 7px 0 0; padding: 0; }
-.icons li { position: relative; flex: 0 1 26px; min-width: 0; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; transition: border-color .3s, box-shadow .3s; }
+/* Skill buttons. Each state has its own mark, not only its own colour: a dark clock while recovering,
+   M for Manual, and a number in the corner (first, second...) for a tapped skill that waits to go off. */
+#plates { container-type: inline-size; }
+.icons { display: grid; grid-template-columns: repeat(2, minmax(44px, 48px)); gap: 2px; list-style: none; margin: 7px -4px 0; padding: 0; }
+.icons li { position: relative; aspect-ratio: 1; }
+.icons button { position: relative; display: block; width: 100%; height: 100%; min-height: 0; padding: 0; border-radius: 8px; overflow: hidden; background: none; touch-action: manipulation; transition: border-color .3s, box-shadow .3s; }
+.icons button:focus-visible { outline-offset: -3px; }
 .icons canvas { display: block; width: 100%; height: 100%; }
 .icons i { position: absolute; inset: 0; background: conic-gradient(from 0turn, rgba(10,16,24,.78) calc(var(--left, 0) * 1turn), transparent 0); }
-.icons .used { border-color: var(--amber); box-shadow: 0 0 9px 1px var(--amber); }
+.icons .ready.manual button { border: 2px solid var(--amber); }
+.icons .used button { border-color: var(--amber); box-shadow: 0 0 9px 1px var(--amber); }
 .icons .used i { background: none; }
-.icons .empty { border-style: dashed; opacity: .5; }
+.icons .wanted button { border: 3px double var(--cream); background: none; }
+.icons b, .hand { position: absolute; display: none; min-width: 17px; font-size: 13px; line-height: 17px; font-weight: bold; text-align: center; border-radius: 5px; }
+.icons b { top: 0; right: 0; background: var(--cream); color: var(--night); }
+.icons .hand { left: 0; bottom: 0; background: var(--night); color: var(--cream); }
+.icons .wanted b, .icons .manual .hand { display: block; }
+.icons .empty { border: 1px dashed var(--line); border-radius: 8px; opacity: .5; }
+@container (min-width: 650px) { .icons { grid-template-columns: repeat(4, minmax(44px, 48px)); gap: 4px; margin-inline: 0; } }
 .plate.down .icons { opacity: .45; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Always room for two lines, so a message never moves the pages below. */
@@ -126,7 +138,11 @@ button[aria-pressed="true"], button.primary:not(:disabled) { background: var(--a
 #detail > p { color: var(--soft); margin-bottom: 12px; }
 .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; }
 .columns ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.slot { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.equipped li { display: flex; gap: 6px; }
+.equipped + .hint { margin-top: 8px; }
+.mode { flex: 0 0 5.6rem; min-height: 44px; padding: 6px; }
+.mode.manual { border: 2px solid var(--amber); }
+.slot { width: 100%; min-width: 0; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .slot.empty { border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; min-height: 42px; color: var(--soft); }
 .skill { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--dusk); padding-bottom: 8px; }
 .skill p { font-size: .9rem; color: var(--soft); }
@@ -228,8 +244,8 @@ button[aria-pressed="true"], button.primary:not(:disabled) { background: var(--a
 }
 @media (max-width: 520px) {
   .bar { flex-wrap: wrap; }
-  #gauge { order: 3; flex-basis: 100%; }
-  #stage { flex: 1; }
+  #gauge { flex: 1 1 calc(100% - 9rem); }
+  #auto-all, #repeat { flex: 1; padding: 6px; }
   /* The bag button gets all the room that is left, so a longer count never starts a new row. */
   .foot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
   .foot small { display: block; }
@@ -268,5 +284,5 @@ button[aria-pressed="true"], button.primary:not(:disabled) { background: var(--a
 }
 @media (max-width: 15em) { .foot { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) {
-  .icons li { transition: none; }
+  .icons button { transition: none; }
 }

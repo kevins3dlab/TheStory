@@ -13,9 +13,12 @@ function fakePage(t) {
   const parts = {};
   const blank = (id) => {
     const attributes = {};
+    const inside = {}; // the same part every time, as on a real page
+    const marks = new Set();
     return Object.assign(new EventTarget(), {
       id, top: 0, attributes, innerHTML: '', textContent: '', className: '', hidden: false, disabled: false, dataset: {}, children: [],
-      style: { setProperty() {} }, classList: { toggle() {} }, replaceChildren() {}, getContext: () => fakeCanvas().ctx, querySelector: (what) => blank(what),
+      style: { setProperty() {} }, marks, classList: { toggle(name, on) { if (on) marks.add(name); else marks.delete(name); } }, replaceChildren(...list) { this.children = list; }, getContext: () => fakeCanvas().ctx,
+      querySelector: (what) => (inside[what] ??= blank(what)), querySelectorAll: (what) => (inside[`all ${what}`] ??= Array.from({ length: 4 }, () => blank(what))),
       setAttribute(name, value) { attributes[name] = String(value); }, getBoundingClientRect() { return { top: this.top }; },
     });
   };
@@ -124,4 +127,43 @@ test('the news line: clear times, entering, and a hint after every 3 wipes but n
   const hints = (stage) => [1, 2, 3, 4, 6].map((wipes) => /Map/.test(says({ type: 'wipe', stage, wipes })));
   assert.deepEqual([hints(2), hints(1)], [[false, false, true, false, true], [false, false, false, false, false]]);
   assert.equal(part('stage').textContent, 'Stage 1-1');
+});
+
+test('skill buttons: the same ones all the time, with a name and a state in words for each skill', (t) => {
+  const { part } = fakePage(t);
+  part('gauge').children = [];
+  const taps = [];
+  const hud = createHud({ onRepeat() {}, onAutoAll() {}, onTap: (...tap) => taps.push(tap) });
+  const game = newGame();
+  const [fighter] = game.heroes;
+  fighter.manual = ['heavySwing'];
+  const show = () => {
+    hud.update(game, []);
+    const slot = part('plates').children[0].querySelectorAll('.icons li')[0];
+    const button = slot.querySelector('button');
+    return { button, marks: [...slot.marks].filter((m) => m !== 'used').sort().join(' '), order: slot.querySelector('b').textContent, name: button.attributes['aria-label'], pressed: button.attributes['aria-pressed'], says: slot.querySelector('.say').textContent };
+  };
+  const { button, ...ready } = show();
+  assert.deepEqual(ready, { marks: 'manual ready', order: '', name: 'Heavy Swing, Manual', pressed: 'false', says: 'Ready' });
+  fighter.wanted = ['heavySwing'];
+  fighter.cooldowns.heavySwing = 3;
+  const { button: same, ...waiting } = show();
+  assert.deepEqual(waiting, { marks: 'manual wanted', order: 1, name: 'Heavy Swing, Manual', pressed: 'true', says: 'Waiting to go off. Recovering' });
+  game.autoAll = true;
+  assert.deepEqual([show().name, show().marks, part('auto-all').textContent, part('auto-all').attributes['aria-pressed']], ['Heavy Swing, Auto', 'wanted', 'All auto: on', 'true']);
+
+  // Nothing new: the words are left alone, so nothing is read out again and again.
+  let writes = 0;
+  button.setAttribute = () => { writes++; };
+  for (let i = 0; i < 100; i++) { fighter.cooldowns.heavySwing -= 0.02; show(); }
+  assert.equal(writes, 0);
+  fighter.equipped = ['shieldBump', null, null, null];
+  assert.ok(same === button && show().button === button, 'another skill, but the same button');
+  assert.equal(button.dataset.skill, 'shieldBump');
+
+  Object.assign(button.dataset, { cls: 'fighter' });
+  const click = new Event('click');
+  Object.defineProperty(click, 'target', { value: { closest: () => button } });
+  part('plates').dispatchEvent(click);
+  assert.deepEqual(taps, [['fighter', 'shieldBump']]);
 });

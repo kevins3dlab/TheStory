@@ -1,7 +1,7 @@
 // Joins everything up: log in, load the save, run the rules, draw, save again.
-import { newGame, step, takeEvents, changeLineup, enterStage, progressOf } from './rules/combat.js';
+import { newGame, step, takeEvents, changeLineup, enterStage, progressOf, tapSkill } from './rules/combat.js';
 import { stageName } from './rules/stages.js';
-import { equip, unequip } from './rules/team.js';
+import { equip, setManual, unequip } from './rules/team.js';
 import { createGearActions } from './gear-actions.js';
 import { createSaves } from './save.js';
 import { createBagPage } from './ui/bag-page.js';
@@ -40,7 +40,11 @@ const save = () => { if (game) saves.save(progressOf(game)); };
 // ---------- the game page ----------
 
 const view = createFightView($('view'));
-const hud = createHud({ onRepeat() { game.repeat = !game.repeat; save(); } });
+const hud = createHud({
+  onRepeat() { game.repeat = !game.repeat; save(); },
+  onAutoAll() { game.autoAll = !game.autoAll; save(); },
+  onTap(cls, id) { if (game) tapSkill(game, cls, id); },
+});
 const gearActions = createGearActions(() => game, save);
 const bagPage = createBagPage(gearActions);
 const mapPage = createMapPage({
@@ -56,6 +60,7 @@ const updateTeam = createTeamPage({
   ...gearActions,
   onLineup(change) { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); },
   onEquip(cls, id) { equip(heroOf(cls), id); save(); },
+  onManual(cls, id, manual) { setManual(heroOf(cls), id, manual); save(); },
   onUnequip(cls, slot) { unequip(heroOf(cls), slot); save(); },
 });
 

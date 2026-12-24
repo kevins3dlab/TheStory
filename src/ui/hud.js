@@ -5,8 +5,9 @@ import { SKILLS } from '../data/skills.js';
 import { maxHp } from '../rules/combat.js';
 import { bagFull } from '../rules/gear.js';
 import { stageName, timeText } from '../rules/stages.js';
+import { SLOTS, goesByItself } from '../rules/team.js';
 import { found } from './gear-parts.js';
-import { drawSkillIcon, keepDrawn } from './skill-icons.js';
+import { drawSkillIcon } from './skill-icons.js';
 
 const $ = (id) => document.getElementById(id);
 const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
@@ -15,10 +16,15 @@ const SHOW_DROPS = 4000;
 const STUCK = 3; // after every so many wipes in a row, point at the map
 const GROUP_DROPS = 2000; // drops this close together share one message
 
-export function createHud({ onRepeat }) {
+export function createHud({ onRepeat, onAutoAll, onTap }) {
   $('gauge').innerHTML = '<li></li>'.repeat(9) + '<li class="boss">Boss</li>';
   const pips = [...$('gauge').children];
   $('repeat').onclick = onRepeat;
+  $('auto-all').onclick = onAutoAll;
+  $('plates').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-skill]');
+    if (button) onTap(button.dataset.cls, button.dataset.skill);
+  });
   let plates = {};
   let order = '';
   let drops = [];
@@ -30,39 +36,62 @@ export function createHud({ onRepeat }) {
     $('plates').replaceChildren(...game.heroes.map((h) => {
       const el = document.createElement('div');
       el.className = 'plate';
-      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="state"></span></div><div class="meter"><i></i></div><ul class="icons" aria-label="${CLASSES[h.cls].name} skills"></ul>`;
-      plates[h.cls] = { icons: el.querySelector('.icons'), worn: '', slots: [], el, state: el.querySelector('.state'), meter: el.querySelector('.meter'), fill: el.querySelector('i') };
+      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="state"></span></div><div class="meter"><i></i></div><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>`;
+      const slots = [...el.querySelectorAll('.icons li')].map((li) => ({
+        el: li, id: null, button: li.querySelector('button'), canvas: li.querySelector('canvas'), order: li.querySelector('b'), say: li.querySelector('.say'), empty: li.querySelector('.none'),
+      }));
+      slots.forEach((slot, i) => {
+        slot.button.setAttribute('aria-describedby', slot.say.id = `say-${h.cls}-${i}`);
+        slot.canvas.addEventListener('contextrestored', () => { if (slot.id) drawSkillIcon(slot.canvas, slot.id); });
+      });
+      plates[h.cls] = { slots, el, state: el.querySelector('.state'), meter: el.querySelector('.meter'), fill: el.querySelector('i') };
       return el;
     }));
   }
 
-  function buildIcons(plate, h) {
-    plate.worn = h.equipped.join();
-    plate.slots = [];
-    plate.icons.replaceChildren(...h.equipped.map((id) => {
-      const el = document.createElement('li');
-      if (!id) {
-        el.className = 'empty';
-        el.innerHTML = '<span class="unseen">Empty slot</span>';
-        return el;
-      }
-      el.title = SKILLS[id].name;
-      el.innerHTML = `<canvas role="img" aria-label="${SKILLS[id].name}"></canvas><i></i>`;
-      keepDrawn(el.querySelector('canvas'), (icon) => drawSkillIcon(icon, id));
-      plate.slots.push({ id, el, left: -1, lit: 0 });
-      return el;
-    }));
+  // The buttons are made once for each place. Only what is on them changes, so a tap or the keyboard never loses its button.
+  const skillSlot = (cls) => `<li class="empty"><button type="button" data-cls="${cls}" hidden><canvas aria-hidden="true"></canvas><i></i><b aria-hidden="true"></b><span class="hand" aria-hidden="true">M</span></button><span class="say" hidden></span><span class="none unseen">Empty slot</span></li>`;
+
+  function fillSlot(slot, id) {
+    Object.assign(slot, { id, left: -1, lit: 0, state: '' });
+    slot.el.className = id ? '' : 'empty';
+    slot.used = false;
+    slot.button.hidden = !id;
+    slot.empty.hidden = !!id;
+    if (!id) return delete slot.button.dataset.skill;
+    slot.button.dataset.skill = id;
+    drawSkillIcon(slot.canvas, id);
   }
 
   // The dark part shrinks like a clock while the skill recovers.
-  function showCooldowns(plate, h) {
-    for (const slot of plate.slots) {
-      const left = Math.ceil(((h.cooldowns[slot.id] ?? 0) / SKILLS[slot.id].cd) * 60) / 60;
+  function showSkills(plate, h, game) {
+    h.equipped.forEach((id, i) => {
+      const slot = plate.slots[i];
+      if (slot.id !== id) fillSlot(slot, id);
+      if (!id) return;
+      const left = Math.ceil(((h.cooldowns[id] ?? 0) / SKILLS[id].cd) * 60) / 60;
       if (left > slot.left && slot.left >= 0) slot.lit = performance.now() + 450; // just used
-      if (left !== slot.left) slot.el.style.setProperty('--left', slot.left = left);
+      if (left !== slot.left) slot.button.style.setProperty('--left', slot.left = left);
       const used = slot.lit > performance.now();
       if (used !== slot.used) slot.el.classList.toggle('used', slot.used = used);
-    }
+
+      // Only touched when something changed, so a screen reader is not told the same thing on every frame.
+      const order = h.wanted.indexOf(id) + 1; // 0: not tapped
+      const manual = !goesByItself(game, h, id);
+      const state = [order, manual, left > 0, h.fallen].join();
+      if (state === slot.state) return;
+      slot.state = state;
+      const name = `${SKILLS[id].name}, ${manual ? 'Manual' : 'Auto'}`;
+      slot.button.setAttribute('aria-label', name);
+      slot.button.title = name;
+      slot.button.setAttribute('aria-pressed', order > 0);
+      slot.button.setAttribute('aria-disabled', h.fallen);
+      slot.el.classList.toggle('manual', manual);
+      slot.el.classList.toggle('ready', !left && !h.fallen);
+      slot.el.classList.toggle('wanted', order > 0);
+      slot.order.textContent = order || '';
+      slot.say.textContent = h.fallen ? 'Fallen' : `${order ? 'Waiting to go off. ' : ''}${left ? 'Recovering' : 'Ready'}`;
+    });
   }
 
   function news(e, game) {
@@ -107,6 +136,8 @@ export function createHud({ onRepeat }) {
     setText($('gold'), game.gold.toLocaleString('en'));
     setText($('repeat'), `Repeat: ${game.repeat ? 'on' : 'off'}`);
     $('repeat').setAttribute('aria-pressed', game.repeat);
+    setText($('auto-all'), `All auto: ${game.autoAll ? 'on' : 'off'}`);
+    $('auto-all').setAttribute('aria-pressed', game.autoAll);
 
     const now = String(game.fight);
     if ($('gauge').dataset.now !== now) {
@@ -120,8 +151,7 @@ export function createHud({ onRepeat }) {
 
     for (const h of game.heroes) {
       const { el, state, meter, fill } = plates[h.cls];
-      if (plates[h.cls].worn !== h.equipped.join()) buildIcons(plates[h.cls], h);
-      showCooldowns(plates[h.cls], h);
+      showSkills(plates[h.cls], h, game);
       const part = h.hp / maxHp(h);
       setText(state, h.fallen ? `Back in ${Math.ceil(h.reviveIn)}s` : `Lv ${h.level}, ${Math.ceil(h.hp)}/${maxHp(h)}`);
       el.classList.toggle('down', h.fallen);
