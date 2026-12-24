@@ -9,9 +9,10 @@ Lantern Squad, a small side-scrolling auto-battle game that runs in the browser.
 - Gear: monsters sometimes drop it and bosses always do. Open the bag under the fight to wear or dismantle it.
 - Map: the Map button under the fight shows 3 areas of 10 stages, named 1-1 to 3-10. Stuck? Enter any cleared stage again for gear and EXP.
 - Skills: tap one under the fight to use it as soon as it can go off. The button beside Repeat switches the squad between "Skills: Auto" and "Skills: Manual". On Auto, a single skill can still be kept on Manual in Characters.
+- Heroes: clear stage 1-10 and the Rogue joins. Three heroes fight, the others wait on the bench and get half of the EXP. Change the line-up in Characters.
 - Chest: the button under the fight fills with every monster that falls. Press it when it says "Open chest", and the squad breaks a chest for EXP and one item after the fight. It needs a free place in the bag.
 - Test the rules: `npm test`
-- See the balance numbers: `npm run simulate`. Days of play, for all line-ups: `npm run pace` (a few minutes)
+- See the balance numbers: `npm run simulate`. Days of play, for today's six line-ups: `npm run pace` (a few minutes). With the Rogue: `node tests/pace.js orders 3` and `node tests/pace.js rogue 3`
 - First prototype: double-click `lantern-squad-v1.html`
 
 ## For the owner

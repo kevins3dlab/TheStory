@@ -1,7 +1,9 @@
 # Design notes
 
 ## Squad and combat
-- Classes: melee fighter, archer, mage (healer and damage). Levels to 60; skills unlock by level.
+- Classes: melee fighter, archer, mage (healer and damage), and the rogue, who joins after stage 1-10. Levels to 60; skills unlock by level.
+- Three fight, the others wait on the bench with half of the EXP. A squad hero 3 or more levels behind the best one there gets double EXP (step 3).
+- Critical hits do double damage. The rogue's also heal, with a limit for each hit and for each second.
 - 4 equip slots per character; about 6 skills per class to choose from.
 - Team page: pick class for slot 1st, 2nd, 3rd (starting line-up). Classes unlock, not bought.
 - Each class attacks from its own range: melee up close, mage mid, archer far.
@@ -19,7 +21,7 @@
 ## Screens
 - Floating fight window: HP bars, repeat toggle, stage name, wave gauge ending in boss, chest, bag and map buttons, bag-full warning.
 - Side menu with currencies: Characters, Cube Rerolls, Combine, Dismantle, Upgrades.
-- Characters: three cards with level and EXP; equipped skills left, skill list right, locked show level.
+- Characters: a card for every hero with level and EXP, squad first, then the bench, then dark shapes for heroes who can still be earned; equipped skills left, skill list right, locked show level.
 - Rerolls: Before and After, with Keep old and Keep new buttons.
 - Combine: 9 of one tier make 1 of the next (8 tiers). Items show tier number and rank border.
 - Dismantle: like Combine, deletes items for gold.
@@ -60,4 +62,4 @@
 - All names, trees and effects are our own.
 
 ## Later ideas
-Rogue (crit life steal with a cap), healer, summoner, more dungeons, endless tower, hosting for friends.
+Healer, summoner, more dungeons, endless tower, hosting for friends.
