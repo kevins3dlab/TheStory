@@ -65,13 +65,15 @@
 ## Order of the next steps (owner, 2026-12-23)
 1. Rogue, then berserker (tasks/step3-rogue-berserker.md).
 2. One passive for each hero. Ideas: Thorns for the fighter, Overflow for the mage (healing above full HP becomes a shield), Piercing for the archer. The rogue has critical hits, the berserker Blood Thirst.
-3. A new look, see below.
-4. A small passive tree for each hero, dungeons with materials, very strong end bosses, and then the kingdom.
+3. Armor types, so a drop does not fit everybody (owner's idea, 2026-12-24). Proposal, not agreed yet: three families. Heavy for fighter and berserker, light for rogue and archer, cloth for the mage. Before the new look, so every item is only drawn once.
+4. A new look, see below.
+5. A small passive tree for each hero, dungeons with materials, very strong end bosses, and then the kingdom.
 
 ## Look (owner's direction, 2026-12-23, not planned in detail yet)
 - For kids and adults: still cute and chunky, but more serious than today.
 - Shapes stay simple, so they can be read on a phone. The serious side comes from darker light, worn metal and cloth, scarier monsters and bosses, and heavier skill effects.
 - Dungeons get their own mood: deep shadows, and the lantern as the main light.
+- The menus change with it: landing page, buttons, Characters, Bag and Map look like part of the game world, with the same materials and light as the fight. Text stays easy to read, and it still works on a phone and with a keyboard.
 - The kingdom has to fit the same look: solid, friendly buildings with weight.
 - First one sample scene, shown next to today's. Only after the owner's OK is everything redrawn.
 - Other games are only a mood. Nothing is copied, and no pictures from them come into the repo.
