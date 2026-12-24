@@ -76,7 +76,7 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
           ? `<button type="button" class="slot" id="slot-${i}" data-do="unequip" data-value="${i}" aria-label="Remove ${SKILLS[id].name}">
               <span>${SKILLS[id].name}</span><small>Remove</small></button>${modeButton(hero, id)}`
           : `<div class="slot empty">Slot ${i + 1} is empty</div>`}</li>`).join('')}</ul>
-          <p class="hint">Auto: goes off by itself. Manual: only when you tap it in the fight window. "Skills: all auto" there goes before this.</p></div>
+          <p class="hint">Auto: goes off by itself. Manual: only when you tap it in the fight window. While that window says "Skills: all auto", every skill goes off by itself.</p></div>
         <div><h3>${CLASSES[chosen].name} skills</h3><ul>${skillsOf(chosen).map((id) => {
           const skill = SKILLS[id];
           const open = canUse(hero, id);
