@@ -674,19 +674,26 @@ const HEROES = {
     },
     front({ k, ctx, p, hit, power, wind, breath, mood, swing, step }) {
       // The sword rests on the shoulder, whips over and comes back.
-      let arm = 0.5 - step * 0.3;
+      // The arm goes with it all the way: it reaches from the shoulder to the hand and is always in front of the body.
+      let arm = 0.62 - step * 0.3;
       let blade = -0.62 + breath * 0.02;
+      let reach = 12;
+      let turned = 0; // the sword side of the body comes forward with the cut
       if (swing > 0) {
         const cut = smooth(0.04, 0.34, p);
         const back = smooth(0.55, 1, p);
-        arm = between(between(2.6, -1.1, cut), arm, back);
+        arm = back > 0 ? between(-1.35, arm, back) : between(2.6, 2 * Math.PI - 1.35, cut); // over the head, then back below
         blade = between(between(-0.9, 1.68, cut), blade, back);
+        reach = between(between(16, 21, cut), reach, back);
+        turned = cut * (1 - back);
       }
-      arm = between(arm, 2.35, power);
+      arm = between(arm, 2.75, power);
       blade = between(blade, -0.3, power);
-      const hand = [-8 - Math.sin(arm) * 10, -23 + Math.cos(arm) * 10];
-      const sword = () => { k.at(...hand, blade, () => k.put('sword')); k.at(-8, -23, arm, () => k.put('fighter arm')); };
-      const inFront = (swing > 0 && p < 0.75) || power > 0.2;
+      reach = between(reach, 18, power);
+      const shoulder = [-9 + turned * 8, -22.5];
+      const hand = [shoulder[0] - Math.sin(arm) * reach, shoulder[1] + Math.cos(arm) * reach];
+      const sword = () => k.at(...hand, blade, () => k.put('sword'));
+      const inFront = swing > 0 || power > 0.2;
       if (!inFront) sword();
       k.at(1, -12.5, 0, () => k.put('fighter body'), 1, 0.9 + breath * 0.012);
       k.at(3 + hit * 1.5, -26.5, hit * 0.1 + breath * 0.008, () => {
@@ -694,10 +701,10 @@ const HEROES = {
         k.put(`fighter ${mood}`);
       });
       if (swing > 0) slash(ctx, 4, -22, 42, p);
-      if (power > 0.2) sword();
-      k.at(-8.5, -22.5, -hit * 0.2, () => k.put('fighter shoulder'));
       k.at(17 - hit * 3 + power * 2, -12.5 - power * 2 + breath * 0.4, -0.08 - hit * 0.25, () => k.put('shield'), 0.86, 0.86);
-      if (inFront && power <= 0.2) sword();
+      if (inFront) sword();
+      k.at(...shoulder, arm, () => k.put('fighter arm'), 1, reach / 10);
+      k.at(shoulder[0] - 0.5, shoulder[1], -hit * 0.2, () => k.put('fighter shoulder'));
       if (power) glow(ctx, hand[0] - 8, hand[1] - 26, 30, power * 0.7, GLOW.amber);
     },
   },

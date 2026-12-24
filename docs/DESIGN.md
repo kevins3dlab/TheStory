@@ -98,6 +98,7 @@
 - Dungeons get their own mood: deep shadows, and the lantern as the main light.
 - The menus change with it: landing page, buttons, Heroes, Bag and Map look like part of the game world, with the same materials and light as the fight. Text stays easy to read, and it still works on a phone and with a keyboard.
 - The kingdom has to fit the same look: solid, friendly buildings with weight.
+- The body of a hero can be seen nearly all the time (owner, 2026-12-24). Every weapon is held by an arm that can be followed from the shoulder to the hand, in every frame of an attack. Only the biggest skills may hide the body for a moment, with their light. Check all heroes for it.
 - First one sample scene, shown next to today's. Only after the owner's OK is everything redrawn.
 - Other games are only a mood. Nothing is copied, and no pictures from them come into the repo.
 
