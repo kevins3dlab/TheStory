@@ -29,7 +29,7 @@ The kingdom is the main game: it is where players and their friends fight each o
 
 ## More places for gear (owner, 2026-12-24)
 - Accessories, a second weapon for each class, and an emblem. They carry the special stats, so armor and weapons keep their plain main stats.
-- Special stats can be more drops, more gold, or an effect. A bonus to drops sits only on accessories, and all of them together have a highest value, or everybody wears it and nothing else.
+- Special stats can be more drops, more gold, or an effect. A bonus to drops sits only on accessories, and all of them together give at most +100% (owner, 2026-12-24). That doubles a small chance, for example from 1% to 2%; it never means a sure drop. Good gear and accessories take a little grinding, but not a lot, also without any drop bonus.
 - They come one kind at a time, accessories first, together with boss dungeons.
 - Accessory places to start with: two rings, earrings and something for the face (owner, 2026-12-24). More places later. Every kind leans to its own stats, so they are not all the same.
 
