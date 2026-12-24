@@ -6,11 +6,12 @@
 - Critical hits do double damage. The rogue's also heal, with a limit for each hit and for each second.
 - Rage: the less HP the berserker has, the harder the hits, up to 80% more. Blood Thirst gives a part of all damage back as HP, also with a limit for each second.
 - Close-up heroes stand behind each other and strike past the ones in front, so nobody is hidden for long. After a fall two can stand close together for a few seconds.
-- 4 equip slots per character; about 6 skills per class to choose from.
+- 4 places on the skill bar of each hero, and 5 skills to choose from, one of them from level 1.
+- Every class also has a strong hit, such as Heavy Swing. It is a part of the automatic attacks, also on Manual, and never on the skill bar: nothing there may feel like the normal attack (step 4).
 - Team page: pick class for slot 1st, 2nd, 3rd (starting line-up). Classes unlock, not bought.
 - Each class attacks from its own range: melee up close, mage mid, archer far.
 - Characters never move backwards. Monsters can walk into them; they keep attacking.
-- The button in the fight window puts the squad's skills on Auto or Manual. On Manual every skill waits for a tap. On Auto they go off by themselves, except single skills kept on Manual in Characters. Tapping a skill uses it as soon as it can (step 2c, button changed in 2d).
+- The button in the fight window puts the squad's skills on Auto or Manual. On Manual every skill waits for a tap. On Auto they go off by themselves, except single skills kept on Manual on the hero's page. Tapping a skill uses it as soon as it can (step 2c, button changed in 2d).
 - Death: cute, sad fall sprite, countdown (start at 8s), then walk back in from the left. All down: stage restarts.
 - Auto mode now. Later: control the main character, others follow.
 
@@ -21,9 +22,12 @@
 - Check stall points by simulation whenever gear, EXP or monster numbers change.
 
 ## Screens
-- Floating fight window: HP bars, repeat toggle, stage name, wave gauge ending in boss, chest, bag and map buttons, bag-full warning.
-- Side menu with currencies: Characters, Cube Rerolls, Combine, Dismantle, Upgrades.
-- Characters: a card for every hero with level and EXP, squad first, then the bench, then dark shapes for heroes who can still be earned; equipped skills left, skill list right, locked show level.
+- One bar with five places: Fight, Heroes, Bag, Map, More. At the bottom on a phone, at the side on a wide screen. Built in step 4.
+  - Every page covers the fight, which goes on at full speed but is not drawn. A strip at the top shows the stage and the squad's HP.
+  - Fight, Escape and the back button close a page. Small marks show what needs attention.
+  - A button for something new only comes when there is something behind it.
+- Fight: stage name, wave gauge ending in boss, HP bars, skill bars, Auto or Manual, repeat, chest and news. It fits on a phone from 320 px wide without scrolling.
+- Heroes: the squad with its three places, then the bench as a grid of small portraits, then dark shapes for heroes who can still be earned. A tap opens the page of one hero with tabs: Gear, Skills, and later Passives and Look.
 - Rerolls: Before and After, with Keep old and Keep new buttons.
 - Combine: 9 of one tier make 1 of the next (8 tiers). Items show tier number and rank border.
 - Dismantle: like Combine, deletes items for gold.
@@ -92,7 +96,7 @@
 - For kids and adults: still cute and chunky, but more serious than today.
 - Shapes stay simple, so they can be read on a phone. The serious side comes from darker light, worn metal and cloth, scarier monsters and bosses, and heavier skill effects.
 - Dungeons get their own mood: deep shadows, and the lantern as the main light.
-- The menus change with it: landing page, buttons, Characters, Bag and Map look like part of the game world, with the same materials and light as the fight. Text stays easy to read, and it still works on a phone and with a keyboard.
+- The menus change with it: landing page, buttons, Heroes, Bag and Map look like part of the game world, with the same materials and light as the fight. Text stays easy to read, and it still works on a phone and with a keyboard.
 - The kingdom has to fit the same look: solid, friendly buildings with weight.
 - First one sample scene, shown next to today's. Only after the owner's OK is everything redrawn.
 - Other games are only a mood. Nothing is copied, and no pictures from them come into the repo.
