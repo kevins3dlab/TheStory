@@ -261,7 +261,7 @@ const picked = (part) => [...part('lineup').innerHTML.matchAll(/value="(\w+)" se
 
 test('the Heroes page: a dark shape first, and then a card, without rebuilding the drop-downs', (t) => {
   const { part, page, game } = heroPages(t, { cleared: 9, stage: 10 });
-  assert.deepEqual(cards(part), ['card fighter', 'card mage', 'card archer', 'shape rogue', 'shape berserker']);
+  assert.deepEqual(cards(part), ['card archer', 'card mage', 'card fighter', 'shape rogue', 'shape berserker']);
   assert.match(part('bench').innerHTML, /Clear 1-10 to meet the Rogue/);
   assert.ok(!part('lineup').innerHTML.includes('rogue'));
   const before = part('lineup').innerHTML = 'open by the player';
@@ -272,7 +272,7 @@ test('the Heroes page: a dark shape first, and then a card, without rebuilding t
   game().monsters[0].hp = 0;
   step(game(), DT);
   page();
-  assert.deepEqual(cards(part), ['card fighter', 'card mage', 'card archer', 'card rogue', 'shape berserker']);
+  assert.deepEqual(cards(part), ['card archer', 'card mage', 'card fighter', 'card rogue', 'shape berserker']);
   assert.equal(part('lineup').innerHTML, before);
   for (const i of [0, 1, 2]) assert.equal(part(`place-${i}`).innerHTML, '<option value="rogue">Rogue</option>');
   game().heroes[0].level++;
@@ -286,12 +286,12 @@ test('the page of a hero: bringing somebody in, and starting over while the rogu
   assert.match(part('hero-about').textContent, /strong hit by itself, Quick Cuts: two fast cuts\. 25% of hits are critical/);
   assert.equal([...part('hero-bring').innerHTML.matchAll(/data-do="bring"/g)].length, 3);
   press('bring', 1);
-  assert.deepEqual([game().heroes.map((h) => h.cls), picked(part)], [['fighter', 'rogue', 'archer'], ['fighter', 'rogue', 'archer']]);
-  assert.deepEqual(cards(part), ['card fighter', 'card rogue', 'card archer', 'card mage', 'shape berserker']);
+  assert.deepEqual([game().heroes.map((h) => h.cls), picked(part)], [['fighter', 'rogue', 'archer'], ['archer', 'rogue', 'fighter']], '1st place is on the right');
+  assert.deepEqual(cards(part), ['card archer', 'card rogue', 'card fighter', 'card mage', 'shape berserker']);
   assert.deepEqual([part('hero-bring').hidden, part('hero-bring').innerHTML, part('hero-level').textContent], [true, '', 'Level 1, 2nd place']);
   assert.doesNotMatch(['lineup', 'squad', 'bench', 'hero-tab', 'hero-tabs'].map((id) => part(id).innerHTML).join(), /style=/);
   use(newGame());
-  assert.deepEqual([cards(part).at(-2), picked(part), backs.length], ['shape rogue', ['fighter', 'mage', 'archer'], 1], 'back to the list, because the rogue is gone');
+  assert.deepEqual([cards(part).at(-2), picked(part), backs.length], ['shape rogue', ['archer', 'mage', 'fighter'], 1], 'back to the list, because the rogue is gone');
   assert.ok(!part('lineup').innerHTML.includes('rogue'));
   assert.equal(Object.keys(progressOf(game()).heroes).length, 3);
 });

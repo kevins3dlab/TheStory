@@ -199,6 +199,89 @@ test('repeat replays the stage after the boss, otherwise the next one starts', (
   }
 });
 
+// ---------- a fresh start after a stage ----------
+
+// The last monster of a stage falls in the next step. The mage lies on the road, the archer is hurt, and everything is recovering.
+function lastBlow(more = {}) {
+  const game = newGame({ ...freshProgress(), stage: 3, cleared: 2, fight: 9, ...more });
+  game.camera = 1000;
+  const [fighter, mage, archer] = game.heroes;
+  game.heroes.forEach((h, i) => Object.assign(h, { x: 1200 - i * 55, strongIn: 3, cooldowns: { [h.equipped[0]]: 5 }, guardFor: 2, guard: 0.5, guardBy: 'standFirm', healed: [{ left: 1, amount: 3 }], wanted: [h.equipped[0]] }));
+  Object.assign(mage, { fallen: true, hp: 0, reviveIn: 5 });
+  archer.hp = 5;
+  dummy(game, 1250, { hp: 0, maxHp: 10 });
+  takeEvents(game);
+  return { game, fighter, mage, archer };
+}
+
+test('winning a stage is a fresh start: all stand, full HP, everything ready, with Repeat on and off', () => {
+  for (const repeat of [true, false]) {
+    const { game } = lastBlow({ repeat });
+    step(game, DT);
+    const events = takeEvents(game);
+    assert.equal(game.stage, repeat ? 3 : 4);
+    for (const h of game.heroes) {
+      assert.deepEqual([h.fallen, h.hp, h.reviveIn, h.strongIn, h.cooldowns, h.guardFor, h.guardBy, h.healed, h.wanted], [false, maxHp(h), 0, 0, {}, 0, null, [], []], h.cls);
+    }
+    assert.deepEqual(events.filter((e) => e.type === 'revive').map((e) => e.hero), ['mage'], 'only who was down');
+    assert.ok(!events.some((e) => e.type === 'heal' || e.type === 'restart'), 'no shower of numbers and no black screen');
+  }
+});
+
+test('after a stage the squad walks on without a jump, and whoever was down comes from the left and catches up', () => {
+  const { game, fighter, mage, archer } = lastBlow();
+  let before = { camera: game.camera, fighter: fighter.x, archer: archer.x };
+  step(game, DT);
+  assert.ok(mage.returning && mage.x < game.camera);
+  const look = () => {
+    const now = { camera: game.camera, fighter: fighter.x, archer: archer.x };
+    for (const key in now) assert.ok(now[key] >= before[key] && now[key] - before[key] < WALK * 1.6 * DT + 0.5, `${key}: ${before[key]} to ${now[key]}`);
+    before = now;
+  };
+  look();
+  run(game, 1.5, look);
+  run(game, 60, () => { game.monsters = []; game.waves = []; game.spawnIn = 9; });
+  assert.ok(!mage.returning && fighter.x > mage.x && mage.x > archer.x);
+});
+
+test('an ordinary fight is no fresh start: a little HP back, and whoever is down stays down', () => {
+  const { game, mage, archer } = lastBlow({ fight: 4 });
+  step(game, DT);
+  assert.ok(mage.fallen && Math.abs(archer.hp - 5 - maxHp(archer) * 0.08) < 1e-6);
+  assert.ok(archer.cooldowns[archer.equipped[0]] > 0 && archer.strongIn > 0);
+});
+
+test('a boss that falls just before the last hero would is a win, not a wipe', () => {
+  const { game, fighter, archer } = lastBlow();
+  Object.assign(archer, { fallen: true, hp: 0, reviveIn: 5 });
+  fighter.hp = 1;
+  Object.assign(game.monsters[0], { x: fighter.x + 10, atk: 1e6, attackIn: 0 });
+  step(game, DT);
+  const types = takeEvents(game).map((e) => e.type);
+  assert.ok(types.includes('stageclear') && !types.includes('wipe') && !types.includes('fall'));
+  assert.deepEqual([game.heroes.some((h) => h.fallen), game.wipes, game.wipeIn], [false, 0, 0]);
+});
+
+test('shots still in the air after the last blow end quietly, and hurt nothing', () => {
+  const { game, archer } = lastBlow();
+  const hit = { skill: 'longShot', damage: 50, radius: 0, stun: 0, crit: false, by: 'archer', drain: 0, heal: 0 };
+  game.shots = [0, 0.3].map((wait, i) => ({ id: 500 + i, owner: 'archer', kind: 'arrow', speed: 620, x: archer.x, fromX: archer.x, aimX: 1250, targetId: game.monsters[0].id, wait, hit: { ...hit } }));
+  run(game, 0.9);
+  assert.deepEqual([game.shots.length, takeEvents(game).filter((e) => ['damage', 'impact'].includes(e.type))], [0, []]);
+});
+
+test('a chest after the last fight lands in front of the standing heroes, and everybody comes to it', () => {
+  const { game, fighter } = lastBlow({ chest: { count: 260, exp: 100, stage: 2 } });
+  game.chest.called = true;
+  step(game, DT);
+  const { here } = game.chest;
+  assert.ok(here.x > fighter.x && here.x < fighter.x + 400);
+  const events = [];
+  for (let t = 0; t < 12; t += DT) { step(game, DT); events.push(...takeEvents(game)); }
+  assert.ok(events.some((e) => e.type === 'chestopen'));
+  assert.ok(events.some((e) => e.type === 'attack' && e.hero === 'mage'), 'the one who was down helps, or fights on');
+});
+
 test('changing the line-up restarts the stage; bad line-ups are refused', () => {
   const game = newGame();
   game.stage = 2;

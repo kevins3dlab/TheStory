@@ -26,7 +26,7 @@ export function createNav({ onGo }) {
     if (now !== squad) {
       squad = now;
       bars = {};
-      $('strip-squad').replaceChildren(...game.heroes.map(({ cls }) => {
+      $('strip-squad').replaceChildren(...[...game.heroes].reverse().map(({ cls }) => {
         const el = document.createElement('li');
         el.innerHTML = `<span>${CLASSES[cls].name}</span><span class="unseen"></span><div class="meter"><i></i></div>`;
         bars[cls] = { el, say: el.querySelector('.unseen'), meter: el.querySelector('.meter'), fill: el.querySelector('i') };

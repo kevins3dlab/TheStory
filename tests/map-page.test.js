@@ -118,7 +118,7 @@ test('skill buttons: the same ones all the time, with a name and a state in word
   fighter.manual = ['shieldBump'];
   const show = () => {
     hud.update(game, []);
-    const slot = part('plates').children[0].querySelectorAll('.icons li')[0];
+    const slot = part('plates').children[2].querySelectorAll('.icons li')[0];
     const button = slot.querySelector('button');
     return { button, marks: [...slot.marks].filter((m) => m !== 'used').sort().join(' '), order: slot.querySelector('b').textContent, name: button.attributes['aria-label'], pressed: button.attributes['aria-pressed'], says: slot.querySelector('.say').textContent };
   };

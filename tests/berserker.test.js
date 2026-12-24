@@ -107,7 +107,7 @@ test('every monster that is hit counts, but only the HP it still had', () => {
 });
 
 test('there is a limit within any second, also with many monsters', () => {
-  const { game, hero } = alone(skillsOf('berserker').filter((id) => id !== 'hotSoup' && id !== 'recklessBlow'), { monsters: 9 });
+  const { game, hero } = alone(skillsOf('berserker').filter((id) => id !== 'bloodFeast' && id !== 'recklessBlow'), { monsters: 9 });
   const most = maxHp(hero) * 0.035;
   const log = [];
   for (let t = 0; t < 12; t += DT) {
@@ -186,6 +186,65 @@ test('it cannot be used to get angry without a fight: no monster, no price', () 
   assert.equal(hero.hp, maxHp(hero), 'not at a chest either');
 });
 
+// ---------- Blood Feast ----------
+
+const { feast, power } = SKILLS.bloodFeast;
+
+test('Blood Feast: one heavy hit with the rage of the missing HP, then one heal, and the hit still drains', () => {
+  const { game, hero } = alone(['bloodFeast'], { part: 0.3 });
+  hero.attackIn = 9;
+  const top = maxHp(hero);
+  const hit = heroStats(hero).atk * power * (1 + 0.8 * 0.7);
+  const drained = Math.min(hit * (0.05 + 0.2 * 0.7), top * 0.035);
+  const events = once(game);
+  assert.deepEqual(damages(events).map((e) => [e.amount, e.skill]), [[Math.round(hit), 'bloodFeast']]);
+  assert.deepEqual(events.filter((e) => e.type === 'heal').map((e) => e.amount), [Math.round(drained), Math.round(top * feast)]);
+  near(hero.hp, top * (0.3 + feast) + drained);
+  near(hero.healed.reduce((sum, one) => sum + one.amount, 0), drained, 'only the drain counts for the limit');
+});
+
+test('by itself Blood Feast waits until the berserker is badly hurt, a tap does not, and it never heals past full HP', () => {
+  const uses = (part, tapped) => {
+    const { game, hero } = alone(['bloodFeast'], { part });
+    hero.attackIn = 9;
+    if (tapped) tapSkill(game, 'berserker', 'bloodFeast');
+    const events = once(game);
+    assert.ok(hero.hp <= maxHp(hero));
+    if (part === 1) assert.ok(!events.some((e) => e.type === 'heal'), 'nothing to heal, so no number');
+    return events.some((e) => e.type === 'skill');
+  };
+  assert.deepEqual([uses(0.39, false), uses(0.41, false), uses(0.41, true), uses(1, true)], [true, false, true, true]);
+});
+
+test('Blood Feast needs a monster in reach: not on an empty road and not at a chest, also when tapped', () => {
+  const { game, hero } = alone(['bloodFeast'], { part: 0.2 });
+  const quiet = () => { for (let i = 0; i < 30; i++) assert.ok(!once(game).some((e) => e.type === 'skill' || e.type === 'heal')); };
+  game.monsters[0].x = hero.x + 5000;
+  tapSkill(game, 'berserker', 'bloodFeast');
+  quiet();
+  game.monsters = [];
+  game.chest.here = { id: 5, x: hero.x + 40, hits: -1000, dropIn: 0 };
+  quiet();
+  assert.deepEqual([hero.wanted, hero.hp], [['bloodFeast'], maxHp(hero) * 0.2]);
+});
+
+test('the words of Blood Feast say how much it gives back', () => {
+  assert.ok(SKILLS.bloodFeast.about.includes(`${feast * 100}% of max HP`));
+});
+
+test('an old save: Hot Soup becomes Blood Feast in the same place, with the same Manual mark, once', () => {
+  const old = (equipped, manual) => {
+    const all = heroes({ fighter: 20, mage: 20, archer: 20, rogue: 20, berserker: 20 });
+    Object.assign(all.berserker, { equipped, manual });
+    return sanitise(copy({ stage: 21, cleared: 20, lineup: START, heroes: all }));
+  };
+  const now = old(['roar', null, 'hotSoup', 'wildSwing'], ['roar', 'hotSoup']);
+  assert.deepEqual([now.heroes.berserker.equipped, now.heroes.berserker.manual], [['roar', null, 'bloodFeast', 'wildSwing'], ['bloodFeast', 'roar']]);
+  assert.deepEqual(sanitise(copy(now)), now);
+  assert.deepEqual(old(['bloodFeast', 'hotSoup', null, null], []).heroes.berserker.equipped, ['bloodFeast', null, null, null], 'never twice');
+  assert.deepEqual(old(['bigChop', 'hotSoup', null, null], []).heroes.berserker.equipped, ['wildSwing', 'bloodFeast', null, null], 'also from before the strong hits');
+});
+
 // ---------- three close-up heroes ----------
 
 const ORDERS = [['fighter', 'rogue', 'berserker'], ['berserker', 'fighter', 'rogue'], ['rogue', 'berserker', 'fighter']];
@@ -239,7 +298,7 @@ test('clearing 2-10 brings the berserker: one level under the weakest, in Rare g
   assert.deepEqual(once(game).filter((e) => e.type === 'join'), [{ type: 'join', hero: 'berserker' }]);
   const one = find(game, 'berserker');
   assert.deepEqual([one.level, one.equipped, Object.values(one.gear).map((i) => [i.type, i.tier, i.rank])],
-    [19, ['wildSwing', 'hotSoup', 'roar', null], [['axe', 5, 'rare'], ['gloves', 5, 'rare'], ['hat', 5, 'rare'], ['shoes', 5, 'rare']]]);
+    [19, ['wildSwing', 'bloodFeast', 'roar', null], [['axe', 5, 'rare'], ['gloves', 5, 'rare'], ['hat', 5, 'rare'], ['shoes', 5, 'rare']]]);
   assert.deepEqual(classes(game.heroes), START);
 });
 
@@ -334,10 +393,10 @@ test('the page: the news about two, and the light around the HP bar', (t) => {
   for (const h of game.heroes) h.hp = maxHp(h) / 2;
   hud.update(game, []);
   hud.update(game, []);
-  assert.deepEqual(set, [[0, '--rage', 0.5]], 'once, and only for the berserker');
+  assert.deepEqual(set, [[2, '--rage', 0.5]], 'once, and only for the berserker');
   Object.assign(game.heroes[0], { fallen: true, hp: 0, reviveIn: 5 });
   hud.update(game, []);
-  assert.deepEqual(set.at(-1), [0, '--rage', 0], 'no light around the bar of a fallen hero');
+  assert.deepEqual(set.at(-1), [2, '--rage', 0], 'no light around the bar of a fallen hero');
 });
 
 test('the pages of heroes: the dark shape, the numbers, and the reach of whoever stands further back', (t) => {

@@ -130,7 +130,7 @@ export function createHeroPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
     $('hero-level').textContent = `Level ${hero.level}, ${place < 0 ? 'on the bench' : `${PLACES[place]} place`}`;
     $('hero-about').textContent = aboutText(game, hero);
     replace($('hero-bring'), place < 0 ? `<p>Bring into the squad instead of:</p>${game.heroes.map(({ cls }, i) =>
-      `<button type="button" id="bring-${i}" data-do="bring" data-value="${i}">${CLASSES[cls].name}</button>`).join('')}` : '', 'hero-title');
+      `<button type="button" id="bring-${i}" data-do="bring" data-value="${i}">${CLASSES[cls].name}</button>`).reverse().join('')}` : '', 'hero-title');
     $('hero-bring').hidden = place >= 0;
     if (drawn !== chosen) drawPortrait($('hero-portrait'), drawn = chosen);
   }

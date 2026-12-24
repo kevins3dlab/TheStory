@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakePage } from './fake-page.js';
 import { playFrame } from '../src/frame.js';
-import { newGame, progressOf } from '../src/rules/combat.js';
+import { changeLineup, newGame, progressOf } from '../src/rules/combat.js';
 import { BAG_SIZE } from '../src/data/gear.js';
+import { MAX_LEVEL, expNeeded } from '../src/rules/levels.js';
 import { sanitise } from '../src/save.js';
 import { createHud } from '../src/ui/hud.js';
 import { createNav } from '../src/ui/nav.js';
@@ -140,6 +141,46 @@ test('nothing opens while nobody is logged in, and the next one starts at the fi
   assert.deepEqual([screen(), history()], ['fight', ['']], 'also after pressing Forward on the log in page');
 });
 
+// ---------- the plates under the fight ----------
+
+test('the plates stand like the squad in the fight: 3rd, 2nd, 1st place', (t) => {
+  const { part } = fakePage(t);
+  part('gauge').children = [];
+  const hud = createHud({});
+  const names = () => part('plates').children.map((plate) => plate.innerHTML.match(/<strong>(\w+)/)[1]);
+  const game = newGame();
+  hud.update(game, []);
+  assert.deepEqual(names(), ['Archer', 'Mage', 'Fighter']);
+  changeLineup(game, ['mage', 'archer', 'fighter']);
+  hud.update(game, []);
+  assert.deepEqual(names(), ['Fighter', 'Archer', 'Mage']);
+});
+
+test('the EXP bar on a plate: in step with the hero, only touched when it changed, and a short glow for a level', (t) => {
+  const { part, clock } = fakePage(t);
+  part('gauge').children = [];
+  const hud = createHud({});
+  const game = newGame();
+  const [hero] = game.heroes;
+  hud.update(game, []);
+  const plate = part('plates').children[2];
+  const [bar, fill, words] = ['.exp', '.exp i', '.exp-say'].map((what) => plate.querySelector(what));
+  let writes = 0;
+  fill.style = new Proxy({}, { set(o, name, value) { writes++; o[name] = value; return true; } });
+  for (let i = 0; i < 100; i++) hud.update(game, []);
+  assert.equal(writes, 0);
+  hero.exp = expNeeded(1) / 2;
+  hud.update(game, []);
+  assert.deepEqual([fill.style.transform, words.textContent, writes], ['scaleX(0.5)', `EXP ${hero.exp}/${expNeeded(1)}`, 1]);
+  Object.assign(hero, { level: MAX_LEVEL, exp: 0 });
+  hud.update(game, [{ type: 'levelup', hero: hero.cls, level: MAX_LEVEL }]);
+  assert.deepEqual([fill.style.transform, words.textContent, bar.marks.has('up')], ['scaleX(1)', 'Top level', true]);
+  assert.ok(!part('plates').children[0].querySelector('.exp').marks.has('up'), 'nobody else');
+  clock.now += 2000;
+  hud.update(game, []);
+  assert.ok(!bar.marks.has('up'));
+});
+
 // ---------- the fight behind a page ----------
 
 test('the fight goes on just the same behind a page, and is not drawn', (t) => {
@@ -167,7 +208,7 @@ test('the strip shows the stage and the HP of the squad, in words too', (t) => {
   game.heroes[1].hp = 0;
   game.heroes[1].fallen = true;
   nav.update(game, [], 'map');
-  const [fighter, mage] = part('strip-squad').children;
+  const [, mage, fighter] = part('strip-squad').children; // 1st place on the right, as in the fight
   assert.deepEqual([part('strip-stage').textContent, fighter.querySelector('.unseen').textContent, mage.querySelector('.unseen').textContent], ['Stage 2-2', '100% HP', 'fallen']);
   assert.ok(mage.marks.has('down') && !fighter.marks.has('down'));
 });

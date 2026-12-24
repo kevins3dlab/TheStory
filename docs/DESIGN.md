@@ -26,8 +26,8 @@
   - Every page covers the fight, which goes on at full speed but is not drawn. A strip at the top shows the stage and the squad's HP.
   - Fight, Escape and the back button close a page. Small marks show what needs attention.
   - A button for something new only comes when there is something behind it.
-- Fight: stage name, wave gauge ending in boss, HP bars, skill bars, Auto or Manual, repeat, chest and news. It fits on a phone from 320 px wide without scrolling.
-- Heroes: the squad with its three places, then the bench as a grid of small portraits, then dark shapes for heroes who can still be earned. A tap opens the page of one hero with tabs: Gear, Skills, and later Passives and Look.
+- Fight: stage name, wave gauge ending in boss, HP and EXP bars, skill bars, Auto or Manual, repeat, chest and news. It fits on a phone from 320 px wide without scrolling.
+- Heroes: the squad with its three places (3rd, 2nd, 1st from left to right, as they walk in the fight), then the bench as a grid of small portraits, then dark shapes for heroes who can still be earned. A tap opens the page of one hero with tabs: Gear, Skills, and later Passives and Look.
 - Rerolls: Before and After, with Keep old and Keep new buttons.
 - Combine: 9 of one tier make 1 of the next (8 tiers). Items show tier number and rank border.
 - Dismantle: like Combine, deletes items for gold.

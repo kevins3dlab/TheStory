@@ -36,7 +36,7 @@ export const SKILL_VISUALS = {
   // Berserker: cold iron at first, then red
   bigChop: { shape: 'cleave', color: '150,190,225', accent: '240,248,255', life: 0.5, about: 'The axe comes down like a gate, splinters fly.' },
   wildSwing: { shape: 'swing', color: '95,175,215', accent: '225,245,255', life: 0.5, about: 'A ragged, rising arc with torn edges.' },
-  hotSoup: { shape: 'soup', color: '232,132,60', accent: '255,240,205', life: 1, about: 'A steaming bowl, and steam that curls around the berserker.' },
+  bloodFeast: { shape: 'feast', color: '196,30,78', accent: '255,200,190', life: 0.9, about: 'A low chop, and red drops fly back into the berserker.' },
   roar: { shape: 'roar', color: '236,212,165', accent: '255,250,232', life: 0.7, about: 'Rough rings of sound push everything back.' },
   recklessBlow: { shape: 'reckless', color: '222,40,50', accent: '255,214,180', life: 0.65, about: 'A red wedge crashes down and cracks the ground.' },
   redStorm: { shape: 'storm', color: '205,44,66', accent: '255,186,140', life: 0.85, about: 'A red whirlwind with the axe flashing in it.' },

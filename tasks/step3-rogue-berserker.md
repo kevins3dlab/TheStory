@@ -45,6 +45,8 @@ Slow, heavy, and more dangerous the worse it gets.
 | 20 | Reckless Blow | A giant hit that costs some of the berserker's own HP. It never knocks them out. |
 | 30 | Red Storm | Spins through a whole group. |
 
+Changed in step 5: Hot Soup is now Blood Feast, a heavy hit that gives HP back. The numbers further down were measured with Hot Soup.
+
 ## Gear
 - Two new weapon types: daggers and axes. Hats, gloves and shoes fit everybody, as today.
 - Daggers and axes only drop once that hero has joined, so the bag does not fill with things nobody can wear.

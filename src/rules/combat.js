@@ -22,7 +22,7 @@ const LEAD = 200; // where the front hero sits, measured from the left screen ed
 const OFFSCREEN = 30; // how far outside the left edge a revived hero starts
 const SPAWN_AHEAD = 800; // past the right edge of the widest screen
 export const WIPE_PAUSE = 1.8; // a short look at the fallen squad before the restart
-const REST_HEAL = 0.08; // part of max HP restored after each fight
+const REST_HEAL = 0.08; // part of max HP restored after each fight. After the last one of a stage it is everything
 const SHOT_SPEED = 620;
 const FLY_ON = 150; // how far past a beaten target a shot still finds a new one
 const WAVE_EVERY = 3; // the next wave comes after this many seconds,
@@ -75,6 +75,13 @@ export const progressOf = (game) => ({
   })),
 });
 
+// How a hero starts a stage: every skill and the strong hit are ready, and nothing is left from the fight before.
+const rested = () => ({
+  strongIn: 0, cooldowns: {}, guardFor: 0, guard: 0, guardBy: null,
+  healed: [], // healing by damage in the last second: { left, amount }
+  wanted: [], // skills the player tapped, first tap first
+});
+
 function resetPositions(game) {
   game.monsters = [];
   game.waves = [];
@@ -86,9 +93,7 @@ function resetPositions(game) {
   game.spawnIn = 0.25;
   game.heroes.forEach((hero, i) => Object.assign(hero, {
     x: LEAD - i * GAP, dir: 1, hp: maxHp(hero), fallen: false, reviveIn: 0, returning: false,
-    moving: false, attackIn: 0, castIn: 0, strongIn: 0, cooldowns: {}, guardFor: 0, guard: 0, guardBy: null,
-    healed: [], // healing by damage in the last second: { left, amount }
-    wanted: [], // skills the player tapped, first tap first
+    moving: false, attackIn: 0, castIn: 0, ...rested(),
   }));
 }
 
@@ -218,7 +223,10 @@ function spawnWave(game) {
 
 function waitToRevive(game, hero, dt) {
   hero.reviveIn -= dt;
-  if (hero.reviveIn > 0) return;
+  if (hero.reviveIn <= 0) standUp(game, hero);
+}
+
+function standUp(game, hero) {
   Object.assign(hero, {
     fallen: false, reviveIn: 0, returning: true, hp: maxHp(hero), x: game.camera - OFFSCREEN, dir: 1, attackIn: 0, castIn: 0,
   });
@@ -334,6 +342,7 @@ function castSkill(game, hero, id, target, tapped) {
     return true;
   }
   if (!target) return false;
+  if (skill.feast && !tapped && hero.hp / maxHp(hero) >= skill.below) return false;
   const cost = maxHp(hero) * (skill.cost ?? 0);
   if (cost && (hero.hp - cost < 1 || (!tapped && hero.hp / maxHp(hero) <= skill.above))) return false;
   if (skill.kind === 'guard') {
@@ -345,6 +354,8 @@ function castSkill(game, hero, id, target, tapped) {
   }
   used({ toX: target.x, targets: [target.id] });
   strike(game, hero, target, skill, id);
+  // Also after the hit, so the hit still has the rage of the missing HP. The limit for healing by damage does not count it.
+  if (skill.feast) heal(game, hero, maxHp(hero) * skill.feast);
   // Paid after the hit, so the price adds no rage to the hit it pays for.
   if (cost) {
     hero.hp -= cost;
@@ -538,13 +549,22 @@ function hitChest(game) {
 }
 
 function winFight(game) {
-  for (const hero of standing(game)) heal(game, hero, maxHp(hero) * REST_HEAL);
   game.spawnIn = 0.25;
   if (game.fight < 9) {
+    for (const hero of standing(game)) heal(game, hero, maxHp(hero) * REST_HEAL);
     game.fight++;
     game.began = roundTime(game.clock);
   } else winStage(game);
   dropChest(game);
+}
+
+// As if the squad had just entered the stage, but they keep walking: nobody who stands is moved.
+// HP is filled without heal events, or the screen would be full of numbers.
+function freshStart(game) {
+  for (const hero of game.heroes) {
+    if (hero.fallen) standUp(game, hero);
+    Object.assign(hero, { hp: maxHp(hero), ...rested() });
+  }
 }
 
 function winStage(game) {
@@ -554,7 +574,7 @@ function winStage(game) {
   if (newBest) game.best[stage] = time;
   game.cleared = Math.max(game.cleared, stage);
   game.wipes = 0;
-  for (const hero of game.heroes) hero.wanted = [];
+  freshStart(game);
   game.clock = game.began = 0;
   emit(game, { type: 'stageclear', stage, time, newBest });
   game.fight = 0;

@@ -627,21 +627,33 @@ export const SHAPES = {
       }
     },
   },
-  soup: {
-    castUnder({ ctx, t, color }) { glow(ctx, 0, -30, 56, 0.6 * Math.sin(clamp(t * 1.2) * Math.PI), color); },
-    cast({ ctx, t, color, accent }) {
-      for (let k = 0; k < 3; k++) { // steam, up both sides and over the bowl
-        const x = [22, -26, 34][k];
-        const points = Array.from({ length: 9 }, (_, i) => [x + Math.sin(i * 0.9 + t * 7 + k) * 4, -34 - i * 4 - t * 24]);
-        line(ctx, points, rgba(accent, 0.7), k ? 2.5 : 3.5);
+  feast: {
+    castUnder({ ctx, t, color }) { glow(ctx, 0, -30, 60, 0.8 * Math.sin(clamp(t * 1.2) * Math.PI), color); },
+    cast({ ctx, t, far, color, accent }) { // a low chop, then the strength of the hit flows back into the berserker
+      const p = out(clamp(t * 4));
+      ctx.save();
+      ctx.translate(4, -24);
+      crescent(ctx, 66, -1.9, -1.9 + p * 2.7, 26 * (1 - clamp(t * 1.8)), rgba(color, 0.7));
+      crescent(ctx, 66, -1.7 + p * 1.2, -1.9 + p * 2.7, 9 * (1 - clamp(t * 1.8)), rgba(accent, 1));
+      ctx.restore();
+      for (let i = 0; i < 7; i++) {
+        const q = clamp((t - 0.12 - i * 0.05) * 2.2);
+        if (q <= 0 || q >= 1) continue;
+        const x = far * (1 - q * q);
+        const y = -26 - Math.sin(q * Math.PI) * (18 + (i % 3) * 15) - (i % 2) * 6;
+        dot(ctx, x, y, 6 - (i % 3), rgba(color, 1));
+        dot(ctx, x - 1, y - 1.5, 2, rgba(accent, 1));
       }
-      const y = -26 - out(clamp(t * 3)) * 6;
-      ctx.fillStyle = 'rgba(92,58,44,1)'; // a wooden bowl
-      ctx.beginPath(); ctx.arc(26, y, 13, 0, Math.PI); ctx.fill();
-      ctx.fillStyle = rgba(color, 1);
-      ctx.beginPath(); ctx.ellipse(26, y, 13, 4, 0, 0, TAU); ctx.fill();
-      ring(ctx, 26, y, 13, 4, 'rgba(150,104,72,1)', 2);
-      for (const [x, d] of [[-14, 0], [2, 9], [14, 3]]) plus(ctx, x, -34 - d - t * 34, 4.5, rgba(accent, 1));
+      if (t > 0.4) for (const [x, d] of [[-15, 0], [2, 9], [15, 3]]) plus(ctx, x, -36 - d - (t - 0.4) * 42, 4.5, 'rgba(155,234,148,1)'); // green, like every other healing
+    },
+    hit({ ctx, t, color, accent }) {
+      const p = out(clamp(t * 4));
+      cut(ctx, 0, -28, 1.05, 34 * p, 9 * (1 - t), rgba(color, 1), rgba(accent, 1));
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI * ((i + 0.5) / 6);
+        const reach = 14 + out(t) * (26 + pick(i + 2) * 16);
+        dot(ctx, Math.cos(a) * reach, -22 + Math.sin(a) * reach, 4.5 * (1 - t), rgba(i % 2 ? accent : color, 1));
+      }
     },
   },
   roar: {

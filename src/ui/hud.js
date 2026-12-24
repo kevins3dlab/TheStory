@@ -7,6 +7,7 @@ import { rageOf } from '../rules/levels.js';
 import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
 import { found } from './gear-parts.js';
+import { expOf } from './heroes-page.js';
 import { drawSkillIcon } from './skill-icons.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +15,7 @@ const setText = (el, words) => { if (el.textContent !== words) el.textContent = 
 
 const SHOW_DROPS = 4000;
 const STUCK = 3; // after every so many wipes in a row, point at the map
+const LEVEL_GLOW = 1200;
 const GROUP_DROPS = 2000; // drops this close together share one message
 
 // words: on the button. name: for screen readers, without the number, so it is not read out with every monster.
@@ -50,10 +52,11 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
   function buildPlates(game) {
     order = game.heroes.map((h) => h.cls).join();
     plates = {};
-    $('plates').replaceChildren(...game.heroes.map((h) => {
+    // Last place first, so everybody stands where they walk in the fight: 1st place on the right.
+    $('plates').replaceChildren(...[...game.heroes].reverse().map((h) => {
       const el = document.createElement('div');
       el.className = 'plate';
-      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="state"></span></div><div class="meter"><i></i></div><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>`;
+      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="state"></span></div><div class="meter"><i></i></div><div class="meter exp"><i></i></div><span class="exp-say unseen"></span><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>`;
       const slots = [...el.querySelectorAll('.icons li')].map((li) => ({
         el: li, id: null, button: li.querySelector('button'), canvas: li.querySelector('canvas'), order: li.querySelector('b'), say: li.querySelector('.say'), empty: li.querySelector('.none'),
       }));
@@ -61,7 +64,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
         slot.button.setAttribute('aria-describedby', slot.say.id = `say-${h.cls}-${i}`);
         slot.canvas.addEventListener('contextrestored', () => { if (slot.id) drawSkillIcon(slot.canvas, slot.id); });
       });
-      plates[h.cls] = { slots, el, state: el.querySelector('.state'), meter: el.querySelector('.meter'), fill: el.querySelector('i') };
+      plates[h.cls] = { slots, el, state: el.querySelector('.state'), meter: el.querySelector('.meter'), fill: el.querySelector('i'), exp: el.querySelector('.exp'), expFill: el.querySelector('.exp i'), expSay: el.querySelector('.exp-say'), glowUntil: 0, glows: false };
       return el;
     }));
   }
@@ -109,6 +112,17 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
       slot.order.textContent = order || '';
       slot.say.textContent = h.fallen ? 'Fallen' : `${order ? 'Waiting to go off. ' : ''}${left ? 'Recovering' : 'Ready'}`;
     });
+  }
+
+  // Not a live region, so a screen reader finds the EXP but does not read out every monster.
+  function showExp(plate, h) {
+    const { words, part } = expOf(h);
+    if (plate.expSay.textContent !== words) {
+      plate.expSay.textContent = words;
+      plate.expFill.style.transform = `scaleX(${part})`;
+    }
+    const glows = plate.glowUntil > performance.now();
+    if (glows !== plate.glows) plate.exp.classList.toggle('up', plate.glows = glows);
   }
 
   function news(e, game) {
@@ -168,11 +182,11 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
   // seen: the fight is on the screen. If not, only the news and the gold are kept up to date.
   function update(game, events, seen = true) {
     setText($('gold'), game.gold.toLocaleString('en'));
-    if (seen) showFight(game);
+    if (seen) showFight(game, events);
     showNews(game, events);
   }
 
-  function showFight(game) {
+  function showFight(game, events) {
     if (order !== game.heroes.map((h) => h.cls).join()) buildPlates(game);
     setText($('stage'), `Stage ${stageName(game.stage)}`);
     setText($('repeat'), `Repeat: ${game.repeat ? 'on' : 'off'}`);
@@ -190,9 +204,11 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
       });
     }
 
+    for (const e of events) if (e.type === 'levelup' && plates[e.hero]) plates[e.hero].glowUntil = performance.now() + LEVEL_GLOW;
     for (const h of game.heroes) {
       const { el, state, meter, fill } = plates[h.cls];
       showSkills(plates[h.cls], h, game);
+      showExp(plates[h.cls], h);
       const part = h.hp / maxHp(h);
       setText(state, h.fallen ? `Back in ${Math.ceil(h.reviveIn)}s` : `Lv ${h.level}, ${Math.ceil(h.hp)}/${maxHp(h)}`);
       el.classList.toggle('down', h.fallen);

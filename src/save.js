@@ -18,8 +18,9 @@ import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, replaceStrongHi
 // 6: heroes who have not joined yet are not in it, and the others may be on the bench.
 // 7: also the berserker and axes. The shape is the same, but an older page would throw both away.
 // 8: the first skill of every class is a strong hit now, and not on the skill bar any more. An older page would put it back.
+// 9: Hot Soup is Blood Feast now. An older page does not know it and would throw it away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -113,6 +114,8 @@ function cleanGear(raw, out) {
   out.nextItem = raw.nextItem <= RENUMBER ? whole(raw.nextItem, next, RENUMBER, next) : next;
 }
 
+const newName = (id) => (id === 'hotSoup' ? 'bloodFeast' : id); // up to version 8
+
 function cleanHero(cls, saved) {
   const hero = freshHero(cls);
   hero.level = whole(saved.level, 1, MAX_LEVEL, 1);
@@ -120,13 +123,16 @@ function cleanHero(cls, saved) {
   if (Array.isArray(saved.equipped)) {
     hero.equipped = Array(SLOTS).fill(null);
     for (let slot = 0; slot < SLOTS; slot++) {
-      const id = saved.equipped[slot];
+      const id = newName(saved.equipped[slot]);
       if (typeof id === 'string' && canUse(hero, id) && !hero.equipped.includes(id)) hero.equipped[slot] = id;
     }
     replaceStrongHits(hero, saved.equipped);
   }
   // Always in the same order, so the same settings are the same text.
-  if (Array.isArray(saved.manual)) hero.manual = skillsOf(cls).filter((id) => canUse(hero, id) && saved.manual.includes(id));
+  if (Array.isArray(saved.manual)) {
+    const manual = saved.manual.map(newName);
+    hero.manual = skillsOf(cls).filter((id) => canUse(hero, id) && manual.includes(id));
+  }
   return hero;
 }
 

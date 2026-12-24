@@ -429,15 +429,26 @@ const GREEN = '#3f9a62';
 const LEATHER = '#8d5733';
 
 for (const mood of MOODS) hero(`archer ${mood}`, (b) => {
-  b.solid('M-10 3 Q-20 -5 -20 -17 Q-26 -23 -33 -32 Q-21 -33 -12 -34 Q4 -42 17 -34 Q24 -28 23 -14 Q22 -3 14 3 Z', GREEN, { sh: 5, li: 1.8, rim: 1.5, rimColor: '#ffe39a' });
-  b.fill('M-9 -2 Q-15 -12 -10 -23 Q2 -34 16 -27 Q22 -20 20 -8 Q17 2 8 4 Q-3 4 -9 -2 Z', '#173d33'); // inside of the hood
-  face(b, { cls: 'archer', skin: '#eeb98e', iris: ['#0b6f7c', '#63f0e2'], mood });
-  // Sharp fringe
-  b.solid('M-13 -13 Q-14 -27 3 -29 Q18 -28 19.500 -15 L17.500 -8.500 L15.800 -15.500 L11.800 -13.500 L11.500 -18.500 L6 -12.500 L4.500 -18 L-1.500 -13.300 L-3.500 -17 L-7 -11 L-8 -3 Q-12 -6 -13 -13 Z', '#c8602a', { sh: 1.6, li: 0, rim: 0, lw: 1.1, inside: () => b.fill('M-16 -30 H22 V-24 Q4 -19 -13 -19 Z', '#7a2c22', 0.85) });
+  // The hood from behind: close to the head, with a soft tip that hangs back and folds that run towards it
+  b.solid('M-9 4 Q-19 -2 -19.500 -14 Q-20 -20 -25 -22 L-33 -21 Q-29 -31 -17 -33.500 Q-8 -41 4 -40.500 Q19 -39.500 23.500 -26 Q26 -9 15 4 Z', GREEN, {
+    sh: 4.5, li: 1.6, rim: 1.4, rimColor: '#ffe39a',
+    inside: () => b.line('M-15 -29 Q-22 -27.500 -28 -23.500 M-13 -33 Q-19 -24 -17 -13 M-17.500 -9 Q-14 -2 -7 2.500', '#1d5a45', 1.2),
+  });
+  b.fill('M-8 2 Q-15 -7 -13 -19 Q-8 -29 5 -29 Q17 -29 21.500 -18 Q23 -4 13 4 Z', '#143329'); // inside of the hood
+  face(b, { cls: 'archer', skin: '#f2c096', iris: ['#0b6f7c', '#63f0e2'], mood });
+  if (mood !== 'sad') b.line('M-4.500 -4.600 L-3.300 -4.300 M-2.800 -2.900 L-1.600 -2.600 M-1.500 -5 L-0.300 -4.700', '#c4774f', 1.1); // freckles
+  // Fringe, swept to the front, and a loose lock before the ear
+  b.solid('M-13 -10 Q-14.500 -26 2 -29 Q19 -28 20.500 -13 L17.800 -8 Q18 -13 15 -16.500 Q15 -13.500 13 -12.500 Q12.500 -17 9 -19.500 Q8.500 -14 3 -11.500 Q4.500 -15.500 2.500 -18.500 Q-0.500 -13.500 -6 -12 Q-5.500 -5 -9 2.500 Q-13.500 -3 -13 -10 Z', '#d2692e', {
+    sh: 1.5, li: 0.9, rim: 0, lw: 1.1, light: '#f5a55a', shade: '#93391f',
+    inside: () => { b.line('M-10.500 -14 Q-9.500 -6 -9.500 -1 M-3 -21 Q-4 -17 -7 -14.500 M6 -23 Q6.500 -18 5 -14.500 M13 -22 Q16 -19 17.500 -14', '#93391f', 0.9); b.fill('M-16 -32 H23 V-22 Q4 -25 -10 -17 L-16 -12 Z', '#5e2420', 0.55); },
+  });
   brows(b, 'archer', '#6a2414', mood);
-  // Front edge of the hood, with a point above the brow
-  b.solid('M-8 2.500 Q-17 -9 -12.500 -21 Q-6 -31 9.500 -32.500 L12 -24.500 Q18 -23 19.500 -13 Q24 -20 20.500 -28 Q15 -37 3 -37 Q-13 -35 -17.500 -21 Q-20 -6 -11 4 Z', mix(GREEN, '#d8f0a0', 0.18), { sh: 1.4, li: 1.2, rim: 1, lw: 1.1 });
-  b.line('M-9.500 1.500 Q-16 -10 -12.300 -20.500 Q-6 -30 8.800 -31.500 L11.600 -24 Q17 -22.500 19 -14', '#6ff0dc', 1.1);
+  // Front edge of the hood: broad over the head, thin along the cheeks, with a point above the brows
+  b.solid('M-7 4.500 Q-18 -5 -16 -20 Q-11 -34 4 -35.500 Q14 -36 20 -29 Q25.500 -21 24 -11 Q22 0 14.500 4.500 Q20.500 -4 20.800 -13 Q20 -21.500 15 -24.500 L10.800 -19.500 Q6.500 -26.500 -1.500 -25.500 Q-11 -23 -12.300 -12.500 Q-12.500 -3 -7 4.500 Z', mix(GREEN, '#d8f0a0', 0.22), {
+    sh: 1.4, li: 1.2, rim: 0.9, lw: 1.2, inside: () => b.line('M-3 -34 Q-6 -30 -5.500 -25.500 M17.500 -31 Q15.500 -28 16 -24.500', '#2c6e50', 1),
+  });
+  b.line('M-8.500 0.500 Q-13.300 -6 -12.900 -13 Q-11.300 -24 -1.500 -26.700 Q6.500 -27.500 10.600 -21.500 L14.700 -26 Q20.400 -23.500 21.500 -14', GOLD, 1.3);
+  b.solid('M10.800 -30 Q15 -26 10.800 -19 Q6.800 -26 10.800 -30 Z', '#7ff0d8', { sh: 0.9, li: 0.7, rim: 0, lw: 1, shade: '#23958f', light: '#e4fff8', inside: () => b.line('M10.800 -29 V-21', '#1b6a66', 0.7) }); // a leaf of glass
 });
 
 hero('scarf', (b) => { // flows back from (0, 0)
@@ -490,10 +501,11 @@ const PAPER = '#f7ecd8';
 const DEEP_ROSE = '#a02c5c';
 
 for (const mood of MOODS) hero(`rogue ${mood}`, (b) => {
-  b.solid('M-4 -30 L-19 -33 L-15 -26 L-29 -23 L-19 -17 L-31 -9 L-19 -8.500 L-26 1 L-14 -2 L-13 5 L-3 0 L4 -20 Z', ROSE, { sh: 4, li: 1.6, rim: 1.1, shade: DEEP_ROSE, light: '#ffb7cc' }); // hair at the back
+  b.solid('M-4 -30 L-19 -33 L-15 -26 L-29 -23 L-19 -17 L-31 -9 L-19 -8.500 L-26 1 L-14 -2 L-13 5 L-3 0 L4 -20 Z', ROSE, { sh: 4, li: 1.6, rim: 1.1, shade: DEEP_ROSE, light: '#ffb7cc', inside: () => b.line('M-7 -26 L-20 -21.500 M-8 -17 L-23 -11 M-7 -8 L-19 -2.500', DEEP_ROSE, 0.9) }); // hair at the back
   face(b, { cls: 'rogue', skin: '#f7cba6', iris: ['#a35a00', '#ffd84a'], mood, flick: true });
   b.solid('M-14 -18 Q-15 -31 2 -33 Q19 -33 20 -17 L21.500 -9 L16.500 -14.500 L15 -9.500 L11.500 -16.500 L8 -11.500 L4 -17.500 L-2 -10.500 L-3.500 -16 L-7.500 -9 L-8 0 L-12.500 -5 Z', ROSE, {
-    sh: 2, li: 1, rim: 0, lw: 1.1, shade: DEEP_ROSE, light: '#ffb7cc', inside: () => b.fill('M-16 -34 H22 V-25 Q4 -20 -15 -20 Z', DEEP_ROSE, 0.75),
+    sh: 2, li: 1, rim: 0, lw: 1.1, shade: DEEP_ROSE, light: '#ffb7cc',
+    inside: () => { b.fill('M-16 -34 H22 V-25 Q4 -20 -15 -20 Z', DEEP_ROSE, 0.75); b.line('M-10.500 -19 Q-11 -11 -10 -4 M-1 -21 Q-1.500 -17 -2.500 -14 M7 -22 Q8 -18 8 -15 M14 -22 Q15.500 -18 15.500 -13', DEEP_ROSE, 0.9); },
   });
   brows(b, 'rogue', '#7d1f49', mood);
   // The mask, tipped back. Its ears make the outline of the rogue.

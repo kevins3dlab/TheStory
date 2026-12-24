@@ -103,10 +103,12 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 .meter.low i { background: var(--red); }
 .plate .meter { box-shadow: 0 0 calc(var(--rage, 0) * 9px) calc(var(--rage, 0) * 2px) #ff5428; } /* rage: a light around the bar */
 .meter.exp i { background: var(--amber); }
+.plate .exp { height: 3px; margin-top: 2px; transition: box-shadow .3s; }
+.plate .exp.up { box-shadow: 0 0 9px 2px var(--amber); } /* a new level */
 /* Skill buttons. Each state has its own mark, not only its own colour: a dark clock while recovering,
    M for Manual, and a number in the corner (first, second...) for a tapped skill that waits to go off. */
 #plates { container-type: inline-size; }
-.icons { display: grid; grid-template-columns: repeat(2, minmax(44px, 56px)); gap: 2px; list-style: none; margin: 7px -4px 0; padding: 0; }
+.icons { display: grid; grid-template-columns: repeat(2, minmax(44px, 56px)); gap: 2px; list-style: none; margin: 4px -4px 0; padding: 0; }
 .icons li { position: relative; aspect-ratio: 1; }
 .icons button { position: relative; display: block; width: 100%; height: 100%; min-height: 0; padding: 0; border-radius: 8px; overflow: hidden; background: none; touch-action: manipulation; transition: border-color .3s, box-shadow .3s; }
 .icons button:focus-visible { outline-offset: -3px; }
@@ -272,7 +274,9 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
   .plate { padding: 5px 8px; }
   .plate .top { font-size: .95rem; line-height: 1.3; }
   .plate .state { height: 2.5em; font-size: .8rem; line-height: 1.25; }
-  .icons { margin-top: 3px; }
+  .plate .meter { height: 7px; margin-top: 2px; } /* makes room for the EXP bar, or 320 x 568 would scroll */
+  .plate .exp { height: 3px; }
+  .icons { margin-top: 1px; }
   .foot { gap: 6px; padding: 4px 8px; }
   .foot button { flex: 1; padding: 4px; font-size: .9rem; line-height: 1.2; }
   #fight #chest { flex: 0 0 5.4rem; width: auto; white-space: normal; padding-bottom: 8px; }
@@ -305,7 +309,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 }
 /* A computer: the scene gets as much height as is left over. */
 @media (min-width: 900px) and (min-height: 501px) {
-  #fight { width: min(100% - 24px, max(560px, (100vh - 250px) * 2.53)); max-width: 1100px; margin: 12px auto; border: 2px solid var(--amber); border-radius: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  #fight { width: min(100% - 24px, max(560px, (100vh - 252px) * 2.53)); max-width: 1100px; margin: 12px auto; border: 2px solid var(--amber); border-radius: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   #fight > :not(#news, .foot) { grid-column: 1 / -1; }
   #news { order: 1; }
   .foot { order: 2; }
@@ -316,10 +320,11 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
   #fight .head { grid-column: 1; padding: 4px 12px; }
   #scene { grid-column: 1; grid-row: 2 / 5; align-self: start; justify-self: center; width: min(100%, (100vh - 40px) * 1.53); }
   #plates { grid-column: 2; grid-row: 1 / 3; grid-template-columns: minmax(0, 1fr); align-content: start; background: none; }
-  .plate { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: center; padding: 6px 8px; border-bottom: 1px solid var(--dusk); }
+  .plate { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: center; padding: 3px 8px; border-bottom: 1px solid var(--dusk); }
+  .plate .meter:not(.exp) { height: 7px; margin-top: 2px; } /* makes room for the EXP bar, or 568 x 320 would scroll */
   .plate .top { font-size: .85rem; line-height: 1.25; }
   .plate .state { height: 2.5em; font-size: .8rem; }
-  .plate .icons { grid-column: 2; grid-row: 1 / 3; grid-template-columns: repeat(4, 44px); gap: 2px; margin: 0; align-self: center; }
+  .plate .icons { grid-column: 2; grid-row: 1 / 4; grid-template-columns: repeat(4, 44px); gap: 2px; margin: 0; align-self: center; }
   .foot { grid-column: 2; grid-row: 3; padding: 6px 8px; gap: 6px; }
   .foot button { flex: 1; padding: 4px; font-size: .85rem; line-height: 1.2; }
   #fight #chest { flex: 0 0 5.4rem; width: auto; white-space: normal; padding-bottom: 8px; }
@@ -334,5 +339,5 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
   .bar button, .bulk button { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .icons button { transition: none; }
+  .icons button, .plate .exp { transition: none; }
 }

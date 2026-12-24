@@ -1,45 +1,138 @@
 // Small skill icons, drawn in code. One drawing per shape in data/skill-visuals.js, on a 24 by 24 grid.
+// The background tells whose skill it is, the weapon in it is the one the hero carries, and the rest shows what the skill does.
+import { CLASSES } from '../data/classes.js';
+import { SKILLS } from '../data/skills.js';
 import { SKILL_VISUALS } from '../data/skill-visuals.js';
 
 const TAU = Math.PI * 2;
+const INK = '#0d111b';
+const STEEL = '#e3ebf5';
+const DARK_STEEL = '#93a5ba';
+const GOLD = '#f0b545';
+const WOOD = '#a5683c';
+const GRIP = '#6b4028';
 
-// l: line through points. f: filled shape. o: ring. d: dot. A colour of 1 is the skill's colour, 2 its accent.
+// The corner and the frame, one colour for each class.
+const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8' };
+const ownerOf = (id) => SKILLS[id]?.cls ?? Object.keys(CLASSES).find((cls) => CLASSES[cls].strong.id === id);
+
+// Pens. s: filled shape with a dark outline. n: the same without the outline, for details. l: a line with a dark outline. t: a line without it.
+// d: dot. at: draws somewhere else, turned and sized. Shapes are SVG paths. A colour of 1 is the skill's colour, 2 its accent.
+
+// The weapons point up, with their middle at (0, 0).
+const sword = (p, x, y, turn, size = 1) => p.at(x, y, turn, size, () => {
+  p.s('M-2.3 4 V-7 L0 -11 L2.3 -7 V4 Z', STEEL); p.n('M0 -10.5 L2 -7 V4 H0 Z', DARK_STEEL);
+  p.l('M0 6 V9.5', GRIP, 2); p.s('M-5 3.5 H5 V6 H-5 Z', GOLD);
+});
+const dagger = (p, x, y, turn, size = 1) => p.at(x, y, turn, size, () => {
+  p.s('M-2.5 3 V-3 Q-1.5 -8 2 -10.5 Q4 -3 2.5 3 Z', STEEL); p.n('M-2.3 2.8 V-2.5 L0 -5 V2.8 Z', DARK_STEEL);
+  p.l('M0 5 V8.5', '#4a3550', 2); p.s('M-4 2.5 H4 V4.8 H-4 Z', '#f0628f');
+});
+const axe = (p, x, y, turn, size = 1) => p.at(x, y, turn, size, () => {
+  p.l('M0 -9.5 V11', WOOD, 2);
+  p.s('M1 -8.5 Q5 -8.5 8 -11 Q12 -4 8.5 3 Q5.5 -0.5 1 -1 Z', STEEL); p.n('M8 -10 Q11 -4 8.3 2 Q9 -4 6.5 -9 Z', '#ffffff');
+  p.s('M-1 -7.5 L-5.5 -4.8 L-1 -2 Z', DARK_STEEL);
+});
+const arrow = (p, x, y, turn, size = 1, head = STEEL, feathers = 1) => p.at(x, y, turn, size, () => {
+  p.l('M0 -6 V9', '#e6cf9f', 1.5);
+  p.s('M0 -11.5 L4 -3.8 L0 -5.5 L-4 -3.8 Z', head);
+  p.s('M0 5 L3.3 7.5 V11.5 L0 9.5 L-3.3 11.5 V7.5 Z', feathers);
+});
+const heart = (p, x, y, size, color) => p.at(x, y, 0, size, () => {
+  p.s('M0 8 Q-9.5 1.5 -8 -4 Q-5 -9 0 -4 Q5 -9 8 -4 Q9.5 1.5 0 8 Z', color); p.n('M-6 -3.5 Q-5 -6 -2.5 -5 Q-5 -3.5 -5 -0.5 Z', '#ffffff');
+});
+const cross = (p, x, y, size, color) => p.at(x, y, 0, size, () => p.s('M-1.5 -5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5 V-1.5 H-1.5 Z', color));
+const spark = (p, x, y, size, color) => p.at(x, y, 0, size, () => p.s('M0 -5 L1.3 -1.3 L5 0 L1.3 1.3 L0 5 L-1.3 1.3 L-5 0 L-1.3 -1.3 Z', color));
+
 export const ICONS = {
-  chop: (p) => { p.f([[4, 6], [12, 2], [20, 9], [20, 19], [15, 11], [9, 7]], 1); p.l([[5, 20], [13, 12]], 2, 2.5); },
-  shield: (p) => { p.f([[12, 3], [19, 5], [18, 14], [12, 21], [6, 14], [5, 5]], 1); p.l([[12, 7], [12, 16]], 2, 2); p.l([[8, 10], [16, 10]], 2, 2); },
-  bulwark: (p) => { p.f([[12, 2], [20.5, 7], [20.5, 17], [12, 22], [3.5, 17], [3.5, 7]], 1); p.l([[12, 7], [16.5, 9.5], [16.5, 14.5], [12, 17], [7.5, 14.5], [7.5, 9.5], [12, 7]], 2, 2); },
-  sweep: (p) => { p.f([[2, 11], [7, 17], [15, 18], [22, 9], [20, 18], [13, 22], [5, 19]], 1); p.l([[5, 8], [12, 11], [19, 5]], 2, 1.8); },
-  wind: (p) => { p.l([[4, 19], [16, 17], [18, 13], [8, 12], [6, 8], [15, 6], [19, 3]], 1, 2.6); p.l([[18, 18], [18, 22]], 2, 2); p.l([[16, 20], [20, 20]], 2, 2); },
-  quake: (p) => { p.l([[2, 13], [8, 15], [11, 12], [15, 16], [22, 13]], 1, 2.5); p.l([[11, 13], [9, 21]], 1, 2); p.l([[15, 16], [17, 22]], 1, 2); p.f([[5, 8], [8, 4], [10, 8]], 2); p.f([[14, 7], [18, 3], [19, 8]], 2); },
-  ember: (p) => { p.f([[12, 2], [18, 10], [18, 17], [12, 22], [6, 17], [6, 11], [9, 12]], 1); p.f([[12, 11], [15, 16], [12, 20], [9, 16]], 2); },
-  glow: (p) => { p.o(12, 12, 8, 1, 2); p.l([[12, 7], [12, 17]], 2, 3.2); p.l([[7, 12], [17, 12]], 2, 3.2); },
-  sparks: (p) => { p.f([[13, 2], [5, 13], [11, 13], [9, 22], [19, 10], [13, 10]], 1); p.d(4, 6, 1.5, 2); p.d(20, 18, 1.5, 2); },
-  lanterns: (p) => { p.f([[8, 6], [16, 6], [18, 12], [16, 18], [8, 18], [6, 12]], 1); p.l([[9, 4], [15, 4]], 2, 2); p.d(12, 12, 2.6, 2); p.l([[12, 19], [12, 22]], 1, 1.8); },
-  frost: (p) => { for (let i = 0; i < 3; i++) { const a = (i * Math.PI) / 3 + Math.PI / 2; p.l([[12 - Math.cos(a) * 9, 12 - Math.sin(a) * 9], [12 + Math.cos(a) * 9, 12 + Math.sin(a) * 9]], i ? 1 : 2, 2.2); } p.o(12, 12, 4, 2, 1.5); },
-  star: (p) => { p.f(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 3 : 7; const a = (i * Math.PI) / 5 - Math.PI / 2; return [14 + Math.cos(a) * r, 15 + Math.sin(a) * r]; }), 2); p.l([[3, 3], [8, 9]], 1, 2.5); p.l([[9, 2], [12, 6]], 1, 2); p.l([[2, 9], [6, 13]], 1, 2); },
-  twin: (p) => { for (const y of [8, 16]) { p.l([[3, y], [16, y]], 1, 2.2); p.f([[21, y], [15, y - 3.5], [15, y + 3.5]], 2); } },
-  lance: (p) => { p.l([[2, 22], [17, 7]], 1, 2.6); p.f([[22, 2], [19, 11], [13, 5]], 2); p.l([[7, 10], [14, 17]], 1, 1.5); },
-  rain: (p) => { for (const [x, y] of [[6, 13], [12, 20], [18, 13]]) { p.l([[x, y - 10], [x, y]], 1, 2); p.f([[x, y + 3], [x - 3, y - 2], [x + 3, y - 2]], 2); } },
-  pin: (p) => { p.l([[4, 5], [20, 19]], 2, 2); p.l([[20, 5], [4, 19]], 2, 2); p.l([[12, 2], [12, 15]], 1, 3); p.f([[12, 22], [8, 14], [16, 14]], 1); },
-  fireflies: (p) => { for (const [x, y] of [[5, 7], [12, 4], [18, 9], [8, 15], [16, 18]]) { p.d(x, y, 3, 1); p.d(x, y, 1.4, 2); } },
-  cuts: (p) => { p.f([[3, 5], [13, 8], [21, 18], [10, 13]], 1); p.f([[4, 20], [10, 11], [21, 4], [14, 14]], 2); },
-  mark: (p) => { p.o(12, 12, 7, 1, 2.4); p.l([[12, 1.5], [12, 6]], 1, 2.4); p.l([[12, 18], [12, 22.5]], 1, 2.4); p.l([[1.5, 12], [6, 12]], 1, 2.4); p.l([[18, 12], [22.5, 12]], 1, 2.4); p.f([[12, 7.5], [13.5, 10.5], [16.5, 12], [13.5, 13.5], [12, 16.5], [10.5, 13.5], [7.5, 12], [10.5, 10.5]], 2); },
-  smoke: (p) => { p.d(8, 15, 5, 1); p.d(16, 15.5, 4.6, 1); p.d(12, 10, 5, 1); p.d(6, 20, 3, 1); p.d(18, 20, 3, 1); p.l([[9, 11], [11, 8.5], [14, 9.5]], 2, 1.8); p.l([[14, 17], [16, 14.5], [19, 15.5]], 2, 1.8); p.d(18, 4, 1.8, 2); },
-  spin: (p) => { p.l([[20.5, 9], [17, 4.5], [12, 3], [7, 4.5], [4, 8.5]], 1, 2.8); p.l([[3.5, 15], [7, 19.5], [12, 21], [17, 19.5], [20, 15.5]], 1, 2.8); p.f([[1, 7], [8, 8], [3.5, 13]], 2); p.f([[23, 17], [16, 16], [20.5, 11]], 2); p.d(12, 12, 2.4, 2); },
-  flurry: (p) => { p.l([[3, 6], [15, 3]], 2, 2); p.l([[4, 13], [20, 6]], 1, 2.6); p.l([[3, 19], [21, 11]], 2, 2); p.l([[8, 21.5], [21, 17]], 1, 2.6); p.l([[17, 2.5], [21, 2]], 1, 2); },
-  dark: (p) => { p.d(12, 12, 9.5, 1); p.o(12, 12, 9.5, 2, 1.2); p.f([[21.5, 1.5], [13.8, 13.8], [2.5, 22.5], [10.2, 10.2]], 2); },
-  cleave: (p) => { p.l([[11, 3], [11, 22]], 1, 2.6); p.f([[12, 3], [18, 2], [22, 7.5], [18, 14], [12, 12]], 2); p.f([[10, 4], [4.5, 7.5], [10, 11]], 1); p.l([[3, 21], [7, 17]], 2, 1.8); p.l([[19, 21], [15.5, 17.5]], 2, 1.8); },
-  swing: (p) => { p.f([[2, 19], [8, 17.5], [15, 12], [20, 3], [21.500, 11], [16, 18], [8, 21.5]], 1); p.l([[3, 13.5], [9, 11], [14, 5]], 2, 2); p.l([[4, 8.5], [8, 6.5], [11, 2.5]], 2, 1.6); },
-  soup: (p) => { p.f([[2.5, 12], [21.5, 12], [19, 18.5], [15, 21], [9, 21], [5, 18.5]], 1); p.l([[4, 12], [20, 12]], 2, 2.4); for (const x of [8, 12, 16]) p.l([[x, 9], [x - 1.5, 6.5], [x + 1, 4.5], [x, 2]], 2, 1.6); },
-  roar: (p) => { p.f([[2, 8], [8, 6], [11, 9], [7.5, 12], [11, 15], [8, 18], [2, 16]], 1); p.l([[13, 8], [15, 12], [13, 16]], 2, 2.2); p.l([[16.5, 5], [19, 12], [16.5, 19]], 2, 2.2); p.l([[20, 2.500], [22.500, 8]], 1, 2); p.l([[20, 21.500], [22.500, 16]], 1, 2); },
-  reckless: (p) => { p.f([[4, 2], [12, 5.500], [20, 2], [13, 19]], 1); p.f([[9.500, 6.500], [14.500, 6.500], [12.500, 16]], 2); p.l([[2, 18], [7, 21], [12, 19.500], [17, 22], [22, 18.500]], 1, 2.2); p.d(4, 12, 1.4, 2); p.d(20, 12, 1.4, 2); },
-  storm: (p) => { p.l([[2, 4], [9, 7], [17, 6.500], [22, 3]], 1, 3); p.l([[20, 9.500], [14, 12], [7, 11.500], [4, 9.500]], 2, 2.6); p.l([[6, 14.500], [11, 16.500], [17, 14.500]], 1, 2.800); p.l([[15, 18.500], [12, 19.800], [9, 18.800]], 2, 2.2); p.d(12, 22.2, 1.2, 1); },
-  moon: (p) => { p.f(Array.from({ length: 21 }, (_, i) => (i <= 10 ? [11 + Math.cos(-2 + i * 0.4) * 9, 12 + Math.sin(-2 + i * 0.4) * 9] : [6 + Math.cos(2.1 - (i - 10) * 0.42) * 8, 12 + Math.sin(2.1 - (i - 10) * 0.42) * 8])), 1); p.d(5, 6, 1.5, 2); p.d(4, 16, 1.2, 2); },
+  // Fighter
+  chop: (p) => { p.s('M2 13 Q2 3 12 1.5 Q21 1.5 22.5 11 Q17 5.5 11.5 6.5 Q5.5 7.5 2 13 Z', 1); p.n('M5 7.5 Q9 3 14 3.2 Q8 4.5 5 7.5 Z', 2); sword(p, 13, 14.5, 2.3, 0.85); },
+  shield: (p) => {
+    for (const y of [8, 12.5, 17]) p.l(`M1.5 ${y} H5`, 2, 1.3);
+    p.s('M11 3 L17.5 5 V12 Q16.5 18 11 21.5 Q5.5 18 4.5 12 V5 Z', 1); p.n('M11 5.3 L15.5 6.7 V12 Q14.8 16.2 11 18.8 Z', '#3f78c4'); p.n('M11 8 L13.5 12 L11 16.5 L8.5 12 Z', GOLD);
+    spark(p, 19.5, 6, 0.85, '#ffe38a'); spark(p, 20.5, 15, 0.6, '#ffe38a');
+  },
+  bulwark: (p) => {
+    p.l('M2.5 20 V13 Q3 2.5 12 2.5 Q21 2.5 21.5 13 V20', 1, 2.2);
+    p.s('M6.5 20.5 V12.5 Q7 7 12 7 Q17 7 17.5 12.5 V20.5 H14 V16.5 H10 V20.5 Z', STEEL); p.n('M12 8 Q16.3 8.3 16.5 12.5 V19.5 H15 V15.5 H12 Z', DARK_STEEL);
+    p.n('M8.5 12.5 H15.5 V14.5 H8.5 Z', INK); p.s('M11 5.5 H13 V12 H11 Z', GOLD);
+  },
+  sweep: (p) => { sword(p, 12, 8, 1.35, 0.95); p.s('M1.5 10 Q3 21.5 12 21.5 Q21 21.5 22.5 10 Q18.5 16.5 12 16.5 Q5.5 16.5 1.5 10 Z', 1); p.n('M5 15.8 Q9 19.5 15 19 Q8.5 21 5 15.8 Z', 2); },
+  wind: (p) => { heart(p, 12, 11, 1.05, 1); cross(p, 12, 10.5, 0.75, '#ffffff'); p.l('M1.5 17 Q7 20.5 12 18 Q18 15 21 18 Q22.5 20.5 19.5 21', 2, 1.5); p.l('M5 21.5 Q9 22.8 13 21', 2, 1.3); },
+  quake: (p) => {
+    sword(p, 12, 9, Math.PI, 0.85); p.s('M1 16.5 L8 15.5 L12 17.5 L16 15.5 L23 16.5 V22.8 H1 Z', 2); p.t('M12 17.5 L10 20 L11.5 22.5 M10 20 L5.5 19 L3 20.5 M12 17.5 L15.5 19.8 L20.5 19.3', 1, 1.5);
+    p.s('M3 12 L5 8.5 L7.5 11 L6 13.5 Z', 2); p.s('M17.5 11 L20 8 L21.5 12 L19 13.5 Z', 2);
+  },
+  // Mage
+  ember: (p) => { p.s('M1.5 2 Q9 2.5 13 6 Q12.5 3.5 14.5 1.5 Q16 6 19.5 8.5 Q23.5 13 21 18.5 Q18 23 12 22 Q5.5 20 6 13.5 Q6.5 11 8 9.5 Q4 7 1.5 2 Z', 1); p.n('M11 9 Q13 12.5 16 12 Q19.5 15 17.5 18 Q15 21 11.5 19.5 Q8 17 9.5 13.5 Q11 12 11 9 Z', 2); p.n('M13.5 14.5 Q16.5 16 14.5 18.5 Q12 18.5 12 16.5 Z', '#ffffff'); },
+  glow: (p) => { for (let i = 0; i < 8; i++) p.at(12, 12, (i * TAU) / 8, 1, () => p.l('M0 -8.5 V-10.5', 1, 1.5)); p.s('M12 5 Q19 5 19 12 Q19 19 12 19 Q5 19 5 12 Q5 5 12 5 Z', 1); cross(p, 12, 12, 1, 2); },
+  sparks: (p) => { p.l('M12 1.8 L15 4 L19 4.5 L19.5 8.5 L22.2 12 L19.5 15.5 L19 19.5 L15 20 L12 22.2 L9 20 L5 19.5 L4.5 15.5 L1.8 12 L4.5 8.5 L5 4.5 L9 4 Z', 1, 1.5); p.s('M13.5 4.5 L7 13 H11 L9.5 19.5 L17 10.5 H12.5 Z', 2); },
+  lanterns: (p) => {
+    const lantern = (x, y, size) => p.at(x, y, 0, size, () => { p.l('M0 -7 V-9 M0 7 V9.5', GOLD, 1.3); p.s('M-3 -6 H3 Q6 0 3 6 H-3 Q-6 0 -3 -6 Z', 1); p.n('M-1.3 -5 H1.3 Q2.8 0 1.3 5 H-1.3 Q-2.8 0 -1.3 -5 Z', 2); p.t('M-3 -6 H3 M-3 6 H3', INK, 1); });
+    lantern(5, 9, 0.7); lantern(19, 9, 0.7); lantern(12, 11, 1); cross(p, 18.5, 19, 0.65, '#9ff0a0');
+  },
+  frost: (p) => { for (let i = 0; i < 6; i++) p.at(10.5, 13.5, (i * TAU) / 6, 1, () => p.l('M0 0 V-8.8 M-2.5 -7.5 L0 -5 L2.5 -7.5', i % 2 ? 1 : 2, 1.5)); p.l('M17.5 2 H22 L17.5 7 H22', '#ffffff', 1.5); },
+  star: (p) => { p.s('M1.5 1.5 L14 9 L9.5 14.5 Z', 1); p.n('M3.5 3.5 L12.5 10 L10.5 12.5 Z', 2); p.at(15, 15, 0.2, 1.45, () => { p.s('M0 -5.5 L1.6 -1.9 L5.4 -1.6 L2.5 0.9 L3.4 4.6 L0 2.6 L-3.4 4.6 L-2.5 0.9 L-5.4 -1.6 L-1.6 -1.9 Z', 2); p.n('M0 -4 L1 -1 L0 1.5 L-1 -1 Z', '#ffffff'); }); },
+  // Archer
+  twin: (p) => { arrow(p, 9, 9, 0.8, 0.85); arrow(p, 15, 15, 0.8, 0.85); },
+  lance: (p) => { p.l('M7 2.5 L4.5 12 L7 21.5', '#cfd8dc', 1); p.l('M7 2.5 Q17.5 4 17 12 Q17.5 20 7 21.5', WOOD, 2.2); arrow(p, 12, 12, Math.PI / 2, 0.95, 1, '#6fd08a'); },
+  rain: (p) => { p.t('M2 21 Q12 17.5 22 21', 1, 1.5); arrow(p, 5, 9, Math.PI, 0.68); arrow(p, 19, 9, Math.PI, 0.68); arrow(p, 12, 12, Math.PI, 0.85); },
+  pin: (p) => {
+    p.s('M3.5 21.5 Q2.5 11 12 11 Q21.5 11 20.5 21.5 Z', '#7d5aa0'); p.n('M7.5 16.5 L10.5 17.5 L8 18.8 Z M16.5 16.5 L13.5 17.5 L16 18.8 Z', '#ffe38a');
+    arrow(p, 12, 7, Math.PI, 0.7, 1); p.l('M3.5 14.5 L20.5 20.5 M20.5 14.5 L3.5 20.5', 2, 1.2);
+  },
+  fireflies: (p) => { for (const [a, r] of [[0.1, 17], [0.45, 19.5], [0.8, 20.5], [1.15, 19.5], [1.48, 17]]) p.at(3, 21.5, a, 1, () => { p.t(`M0 -5 V${-r + 3}`, 1, 1.1); p.s(`M0 ${-r - 2.5} L2.4 ${-r + 2} L0 ${-r + 1} L-2.4 ${-r + 2} Z`, 1); p.n(`M0 ${-r - 1.5} L0.9 ${-r + 0.8} H-0.9 Z`, 2); }); },
+  moon: (p) => { p.s('M15 1.8 Q5 3 4.5 12 Q5 21 15 22.2 Q10.5 18 10.5 12 Q10.5 6 15 1.8 Z', 1); p.n('M11.5 4 Q6.5 6.5 6.3 12 Q6.5 6.5 11.5 4 Z', 2); arrow(p, 13, 12, Math.PI / 2, 0.85, 2); p.n('M19 4 L19.7 5.3 L21 6 L19.7 6.7 L19 8 L18.3 6.7 L17 6 L18.3 5.3 Z', 2); },
+  // Rogue
+  cuts: (p) => { p.t('M2 9 Q3 3 9 2 M15 22 Q21 21 22 15', 1, 1.5); dagger(p, 9.5, 12.5, 0.75, 1); dagger(p, 14.5, 12.5, -0.75, 1); },
+  mark: (p) => { p.o(10, 14, 7, 1, 2); p.l('M10 4.5 V8 M10 20 V23 M0.8 14 H4', 1, 1.7); p.n('M10 11 L13 14 L10 17 L7 14 Z', 2); dagger(p, 16, 8, -2.36, 0.85); },
+  smoke: (p) => {
+    p.at(12, 10, 0, 0.92, () => { // the fox mask
+      p.s('M-7 0 L-8.5 -10 L-3.5 -5.5 H3.5 L8.5 -10 L7 0 Q5 5 0 8 Q-5 5 -7 0 Z', '#f7ecd8'); p.n('M-6.8 -3 L-7.3 -7.5 L-4.5 -5 Z M6.8 -3 L7.3 -7.5 L4.5 -5 Z', '#f0628f'); p.t('M-5 -0.5 Q-3.5 -2 -2 0.5 M5 -0.5 Q3.5 -2 2 0.5', INK, 1.2);
+    });
+    p.s('M2 22 Q0.5 17 4.5 16 Q6 12.5 9.5 15 Q12.5 12.5 15 15.5 Q18.5 12.5 20 16.5 Q23.5 17.5 22 22 Z', 1); p.t('M5 19 Q6 17 8 18 M13.5 19 Q15 17 17 18.5', 2, 1.1);
+  },
+  spin: (p) => { p.l('M4 14.5 Q3 5 12 3.5 M20 9.5 Q21 19 12 20.5', 1, 2.2); dagger(p, 16.5, 7, 1.95, 0.8); dagger(p, 7.5, 17, 5.1, 0.8); },
+  flurry: (p) => { for (const [y, long] of [[4, 11], [8.5, 8], [13, 6], [17.5, 8], [21.5, 11]]) p.l(`M1.8 ${y} H${long}`, y % 2 ? 2 : 1, 1.5); dagger(p, 15, 7.5, 1.35, 0.8); dagger(p, 15.5, 16.5, 1.8, 0.8); },
+  dark: (p) => { p.s('M12 2 Q22 2 22 12 Q22 22 12 22 Q2 22 2 12 Q2 2 12 2 Z', 1); p.n('M13 4 Q20 6 20 12 Q20 18 13 20 Q7 17 7 12 Q7 7 13 4 Z', '#2a1550'); dagger(p, 13, 11.5, Math.PI, 1.15); },
+  // Berserker
+  cleave: (p) => { p.t('M2.5 13 Q3.5 4.5 10 2', 1, 1.8); axe(p, 10.5, 12.5, 0.4, 0.92); p.s('M2 21.5 L4.5 17 L7 21.5 Z M17.5 21.5 L19.5 18 L22 21.5 Z', 2); },
+  swing: (p) => { for (const [y, x] of [[0, 2], [4, 3], [8, 5.5]]) p.l(`M${x} ${9.5 + y} Q${9 + y * 0.3} ${12 + y} ${14 + y * 0.4} ${7 + y * 1.3}`, y === 4 ? 2 : 1, 1.9); axe(p, 12.5, 9.5, 1.05, 0.82); },
+  feast: (p) => { heart(p, 9.5, 14, 1, 1); cross(p, 8, 14, 0.62, 2); axe(p, 14, 11, 0.45, 0.8); p.s('M4 2 Q7 5.5 5.5 7.3 Q4 8.5 2.5 7.3 Q1 5.5 4 2 Z', 1); },
+  roar: (p) => {
+    p.l('M3.5 6 Q0.5 12 3.5 18 M20.5 6 Q23.5 12 20.5 18', 2, 1.7);
+    p.s('M6 6 Q12 2.5 18 6 Q20 13 17 19 Q12 22.5 7 19 Q4 13 6 6 Z', 1); p.n('M7.5 7.5 Q12 5.5 16.5 7.5 Q18 13 15.5 17.5 Q12 19.8 8.5 17.5 Q6 13 7.5 7.5 Z', '#5a1626');
+    p.n('M8 7.3 L10.3 12 L11.5 6.6 Z M16 7.3 L13.7 12 L12.5 6.6 Z M9 17.7 L10.5 14 L11.7 18.6 Z M15 17.7 L13.5 14 L12.3 18.6 Z', '#ffffff');
+  },
+  reckless: (p) => { p.s('M12 23 L8.5 19.5 L2 21 L5 15.5 L1.5 11 L7.5 11 L9.5 6 L13 10.5 L19 8.5 L17.5 14 L22.5 17.5 L16.5 18.5 Z', 1); p.n('M11.5 20 L8 17 L8.5 13.5 L12.5 13 L15.5 15.5 Z', 2); axe(p, 13.5, 9.5, 2.5, 0.82); p.s('M20.5 1.5 Q23 5 21.8 6.5 Q20.5 7.7 19.2 6.5 Q18 5 20.5 1.5 Z', '#ff5a66'); },
+  storm: (p) => { p.l('M2 10.5 Q12 15 22 10', 1, 2.6); p.l('M5 15 Q12 18.5 18.5 14.5', 2, 1.9); p.l('M8 19 Q12 21 15.5 18.5', 1, 2.2); p.d(12, 22, 1.1, 2); axe(p, 11, 7, 1.4, 0.78); },
 };
 
 export function drawSkillIcon(canvas, id) {
   const { shape, color, accent } = SKILL_VISUALS[id];
-  drawIcon(canvas, ICONS[shape], color, accent);
+  const ctx = sheet(canvas, 40); // a button is up to 56 wide, so this is never stretched
+  const back = BACK[ownerOf(id)];
+  const light = ctx.createRadialGradient(12, 10, 1, 12, 12, 17);
+  light.addColorStop(0, `rgba(${color},.42)`);
+  light.addColorStop(1, `rgba(${color},.06)`);
+  for (const [paint, alpha] of [[INK, 1], [back, 0.34], [light, 1]]) { ctx.globalAlpha = alpha; ctx.fillStyle = paint; ctx.fillRect(0, 0, 24, 24); }
+
+  const paint = (c) => (c === 1 ? `rgb(${color})` : c === 2 ? `rgb(${accent})` : c);
+  const fill = (d, c) => { ctx.fillStyle = paint(c); ctx.fill(new Path2D(d)); };
+  const line = (d, c, width) => { ctx.strokeStyle = paint(c); ctx.lineWidth = width; ctx.stroke(new Path2D(d)); };
+  const round = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); };
+  ICONS[shape]({
+    s(d, c) { line(d, INK, 2.2); fill(d, c); },
+    n: fill,
+    l(d, c, width) { line(d, INK, width + 1.8); line(d, c, width); },
+    t: line,
+    o(x, y, r, c, width) { for (const [color2, wide] of [[INK, width + 1.8], [c, width]]) { round(x, y, r); ctx.strokeStyle = paint(color2); ctx.lineWidth = wide; ctx.stroke(); } },
+    d(x, y, r, c) { round(x, y, r + 0.9); ctx.fillStyle = INK; ctx.fill(); round(x, y, r); ctx.fillStyle = paint(c); ctx.fill(); },
+    at(x, y, turn, size, draw) { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(size, size); draw(); ctx.restore(); },
+  });
+  ctx.strokeStyle = back;
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(0.4, 0.4, 23.2, 23.2);
 }
 
 // Draws it now, and again after a graphics reset. draw is a function that takes the canvas.
@@ -48,16 +141,23 @@ export function keepDrawn(canvas, draw) {
   canvas.addEventListener('contextrestored', () => draw(canvas));
 }
 
-export function drawIcon(canvas, picture, color, accent, size = 24) {
+function sheet(canvas, size) {
   const dots = Math.min(3, window.devicePixelRatio || 1) * 1.5;
   canvas.width = canvas.height = Math.round(size * dots);
   const ctx = canvas.getContext('2d');
   ctx.scale(canvas.width / 24, canvas.width / 24);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  return ctx;
+}
+
+// The pens for gear icons, see gear-icons.js.
+// l: line through points. f: filled shape. o: ring. d: dot. A colour of 1 is the main colour, 2 the accent.
+export function drawIcon(canvas, picture, color, accent, size = 24) {
+  const ctx = sheet(canvas, size);
   ctx.fillStyle = '#131c27';
   ctx.fillRect(0, 0, 24, 24);
   ctx.fillStyle = `rgba(${color},.2)`;
   ctx.fillRect(0, 0, 24, 24);
-  ctx.lineCap = ctx.lineJoin = 'round';
   const rgb = (c) => `rgb(${c === 1 ? color : accent})`;
   const trace = (points) => { ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); };
   picture({

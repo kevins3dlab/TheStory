@@ -14,6 +14,9 @@ export const PLACES = ['1st', '2nd', '3rd'];
 
 export const expOf = (hero) => (hero.level >= MAX_LEVEL ? { words: 'Top level', part: 1 } : { words: `EXP ${hero.exp}/${expNeeded(hero.level)}`, part: hero.exp / expNeeded(hero.level) });
 
+// Last place first, because 1st place walks on the right in the fight. The number of a place stays the same.
+const inWalkingOrder = (list) => [...list].reverse();
+
 const option = (cls, picked) => `<option value="${cls}"${picked ? ' selected' : ''}>${CLASSES[cls].name}</option>`;
 const better = (cls) => `<span class="better" id="better-${cls}" hidden><span aria-hidden="true">▲ gear</span><span class="unseen">Better gear in the bag</span></span>`;
 const card = (cls, place) => `<li><button type="button" class="card" id="card-${cls}" data-value="${cls}">
@@ -47,13 +50,13 @@ export function createHeroesPage({ onLineup, onHero }) {
     // Only when the order changed, so somebody new cannot close an open drop-down. They are added to the ones that are there.
     const lineup = game.heroes.map((h) => h.cls).join();
     if (lineup !== shownLineup || offered.some((cls) => !here.includes(cls))) {
-      $('lineup').innerHTML = PLACES.map((place, i) =>
-        `<label>${place} place <select id="place-${i}" data-place="${i}">${here.map((cls) => option(cls, game.heroes[i].cls === cls)).join('')}</select></label>`).join('');
+      $('lineup').innerHTML = inWalkingOrder(PLACES.map((place, i) =>
+        `<label>${place} place <select id="place-${i}" data-place="${i}">${here.map((cls) => option(cls, game.heroes[i].cls === cls)).join('')}</select></label>`)).join('');
     } else for (const cls of here.filter((one) => !offered.includes(one))) PLACES.forEach((_, i) => $(`place-${i}`).insertAdjacentHTML('beforeend', option(cls)));
     shownLineup = lineup;
     offered = here;
 
-    $('squad').innerHTML = game.heroes.map((h) => card(h.cls, true)).join('');
+    $('squad').innerHTML = inWalkingOrder(game.heroes).map((h) => card(h.cls, true)).join('');
     $('bench').innerHTML = game.bench.map((h) => card(h.cls, false)).join('') + unknown.map(unknownCard).join('');
     for (const cls of here) drawPortrait($(`portrait-${cls}`), cls);
     for (const cls of unknown) drawPortrait($(`shape-${cls}`), cls, true);

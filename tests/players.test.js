@@ -192,7 +192,7 @@ test('a busy file is retried; a real disk failure leaves the old save in place',
   assert.equal((await players.load(ann.id)).progress.gold, 2);
 });
 
-for (const version of [1, 2, 3, 4, 5, 6, 7]) test(`version ${version} saves and their previous copies are upgraded, and a page from before is refused`, async () => {
+for (const version of [1, 2, 3, 4, 5, 6, 7, 8]) test(`version ${version} saves and their previous copies are upgraded, and a page from before is refused`, async () => {
   const { players, main, previous } = setup();
   const ann = await players.create('Ann');
   const old = (gold) => {
