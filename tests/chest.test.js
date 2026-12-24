@@ -425,7 +425,7 @@ test('the chest draws in every state, whole, falling, hit and open, also with le
   assert.notDeepEqual(turns(false)[0], turns(false)[1]);
 });
 
-test('the fight window shows it from falling to open, and the EXP over every hero', () => {
+test('the fight window shows it from falling to open, and the EXP once', () => {
   for (const calm of [false, true]) {
     globalThis.window = { devicePixelRatio: 1, matchMedia: () => ({ matches: calm }) };
     globalThis.ResizeObserver = class { observe() {} };
@@ -439,6 +439,6 @@ test('the fight window shows it from falling to open, and the EXP over every her
       view.draw(game, takeEvents(game), DT);
       assert.equal(count.open, 0);
     }
-    assert.ok(words.filter((w) => w === '+1,000 EXP').length >= 3);
+    assert.ok(words.includes('+1,000 EXP each') && !words.includes('+1,000 EXP'));
   }
 });
