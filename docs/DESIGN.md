@@ -31,12 +31,13 @@
 - Rerolls: Before and After, with Keep old and Keep new buttons.
 - Combine: 9 of one tier make 1 of the next (8 tiers). Items show tier number and rank border.
 - Dismantle: like Combine, deletes items for gold.
-- Upgrades (gold): skill slots, bag space, gear drop rate, gold rate.
+- Upgrades (gold): bag space, gear drop rate, gold rate. No skill slots: every hero has all 4 (owner, 2026-12-24).
   - One row per upgrade, with a button for each step. Bought steps are lit, the next one can be bought, later ones are locked.
-  - Skill slots unlock one at a time. Bag space grows one slot at a time with a progress bar (reference: up to 256).
+  - Bag space grows one slot at a time with a progress bar (reference: up to 256).
   - Gear drop rate and bonus gold grow in 5% steps (reference: up to 30%).
   - Right side: a summary of upgrades owned, then the price and details of the clicked upgrade, and a Buy button.
-  - To decide when building this: step 1 gives all 4 skill slots for free, so agree how many a new squad starts with.
+  - The drop rate bought here counts towards the same highest value of +100% as the one on accessories (docs/BUILDS.md).
+  - A page of its own, opened from the More page, in our own look.
 - Map: Normal and Chaos modes, 3 areas of 10 stages, stage 10 is a boss. Stages are named area-stage, such as 2-7.
   - Built in step 2b, except Chaos mode and first-clear rewards. Areas: Lantern Road, Sunken Meadow, Ember Wood.
   - A winding path of numbered stages, one area at a time. Shows cleared, next and locked stages, and each first-clear reward.
