@@ -1,5 +1,5 @@
 # Step 2d: Chest
-Status: built and reviewed, 2026-12-23. On branch chest, not live yet.
+Status: built and reviewed, 2026-12-23. Live since the same day.
 Goal: something to look forward to every 10 minutes or so, and a small reward for being there.
 
 This replaces the numbers in Part 3 of step2-gear-map-chest.md. Those were written before the 48 to 72 hour target for level 30.
