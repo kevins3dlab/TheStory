@@ -52,7 +52,7 @@ test('clearing 1-10 brings the rogue to the bench: one level under the weakest, 
   assert.deepEqual(events.filter((e) => e.type === 'join'), [{ type: 'join', hero: 'rogue' }]);
   assert.deepEqual([classes(game.heroes), classes(game.bench)], [START, ['rogue']], 'the line-up is not touched');
   const [rogue] = game.bench;
-  assert.deepEqual([rogue.level, rogue.exp, rogue.equipped, rogue.manual], [11, 0, ['quickCuts', 'weakSpot', 'smokeCloak', null], []]);
+  assert.deepEqual([rogue.level, rogue.exp, rogue.equipped, rogue.manual], [11, 0, ['weakSpot', 'smokeCloak', null, null], []]);
   assert.deepEqual(Object.values(rogue.gear).map((i) => [i.type, i.tier, i.rank]), [['dagger', 3, 'rare'], ['gloves', 3, 'rare'], ['hat', 3, 'rare'], ['shoes', 3, 'rare']]);
   const ids = [...game.bag, ...everyone(game).flatMap((h) => Object.values(h.gear))].filter(Boolean).map((i) => i.id);
   assert.equal(new Set(ids).size, ids.length);
@@ -126,7 +126,7 @@ test('nobody who has not joined can be put in the line-up, and nobody twice', ()
 test('skills on the bench can be changed', () => {
   const game = four();
   const rogue = find(game, 'rogue');
-  assert.ok(unequip(rogue, 0) && equip(rogue, 'quickCuts') && setManual(rogue, 'weakSpot', true));
+  assert.ok(unequip(rogue, 0) && equip(rogue, 'weakSpot') && setManual(rogue, 'weakSpot', true));
   assert.deepEqual(progressOf(reload(game)).heroes.rogue.manual, ['weakSpot']);
 });
 
@@ -178,7 +178,7 @@ test('levels and skills on the bench come quietly', () => {
   const rogue = find(game, 'rogue');
   rogue.exp = expNeeded(11) - 1;
   const events = win(game);
-  assert.deepEqual([rogue.level, rogue.equipped], [12, ['quickCuts', 'weakSpot', 'smokeCloak', 'bladeSpin']]);
+  assert.deepEqual([rogue.level, rogue.equipped], [12, ['weakSpot', 'smokeCloak', 'bladeSpin', null]]);
   assert.ok(!events.some((e) => e.hero === 'rogue'));
   assert.equal(rogue.hp, undefined);
 });
@@ -226,7 +226,7 @@ test('a rogue brought in late catches up, and the simulated player dresses the b
   const { brought, game } = simulate({ minutes: 14 * 60, dt: 1 / 20, gear: true, back: 2, bring: { lineup: ['fighter', 'rogue', 'mage'], level: 18 } });
   assert.ok(brought.level < 18 && brought.level >= 14, String(brought.level));
   assert.ok(brought.caughtUpAfter < 4, String(brought.caughtUpAfter));
-  assert.deepEqual(classes(game.bench), ['archer']);
+  assert.deepEqual(classes(game.bench).filter((cls) => cls !== 'berserker'), ['archer']); // some get to 2-10 in this time
   assert.ok(game.bench[0].gear.hat.tier >= 3);
 });
 

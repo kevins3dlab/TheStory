@@ -19,7 +19,7 @@ import { stageName } from '../src/rules/stages.js';
 import { freshHero, freshProgress, unlockSkills } from '../src/rules/team.js';
 import { LINEUPS, simulate } from './simulate.js';
 
-const AT_ONCE = 12;
+const AT_ONCE = Number(process.env.WORKERS) || 12;
 // The third one is patient: after 3 wipes it repeats a stage 2 back until everybody has a new level, then returns.
 // The fourth one looks for the best EXP: see farm in simulate.js.
 const PLAYERS = { 'only retries': {}, 'goes back': { back: 2 }, 'trains first': { back: 2, train: true }, farms: { farm: true } };

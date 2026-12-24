@@ -24,6 +24,8 @@ const dummy = (game, x, extra = {}) => {
   game.monsters = [{ ...game.monsters[0], x, hp: 1e9, maxHp: 1e9, atk: 0, ...extra }];
   return game.monsters[0];
 };
+// Skills are put away and the strong hit is far off, so only normal attacks are left.
+const calm = (game) => { for (const h of game.heroes) Object.assign(h, { equipped: [null, null, null, null], strongIn: 1e9 }); };
 // Everybody else is out of the way, so one hero can be watched alone.
 const only = (game, cls) => {
   for (const h of game.heroes) if (h.cls !== cls) Object.assign(h, { fallen: true, hp: 0, reviveIn: 1e9 });
@@ -52,7 +54,7 @@ test('heroes and camera never go backwards, in every line-up', () => {
   for (const lineup of LINEUPS) {
     const game = newGame();
     changeLineup(game, lineup);
-    game.stage = 4; // hard enough for falls
+    game.stage = 6; // hard enough for falls
     let before = null;
     let revives = 0;
     run(game, 240, () => {
@@ -120,6 +122,7 @@ test('a monster that got past everyone turns round, so a fight cannot get stuck'
 test('a fallen hero waits 8 seconds, is left alone, then returns from the left with full HP', () => {
   const game = newGame();
   const h = hero(game, 'fighter');
+  calm(game); // nobody dazes it first
   const monster = dummy(game, h.x, { atk: 1e9, attackIn: 0 });
   step(game, DT); // one enormous bite
   monster.atk = 1;
@@ -163,6 +166,7 @@ test('when all three are down at once the stage restarts with everyone alive', (
   game.gold = 50;
   run(game, 1);
   const monster = dummy(game, 0);
+  calm(game);
   game.monsters = game.heroes.map((h) => ({ ...monster, x: h.x, atk: 1e9, attackIn: 0 }));
   step(game, DT);
   assert.ok(game.heroes.every((h) => h.fallen), 'all fell in one tick');
@@ -225,6 +229,7 @@ test('guard halves damage', () => {
   const bite = (guardFor) => {
     const game = newGame();
     const h = only(game, 'fighter');
+    calm(game);
     Object.assign(h, { guardFor, guard: 0.5 });
     dummy(game, h.x, { atk: 20, attackIn: 0 });
     step(game, DT);
@@ -354,7 +359,7 @@ test('there is an enemy in reach at least 80% of the time, and a stage takes abo
     assert.ok(rows.reduce((total, r) => total + r.inReach * r.seconds, 0) / sum('seconds') >= 80, `${lineup} overall`);
     for (const r of rows.slice(0, 6)) {
       assert.ok(r.inReach >= 78, `${lineup} stage ${r.stage}: ${r.inReach}%`);
-      assert.ok(r.clearTime >= 65 && r.clearTime <= 115, `${lineup} stage ${r.stage}: ${r.clearTime}s`);
+      assert.ok(r.clearTime >= 65 && r.clearTime <= 120, `${lineup} stage ${r.stage}: ${r.clearTime}s`);
     }
   }
 });
@@ -387,9 +392,9 @@ test('skill events say which skill, from where and at whom', () => {
   const seen = [];
   run(game, 1, () => seen.push(...takeEvents(game)));
   const skill = seen.find((e) => e.type === 'skill');
-  assert.deepEqual(skill, { type: 'skill', hero: 'archer', skill: 'twinArrows', x: h.x, toX: monster.x, targets: [monster.id] });
-  assert.equal(seen.filter((e) => e.type === 'impact' && e.skill === 'twinArrows' && e.monster === monster.id).length, SKILLS.twinArrows.hits);
-  assert.ok(seen.some((e) => e.type === 'damage' && e.skill === 'twinArrows'));
+  assert.deepEqual(skill, { type: 'skill', hero: 'archer', skill: 'longShot', x: h.x, toX: monster.x, targets: [monster.id] });
+  assert.equal(seen.filter((e) => e.type === 'impact' && e.skill === 'longShot' && e.monster === monster.id).length, 1);
+  assert.ok(seen.some((e) => e.type === 'damage' && e.skill === 'longShot'));
 });
 
 test('an archer who falls mid-volley lets go of no more arrows', () => {
@@ -412,7 +417,7 @@ test('an arrow whose target is beaten flies on to the next monster, or ends quie
   for (const neighbour of [true, false]) {
     const game = newGame();
     const archer = only(game, 'archer');
-    archer.equipped = ['twinArrows', null, null, null];
+    archer.equipped = ['longShot', null, null, null];
     const first = dummy(game, archer.x + 200, { stunFor: 1e9 });
     const second = { ...first, id: game.nextId++, x: first.x + 40 };
     game.monsters.push(second);

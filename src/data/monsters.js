@@ -44,6 +44,6 @@ export const MAX_STAGE = 30; // 3 areas of 10, see docs/DESIGN.md
 export const STAGE_GROWTH = { hp: 0.75, atk: 0.7, reward: 0.25 }; // added per stage after the first
 // Every stage after this one is also this many times harder. HP grows faster than attack, so later fights get longer, not deadlier at once.
 export const LATE_GROWTH = { from: 4, hp: 1.083, atk: 1.036 };
-export const LAST_GROWTH = { from: 20, hp: 1.02, atk: 1.055, exp: 1.055 }; // and on top of that in the last area, which also teaches more
+export const LAST_GROWTH = { from: 20, hp: 1.04, atk: 1.055, exp: 1.055 }; // and on top of that in the last area, which also teaches more
 // Bosses that are stronger than their stage: a first test on stage 5, and the last boss of each area.
 export const BIG_BOSSES = { 5: { hp: 1.15, atk: 1.2 }, 10: { hp: 1.25, atk: 1.15 }, 20: { hp: 1.1, atk: 1 }, 30: { hp: 1.1, atk: 1 } };

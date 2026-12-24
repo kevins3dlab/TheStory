@@ -31,6 +31,7 @@ const WAVE_GAP = 1.2; // but never sooner than this
 const RUSH_SPEED = 340; // monsters run in from far away, so there is less waiting
 const RUSH_UNTIL = 270; // and slow to a walk this close to a hero
 const TOUCH = 24; // a monster walks on until it is this close to a hero
+const AFTER_SKILL = 0.35; // seconds from a skill or a strong hit to the next normal attack, and from a strong hit to the next skill
 const BITE_ROWS = 1.9; // how many places back from the front a monster can still lunge from
 
 // The lasting part of a hero, as a copy: what is saved, and all there is of a hero on the bench.
@@ -85,7 +86,7 @@ function resetPositions(game) {
   game.spawnIn = 0.25;
   game.heroes.forEach((hero, i) => Object.assign(hero, {
     x: LEAD - i * GAP, dir: 1, hp: maxHp(hero), fallen: false, reviveIn: 0, returning: false,
-    moving: false, attackIn: 0, castIn: 0, cooldowns: {}, guardFor: 0, guard: 0, guardBy: null,
+    moving: false, attackIn: 0, castIn: 0, strongIn: 0, cooldowns: {}, guardFor: 0, guard: 0, guardBy: null,
     healed: [], // healing by damage in the last second: { left, amount }
     wanted: [], // skills the player tapped, first tap first
   }));
@@ -266,6 +267,7 @@ function moveHeroes(game, dt) {
 function heroActs(game, hero, dt) {
   hero.attackIn -= dt;
   hero.castIn -= dt;
+  hero.strongIn = Math.max(0, hero.strongIn - dt);
   hero.guardFor = Math.max(0, hero.guardFor - dt);
   if (hero.healed.length) hero.healed = hero.healed.map(({ left, amount }) => ({ left: left - dt, amount })).filter((one) => one.left > 0);
   for (const id in hero.cooldowns) hero.cooldowns[id] = Math.max(0, hero.cooldowns[id] - dt);
@@ -283,15 +285,32 @@ function heroActs(game, hero, dt) {
       hero.wanted = hero.wanted.filter((s) => s !== id);
       hero.cooldowns[id] = SKILLS[id].cd;
       hero.castIn = 0.6;
-      hero.attackIn = Math.max(hero.attackIn, 0.35);
+      hero.attackIn = Math.max(hero.attackIn, AFTER_SKILL);
     }
   }
+  // The strong hit comes between the normal attacks by itself, on Auto and on Manual. A chest counts blows, so it waits there.
+  // Never in the same moment as a skill, so both can be seen.
+  if (target && !atChest && hero.strongIn <= 0 && hero.castIn <= 0) return strongHit(game, hero, target);
   if (target && ready && hero.attackIn <= 0) {
     // Gloves do not count at a chest, so it takes as long at level 1 as at level 50.
     hero.attackIn = atChest ? CLASSES[hero.cls].attackEvery : heroStats(hero).attackEvery;
     emit(game, { type: 'attack', hero: hero.cls });
     launch(game, hero, target, { power: 1 });
   }
+}
+
+function strongHit(game, hero, target) {
+  const { strong } = CLASSES[hero.cls];
+  hero.strongIn = strong.cd;
+  emit(game, { type: 'strong', hero: hero.cls, skill: strong.id, x: hero.x, toX: target.x });
+  hero.attackIn = Math.max(hero.attackIn, AFTER_SKILL);
+  hero.castIn = AFTER_SKILL;
+  strike(game, hero, target, strong, strong.id);
+}
+
+// One blow, or several shortly after each other.
+function strike(game, hero, target, skill, id) {
+  for (let i = 0; i < (skill.hits ?? 1); i++) launch(game, hero, target, skill, i * 0.12, id);
 }
 
 // Returns true if the skill was used. The event says who was aimed at, so the screen can show it.
@@ -325,7 +344,7 @@ function castSkill(game, hero, id, target, tapped) {
     return true;
   }
   used({ toX: target.x, targets: [target.id] });
-  for (let i = 0; i < (skill.hits ?? 1); i++) launch(game, hero, target, skill, i * 0.12, id);
+  strike(game, hero, target, skill, id);
   // Paid after the hit, so the price adds no rage to the hit it pays for.
   if (cost) {
     hero.hp -= cost;
@@ -352,7 +371,7 @@ function healByDamage(game, hero, amount) {
 }
 
 // Close-up hits land at once. Arrows and orbs have to fly there.
-// id: the skill, or null for a normal attack.
+// id: the skill or the strong hit, or null for a normal attack.
 function launch(game, hero, target, skill, wait = 0, id = null) {
   const { atk, critChance, critPower, critHeal, critHealMost } = heroStats(hero);
   // Once for each hit, so also once for a whole group. Without any chance no luck is used up, and the same drops follow.

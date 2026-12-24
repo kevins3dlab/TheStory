@@ -9,8 +9,11 @@ import { createFightView } from '../src/ui/fight.js';
 import { newGame, step, takeEvents } from '../src/rules/combat.js';
 import { fakeCanvas } from './fake-canvas.js';
 
+// The skills, and the strong hit of every class.
+const HITS = { ...SKILLS, ...Object.fromEntries(Object.entries(CLASSES).map(([cls, { strong }]) => [strong.id, { cls, kind: 'strike', ...strong }])) };
+
 test('every skill has its own shape, icon and colour', () => {
-  assert.deepEqual(Object.keys(SKILL_VISUALS).sort(), Object.keys(SKILLS).sort());
+  assert.deepEqual(Object.keys(SKILL_VISUALS).sort(), Object.keys(HITS).sort());
   const looks = Object.values(SKILL_VISUALS);
   assert.equal(new Set(looks.map((v) => v.shape)).size, looks.length, 'shapes');
   assert.equal(new Set(looks.map((v) => v.color)).size, looks.length, 'colours');
@@ -23,7 +26,7 @@ test('every skill has its own shape, icon and colour', () => {
 });
 
 test('each skill can be seen where it is used or where it lands', () => {
-  for (const [id, skill] of Object.entries(SKILLS)) {
+  for (const [id, skill] of Object.entries(HITS)) {
     const parts = SHAPES[SKILL_VISUALS[id].shape];
     const flies = CLASSES[skill.cls].shot && ['strike', 'area'].includes(skill.kind);
     if (flies) assert.ok(parts.shot && parts.hit, `${id} flies and lands`);
@@ -38,7 +41,7 @@ test('every effect draws from start to end, with a limited number of pieces', ()
       if (!SHAPES[v.shape][part]) continue;
       for (const calm of [false, true]) for (const dir of [1, -1]) for (let t = 0; t <= 1; t += 0.05) {
         const { ctx, count } = fakeCanvas();
-        drawPart(ctx, id, part, { t, dir, far: 120, radius: SKILLS[id].radius ?? 0, time: t * 3, n: 7 }, calm);
+        drawPart(ctx, id, part, { t, dir, far: 120, radius: HITS[id].radius ?? 0, time: t * 3, n: 7 }, calm);
         assert.equal(count.open, 0, `${id} ${part} puts the canvas back`);
         assert.ok(count.drawn <= 60, `${id} ${part} draws ${count.drawn} pieces`);
       }
@@ -90,5 +93,5 @@ test('a fight shows numbers, but no skill names over the heroes', () => {
     view.draw(game, events, 1 / 30);
   }
   assert.ok(used > 0 && [...words].some((w) => /^\d+$/.test(w)));
-  assert.deepEqual(Object.values(SKILLS).map((s) => s.name).filter((name) => words.has(name)), []);
+  assert.deepEqual(Object.values(HITS).map((s) => s.name).filter((name) => words.has(name)), []);
 });

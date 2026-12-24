@@ -49,8 +49,17 @@ export function setManual(hero, id, manual) {
   return true;
 }
 
-// On Manual the whole squad waits for a tap. On Auto only the skills kept on Manual in Characters do.
+// On Manual the whole squad waits for a tap. On Auto only the skills kept on Manual on the hero's page do.
 export const goesByItself = (game, hero, id) => game.auto && !hero.manual.includes(id);
+
+// Strong hits were skills on the bar up to save version 7. Each place that held one gets the next unlocked skill that is
+// not on the bar yet. equipped: the bar as it was saved. With nothing left to put there, the place stays free.
+export function replaceStrongHits(hero, equipped) {
+  for (let slot = 0; slot < SLOTS; slot++) {
+    if (equipped[slot] !== CLASSES[hero.cls].strong.id || hero.equipped[slot]) continue;
+    hero.equipped[slot] = skillsOf(hero.cls).find((id) => canUse(hero, id) && !hero.equipped.includes(id)) ?? null;
+  }
+}
 
 // Skills unlocked by going from one level to another. New ones fill free slots.
 export function unlockSkills(hero, fromLevel) {

@@ -45,6 +45,7 @@ function alone(equipped = [], { part = 1, monsters = 1, cls = 'berserker', hp = 
   hero.equipped = [...equipped, null, null, null, null].slice(0, 4);
   hero.level = 60;
   hero.hp = maxHp(hero) * part;
+  hero.strongIn = 1e9; // only what the test asks for
   for (const h of game.heroes.slice(1)) Object.assign(h, { fallen: true, hp: 0, reviveIn: 1e9 });
   spawnFight(game);
   game.waves = [];
@@ -237,7 +238,7 @@ test('clearing 2-10 brings the berserker: one level under the weakest, in Rare g
   assert.deepEqual(once(game).filter((e) => e.type === 'join'), [{ type: 'join', hero: 'berserker' }]);
   const one = find(game, 'berserker');
   assert.deepEqual([one.level, one.equipped, Object.values(one.gear).map((i) => [i.type, i.tier, i.rank])],
-    [19, ['bigChop', 'wildSwing', 'hotSoup', 'roar'], [['axe', 5, 'rare'], ['gloves', 5, 'rare'], ['hat', 5, 'rare'], ['shoes', 5, 'rare']]]);
+    [19, ['wildSwing', 'hotSoup', 'roar', null], [['axe', 5, 'rare'], ['gloves', 5, 'rare'], ['hat', 5, 'rare'], ['shoes', 5, 'rare']]]);
   assert.deepEqual(classes(game.heroes), START);
 });
 
@@ -388,6 +389,6 @@ test('Roar dazes everything nearby and nothing far away', () => {
 });
 
 test('every berserker skill is in the plan, and the biggest one fits beside the others of level 30', () => {
-  assert.deepEqual(skillsOf('berserker').map((id) => SKILLS[id].level), [1, 3, 8, 12, 20, 30]);
+  assert.deepEqual(skillsOf('berserker').map((id) => SKILLS[id].level), [1, 8, 12, 20, 30]);
   assert.ok(SKILLS.redStorm.power >= SKILLS.groundShaker.power && SKILLS.redStorm.power <= SKILLS.fallingStar.power);
 });

@@ -1,4 +1,4 @@
-// How each skill looks. The drawing for each shape is in ui/effects.js, the small icon in ui/skill-icons.js.
+// How each skill looks, and the strong hit of each class (see classes.js). The drawing for each shape is in ui/effects.js, the small icon in ui/skill-icons.js.
 // color, accent: red, green, blue. life: seconds the effect stays. shake: only for the biggest skills.
 export const SKILL_VISUALS = {
   // Fighter: steel and gold, close to the ground

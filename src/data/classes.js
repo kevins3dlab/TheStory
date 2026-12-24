@@ -4,26 +4,34 @@
 // shot: what flies through the air. Leave it out for close-up attacks.
 // unlock: the stage that has to be cleared before this hero joins. Leave it out for heroes who are there from the start.
 // luck: what differs from LUCK below.
+// strong: the strong hit, a part of the automatic attacks. It goes off every cd seconds, whenever a monster is in reach.
+//   It is not a skill: it is never on the skill bar or in the skill list, and it also goes off on Manual.
+//   power, hits and speed work as in skills.js. Its look is in skill-visuals.js, under its id.
 export const CLASSES = {
   fighter: {
     name: 'Fighter', about: 'Stands up close and soaks up hits.',
     hp: 130, hpUp: 14, atk: 11, atkUp: 2.2, range: 60, attackEvery: 0.9,
+    strong: { id: 'heavySwing', name: 'Heavy Swing', cd: 4, power: 2, about: 'one big hit' },
   },
   mage: {
     name: 'Mage', about: 'Heals friends and burns foes from mid range.',
     hp: 85, hpUp: 9, atk: 10, atkUp: 2.1, range: 140, attackEvery: 1.3, shot: 'orb',
+    strong: { id: 'emberToss', name: 'Ember Toss', cd: 5, power: 2.2, speed: 430, about: 'a hot little fireball' },
   },
   archer: {
     name: 'Archer', about: 'Picks off foes from far away.',
     hp: 80, hpUp: 8, atk: 9, atkUp: 2.1, range: 230, attackEvery: 1, shot: 'arrow',
+    strong: { id: 'twinArrows', name: 'Twin Arrows', cd: 4, power: 1.1, hits: 2, about: 'two quick arrows' },
   },
   rogue: {
     name: 'Rogue', about: 'Fast and fragile. Lives from lucky hits.', unlock: 10,
     hp: 95, hpUp: 10, atk: 8, atkUp: 1.6, range: 60, attackEvery: 0.6, luck: { critChance: 0.25, critHeal: 0.25 },
+    strong: { id: 'quickCuts', name: 'Quick Cuts', cd: 4, power: 0.9, hits: 2, about: 'two fast cuts' },
   },
   berserker: {
     name: 'Berserker', about: 'Slow and heavy. Most dangerous when badly hurt.', unlock: 20,
     hp: 118, hpUp: 12, atk: 12, atkUp: 2.3, range: 60, attackEvery: 1.15, luck: { rage: 0.8, drain: 0.05, drainRage: 0.2, healPerSecond: 0.035 },
+    strong: { id: 'bigChop', name: 'Big Chop', cd: 5, power: 2.4, about: 'one very heavy hit' },
   },
 };
 

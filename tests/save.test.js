@@ -14,7 +14,7 @@ test('missing or broken saves start fresh', () => {
 test('a good save comes back unchanged', () => {
   const progress = freshProgress();
   Object.assign(progress, { stage: 4, fight: 7, gold: 123, repeat: true, lineup: ['archer', 'mage', 'fighter'] });
-  progress.heroes.fighter = { cls: 'fighter', level: 6, exp: 10, equipped: [null, 'standFirm', 'heavySwing', null], manual: ['heavySwing', 'shieldBump'], gear: { ...noGear(), hat: { id: 3, type: 'hat', tier: 2, rank: 'epic' } } };
+  progress.heroes.fighter = { cls: 'fighter', level: 6, exp: 10, equipped: [null, 'standFirm', 'shieldBump', null], manual: ['shieldBump', 'standFirm'], gear: { ...noGear(), hat: { id: 3, type: 'hat', tier: 2, rank: 'epic' } } };
   progress.bag = [{ id: 1, type: 'bow', tier: 8, rank: 'legendary' }];
   progress.nextItem = 9;
   Object.assign(progress, { auto: false, cleared: 12, best: { 1: 71.3, 12: 88 }, began: 63.5, chest: { count: 140, exp: 700, stage: null } });
@@ -32,9 +32,9 @@ test('numbers are forced into range', () => {
 
 test('unknown, locked, borrowed and doubled skills are removed', () => {
   const { fighter } = sanitise({
-    heroes: { fighter: { level: 3, equipped: ['heavySwing', 'heavySwing', 'groundShaker', 'emberToss', 'shieldBump'] } },
+    heroes: { fighter: { level: 3, equipped: ['shieldBump', 'shieldBump', 'groundShaker', 'warmGlow', 'standFirm'] } },
   }).heroes;
-  assert.deepEqual(fighter.equipped, ['heavySwing', null, null, null]);
+  assert.deepEqual(fighter.equipped, ['shieldBump', null, null, null]);
 });
 
 test('odd shapes never crash the game', () => {

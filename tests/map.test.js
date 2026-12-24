@@ -30,6 +30,7 @@ function clear(game) {
 function wipe(game) {
   if (!game.monsters.length) spawnFight(game);
   const [one] = game.monsters;
+  for (const h of game.heroes) h.castIn = 9; // nobody dazes them first
   game.monsters = game.heroes.map((h) => ({ ...one, hp: 1e9, x: h.x, atk: 1e9, attackIn: 0, stunFor: 0 }));
   step(game, DT);
   assert.ok(game.wipeIn > 0);

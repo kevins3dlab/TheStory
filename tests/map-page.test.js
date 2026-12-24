@@ -115,7 +115,7 @@ test('skill buttons: the same ones all the time, with a name and a state in word
   const hud = createHud({ onRepeat() {}, onSkillMode: () => taps.push('mode'), onTap: (...tap) => taps.push(tap) });
   const game = newGame();
   const [fighter] = game.heroes;
-  fighter.manual = ['heavySwing'];
+  fighter.manual = ['shieldBump'];
   const show = () => {
     hud.update(game, []);
     const slot = part('plates').children[0].querySelectorAll('.icons li')[0];
@@ -123,30 +123,30 @@ test('skill buttons: the same ones all the time, with a name and a state in word
     return { button, marks: [...slot.marks].filter((m) => m !== 'used').sort().join(' '), order: slot.querySelector('b').textContent, name: button.attributes['aria-label'], pressed: button.attributes['aria-pressed'], says: slot.querySelector('.say').textContent };
   };
   const { button, ...ready } = show();
-  assert.deepEqual(ready, { marks: 'manual ready', order: '', name: 'Heavy Swing, Manual', pressed: 'false', says: 'Ready' });
-  fighter.wanted = ['heavySwing'];
-  fighter.cooldowns.heavySwing = 3;
+  assert.deepEqual(ready, { marks: 'manual ready', order: '', name: 'Shield Bump, Manual', pressed: 'false', says: 'Ready' });
+  fighter.wanted = ['shieldBump'];
+  fighter.cooldowns.shieldBump = 3;
   const { button: same, ...waiting } = show();
-  assert.deepEqual(waiting, { marks: 'manual wanted', order: 1, name: 'Heavy Swing, Manual', pressed: 'true', says: 'Waiting to go off. Recovering' });
+  assert.deepEqual(waiting, { marks: 'manual wanted', order: 1, name: 'Shield Bump, Manual', pressed: 'true', says: 'Waiting to go off. Recovering' });
   fighter.manual = [];
-  assert.deepEqual([show().name, show().marks, part('skill-mode').textContent], ['Heavy Swing, Auto', 'wanted', 'Skills: Auto']);
+  assert.deepEqual([show().name, show().marks, part('skill-mode').textContent], ['Shield Bump, Auto', 'wanted', 'Skills: Auto']);
   game.auto = false;
-  assert.deepEqual([show().name, show().marks, part('skill-mode').textContent], ['Heavy Swing, Manual', 'manual wanted', 'Skills: Manual']);
+  assert.deepEqual([show().name, show().marks, part('skill-mode').textContent], ['Shield Bump, Manual', 'manual wanted', 'Skills: Manual']);
 
   // Nothing new: the words are left alone, so nothing is read out again and again.
   let writes = 0;
   button.setAttribute = () => { writes++; };
-  for (let i = 0; i < 100; i++) { fighter.cooldowns.heavySwing -= 0.02; show(); }
+  for (let i = 0; i < 100; i++) { fighter.cooldowns.shieldBump -= 0.02; show(); }
   assert.equal(writes, 0);
-  fighter.equipped = ['shieldBump', null, null, null];
+  fighter.equipped = ['standFirm', null, null, null];
   assert.ok(same === button && show().button === button, 'another skill, but the same button');
-  assert.equal(button.dataset.skill, 'shieldBump');
+  assert.equal(button.dataset.skill, 'standFirm');
 
   Object.assign(button.dataset, { cls: 'fighter' });
   const click = new Event('click');
   Object.defineProperty(click, 'target', { value: { closest: () => button } });
   part('plates').dispatchEvent(click);
   part('skill-mode').onclick();
-  assert.deepEqual(taps, [['fighter', 'shieldBump'], 'mode']);
+  assert.deepEqual(taps, [['fighter', 'standFirm'], 'mode']);
   assert.ok(part('skill-mode').marks.has('on'));
 });

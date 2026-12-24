@@ -31,6 +31,7 @@ function alone(equipped = [], { random = NEVER, monsters = 1, level = 60, cls = 
   for (const h of game.heroes.slice(1)) Object.assign(h, { fallen: true, hp: 0, reviveIn: 1e9 });
   const [hero] = game.heroes;
   hero.hp = 1;
+  hero.strongIn = 1e9; // only what the test asks for
   spawnFight(game);
   game.waves = [];
   game.monsters = Array.from({ length: monsters }, (_, i) => ({ ...game.monsters[0], id: 500 + i, x: hero.x + 40 + i, hp: 1e9, maxHp: 1e9, atk: 0, stunFor: 1e9 }));
@@ -100,7 +101,7 @@ test('healing by damage has a limit within any second, also for a build with wil
   const { luck } = CLASSES.rogue;
   CLASSES.rogue.luck = { critChance: 1, critHeal: 50, critHealMost: 1 };
   try {
-    const { game, hero } = alone(['quickCuts', 'flurry', 'weakSpot', 'bladeSpin'], { random: ALWAYS });
+    const { game, hero } = alone(['lightsOut', 'flurry', 'weakSpot', 'bladeSpin'], { random: ALWAYS });
     const most = maxHp(hero) * LUCK.healPerSecond;
     const log = [];
     for (let t = 0; t < 12; t += DT) {

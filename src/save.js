@@ -10,15 +10,16 @@ import { canWear, noGear, slotOf } from './rules/gear.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { mayJoin } from './rules/heroes.js';
 import { isTime } from './rules/stages.js';
-import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, skillsOf } from './rules/team.js';
+import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, replaceStrongHits, skillsOf } from './rules/team.js';
 
 // Raise this when the shape of a save changes, and make sure sanitise can read the old ones.
 // 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. 3: also cleared, best and began.
 // 4: also manual for each hero, and autoAll, which is not used any more. 5: also chest and auto.
 // 6: heroes who have not joined yet are not in it, and the others may be on the bench.
 // 7: also the berserker and axes. The shape is the same, but an older page would throw both away.
+// 8: the first skill of every class is a strong hit now, and not on the skill bar any more. An older page would put it back.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -122,6 +123,7 @@ function cleanHero(cls, saved) {
       const id = saved.equipped[slot];
       if (typeof id === 'string' && canUse(hero, id) && !hero.equipped.includes(id)) hero.equipped[slot] = id;
     }
+    replaceStrongHits(hero, saved.equipped);
   }
   // Always in the same order, so the same settings are the same text.
   if (Array.isArray(saved.manual)) hero.manual = skillsOf(cls).filter((id) => canUse(hero, id) && saved.manual.includes(id));

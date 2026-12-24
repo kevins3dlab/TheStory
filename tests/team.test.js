@@ -6,8 +6,13 @@ import { FIGHTS, MONSTERS } from '../src/data/monsters.js';
 import { MAX_LEVEL, expNeeded, gainExp } from '../src/rules/levels.js';
 import { canUse, equip, freshHero, isValidLineup, placeInLineup, skillsOf, unequip, unlockSkills } from '../src/rules/team.js';
 
-test('data makes sense: 6 skills per class, 10 fights with a boss only at the end', () => {
-  for (const cls of Object.keys(CLASSES)) assert.equal(skillsOf(cls).length, 6);
+test('data makes sense: a strong hit and 5 skills per class, 10 fights with a boss only at the end', () => {
+  for (const cls of Object.keys(CLASSES)) {
+    assert.equal(skillsOf(cls).length, 5);
+    assert.ok(skillsOf(cls).some((id) => SKILLS[id].level === 1), `${cls} has something to press from the start`);
+    const { id, name, cd, power, about } = CLASSES[cls].strong;
+    assert.ok(!Object.hasOwn(SKILLS, id) && name && about && cd > 0 && power > 0, `${cls}: the strong hit is not a skill`);
+  }
   assert.ok(Object.values(SKILLS).every((s) => s.level >= 1 && s.level <= MAX_LEVEL && s.cd > 0));
   for (const plan of FIGHTS) {
     assert.equal(plan.length, 10);
@@ -33,29 +38,30 @@ test('picking a class for a place swaps the two heroes, or sends one to the benc
 
 test('skills unlock by level and only for their own class', () => {
   const hero = freshHero('fighter');
-  assert.deepEqual(hero.equipped, ['heavySwing', null, null, null]);
-  assert.equal(equip(hero, 'shieldBump'), false);
-  hero.level = 3;
-  assert.equal(equip(hero, 'shieldBump'), true);
-  assert.equal(equip(hero, 'shieldBump'), false, 'not twice');
-  assert.equal(equip(hero, 'emberToss'), false, 'not a mage skill');
+  assert.deepEqual(hero.equipped, ['shieldBump', null, null, null]);
+  assert.equal(equip(hero, 'standFirm'), false);
+  hero.level = 6;
+  assert.equal(equip(hero, 'standFirm'), true);
+  assert.equal(equip(hero, 'standFirm'), false, 'not twice');
+  assert.equal(equip(hero, 'heavySwing'), false, 'a strong hit is not a skill');
+  assert.equal(equip(hero, 'warmGlow'), false, 'not a mage skill');
   assert.equal(canUse(hero, 'constructor'), false);
 });
 
 test('only four skills fit; one must come off first', () => {
   const hero = { ...freshHero('fighter'), level: MAX_LEVEL };
-  ['shieldBump', 'standFirm', 'wideSweep'].forEach((id) => assert.ok(equip(hero, id)));
+  ['standFirm', 'wideSweep', 'groundShaker'].forEach((id) => assert.ok(equip(hero, id)));
   assert.equal(equip(hero, 'secondWind'), false);
   assert.ok(unequip(hero, 1));
   assert.ok(equip(hero, 'secondWind'));
-  assert.deepEqual(hero.equipped, ['heavySwing', 'secondWind', 'standFirm', 'wideSweep']);
+  assert.deepEqual(hero.equipped, ['shieldBump', 'secondWind', 'wideSweep', 'groundShaker']);
 });
 
 test('newly unlocked skills fill free slots', () => {
   const hero = freshHero('archer');
   hero.level = 8;
-  assert.deepEqual(unlockSkills(hero, 1), ['longShot', 'arrowRain']);
-  assert.deepEqual(hero.equipped, ['twinArrows', 'longShot', 'arrowRain', null]);
+  assert.deepEqual(unlockSkills(hero, 1), ['arrowRain']);
+  assert.deepEqual(hero.equipped, ['longShot', 'arrowRain', null, null]);
 });
 
 test('one big reward can give several levels, and level 60 is the top', () => {

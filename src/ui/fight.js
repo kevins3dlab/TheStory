@@ -93,6 +93,7 @@ export function createFightView(canvas) {
     switch (e.type) {
       case 'attack': Object.assign(moving(e.hero), { swing: 1, cast: 0 }); break; // an attack ends the skill pose
       case 'bite': Object.assign(moving(e.monster), { swing: 1, away: e.away }); break;
+      case 'strong':
       case 'skill':
         Object.assign(moving(e.hero), { swing: 0, cast: 1, skill: e.skill });
         // No name over the hero: the icon under the fight and the effect already show which skill it was.
