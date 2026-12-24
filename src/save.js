@@ -5,11 +5,13 @@ import { BAG_SIZE, GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
 import { MAX_STAGE } from './data/monsters.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
+import { isTime } from './rules/stages.js';
 import { SLOTS, canUse, freshHero, freshProgress, isValidLineup } from './rules/team.js';
 
 // Raise this when the shape of a save changes, and make sure sanitise can read the old ones.
-// 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. A version 1 save simply has none yet.
-export const SAVE_VERSION = 2;
+// 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. 3: also cleared, best and began.
+// An older save simply has none of the newer parts yet.
+export const SAVE_VERSION = 3;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -37,7 +39,18 @@ export function sanitise(raw) {
     if (isObject(saved)) out.heroes[cls] = cleanHero(cls, saved);
   }
   cleanGear(raw, out);
+  cleanTimes(raw, out);
   return out;
+}
+
+// Without a number of its own, every stage before the current one counts as cleared.
+function cleanTimes(raw, out) {
+  out.cleared = whole(raw.cleared, out.stage - 1, MAX_STAGE, out.stage - 1);
+  for (let stage = 1; stage <= out.cleared; stage++) {
+    if (isObject(raw.best) && Object.hasOwn(raw.best, stage) && isTime(raw.best[stage])) out.best[stage] = raw.best[stage];
+  }
+  // Fight 1 always begins at 0. In the middle of a stage an odd or missing time is not known.
+  if (out.fight > 0) out.began = isTime(raw.began) ? raw.began : null;
 }
 
 // Anything that is not a real item is dropped, and so is a second item with the same id.

@@ -4,6 +4,7 @@ import { BAG_SIZE } from '../data/gear.js';
 import { SKILLS } from '../data/skills.js';
 import { maxHp } from '../rules/combat.js';
 import { bagFull } from '../rules/gear.js';
+import { stageName, timeText } from '../rules/stages.js';
 import { found } from './gear-parts.js';
 import { drawSkillIcon, keepDrawn } from './skill-icons.js';
 
@@ -11,6 +12,7 @@ const $ = (id) => document.getElementById(id);
 const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
 
 const SHOW_DROPS = 4000;
+const STUCK = 3; // after every so many wipes in a row, point at the map
 const GROUP_DROPS = 2000; // drops this close together share one message
 
 export function createHud({ onRepeat }) {
@@ -70,8 +72,12 @@ export function createHud({ onRepeat }) {
       return `${name} learned ${SKILLS[e.skill].name}${worn ? '' : '. Equip it in Characters'}.`;
     }
     if (e.type === 'fall') return `${name} fell over. Back in 8 seconds.`;
-    if (e.type === 'stageclear') return `Stage ${e.stage} cleared.`;
-    if (e.type === 'wipe') return 'Everyone is down. The stage starts again.';
+    if (e.type === 'stageclear') return `Stage ${stageName(e.stage)} cleared${e.time === null ? '' : ` in ${timeText(e.time)}`}${e.newBest ? ', a new best time' : ''}.`;
+    if (e.type === 'enter') return `The squad starts stage ${stageName(e.stage)}.`;
+    if (e.type === 'wipe') {
+      return e.stage > 1 && e.wipes % STUCK === 0 ? `Down ${e.wipes} times in a row. Try an earlier stage on the Map.`
+        : 'Everyone is down. The stage starts again.';
+    }
     return null;
   }
 
@@ -97,7 +103,7 @@ export function createHud({ onRepeat }) {
 
   function update(game, events) {
     if (order !== game.heroes.map((h) => h.cls).join()) buildPlates(game);
-    setText($('stage'), `Stage ${game.stage}`);
+    setText($('stage'), `Stage ${stageName(game.stage)}`);
     setText($('gold'), game.gold.toLocaleString('en'));
     setText($('repeat'), `Repeat: ${game.repeat ? 'on' : 'off'}`);
     $('repeat').setAttribute('aria-pressed', game.repeat);

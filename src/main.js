@@ -1,5 +1,6 @@
 // Joins everything up: log in, load the save, run the rules, draw, save again.
-import { newGame, step, takeEvents, changeLineup, progressOf } from './rules/combat.js';
+import { newGame, step, takeEvents, changeLineup, enterStage, progressOf } from './rules/combat.js';
+import { stageName } from './rules/stages.js';
 import { equip, unequip } from './rules/team.js';
 import { createGearActions } from './gear-actions.js';
 import { createSaves } from './save.js';
@@ -7,6 +8,7 @@ import { createBagPage } from './ui/bag-page.js';
 import { createFightView } from './ui/fight.js';
 import { createHud } from './ui/hud.js';
 import { createLanding, setUpForm } from './ui/landing.js';
+import { createMapPage } from './ui/map-page.js';
 import { createTeamPage } from './ui/team-page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,7 +26,7 @@ const saves = createSaves({
   fetch: (...args) => window.fetch(...args),
   onNote(words) { if ($('save-note').textContent !== words) $('save-note').textContent = words; },
   pickBrowser({ name, server, browser }) {
-    const about = (p) => `stage ${p.stage}, ${p.gold} gold, ${p.bag.length} items in the bag, levels ${p.lineup.map((cls) => p.heroes[cls].level).join('/')}`;
+    const about = (p) => `stage ${stageName(p.stage)} (${p.cleared ? `cleared up to ${stageName(p.cleared)}` : 'nothing cleared yet'}), ${p.gold} gold, ${p.bag.length} items in the bag, levels ${p.lineup.map((cls) => p.heroes[cls].level).join('/')}`;
     return confirm(`${name} has two different saves.\n\nThis browser's copy: ${about(browser)}\nThe game server's copy: ${about(server)}\n\nOK uses this browser's copy. Cancel uses the game server's copy, for example if you just restored a backup.\nThe other one is put aside, not deleted.`);
   },
   onStopped(words) { pauseGame(); game = null; landing.pause(words, 'Continue'); },
@@ -41,6 +43,15 @@ const view = createFightView($('view'));
 const hud = createHud({ onRepeat() { game.repeat = !game.repeat; save(); } });
 const gearActions = createGearActions(() => game, save);
 const bagPage = createBagPage(gearActions);
+const mapPage = createMapPage({
+  onEnter(stage) {
+    if (!game || !enterStage(game, stage)) return;
+    save();
+    togglePage('map');
+    $('open-map').focus({ preventScroll: true });
+    $('fight').scrollIntoView();
+  },
+});
 const updateTeam = createTeamPage({
   ...gearActions,
   onLineup(change) { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); },
@@ -50,7 +61,7 @@ const updateTeam = createTeamPage({
 
 // One page at a time under the fight. The same button closes it again.
 function togglePage(id) {
-  for (const page of ['characters', 'bag']) {
+  for (const page of ['characters', 'bag', 'map']) {
     $(page).hidden = page !== id || !$(page).hidden;
     $(`open-${page}`).setAttribute('aria-expanded', !$(page).hidden);
   }
@@ -63,6 +74,12 @@ $('open-bag').onclick = () => {
   bagPage.update(game);
   $('bag-title').focus();
 };
+$('open-map').onclick = () => {
+  togglePage('map');
+  if ($('map').hidden) return;
+  mapPage.open(game);
+  $('map-title').focus();
+};
 $('reset').onclick = () => {
   if (!confirm(`Start over as ${playerName}? ${playerName}'s levels, gear, gold and stages will be lost.`)) return;
   if (!game) return; // another tab may have taken over while the question was open
@@ -70,6 +87,7 @@ $('reset').onclick = () => {
   view.reset();
   hud.reset();
   bagPage.open(); // item numbers start again, so forget the old rows
+  mapPage.open(game);
   save();
 };
 $('notice-ok').onclick = () => { $('notice').hidden = true; };
@@ -83,6 +101,7 @@ function frame(now) {
   hud.update(game, events);
   updateTeam(game);
   bagPage.update(game);
+  mapPage.update(game);
   nextFrame = requestAnimationFrame(frame);
   if (events.some((e) => e.type === 'levelup' || e.type === 'stageclear')) save();
 }
@@ -126,6 +145,7 @@ async function play() {
     view.reset();
     hud.reset();
     bagPage.open();
+    mapPage.open(game);
   }
   showGame();
 }

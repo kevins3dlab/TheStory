@@ -54,6 +54,7 @@ export function freshHero(cls) {
 // Everything worth remembering between visits.
 export const freshProgress = () => ({
   stage: 1, fight: 0, gold: 0, repeat: false, bag: [], nextItem: 1,
+  cleared: 0, best: {}, began: 0, // highest stage cleared, best time per stage, and the clock when this fight began
   lineup: [...STARTING_LINEUP],
   heroes: Object.fromEntries(Object.keys(CLASSES).map((cls) => [cls, freshHero(cls)])),
 });

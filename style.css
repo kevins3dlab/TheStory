@@ -55,7 +55,7 @@ button, select, input {
 button:hover:not(:disabled), select:hover { border-color: var(--amber); }
 button:disabled { cursor: default; color: var(--soft); background: none; border-style: dashed; }
 :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
-button[aria-pressed="true"], button.primary { background: var(--amber); border-color: var(--amber); color: var(--night); }
+button[aria-pressed="true"], button.primary:not(:disabled) { background: var(--amber); border-color: var(--amber); color: var(--night); }
 
 /* Fight window */
 #fight { background: var(--deep); border: 2px solid var(--amber); border-radius: 14px; overflow: hidden; }
@@ -177,7 +177,43 @@ button[aria-pressed="true"], button.primary { background: var(--amber); border-c
 .item .actions { display: grid; gap: 6px; }
 #bag-items .none { grid-column: 1 / -1; color: var(--soft); }
 
+/* Map. Each state has its own border and mark, not only its own colour. */
+#map { display: grid; gap: 12px; }
+#map-title:focus { outline: none; }
+#map button, #fight .bar button { min-height: 44px; }
+#map-body { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 16px; align-items: start; }
+#map-path { position: relative; height: 270px; border: 1px solid var(--line); border-radius: 12px; background: var(--deep); }
+.road { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+.road path { stroke: var(--dusk); stroke-width: 16px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.road path + path { stroke: var(--line); stroke-width: 2px; stroke-dasharray: 2 9; }
+#map-path ol { list-style: none; margin: 0; padding: 0; }
+#map-path li { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); }
+#map-path button { position: relative; display: grid; place-content: center; width: 48px; height: 48px; padding: 0; border: 2px solid var(--soft); border-radius: 50%; background: var(--dusk); color: var(--cream); font-size: min(1.15rem, 24px); font-weight: bold; line-height: 1; text-align: center; }
+#map-path .next { border: 4px double var(--amber); }
+#map-path .locked { border-style: dashed; border-color: var(--line); background: var(--deep); color: var(--soft); font-weight: normal; }
+#map-path .boss { width: 58px; height: 58px; border-color: var(--red); border-radius: 12px; }
+#map-path small { font-size: min(.75rem, 15px); }
+#map-path button[aria-pressed="true"] { background: var(--amber); color: var(--night); box-shadow: 0 0 0 3px var(--deep), 0 0 0 6px var(--cream); }
+#map-path button:focus-visible { outline-offset: 7px; }
+#map-path button svg { position: absolute; width: 20px; height: 20px; padding: 2px; border-radius: 50%; background: var(--night); fill: none; stroke: var(--cream); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#map-path .mark { right: -8px; bottom: -8px; }
+#map-path button .here { display: none; left: -10px; top: -12px; width: 26px; height: 26px; background: var(--amber); stroke: var(--night); }
+#map-path .squad .here { display: block; }
+#map-info { display: grid; gap: 10px; }
+#map-info h3 { margin: 0; }
+#map-state { min-height: 2.9em; color: var(--soft); }
+#map-info dl { display: grid; gap: 6px; margin: 0; }
+#map-info dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; border-top: 1px solid var(--dusk); padding-top: 6px; }
+#map-info dt { color: var(--soft); }
+#map-info dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1100px) {
+  /* Three buttons leave too little room beside the news. */
+  .foot { flex-wrap: wrap; }
+  #news { flex-basis: 100%; }
+}
 @media (max-width: 1000px) {
+  #map-body { grid-template-columns: minmax(0, 1fr); }
   .plate .top, .plate .state { display: block; }
   .plate .state { height: 2.9em; }
 }
@@ -194,7 +230,12 @@ button[aria-pressed="true"], button.primary { background: var(--amber); border-c
   .bar { flex-wrap: wrap; }
   #gauge { order: 3; flex-basis: 100%; }
   #stage { flex: 1; }
-  #news { flex-basis: 100%; height: 3.9em; }
+  /* The bag button gets all the room that is left, so a longer count never starts a new row. */
+  .foot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+  .foot small { display: block; }
+  .foot button { padding: 6px; }
+  #open-map { padding: 6px 12px; }
+  #news { grid-column: 1 / -1; height: 3.9em; }
   #lineup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   #lineup h3, #lineup p { grid-column: 1 / -1; }
   #lineup label { display: grid; gap: 2px; }
@@ -225,6 +266,7 @@ button[aria-pressed="true"], button.primary { background: var(--amber); border-c
   .item .actions { width: 100%; grid-template-columns: 1fr 1fr; }
   .bar button, .bulk button { white-space: normal; }
 }
+@media (max-width: 15em) { .foot { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) {
   .icons li { transition: none; }
 }

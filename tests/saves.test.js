@@ -172,7 +172,9 @@ test('choosing between the server and the backup', () => {
   assert.deepEqual(pick({ baseRevision: 9, tab: 'tab-one', seq: 5 }), ['backup', false], 'follows its own save');
   assert.deepEqual(pick({ baseRevision: 9, tab: 'tab-one', seq: 3 }), ['server', true]);
   assert.deepEqual(pick({ version: SAVE_VERSION + 1 }), ['server', true]);
-  assert.deepEqual(pick({ version: 1 }), ['backup', false], 'an older backup is upgraded');
+  for (const version of [1, 2]) assert.deepEqual(pick({ version }), ['backup', false], 'an older backup is upgraded');
+  const { cleared, best, began, ...before } = gold(1);
+  assert.deepEqual(pick({ version: 2, baseRevision: 9, progress: before }), ['server', false], 'the same progress from before the map');
   assert.deepEqual(pick({ version: 'x' }), ['server', true]);
   assert.deepEqual(chooseCopy(server, 'garbage').from, 'server');
 });
@@ -378,7 +380,7 @@ test('unsent progress from before the update is upgraded after a reload', async 
   await tab.saves.open();
   await stop();
   await tab.saves.save(gold(55));
-  const { bag, nextItem, ...old } = where.json(backupKey(id)).progress;
+  const { bag, nextItem, cleared, best, began, ...old } = where.json(backupKey(id)).progress;
   for (const hero of Object.values(old.heroes)) delete hero.gear;
   where.data.set(backupKey(id), JSON.stringify({ ...where.json(backupKey(id)), version: 1, progress: old }));
   await start();

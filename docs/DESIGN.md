@@ -15,19 +15,20 @@
 - Check stall points by simulation whenever gear, EXP or monster numbers change.
 
 ## Screens
-- Floating fight window: HP bars, repeat toggle, stage number, wave gauge ending in boss, chest and bag buttons, bag-full warning.
-- Side menu with currencies: Characters, Cube Rerolls, Combine, Dismantle, Upgrades, Map.
+- Floating fight window: HP bars, repeat toggle, stage name, wave gauge ending in boss, chest, bag and map buttons, bag-full warning.
+- Side menu with currencies: Characters, Cube Rerolls, Combine, Dismantle, Upgrades.
 - Characters: three cards with level and EXP; equipped skills left, skill list right, locked show level.
 - Rerolls: Before and After, with Keep old and Keep new buttons.
 - Combine: 9 of one tier make 1 of the next (8 tiers). Items show tier number and rank border.
 - Dismantle: like Combine, deletes items for gold.
-- Upgrades (gold): skill slots, bag space, offline time, gear drop rate, gold rate.
+- Upgrades (gold): skill slots, bag space, gear drop rate, gold rate.
   - One row per upgrade, with a button for each step. Bought steps are lit, the next one can be bought, later ones are locked.
   - Skill slots unlock one at a time. Bag space grows one slot at a time with a progress bar (reference: up to 256).
-  - Offline time grows by the hour (reference: up to 24h). Gear drop rate and bonus gold grow in 5% steps (reference: up to 30%).
+  - Gear drop rate and bonus gold grow in 5% steps (reference: up to 30%).
   - Right side: a summary of upgrades owned, then the price and details of the clicked upgrade, and a Buy button.
   - To decide when building this: step 1 gives all 4 skill slots for free, so agree how many a new squad starts with.
 - Map: Normal and Chaos modes, 3 areas of 10 stages, stage 10 is a boss. Stages are named area-stage, such as 2-7.
+  - Built in step 2b, except Chaos mode and first-clear rewards. Areas: Lantern Road, Sunken Meadow, Ember Wood.
   - A winding path of numbered stages, one area at a time. Shows cleared, next and locked stages, and each first-clear reward.
   - Side panel: selected stage, best clear time, highest stage cleared, and an Enter button that is disabled for locked stages.
   - Any cleared stage can be replayed.
@@ -45,7 +46,7 @@
 1. Layout, team page, 3 classes with ranges, 4 slots, simple sprites, fall and revive
 2. Gear, bag, rerolls, combine, dismantle
 3. Upgrades, map, saving
-4. Chaos mode, chests, offline rewards, coin shop
+4. Chaos mode, chests, coin shop
 
 ## Later ideas
 Rogue (crit life steal with a cap), healer, summoner, more dungeons, endless tower, hosting for friends.

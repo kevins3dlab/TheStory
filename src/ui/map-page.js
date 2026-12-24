@@ -1,0 +1,105 @@
+// The Map page: one area at a time, a winding path of ten stages, and what is known about the chosen one.
+// The parts are made once. After that only words, marks and classes change, so buttons stay where they are and keep focus.
+import { AREAS, STAGES_PER_AREA } from '../data/areas.js';
+import { TIERS } from '../data/gear.js';
+import { tierAt } from '../rules/gear.js';
+import { areaName, areaOf, isOpen, placeOf, stageAt, stageName, timeText } from '../rules/stages.js';
+import { createSteady } from './steady.js';
+
+const $ = (id) => document.getElementById(id);
+const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
+
+// Where the stages lie, in percent of the picture. Along the top, round the bend, and back to the boss.
+const PLACES = [[10, 16], [30, 32], [50, 15], [70, 32], [89, 20], [90, 62], [71, 80], [51, 64], [32, 82], [11, 74]];
+const ROAD = PLACES.map(([x, y], i) => {
+  if (!i) return `M${x} ${y}`;
+  const [fromX, fromY] = PLACES[i - 1];
+  const middle = (fromX + x) / 2;
+  return i === 5 ? `C100 32 100 50 ${x} ${y}` : `C${middle} ${fromY} ${middle} ${y} ${x} ${y}`;
+}).join('');
+// Small marks, so that nothing depends on colour alone: a tick, an arrow and a padlock.
+const MARKS = { cleared: 'M3 8l3 3 7-7', next: 'M5 3l6 5-6 5z', locked: 'M4 7h8v6H4zM6 7V5a2 2 0 0 1 4 0v2' };
+const LANTERN = 'M4 6h8v7H4zM6 6a2 2 0 0 1 4 0M8 8v3';
+const mark = (cls, d, id = '') => `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true"><path${id && ` id="${id}"`} d="${d}"/></svg>`;
+
+const stateOf = (game, stage) => (stage <= game.cleared ? 'cleared' : isOpen(game.cleared, stage) ? 'next' : 'locked');
+
+export function createMapPage({ onEnter }) {
+  const root = $('map');
+  let chosen = 1; // always in the area on the screen
+  let game = null;
+  let shown = '';
+  const steady = createSteady(() => [$('map-path'), $('map-enter')]);
+
+  $('map-areas').innerHTML = AREAS.map((name, i) => `<button type="button" id="map-area-${i + 1}" data-do="area" data-value="${i + 1}">${i + 1}. ${name}</button>`).join('');
+  $('map-path').innerHTML = `<svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${ROAD}"/><path d="${ROAD}"/></svg>
+    <ol aria-label="Stages">${PLACES.map((_, i) => `<li id="map-place-${i + 1}"><button type="button" id="map-${i + 1}" data-do="choose" data-value="${i + 1}">${i + 1}${i + 1 === STAGES_PER_AREA ? '<small>Boss</small>' : ''}${mark('mark', MARKS.locked, `map-mark-${i + 1}`)}${mark('here', LANTERN)}</button></li>`).join('')}</ol>`;
+  PLACES.forEach(([x, y], i) => {
+    $(`map-place-${i + 1}`).style.setProperty('--x', `${x}%`);
+    $(`map-place-${i + 1}`).style.setProperty('--y', `${y}%`);
+  });
+
+  root.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-do]');
+    if (!button || !game) return;
+    if (event.detail && !steady.look()) return; // the page just moved under the finger. The keyboard has no detail
+    const { do: action, value } = button.dataset;
+    if (action === 'enter') return onEnter(chosen);
+    if (action === 'choose') chosen = stageAt(areaOf(chosen), Number(value));
+    if (action === 'area') chosen = startIn(Number(value));
+    update(game);
+  });
+
+  // Another area opens on the squad, or else on its furthest open stage, or else on its first.
+  function startIn(area) {
+    if (areaOf(game.stage) === area) return game.stage;
+    for (let place = STAGES_PER_AREA; place > 1; place--) if (isOpen(game.cleared, stageAt(area, place))) return stageAt(area, place);
+    return stageAt(area, 1);
+  }
+
+  function show() {
+    const area = areaOf(chosen);
+    AREAS.forEach((_, i) => $(`map-area-${i + 1}`).setAttribute('aria-pressed', i + 1 === area));
+    PLACES.forEach((_, i) => {
+      const stage = stageAt(area, i + 1);
+      const state = stateOf(game, stage);
+      const here = stage === game.stage;
+      const button = $(`map-${i + 1}`);
+      button.className = `${state}${here ? ' squad' : ''}${placeOf(stage) === STAGES_PER_AREA ? ' boss' : ''}`;
+      button.setAttribute('aria-pressed', stage === chosen);
+      button.setAttribute('aria-label', `Stage ${stageName(stage)}${placeOf(stage) === STAGES_PER_AREA ? ', boss stage' : ''}, ${state}${here ? ', the squad is here' : ''}`);
+      $(`map-mark-${i + 1}`).setAttribute('d', MARKS[state]);
+    });
+
+    const state = stateOf(game, chosen);
+    const about = { cleared: 'Cleared.', next: 'Not cleared yet.', locked: `Locked. Clear stage ${stageName(game.cleared + 1)} first.` }[state];
+    const tier = tierAt(chosen);
+    const best = game.best[chosen];
+    setText($('map-stage'), `Stage ${stageName(chosen)}, ${areaName(chosen)}`);
+    setText($('map-state'), `${about}${chosen === game.stage ? ' The squad is here. Enter starts it again.' : ''}`);
+    $('map-enter').disabled = state === 'locked';
+    setText($('map-best'), best === undefined ? 'None yet' : timeText(best));
+    setText($('map-gear'), `Tier ${tier}, ${TIERS[tier - 1].name}`);
+    setText($('map-top'), game.cleared ? stageName(game.cleared) : 'None yet');
+  }
+
+  function update(now) {
+    game = now;
+    if (root.hidden) return steady.reset();
+    const state = [chosen, game.stage, game.cleared, game.best[chosen]].join();
+    if (state !== shown) {
+      shown = state;
+      show();
+    }
+    steady.look();
+  }
+
+  // Every visit, and every other player, starts where the squad is.
+  function open(now) {
+    chosen = now.stage;
+    shown = '';
+    update(now);
+  }
+
+  return { update, open };
+}

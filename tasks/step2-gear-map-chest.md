@@ -1,5 +1,5 @@
 # Step 2: Gear, stage map and chest
-Status: plan approved by the owner, 2026-12-23. Part 1 is in step2a-gear-and-bag.md. Parts 2 and 3 are not started.
+Status: plan approved by the owner, 2026-12-23. Part 1 is in step2a-gear-and-bag.md. Part 2 is in step2b-stage-map.md. Part 3 is not started.
 Goal: the squad stalls, the player gets stronger through gear and replays, then breaks through.
 
 Three parts, built and playable one after the other. Each gets its own task file when it starts, and goes builder, checker, explainer.

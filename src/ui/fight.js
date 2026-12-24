@@ -2,6 +2,7 @@
 import { SKILLS } from '../data/skills.js';
 import { MONSTERS } from '../data/monsters.js';
 import { maxHp, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
+import { areaName, stageName } from '../rules/stages.js';
 import { drawBackdrop, drawForeground } from './backdrop.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
 import { drawHero, drawFallen, drawMonster, drawShot, forgetPictures, glow } from './sprites.js';
@@ -112,7 +113,8 @@ export function createFightView(canvas) {
       case 'levelup': text(`level ${e.hero}`, e.x, GROUND - 112, 'Level up!', '#f2b84b', 17, 1.5); break;
       case 'revive': add({ kind: 'ring', x: e.x + 30, radius: 50, color: '242,184,75', life: 0.7 }); break;
       case 'boss': say('Boss!', MONSTERS.oldStump.name); break;
-      case 'stageclear': say(`Stage ${e.stage} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${game.stage}`); break;
+      case 'stageclear': say(`Stage ${stageName(e.stage)} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${stageName(game.stage)}`); break;
+      case 'enter': say(`Stage ${stageName(e.stage)}`, areaName(e.stage)); break;
       case 'wipe': say('The lanterns went out...', 'Trying again', 2); break;
       case 'restart': effects = []; texts = []; shake = 0; motion = {}; fade = 1; break;
     }

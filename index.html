@@ -70,10 +70,11 @@
       </div>
       <div id="scene"><canvas id="view" role="img" aria-label="The squad walking through the night and fighting monsters"></canvas><p id="drops" aria-hidden="true" hidden></p></div>
       <div id="plates"></div>
-      <div class="bar">
+      <div class="bar foot">
         <p id="news" role="status">The squad fights by itself. You choose the line-up and skills.</p>
         <button type="button" disabled>Chest <small>coming soon</small></button>
         <button id="open-bag" type="button" aria-expanded="false" aria-controls="bag">Bag <span id="bag-count"></span></button>
+        <button id="open-map" type="button" aria-expanded="false" aria-controls="map">Map</button>
       </div>
     </section>
 
@@ -82,6 +83,24 @@
       <p id="bag-note" role="status"></p>
       <div id="bag-top"></div>
       <ul id="bag-items" aria-label="Items in the bag"></ul>
+    </section>
+
+    <section id="map" aria-labelledby="map-title" hidden>
+      <h2 id="map-title" tabindex="-1">Map</h2>
+      <div id="map-areas" class="choose" role="group" aria-label="Area"></div>
+      <div id="map-body">
+        <div id="map-path"></div>
+        <div id="map-info">
+          <h3 id="map-stage"></h3>
+          <button id="map-enter" type="button" class="primary" data-do="enter" aria-describedby="map-state">Enter</button>
+          <p id="map-state" role="status"></p>
+          <dl>
+            <div><dt>Best clear time</dt><dd id="map-best"></dd></div>
+            <div><dt>Gear found here</dt><dd id="map-gear"></dd></div>
+            <div><dt>Highest stage cleared</dt><dd id="map-top"></dd></div>
+          </dl>
+        </div>
+      </div>
     </section>
 
     <section id="characters" aria-labelledby="characters-title">
@@ -100,7 +119,6 @@
     <button type="button" disabled>Cube Rerolls <small>coming soon</small></button>
     <button type="button" disabled>Combine <small>coming soon</small></button>
     <button type="button" disabled>Upgrades <small>coming soon</small></button>
-    <button type="button" disabled>Map <small>coming soon</small></button>
     <button id="reset" type="button">Start over</button>
     <details id="password-box">
       <summary>Change password</summary>

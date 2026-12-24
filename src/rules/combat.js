@@ -5,6 +5,7 @@ import { SKILLS } from '../data/skills.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, BIG_BOSSES } from '../data/monsters.js';
 import { putInBag, rollDrop } from './gear.js';
 import { heroStats, gainExp } from './levels.js';
+import { isOpen, roundTime } from './stages.js';
 import { isValidLineup, unlockSkills, freshProgress } from './team.js';
 
 export const REVIVE_TIME = 8;
@@ -33,6 +34,10 @@ export function newGame(progress = freshProgress(), random = Math.random) {
   const game = {
     random, stage: progress.stage, fight: progress.fight, gold: progress.gold, repeat: progress.repeat,
     bag: [...progress.bag], nextItem: progress.nextItem,
+    cleared: progress.cleared, best: { ...progress.best },
+    // Seconds since fight 1 of this try, and what that was when the current fight began. null: not known.
+    clock: progress.began, began: progress.began,
+    wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => {
       const { level, exp, equipped, gear } = progress.heroes[cls];
       return { cls, level, exp, equipped: [...equipped], gear: { ...gear } };
@@ -43,10 +48,12 @@ export function newGame(progress = freshProgress(), random = Math.random) {
   return game;
 }
 
-// The part of the game that gets saved.
+// The part of the game that gets saved. A fight always starts again after loading, so the clock is saved as it was when
+// the fight began. The running clock would also make every autosave look like news.
 export const progressOf = (game) => ({
   stage: game.stage, fight: game.fight, gold: game.gold, repeat: game.repeat,
   bag: [...game.bag], nextItem: game.nextItem,
+  cleared: game.cleared, best: { ...game.best }, began: game.began,
   lineup: game.heroes.map((h) => h.cls),
   heroes: Object.fromEntries(game.heroes.map((h) => [h.cls, { level: h.level, exp: h.exp, equipped: [...h.equipped], gear: { ...h.gear } }])),
 });
@@ -65,10 +72,22 @@ function resetPositions(game) {
   }));
 }
 
+// Shared by a wipe, a new line-up and entering a stage.
 export function restartStage(game) {
   game.fight = 0;
+  game.clock = game.began = 0;
   resetPositions(game);
   emit(game, { type: 'restart' });
+}
+
+// Goes to any open stage, also during the pause after a wipe. Returns false if the stage is locked.
+export function enterStage(game, stage) {
+  if (!isOpen(game.cleared, stage)) return false;
+  game.stage = stage;
+  game.wipes = 0;
+  restartStage(game);
+  emit(game, { type: 'enter', stage });
+  return true;
 }
 
 // Changing the line-up starts the current stage again. Returns false if not allowed.
@@ -110,6 +129,7 @@ export function step(game, dt) {
     if (game.wipeIn <= 0) restartStage(game);
     return;
   }
+  if (game.clock !== null) game.clock += dt;
 
   if (game.waves.length) {
     game.waveIn -= dt;
@@ -392,9 +412,17 @@ function winFight(game) {
   game.spawnIn = 0.25;
   if (game.fight < 9) {
     game.fight++;
+    game.began = roundTime(game.clock);
     return;
   }
-  emit(game, { type: 'stageclear', stage: game.stage });
+  const { stage } = game;
+  const time = roundTime(game.clock);
+  const newBest = time !== null && !(game.best[stage] <= time);
+  if (newBest) game.best[stage] = time;
+  game.cleared = Math.max(game.cleared, stage);
+  game.wipes = 0;
+  game.clock = game.began = 0;
+  emit(game, { type: 'stageclear', stage, time, newBest });
   game.fight = 0;
   if (!game.repeat) game.stage = Math.min(MAX_STAGE, game.stage + 1);
 }
@@ -411,7 +439,9 @@ function checkFalls(game) {
   }
   if (!standing(game).length) {
     game.wipeIn = WIPE_PAUSE;
-    emit(game, { type: 'wipe' });
+    game.wipes++;
+    game.clock = game.began = null; // this try is over, so loading a save from this moment gives no time
+    emit(game, { type: 'wipe', wipes: game.wipes, stage: game.stage });
   }
 }
 

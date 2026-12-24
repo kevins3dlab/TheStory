@@ -7,6 +7,7 @@ Lantern Squad, a small side-scrolling auto-battle game that runs in the browser.
 - Accounts: the first visit asks you to log in or create an account. Creating one needs the invite code, see below. You stay logged in on that browser for 30 days.
 - Saves: progress saves by itself to `users/<player-id>/save.json` on this computer, with one previous copy beside it. The browser keeps a spare copy, so the game carries on if the server stops and catches up when it returns.
 - Gear: monsters sometimes drop it and bosses always do. Open the bag under the fight to wear or dismantle it.
+- Map: the Map button under the fight shows 3 areas of 10 stages, named 1-1 to 3-10. Stuck? Enter any cleared stage again for gear and EXP.
 - Test the rules: `npm test`
 - See the balance numbers: `npm run simulate`
 - First prototype: double-click `lantern-squad-v1.html`
@@ -17,7 +18,7 @@ Run these on the PC, in the game folder:
 
 | Command | What it does |
 | --- | --- |
-| `npm run accounts -- list` | Accounts, and players without an account, with stage and levels |
+| `npm run accounts -- list` | Accounts, and players without an account, with stage (such as 2-4) and levels |
 | `npm run accounts -- code` | Shows the invite code to give to a friend |
 | `npm run accounts -- new-code` | Makes a new invite code. The old one stops working |
 | `npm run accounts -- reset <user name>` | Forgotten password: shows a temporary one, once, and logs that account out everywhere |
@@ -44,7 +45,7 @@ Anyone on the internet can open the link and see the log in page, so keep the in
 
 `users/` holds the accounts (passwords only as slow, salted hashes), who is logged in, the invite code and all saves. It is never committed or served. Keep it and its backups private.
 
-- Back up: stop the server and copy the whole folder. To restore, stop the server and copy it back. The game asks which save to use if a browser has a different one.
+- Back up: stop the server and copy the whole folder. Do this before every update: an older game cannot read saves that a newer one has written. To restore, stop the server and copy it back. The game asks which save to use if a browser has a different one.
 
 ## If something breaks
 

@@ -5,6 +5,7 @@ import { holdFolder, usersFolder } from '../server/files.js';
 import { PlayerError, createPlayers } from '../server/players.js';
 import { createSessions } from '../server/sessions.js';
 import { CLASSES } from '../src/data/classes.js';
+import { stageName } from '../src/rules/stages.js';
 
 const HELP = `Use: npm run accounts -- <command>
 
@@ -17,7 +18,7 @@ const HELP = `Use: npm run accounts -- <command>
 The last three only work while the game server is stopped.`;
 
 const about = (p) => p.problem
-  ?? `stage ${p.stage}, ${Object.keys(CLASSES).map((cls) => `${CLASSES[cls].name} ${p.levels[cls]}`).join(', ')}, last saved ${p.savedAt ?? 'unknown'}`;
+  ?? `stage ${stageName(p.stage)}, ${Object.keys(CLASSES).map((cls) => `${CLASSES[cls].name} ${p.levels[cls]}`).join(', ')}, last saved ${p.savedAt ?? 'unknown'}`;
 
 // Returns the exit code: 0 when it worked.
 export async function runCommand([command, ...args], { dir, print = console.log, hashing }) {

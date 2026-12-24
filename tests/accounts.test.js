@@ -115,7 +115,7 @@ test('owner command: list, codes and help', async () => {
   await players.write(loose.id, { version: SAVE_VERSION, tab: 'tab-aaaaaa', seq: 1, baseRevision: loose.revision, progress: { ...freshProgress(), stage: 5 } });
   const { text } = await owner('list');
   assert.match(text, /Accounts:\n {2}Ann {2}p-/);
-  assert.match(text, new RegExp(`without an account:\n {2}${loose.id} {2}"Zoë 1b" {2}stage 5, Fighter 1`));
+  assert.match(text, new RegExp(`without an account:\n {2}${loose.id} {2}"Zoë 1b" {2}stage 1-5, Fighter 1`));
   const first = (await owner('code')).text;
   assert.match(first, /Invite code: \S{14}$/);
   assert.equal((await owner('new-code')).exit, 0);
