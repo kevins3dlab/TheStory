@@ -2,14 +2,19 @@
 // Run with: npm run pace                 (or: node tests/pace.js 72 3  for 72 game hours and 3 runs of luck per line-up)
 // A fourth number stops each run at that level, which is a lot faster. Add the word never for players who never open a chest:
 // node tests/pace.js 100 2 0 30  and  node tests/pace.js 100 2 0 30 never
+// After that, the name of one kind of player measures only that one: node tests/pace.js 100 3 0 30 always farms
 // A third number starts everybody at that level on stage 2-10 with Epic gear of its tier: node tests/pace.js 48 2 45
+// Two more tables, with a number of runs:
+// node tests/pace.js orders 3   every order of every squad, from level 15 on 2-1 with Rare gear: hours until 2-9 is cleared
+// node tests/pace.js rogue 3    squads that bring the rogue in, up to level 30
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CLASSES } from '../src/data/classes.js';
 import { GEAR, GEAR_SLOTS } from '../src/data/gear.js';
 import { canWear, tierAt } from '../src/rules/gear.js';
+import { mayJoin } from '../src/rules/heroes.js';
 import { stageName } from '../src/rules/stages.js';
-import { freshProgress, unlockSkills } from '../src/rules/team.js';
+import { freshHero, freshProgress, unlockSkills } from '../src/rules/team.js';
 import { LINEUPS, simulate } from './simulate.js';
 
 const AT_ONCE = 12;
@@ -17,31 +22,28 @@ const AT_ONCE = 12;
 // The fourth one looks for the best EXP: see farm in simulate.js.
 const PLAYERS = { 'only retries': {}, 'goes back': { back: 2 }, 'trains first': { back: 2, train: true }, farms: { farm: true } };
 
-function strongSquad(level, stage = 20) {
+function strongSquad(level, stage = 20, rank = 'epic') {
   const progress = Object.assign(freshProgress(), { stage, cleared: stage - 1 });
+  for (const cls of Object.keys(CLASSES)) if (mayJoin(cls, progress.cleared)) progress.heroes[cls] ??= freshHero(cls);
   for (const [cls, hero] of Object.entries(progress.heroes)) {
     hero.level = level;
     unlockSkills(hero, 1);
     for (const slot of Object.keys(GEAR_SLOTS)) {
       const type = Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t }));
-      hero.gear[slot] = { id: progress.nextItem++, type, tier: tierAt(stage), rank: 'epic' };
+      hero.gear[slot] = { id: progress.nextItem++, type, tier: tierAt(stage), rank };
     }
   }
   return progress;
 }
 
-const [hours = 72, runs = 2, level = 0, until = Infinity] = process.argv.slice(2, 6).map(Number);
+const word = ['orders', 'rogue'].find((one) => one === process.argv[2]);
+const [hours = 72, runs = 2, level = 0, until = Infinity] = word ? [150, Number(process.argv[3]) || 3] : process.argv.slice(2, 6).map(Number);
 const chests = process.argv[6] !== 'never';
+const players = process.argv[7] ? [process.argv[7]] : Object.keys(PLAYERS);
+const nameOf = (lineup) => lineup.map((cls) => CLASSES[cls].name).join(', ');
 
-if (process.send) {
-  process.on('message', ({ player, lineup, seed }) => {
-    const { rows, wipes, levelAt, chestsOpened, hours: played } = simulate({
-      minutes: hours * 60, lineup, seed, gear: true, uneven: true, dt: 1 / 20, chests, until, ...PLAYERS[player], ...(level && { progress: strongSquad(level) }),
-    });
-    process.send({ player, lineup, rows, wipes, levelAt, chestsOpened, played });
-  });
-} else {
-  const jobs = Object.keys(PLAYERS).flatMap((player) => LINEUPS.flatMap((lineup) => Array.from({ length: runs }, (_, i) => ({ player, lineup, seed: i + 1 }))));
+// Every worker plays the jobs it gets, one after the other. A job: options for simulate, and anything to recognise it by.
+async function playAll(jobs) {
   const done = [];
   await Promise.all(Array.from({ length: AT_ONCE }, () => new Promise((end) => {
     const worker = fork(fileURLToPath(import.meta.url), process.argv.slice(2));
@@ -49,18 +51,51 @@ if (process.send) {
     worker.on('message', (result) => { done.push(result); next(); });
     next();
   })));
+  return done;
+}
+const eachSeed = (job) => Array.from({ length: runs }, (_, i) => ({ ...job, options: { ...job.options, seed: i + 1 } }));
+
+if (process.send) {
+  process.on('message', ({ options, ...job }) => {
+    const { rows, wipes, levelAt, chestsOpened, brought, hours: played } = simulate({ gear: true, uneven: true, dt: 1 / 20, chests, minutes: hours * 60, ...options });
+    process.send({ ...job, rows, wipes, levelAt, chestsOpened, brought, played });
+  });
+} else if (word === 'orders') {
+  const all = Object.keys(CLASSES);
+  const orders = all.flatMap((a) => all.flatMap((b) => all.map((c) => [a, b, c]))).filter((order) => new Set(order).size === 3);
+  const done = await playAll(orders.flatMap((lineup) => eachSeed({ lineup, options: { lineup, back: 2, untilCleared: 19, progress: strongSquad(15, 11, 'rare') } })));
+  const table = orders.map((lineup) => {
+    const all = done.filter((r) => r.lineup.join() === lineup.join()).map((r) => (r.rows.some((row) => row.stage === 19) ? r.played : Infinity)).sort((a, b) => a - b);
+    return { squad: nameOf([...lineup].sort()), order: nameOf(lineup), least: all[0], middle: all[Math.floor(runs / 2)], most: all.at(-1) };
+  });
+  console.log(`Hours until 2-9 is cleared, ${runs} runs for each order. Infinity: not in ${hours} hours.`);
+  console.table(table.sort((a, b) => a.squad.localeCompare(b.squad) || a.middle - b.middle)
+    .map((r) => ({ ...r, least: r.least.toFixed(1), middle: r.middle.toFixed(1), most: r.most.toFixed(1) })));
+} else if (word === 'rogue') {
+  const plans = [
+    { lineup: ['fighter', 'rogue', 'mage'] }, { lineup: ['archer', 'fighter', 'rogue'] }, { lineup: ['rogue', 'mage', 'archer'] },
+    { lineup: ['fighter', 'rogue', 'mage'], level: 20 }, { lineup: ['fighter', 'rogue', 'mage'], level: 25 },
+  ];
+  const done = await playAll(plans.flatMap((bring, i) => eachSeed({ i, options: { lineup: LINEUPS[0], back: 2, until: 30, bring } })));
+  console.log(`Starts as ${nameOf(LINEUPS[0])}. Every run is one row.`);
+  console.table(done.sort((a, b) => a.i - b.i).map(({ i, brought, levelAt, played }) => ({
+    'new line-up': nameOf(plans[i].lineup), 'rogue in at hour': brought?.at.toFixed(1), 'squad then': brought?.squad, 'rogue then': brought?.level,
+    'hours to catch up': brought?.caughtUpAfter?.toFixed(1) ?? '-', 'hours to level 30': levelAt[30]?.toFixed(1) ?? `not in ${played.toFixed(0)}`,
+  })));
+} else {
+  const done = await playAll(players.flatMap((player) => LINEUPS.flatMap((lineup) => eachSeed({ player, lineup, options: { lineup, until, ...PLAYERS[player], ...(level && { progress: strongSquad(level) }) } }))));
 
   const spread = (list, digits = 1) => {
     const all = list.filter((n) => n !== undefined).sort((a, b) => a - b);
     return all.length ? [all[0], all[Math.floor(all.length / 2)], all.at(-1)].map((n) => n.toFixed(digits)).join(' / ') : '-';
   };
   console.log(`${hours} hours, ${runs} runs for each line-up. Three numbers are the least, the middle and the most. Chests ${chests ? 'always' : 'never'} opened.`);
-  for (const player of Object.keys(PLAYERS)) {
+  for (const player of players) {
     const mine = done.filter((r) => r.player === player);
     console.log(`\n${player}. Wipes per hour: ${spread(mine.map((r) => r.wipes / r.played))}. Chests per hour: ${spread(mine.map((r) => r.chestsOpened / r.played))}`);
     console.table(LINEUPS.map((lineup) => {
       const same = mine.filter((r) => r.lineup.join() === lineup.join());
-      return { 'line-up': lineup.map((cls) => CLASSES[cls].name).join(', '), ...Object.fromEntries([5, 10, 20, 30, 40].map((n) => [`hours to level ${n}`, spread(same.map((r) => r.levelAt[n]), n < 10 ? 2 : 1)])) };
+      return { 'line-up': nameOf(lineup), ...Object.fromEntries([5, 10, 20, 30, 40].map((n) => [`hours to level ${n}`, spread(same.map((r) => r.levelAt[n]), n < 10 ? 2 : 1)])) };
     }));
     if (until === Infinity) console.table(Array.from({ length: 30 }, (_, i) => {
       const all = mine.map((r) => r.rows.find((row) => row.stage === i + 1)).filter(Boolean);

@@ -3,9 +3,10 @@
 // A third number adds a player who goes back that many stages after every 3 wipes in a row: node tests/simulate.js 10 20 2
 import { pathToFileURL } from 'node:url';
 import { CLASSES } from '../src/data/classes.js';
-import { changeGear, enterStage, newGame, progressOf, step, takeEvents, maxHp } from '../src/rules/combat.js';
+import { changeGear, changeLineup, enterStage, newGame, progressOf, step, takeEvents, maxHp } from '../src/rules/combat.js';
 import { callChest } from '../src/rules/chest.js';
 import { dismantle, weakerItems, wearBest } from '../src/rules/gear.js';
+import { everyone } from '../src/rules/heroes.js';
 import { MAX_LEVEL, expNeeded } from '../src/rules/levels.js';
 import { MAX_STAGE } from '../src/data/monsters.js';
 import { freshProgress } from '../src/rules/team.js';
@@ -30,9 +31,9 @@ export function seeded(seed) {
   };
 }
 
-// A player who always wears the best item found, and clears the bag when it is full.
+// A player who gives everybody the best item found, the squad first, and clears the bag when it is full.
 function useGear(game) {
-  for (const { cls } of game.heroes) changeGear(game, (g) => wearBest(g, cls));
+  for (const { cls } of everyone(game)) changeGear(game, (g) => wearBest(g, cls));
   if (game.bag.length > 35) dismantle(game, weakerItems(game).map((item) => item.id));
 }
 
@@ -61,11 +62,13 @@ function bestFarm(game, dt) {
 // train: after going back, repeat that stage until everybody has a new level, then return to the stage that was too hard.
 // farm: Repeat on for the best of the 5 highest cleared stages, and one try at the next stage for every new level.
 // chests: open every chest as soon as it is full. false: never open one.
-// until: stop when the whole squad has this level.
+// until: stop when the whole squad has this level. untilCleared: stop when this stage is cleared.
+// bring: { lineup, level }. Changes to this line-up as soon as all three have joined and the squad has this level.
+// Then brought tells when, at which levels, and after how many more hours the newcomer was within 1 level of the best in the squad.
 // uneven: steps differ a little in length, as on a real screen. Without it every try with the same squad goes exactly the same.
 // levelAt: the hours after which the whole squad had each level.
 // inReach: % of the time with an enemy in reach. monsters and most: beaten in that last try, and at once on the field.
-export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed = 1, back = 0, train = false, farm = false, chests = true, until = Infinity, uneven = false, progress = freshProgress() } = {}) {
+export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed = 1, back = 0, train = false, farm = false, chests = true, until = Infinity, untilCleared = Infinity, bring = null, uneven = false, progress = freshProgress() } = {}) {
   if (lineup) progress.lineup = lineup;
   const game = newGame(progress, seeded(seed));
   const rows = [];
@@ -83,6 +86,7 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
   let tryAfter = 1; // the farmer tries the next stage above this level
   let trying = true;
   let chestsOpened = 0;
+  let brought = null;
   let topLevelAt = null; // hours until everybody is level 60
   const frame = dt;
   const goFarm = () => {
@@ -93,7 +97,16 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
     enterStage(game, stage);
   };
   let t = 0;
-  for (; t < minutes * 60 && lowest() < until; t += dt) {
+  for (; t < minutes * 60 && lowest() < until && game.cleared < untilCleared; t += dt) {
+    if (bring && !brought && lowest() >= (bring.level ?? 1) && bring.lineup.every((cls) => everyone(game).some((h) => h.cls === cls))) {
+      const newcomer = game.bench.find((h) => bring.lineup.includes(h.cls));
+      brought = { newcomer: newcomer.cls, at: t / 3600, squad: game.heroes.map((h) => h.level).join('/'), level: newcomer.level, caughtUpAfter: null };
+      changeLineup(game, bring.lineup);
+    }
+    if (brought && brought.caughtUpAfter === null) {
+      const { level } = game.heroes.find((h) => h.cls === brought.newcomer);
+      if (level >= Math.max(...game.heroes.map((h) => h.level)) - 1) brought.caughtUpAfter = t / 3600 - brought.at;
+    }
     if (chests) callChest(game);
     if (uneven) dt = frame * (0.9 + 0.2 * wobble());
     step(game, dt);
@@ -148,7 +161,7 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
       }
     }
   }
-  return { game, rows, unfinished: finish(row), topLevelAt, levelAt, wipes, chestsOpened, hours: t / 3600 };
+  return { game, rows, unfinished: finish(row), topLevelAt, levelAt, wipes, chestsOpened, brought, hours: t / 3600 };
 }
 
 const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
