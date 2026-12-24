@@ -1,8 +1,9 @@
-// The page parts around the fight: stage, wave gauge, HP plates, gold and news.
+// The page parts around the fight: stage, wave gauge, HP plates, gold, chest button and news.
 import { CLASSES } from '../data/classes.js';
 import { BAG_SIZE } from '../data/gear.js';
 import { SKILLS } from '../data/skills.js';
 import { maxHp } from '../rules/combat.js';
+import { chestPercent, chestState } from '../rules/chest.js';
 import { bagFull } from '../rules/gear.js';
 import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
@@ -16,11 +17,28 @@ const SHOW_DROPS = 4000;
 const STUCK = 3; // after every so many wipes in a row, point at the map
 const GROUP_DROPS = 2000; // drops this close together share one message
 
-export function createHud({ onRepeat, onAutoAll, onTap }) {
+// words: on the button. name: for screen readers, without the number, so it is not read out with every monster.
+const CHEST_LOOK = {
+  filling: { words: (game) => `Chest ${chestPercent(game)}%`, name: 'Chest, still filling' },
+  ready: { words: () => 'Open chest', name: 'Open chest' },
+  coming: { words: () => 'Chest is coming', name: 'Chest is coming' },
+  bagfull: { words: () => 'Bag full', name: 'Bag full, the chest has to wait' },
+};
+// What the news line says to somebody who presses the button.
+const chestReply = (state, percent) => ({
+  filling: `The chest is ${percent}% full. Every monster that falls fills it a little.`,
+  ready: 'The chest comes when this fight is won.',
+  coming: 'The chest is on its way. It comes when a fight is won.',
+  bagfull: 'The chest holds an item, but the bag is full. Make room first.',
+})[state];
+
+export function createHud({ onRepeat, onAutoAll, onTap, onChest }) {
   $('gauge').innerHTML = '<li></li>'.repeat(9) + '<li class="boss">Boss</li>';
   const pips = [...$('gauge').children];
   $('repeat').onclick = onRepeat;
   $('auto-all').onclick = onAutoAll;
+  // onChest tells what the button was when it was pressed.
+  $('chest').onclick = () => { const reply = onChest(); if (reply) setText($('news'), chestReply(reply.state, reply.percent)); };
   $('plates').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-skill]');
     if (button) onTap(button.dataset.cls, button.dataset.skill);
@@ -103,6 +121,7 @@ export function createHud({ onRepeat, onAutoAll, onTap }) {
     if (e.type === 'fall') return `${name} fell over. Back in 8 seconds.`;
     if (e.type === 'stageclear') return `Stage ${stageName(e.stage)} cleared${e.time === null ? '' : ` in ${timeText(e.time)}`}${e.newBest ? ', a new best time' : ''}.`;
     if (e.type === 'enter') return `The squad starts stage ${stageName(e.stage)}.`;
+    if (e.type === 'chestaway') return 'The bag is full, so the chest waits until there is room.';
     if (e.type === 'wipe') {
       return e.stage > 1 && e.wipes % STUCK === 0 ? `Down ${e.wipes} times in a row. Try an earlier stage on the Map.`
         : 'Everyone is down. The stage starts again.';
@@ -127,8 +146,30 @@ export function createHud({ onRepeat, onAutoAll, onTap }) {
     $('open-bag').classList.toggle('full', full);
   }
 
+  // Only touched when something changed. The hidden line is read out once, when the gauge becomes full.
+  let chestShown = '';
+  function showChest(game) {
+    const state = chestState(game);
+    const words = CHEST_LOOK[state].words(game);
+    if (words === chestShown) return;
+    chestShown = words;
+    const button = $('chest');
+    setText($('chest-words'), words);
+    $('chest-fill').style.transform = `scaleX(${chestPercent(game) / 100})`;
+    if (button.dataset.state === state) return;
+    button.dataset.state = state;
+    button.setAttribute('aria-label', CHEST_LOOK[state].name);
+    button.setAttribute('aria-disabled', state !== 'ready');
+    setText($('chest-say'), state === 'filling' ? '' : 'The chest is ready.');
+  }
+
   // A different player's game starts: nothing from the last one may linger.
-  function reset() { drops = []; }
+  function reset() {
+    drops = [];
+    chestShown = '';
+    delete $('chest').dataset.state;
+    setText($('chest-say'), '');
+  }
 
   function update(game, events) {
     if (order !== game.heroes.map((h) => h.cls).join()) buildPlates(game);
@@ -159,11 +200,14 @@ export function createHud({ onRepeat, onAutoAll, onTap }) {
       fill.style.transform = `scaleX(${part})`;
     }
     showBag(game);
+    showChest(game);
     const fresh = events.filter((e) => e.type === 'drop');
     showDrops(fresh);
     // A boss drops its item in the same moment as the stage ends, so both go in one line.
     const words = events.map((e) => news(e, game)).filter(Boolean).slice(-1);
     if (fresh.length) words.push(found(drops));
+    const chest = events.find((e) => e.type === 'chestopen');
+    if (chest) words.push(`Chest: ${chest.exp.toLocaleString('en')} EXP for each hero. ${found([chest])}`);
     if (words.length) setText($('news'), words.join(' '));
   }
 

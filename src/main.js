@@ -1,5 +1,6 @@
 // Joins everything up: log in, load the save, run the rules, draw, save again.
 import { newGame, step, takeEvents, changeLineup, enterStage, progressOf, tapSkill } from './rules/combat.js';
+import { callChest, chestPercent } from './rules/chest.js';
 import { stageName } from './rules/stages.js';
 import { equip, setManual, unequip } from './rules/team.js';
 import { createGearActions } from './gear-actions.js';
@@ -43,6 +44,7 @@ const view = createFightView($('view'));
 const hud = createHud({
   onRepeat() { game.repeat = !game.repeat; save(); },
   onAutoAll() { game.autoAll = !game.autoAll; save(); },
+  onChest: () => game && { state: callChest(game), percent: chestPercent(game) },
   onTap(cls, id) { if (game) tapSkill(game, cls, id); },
 });
 const gearActions = createGearActions(() => game, save);
@@ -108,7 +110,7 @@ function frame(now) {
   bagPage.update(game);
   mapPage.update(game);
   nextFrame = requestAnimationFrame(frame);
-  if (events.some((e) => e.type === 'levelup' || e.type === 'stageclear')) save();
+  if (events.some((e) => ['levelup', 'stageclear', 'chestopen'].includes(e.type))) save();
 }
 
 // ---------- starting, pausing and logging out ----------

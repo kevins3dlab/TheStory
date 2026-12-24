@@ -1,32 +1,11 @@
 // The Map page and what the news line says about stages, with a stand-in for the few parts of the page they need.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fakeCanvas } from './fake-canvas.js';
+import { fakePage } from './fake-page.js';
 import { enterStage, newGame } from '../src/rules/combat.js';
 import { sanitise } from '../src/save.js';
 import { createHud } from '../src/ui/hud.js';
 import { createMapPage } from '../src/ui/map-page.js';
-
-function fakePage(t) {
-  const clock = { now: 1000 };
-  t.mock.method(performance, 'now', () => clock.now);
-  const parts = {};
-  const blank = (id) => {
-    const attributes = {};
-    const inside = {}; // the same part every time, as on a real page
-    const marks = new Set();
-    return Object.assign(new EventTarget(), {
-      id, top: 0, attributes, innerHTML: '', textContent: '', className: '', hidden: false, disabled: false, dataset: {}, children: [],
-      style: { setProperty() {} }, marks, classList: { toggle(name, on) { if (on) marks.add(name); else marks.delete(name); } }, replaceChildren(...list) { this.children = list; }, getContext: () => fakeCanvas().ctx,
-      querySelector: (what) => (inside[what] ??= blank(what)), querySelectorAll: (what) => (inside[`all ${what}`] ??= Array.from({ length: 4 }, () => blank(what))),
-      setAttribute(name, value) { attributes[name] = String(value); }, getBoundingClientRect() { return { top: this.top }; },
-    });
-  };
-  globalThis.window = { scrollY: 0 };
-  document.getElementById = (id) => (parts[id] ??= blank(id));
-  t.mock.method(document, 'createElement', () => blank(''));
-  return { clock, part: document.getElementById };
-}
 
 function setup(t, progress) {
   const { clock, part } = fakePage(t);

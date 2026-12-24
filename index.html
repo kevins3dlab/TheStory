@@ -73,7 +73,8 @@
       <div id="plates"></div>
       <div class="bar foot">
         <p id="news" role="status">The squad fights by itself. You choose the line-up and skills.</p>
-        <button type="button" disabled>Chest <small>coming soon</small></button>
+        <button id="chest" type="button" aria-disabled="true"><span id="chest-words">Chest 0%</span><i id="chest-fill"></i></button>
+        <span id="chest-say" class="unseen" role="status"></span>
         <button id="open-bag" type="button" aria-expanded="false" aria-controls="bag">Bag <span id="bag-count"></span></button>
         <button id="open-map" type="button" aria-expanded="false" aria-controls="map">Map</button>
       </div>

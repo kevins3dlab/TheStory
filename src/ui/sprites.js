@@ -883,6 +883,61 @@ beast('stump arm', (b) => { // the shoulder is at (0, 0), the clawed hand hangs 
   b.fill('M-55 28 L-52 38 L-50 27 Z M-46.500 32 L-46 42 L-42.500 31 Z M-34 30 L-32 38 L-30 29 Z', '#f0dcb0');
 });
 
+// ---------- The chest ----------
+const PLANK = '#7d4a3a';
+beast('chest box', (b) => {
+  b.solid('M-27 -25 H27 L25 0 H-25 Z', PLANK, { sh: 6, li: 1.6, rim: 1.2, inside: () => b.line('M-26 -17 H26 M-26 -8 H26', '#432433', 1.4) });
+  for (const x of [-22, 15]) b.solid(`M${x} -25 h7 v25 h-7 Z`, GOLD, { sh: 2, li: 1, rim: 0, lw: 1 });
+  // The lock is a small lantern
+  b.shine(0, -13, 15, GLOW.amber, 0.9);
+  b.solid('M-6 -20 Q0 -26 6 -20 L7 -7 Q0 -3 -7 -7 Z', '#ffcf5c', { sh: 1.6, li: 1, rim: 0, inside: () => b.oval(0, -12, 3, 4.5, '#fff6c4') });
+  b.solid('M-7 -21 H7 V-18 H-7 Z M-7 -8 H7 V-5 H-7 Z', GOLD, { sh: 0.8, li: 0.6, rim: 0, lw: 1 });
+});
+beast('chest lid', (b) => { // the middle of its lower edge is at (0, 0)
+  b.solid('M-29 0 V-6 Q-27 -19 0 -20 Q27 -19 29 -6 V0 Z', PLANK, { sh: 5, li: 1.8, rim: 1.4, inside: () => b.line('M-28 -8 Q0 -14 28 -8', '#432433', 1.4) });
+  for (const x of [-22, 15]) b.solid(`M${x} 0 V-16 Q${x + 3.5} -20 ${x + 7} -${x < 0 ? 18 : 16} V0 Z`, GOLD, { sh: 2, li: 1, rim: 0, lw: 1 });
+});
+
+// worn: how far it is broken, 0 to 1. Light comes through the seam, more with every hit.
+export function drawChest(ctx, { worn = 0, flash = 0, time = 0 }) {
+  const k = puppet(ctx, flash);
+  glow(ctx, 0, -22, 40 + worn * 14, 0.35 + worn * 0.45 + Math.sin(time * 5) * 0.05, GLOW.amber);
+  k.put('chest box');
+  const gap = 1.5 + worn * 3;
+  ctx.fillStyle = '#fff0b0';
+  ctx.fillRect(-25, -25 - gap, 50, gap + 1);
+  k.at(0, -25 - gap, 0, () => k.put('chest lid'));
+  glow(ctx, 0, -26, 20 + worn * 14, worn * 0.7, GLOW.amber);
+}
+
+// t: 0 to 1. The lid flies away from the squad, light comes out, and everything fades.
+// calm is for people who asked for less motion: the chest stands open and only fades.
+export function drawOpenChest(ctx, t, calm = false) {
+  const p = calm ? 0.3 : 1 - (1 - t) ** 3;
+  const before = ctx.globalAlpha;
+  const k = puppet(ctx);
+  ctx.save();
+  ctx.globalAlpha = before * Math.min(1, (1 - t) * 2.5);
+  glow(ctx, 0, -28, 62, 0.9 * (1 - t), GLOW.amber);
+  const light = ctx.createLinearGradient(0, -25, 0, -25 - p * 95);
+  light.addColorStop(0, 'rgba(255,226,150,.6)');
+  light.addColorStop(1, 'rgba(255,226,150,0)');
+  ctx.fillStyle = light;
+  ctx.beginPath(); ctx.moveTo(-23, -25); ctx.lineTo(-23 - p * 14, -25 - p * 95); ctx.lineTo(23 + p * 14, -25 - p * 95); ctx.lineTo(23, -25); ctx.fill();
+  if (calm) k.at(24, -30, 1.1, () => k.put('chest lid'));
+  else k.at(p * 60, -28 - Math.sin(p * 2.6) * 62, p * 3.4, () => k.put('chest lid'));
+  k.put('chest box');
+  if (!calm) {
+    for (let i = 0; i < 12; i++) {
+      const a = -Math.PI * (0.15 + 0.7 * pick(i));
+      const far = p * (40 + 50 * pick(i + 20));
+      ctx.fillStyle = i % 3 ? '#ffd98a' : CREAM;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * far, -26 + Math.sin(a) * far + t * t * 26, 3 * (1 - t) + 0.6, 0, 7); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 // ---------- Moving the monsters ----------
 const MONSTER_MOVES = {
   mossling({ k, time, reach, dazed, d }) {

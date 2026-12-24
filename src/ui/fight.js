@@ -1,11 +1,12 @@
 // Draws the fight window from the game state. It reads the game and never changes it.
+import { CHEST } from '../data/chest.js';
 import { SKILLS } from '../data/skills.js';
 import { MONSTERS } from '../data/monsters.js';
 import { maxHp, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { areaName, stageName } from '../rules/stages.js';
 import { drawBackdrop, drawForeground } from './backdrop.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
-import { drawHero, drawFallen, drawMonster, drawShot, forgetPictures, glow } from './sprites.js';
+import { drawChest, drawHero, drawFallen, drawMonster, drawOpenChest, drawShot, forgetPictures, glow } from './sprites.js';
 
 const HEIGHT = 300; // world units from top to bottom
 const GROUND = 246;
@@ -110,6 +111,13 @@ export function createFightView(canvas) {
         break;
       case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
       case 'defeat': delete motion[e.monster]; add({ kind: 'puff', x: e.x, monster: e.kind, dir: e.dir, life: 0.6 }); break;
+      case 'chesthit': moving('chest').flash = 1; break;
+      case 'chestopen':
+        delete motion.chest;
+        add({ kind: 'chest', x: e.x, life: 1.1 });
+        for (const h of game.heroes) text(`chest ${h.cls}`, h.x, GROUND - 98, `+${e.exp.toLocaleString('en')} EXP`, '#ffd98a', 15, 1.6);
+        break;
+      case 'chestaway': delete motion.chest; add({ kind: 'ring', x: e.x, radius: 40, color: '242,184,75', life: 0.7 }); break;
       case 'levelup': text(`level ${e.hero}`, e.x, GROUND - 112, 'Level up!', '#f2b84b', 17, 1.5); break;
       case 'revive': add({ kind: 'ring', x: e.x + 30, radius: 50, color: '242,184,75', life: 0.7 }); break;
       case 'boss': say('Boss!', MONSTERS.oldStump.name); break;
@@ -159,6 +167,9 @@ export function createFightView(canvas) {
     ctx.translate(-game.camera + Math.sin(time * 71) * jolt, GROUND + 8 + Math.sin(time * 83) * jolt);
     drawSkills(true);
     for (const e of effects) if (e.kind === 'puff') drawPuff(e);
+    // Behind the squad, so it never covers anybody.
+    for (const e of effects) if (e.kind === 'chest') drawBroken(e);
+    if (game.chest.here) drawStandingChest(game.chest.here);
     // Furthest away first. A boss stands behind its helpers.
     const crowd = [...game.monsters].sort((a, b) => lane(a) - lane(b));
     for (const monster of crowd) drawOneMonster(monster);
@@ -276,6 +287,27 @@ export function createFightView(canvas) {
         ctx.beginPath(); ctx.arc(Math.cos(a) * 18, -size - 4 + Math.sin(a) * 5, 3, 0, 7); ctx.fill();
       }
     }
+    ctx.restore();
+  }
+
+  // Falls faster and faster, then shakes with every hit. With less motion it fades in and stands still.
+  function drawStandingChest({ x, hits, dropIn }) {
+    const { flash } = moving('chest');
+    const calm = lessMotion.matches;
+    const fallen = 1 - dropIn / CHEST.drop;
+    ctx.save();
+    ctx.translate(x + (calm ? 0 : Math.sin(time * 70) * flash * 3), 0);
+    if (calm) ctx.globalAlpha = fallen;
+    shadow(20 + fallen * 12);
+    if (!calm) ctx.translate(0, -230 * (1 - fallen * fallen));
+    drawChest(ctx, { worn: hits / CHEST.hits, flash: flash * 0.6, time: calm ? 0 : time });
+    ctx.restore();
+  }
+
+  function drawBroken(e) {
+    ctx.save();
+    ctx.translate(e.x, 0);
+    drawOpenChest(ctx, e.age / e.life, lessMotion.matches);
     ctx.restore();
   }
 
