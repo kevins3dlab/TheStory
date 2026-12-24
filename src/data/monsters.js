@@ -1,12 +1,14 @@
 // Monsters and what each fight is made of. Numbers and names only.
 // speed: walking speed. size: rough height, used to place HP bars.
 // room: how much ground it takes up, so a crowd stands in a row and not on one spot.
+// armor: the part of every hit that it takes away. Leave it out for monsters without any. Armored monsters have less HP in return.
+//   Skills crack it, see effects.js.
 export const MONSTERS = {
   mossling: { name: 'Mossling', hp: 30, atk: 2.4, speed: 55, attackEvery: 1.3, exp: 3, gold: 2, size: 40, room: 34 },
   puddlekin: { name: 'Puddlekin', hp: 40, atk: 2.4, speed: 48, attackEvery: 1.5, exp: 4, gold: 2, size: 46, room: 36 },
   cinderBat: { name: 'Cinder Bat', hp: 25, atk: 3.2, speed: 78, attackEvery: 1.1, exp: 3, gold: 2, size: 62, room: 36 },
-  bramblehog: { name: 'Bramblehog', hp: 58, atk: 3.6, speed: 44, attackEvery: 1.6, exp: 5, gold: 3, size: 44, room: 44 },
-  oldStump: { name: 'Old Stump', hp: 540, atk: 21, speed: 40, attackEvery: 1.5, exp: 90, gold: 80, size: 128, room: 100, boss: true },
+  bramblehog: { name: 'Bramblehog', hp: 49, armor: 0.15, atk: 3.6, speed: 44, attackEvery: 1.6, exp: 5, gold: 3, size: 44, room: 44 },
+  oldStump: { name: 'Old Stump', hp: 405, armor: 0.25, atk: 21, speed: 40, attackEvery: 1.5, exp: 90, gold: 80, size: 128, room: 100, boss: true },
 };
 
 const [moss, pud, bat, hog, stump] = Object.keys(MONSTERS);
@@ -43,7 +45,7 @@ export const FIGHTS = [
 export const MAX_STAGE = 30; // 3 areas of 10, see docs/DESIGN.md
 export const STAGE_GROWTH = { hp: 0.75, atk: 0.7, reward: 0.25 }; // added per stage after the first
 // Every stage after this one is also this many times harder. HP grows faster than attack, so later fights get longer, not deadlier at once.
-export const LATE_GROWTH = { from: 4, hp: 1.095, atk: 1.036 };
+export const LATE_GROWTH = { from: 4, hp: 1.1, atk: 1.036 };
 export const LAST_GROWTH = { from: 20, hp: 1.02, atk: 1.055, exp: 1.055 }; // and on top of that in the last area, which also teaches more
 // Bosses that are stronger than their stage: a first test on stage 5, and the last boss of each area.
-export const BIG_BOSSES = { 5: { hp: 1.15, atk: 1.2 }, 10: { hp: 1.25, atk: 1.15 }, 20: { hp: 1.1, atk: 1 }, 30: { hp: 1.1, atk: 1 } };
+export const BIG_BOSSES = { 5: { hp: 1.15, atk: 1.2 }, 10: { hp: 1.5, atk: 1.15 }, 20: { hp: 1.1, atk: 1 }, 30: { hp: 1.1, atk: 1 } };

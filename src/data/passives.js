@@ -6,13 +6,15 @@
 //         of that within any second, as a part of max HP
 // most:   the biggest shield of light, as a part of the max HP of whoever wears it. time: seconds until it fades
 // gift:   part of every heal that comes on top as a shield. Without it a mage on Auto, who only heals the badly hurt, would hardly make any
-// share:  part of the damage that goes to the next monster, or that comes again as bleeding
+// share:  part of the damage that goes to the next monster
+// perSecond: part of the damage of a critical hit that its wound does again every second. time: seconds until the wounds are gone.
+//         Every new critical hit starts the time again for all of them
 // reach:  how far behind the first monster the next one may be. wounds: how many one monster can have
 export const PASSIVES = {
   shieldWall: { cls: 'fighter', name: 'Shield Wall', level: 10, chance: 0.35, block: 0.2, heal: 0.2, healPerSecond: 0.12, about: 'Some hits land on the shield. They hurt less and give HP back.' },
   overflow: { cls: 'mage', name: 'Overflow', level: 10, gift: 0.25, most: 0.15, time: 6, about: 'Healing above full HP becomes a shield of light.' },
   piercing: { cls: 'archer', name: 'Piercing', level: 10, share: 0.6, reach: 150, about: 'An arrow flies on to the next monster behind.' },
-  openWounds: { cls: 'rogue', name: 'Open Wounds', level: 10, share: 0.6, time: 4, wounds: 5, about: 'Critical hits make a monster bleed.' },
+  openWounds: { cls: 'rogue', name: 'Open Wounds', level: 10, perSecond: 0.15, time: 10, wounds: 5, about: 'Critical hits make a monster bleed.' },
   // Its numbers are the drain and healPerSecond of the berserker in classes.js.
   bloodThirst: { cls: 'berserker', name: 'Blood Thirst', level: 1, about: 'Dealing damage gives HP back.' },
 };

@@ -95,7 +95,8 @@
   - "Wear best" follows the build and shows what changes before it is done. A switch for wearing better gear by itself, for idle play, is off at first.
   - Two drop-downs, not three: an item has only a few bonuses, so a third choice would hardly change the order, and it has to fit a phone.
   - "Dismantle weaker gear" never takes an item with rare bonuses, or one that fits a hero's build, without asking.
-- Every effect needs a job of its own. Bleed: damage over time from heavy hits. Poison: weak at first, stacks up and spreads when a monster falls. Lightning: jumps to the next monster. Freeze: stops. Armor break: everybody hits harder.
+- Every effect needs a job of its own. Bleed: damage over time from heavy hits. Poison: weak at first, stacks up and spreads when a monster falls. Lightning: jumps to the next monster. Freeze: stops. Armor break: takes armor away. Mark: more damage, but armor still holds some of it back.
+- Effects work together, so every hero fits into any team (owner, 2026-12-24). A team that falls behind gets a new way to work together. The best team is not pulled down.
 - Healing by damage keeps its limit for each second, whatever the gear says.
 - Gear that players already have is changed over, not lost.
 

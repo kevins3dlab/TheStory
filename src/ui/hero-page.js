@@ -31,7 +31,7 @@ const PASSIVE_WORDS = {
   shieldWall: (p) => `${exact(p.chance)} of all hits land on the shield. Such a hit does ${exact(p.block)} less damage, on top of what the shoes take off, and gives ${exact(p.heal)} of the missing HP back, so it helps most when badly hurt, but never more than ${exact(p.healPerSecond)} of max HP in a second. During Stand Firm every hit lands on the shield.`,
   overflow: (p) => `Every heal by the mage's skills also gives a shield of light worth ${exact(p.gift)} of the heal, and all healing above full HP goes into it too. The shield takes damage before the HP does. It holds up to ${exact(p.most)} of max HP and fades after ${p.time} seconds. A tap on a healing skill also works at full HP.`,
   piercing: (p) => `An arrow that hits a monster flies on to the next one behind it and does ${exact(p.share)} of the damage there. Arrows that hit a whole group do not fly on.`,
-  openWounds: (p) => `A critical hit makes the monster bleed: ${exact(p.share)} of that damage again, over ${p.time} seconds. Up to ${p.wounds} wounds add up on one monster.`,
+  openWounds: (p) => `A critical hit makes the monster bleed: ${exact(p.perSecond)} of that damage again every second, for ${p.time} seconds. Up to ${p.wounds} wounds add up, and every new critical hit starts the time again for all.`,
   bloodThirst(p, { drain, drainRage, healPerSecond }) { return `${exact(drain)} of all damage comes back as HP, and up to ${exact(drain + drainRage)} when badly hurt, but never more than ${exact(healPerSecond)} of max HP in a second.`; },
 };
 

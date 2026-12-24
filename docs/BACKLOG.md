@@ -11,10 +11,11 @@ Accounts and saves, three areas with 30 stages, gear with ranks and tiers, bag, 
 
 ## Next, in this order
 1. ~~Small fixes from playing~~ Done and live since 2026-12-24 (tasks/step5-small-fixes.md)
-2. **Passives**, one for each hero (tasks/step6-passives.md). The fighter heals a little with every blocked hit, so a squad without a healer has a real tank. Ideas for the others: Overflow for the mage, Piercing for the archer, bleeding for the rogue. The berserker has Blood Thirst.
-3. **Effects from skills** (owner, 2026-12-24: before the bag space, because it changes how the game plays). Armor break for the fighter, the rogue and the berserker: the monster takes more damage from everybody for a while. Freeze for the mage. Later poison, for a hero who fits it. Every effect comes from at least two heroes in the end, so a boss can ask for an effect but never for one certain hero, and heroes can be swapped around for a boss. Each effect is one small picture with a counter above the HP bar.
+2. ~~Passives, one for each hero~~ Done and live since 2026-12-24 (tasks/step6-passives.md)
+3. **Effects that work together** (tasks/step7-effects.md; owner, 2026-12-24: before the bag space, because it changes how the game plays). Armor and armor break (fighter, rogue, berserker), the mark (archer), freeze and shatter (mage, also alone). Every effect comes from at least two heroes in the end, so a boss can ask for an effect but never for one certain hero.
+   - Right after it, **a first look at the kingdom** (owner, 2026-12-24; OK given, tasks/step8-kingdom-preview.md): a Kingdom page with simple named blocks for the buildings, so testers see where the game is going. A tap says what the building will do. Marked as a preview. No resources, no raids, nothing saved. See KINGDOM.md.
 4. **Three new heroes, one at a time** (owner, 2026-12-24: wished for before the bag space). Each gets a task file, five skills, a strong hit and a passive.
-   - **Witch:** calls small helpers, and her passive is poison. Comes first, because poison is still missing and helpers are the base for the pet of the hunter.
+   - **Witch:** calls small helpers, and her passive is poison. Comes first, because poison is still missing and helpers are the base for the pet of the hunter. Poison spreads when a monster falls, and ticks faster on a chilled one.
    - **Hunter:** crossbow, a pet that fights along, freezing traps or grenades. The second hero with freeze.
    - **Chain fighter:** mid range, a curved blade on a long chain, bleeding like the rogue. The second hero with bleed. Passive still open. Ideas: every hit in a row makes the next one stronger, or pulling monsters together.
 5. **More bag space** for gold, the first part of the Upgrades page.

@@ -217,7 +217,8 @@ test('balance: early stages are safe, no gear stalls, and gear gets past the wal
     assert.ok((plain.rows[4] ?? plain.unfinished).wipes >= 1, `${lineup} stage 5 is a struggle`);
     const lucky = simulate({ minutes: 150, lineup, gear: true });
     assert.ok(lucky.rows.slice(0, 4).every((r) => r.wipes === 0), `${lineup} stages 1 to 4 with gear`);
-    assert.ok(lucky.unfinished.stage >= 9 && plain.unfinished.stage <= 8, `${lineup}: stage ${lucky.unfinished.stage} with gear, ${plain.unfinished.stage} without`);
+    // Without gear nobody clears 1-10. It was 1-8 until Pinning Shot, which dazes a boss, came at level 8 (step 7).
+    assert.ok(lucky.unfinished.stage >= plain.unfinished.stage + 4 && plain.unfinished.stage <= 10, `${lineup}: stage ${lucky.unfinished.stage} with gear, ${plain.unfinished.stage} without`);
     assert.equal(lucky.topLevelAt, null, 'level 60 takes longer than this');
   }
 });
@@ -267,8 +268,8 @@ test('monsters grow as planned, and some bosses are stronger', () => {
     return [m.maxHp, Number(m.atk.toFixed(1))];
   };
   // Mossling, stages 1, 3, 5 and 29. Old Stump, stages 1, 5, 10, 20 and 30.
-  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0)), [[30, 2.4], [75, 5.8], [131, 9.4], [7626, 193.8]]);
-  assert.deepEqual([1, 5, 10, 20, 30].map((stage) => first(stage, 9)), [[540, 21], [2720, 99.2], [9018, 218], [38697, 528.8], [174396, 1916.4]]);
+  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0)), [[30, 2.4], [75, 5.8], [132, 9.4], [8546, 193.8]]);
+  assert.deepEqual([1, 5, 10, 20, 30].map((stage) => first(stage, 9)), [[405, 21], [2049, 99.2], [8341, 218], [31218, 528.8], [147245, 1916.4]]);
 });
 
 test('shoes past the limit are no better than shoes at the limit', () => {

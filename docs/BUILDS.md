@@ -10,8 +10,8 @@ The kingdom is the main game: it is where players and their friends fight each o
 | Bleed | Stacks up. Comes from a passive or a weapon that makes normal attacks bleed. First for the rogue. |
 | Poison | Weak at first, stacks up, and spreads when a monster falls. |
 | Lightning | Jumps to the next monster. |
-| Freeze | Stops monsters. A boss is never stopped but chilled: slower attacks, and it takes a little more damage. So a freeze build is never useless. |
-| Armor break | The whole squad hits harder. |
+| Freeze | Stops monsters. A boss is never stopped but chilled: it walks and attacks slower. So a freeze build is never useless. |
+| Armor break | Takes away the armor of a monster, so the whole squad hits harder. |
 
 - Bleed and poison may not feel the same. Bleed is for one strong target, poison is for groups.
 

@@ -42,13 +42,12 @@ export function holdBack(hero, damage) {
 const TICK = 1; // seconds between two losses of HP, so the screen shows one number and not sixty
 const NEARLY = 1e-9; // adding up many small steps is never exact
 
-const worth = (wound) => wound.left * wound.perSecond;
-
-// damage: what the critical hit did. With too many wounds the one with the least left in it goes.
+// damage: what the critical hit did. With too many wounds the weakest one goes. The time starts again for all, also if that is the new one.
 export function openWound(monster, damage) {
-  const { share, time, wounds } = PASSIVES.openWounds;
+  const { perSecond, time, wounds } = PASSIVES.openWounds;
   if (!monster.wounds.length) Object.assign(monster, { bled: 0, bleedIn: TICK });
-  monster.wounds = [...monster.wounds, { left: time, perSecond: (damage * share) / time }].sort((a, b) => worth(b) - worth(a)).slice(0, wounds);
+  monster.wounds = [...monster.wounds, { perSecond: damage * perSecond }].sort((a, b) => b.perSecond - a.perSecond).slice(0, wounds);
+  for (const wound of monster.wounds) wound.left = time;
 }
 
 // Gives back the HP lost right now: 0 between two ticks. The last tick has the rest, so nothing gets lost.

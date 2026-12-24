@@ -24,6 +24,9 @@ const SHAKE_SIZE = 4;
 const CRIT = { size: 25, color: '#fff06a', edge: '#8c1240' }; // big, yellow on dark red, and with a !
 const RAGE = '255,84,40';
 const BLOOD = '#ff5a72';
+const STEEL = '#c3d3e2';
+const TARGET = '#ffa53d';
+const ICE = '#8fdcff';
 const LIGHT = '190,232,255'; // the shield of light, see Overflow in data/passives.js
 const ROW = 18; // room for the row of effects above an HP bar, so numbers do not cover it
 const SHIELD_FADES = 1.5; // seconds
@@ -112,21 +115,29 @@ export function createFightView(canvas) {
           text(`bleed ${e.monster}`, e.x + 10, GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 24 - ROW, e.amount, BLOOD, 17, 0.8);
           break;
         }
+        if (e.burst) { // the ice of a frozen monster: a number of its own, as big as a critical hit
+          text(`burst ${e.monster}`, e.x - 8, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 : 0, 84), e.amount, ICE, 22, 0.9);
+          moving(e.monster).flash = 1;
+          break;
+        }
         moving(e.hero ?? e.monster).flash = 1;
         if (e.held) text(`held ${e.hero}`, e.x, GROUND - 90, e.held, '#bfe6ff', 17);
         if (e.hero) { if (e.amount || !e.held) text(`hurt ${e.hero}`, e.x, GROUND - 74, e.amount, '#ff9d8a', 15); }
         else if (e.crit) {
           // Higher up than other numbers, so its size covers no heroes and no HP bars.
-          const y = GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 + (monster.wounds?.length ? ROW : 0) : 0, 102);
+          const y = GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 + (suffers(monster) ? ROW : 0) : 0, 102);
           text(`crit ${e.monster}`, e.x, y, e.amount, CRIT.color, CRIT.size, 0.9, true);
         } else {
-          const y = GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 24 - (monster?.wounds?.length ? ROW : 0);
+          const y = GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 24 - (suffers(monster) ? ROW : 0);
           // Skills hit with big numbers in their own colour, normal attacks stay small. Each adds up on its own.
           text(`hit ${e.monster} ${e.skill ?? ''}`, e.x, y, e.amount, e.skill ? `rgb(${visualOf(e.skill).color})` : '#d9d3c4', e.skill ? 19 : 13, e.skill ? 0.9 : 0.6);
         }
         break;
       case 'cost': text(`cost ${e.hero}`, e.x, GROUND - 74, `-${e.amount} HP`, '#ff7a6b', 15); break;
       case 'block': add({ kind: 'block', hero: e.hero, x: e.x, life: 0.4 }); break;
+      case 'crack': add({ kind: 'crack', x: e.x, up: heartOf(monster), size: 1 + e.count * 0.12, life: 0.55 }); break;
+      case 'mark': add({ kind: 'mark', x: e.x, up: heartOf(monster), life: 0.6 }); break;
+      case 'shatter': add({ kind: 'shatter', x: e.x, up: heartOf(monster), radius: e.radius, life: 0.7 }); break;
       case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
       case 'defeat': delete motion[e.monster]; add({ kind: 'puff', x: e.x, monster: e.kind, dir: e.dir, life: 0.6 }); break;
       case 'chesthit': moving('chest').flash = 1; break;
@@ -200,6 +211,7 @@ export function createFightView(canvas) {
     for (const e of effects) if (e.kind === 'block') drawBlock(e, game.heroes.find((h) => h.cls === e.hero));
     for (const shot of game.shots) if (!(shot.wait > 0)) drawOneShot(shot);
     drawSkills(false);
+    for (const e of effects) if (HITS[e.kind]) HITS[e.kind](e, e.age / e.life);
     // Everything the player has to read comes last, so no effect can hide it. Skill names stay behind the HP bars.
     const isName = (t) => t.key.startsWith('name');
     ctx.translate(0, -GROUND - 8);
@@ -368,7 +380,9 @@ export function createFightView(canvas) {
     ctx.scale(-monster.dir, 1);
     drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * 0.75 });
     ctx.restore();
-    if (dazed) {
+    if (monster.frozenFor > 0) drawIce(size, monster.id);
+    else if (monster.chilledFor > 0) glow(ctx, 0, -size / 2, size * 0.75, 0.55, '120,205,255');
+    if (dazed && !(monster.frozenFor > 0)) {
       ctx.fillStyle = '#f2b84b';
       for (let i = 0; i < 3; i++) {
         const a = (lessMotion.matches ? 0 : time * 5) + i * 2.1;
@@ -378,17 +392,105 @@ export function createFightView(canvas) {
     ctx.restore();
   }
 
+  // A block of ice around the monster, with two bright edges.
+  function drawIce(size, id) {
+    const w = size * 0.5 + 9;
+    const h = size + 9;
+    ctx.beginPath();
+    ctx.moveTo(-w, 3); ctx.lineTo(-w - 3, -h * 0.55); ctx.lineTo(-w * 0.5, -h); ctx.lineTo(w * 0.35, -h - 5); ctx.lineTo(w + 2, -h * 0.7); ctx.lineTo(w, 3);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(140,215,255,.42)';
+    ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(225,247,255,.9)';
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,.6)';
+    const lean = (id % 3) * 3;
+    ctx.beginPath(); ctx.moveTo(-w * 0.6, -h * 0.35); ctx.lineTo(-w * 0.25 + lean, -h * 0.72); ctx.moveTo(w * 0.2, -h * 0.14); ctx.lineTo(w * 0.55, -h * 0.46); ctx.stroke();
+  }
+
+  // Splinters fly out of one point and fall. With less motion they stand where they would be halfway.
+  function splinters(count, far, t, colors, long) {
+    const way = lessMotion.matches ? 0.5 : 1 - (1 - t) ** 2;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + (i % 3) * 0.3;
+      const d = far * way * (0.65 + (i % 4) * 0.13);
+      ctx.save();
+      ctx.translate(Math.cos(a) * d, Math.sin(a) * d * 0.8 + way * way * 16);
+      ctx.rotate(a + way * 2);
+      ctx.beginPath(); ctx.moveTo(-long, 0); ctx.lineTo(0, -long * 0.42); ctx.lineTo(long, 0); ctx.lineTo(0, long * 0.42); ctx.closePath();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#16202b'; ctx.stroke();
+      ctx.fillStyle = colors[i % colors.length]; ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // What lands on a monster besides the damage. up: how high its middle is.
+  const heartOf = (monster) => (monster ? MONSTERS[monster.kind].size * 0.5 : 25);
+  const at = (e, t, paint) => {
+    ctx.save();
+    ctx.translate(e.x, -e.up);
+    ctx.globalAlpha = Math.min(1, (1 - t) * 2.2);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    paint();
+    ctx.restore();
+  };
+  const HITS = {
+    crack: (e, t) => at(e, t, () => {
+      ctx.save();
+      ctx.scale(e.size, e.size);
+      const crack = () => { ctx.beginPath(); ctx.moveTo(-5, -23); ctx.lineTo(4, -11); ctx.lineTo(-4, -3); ctx.lineTo(5, 7); ctx.lineTo(-2, 21); ctx.moveTo(4, -11); ctx.lineTo(16, -15); ctx.moveTo(-4, -3); ctx.lineTo(-17, 3); ctx.moveTo(5, 7); ctx.lineTo(15, 13); };
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+      crack(); ctx.lineWidth = 5.5; ctx.strokeStyle = '#16202b'; ctx.stroke();
+      crack(); ctx.lineWidth = 2; ctx.strokeStyle = '#fffbe6'; ctx.stroke();
+      ctx.restore();
+      splinters(10, 46 * e.size, t, [STEEL, '#eef6ff', '#8b9fb4'], 7);
+    }),
+    // A sight closes on the monster.
+    mark: (e, t) => at(e, t, () => {
+      const r = lessMotion.matches ? 24 : 24 + 34 * (1 - Math.min(1, t * 2.4)) ** 2;
+      const sight = () => {
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, 7);
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ctx.moveTo(Math.cos(a) * (r - 9), Math.sin(a) * (r - 9)); ctx.lineTo(Math.cos(a) * (r + 9), Math.sin(a) * (r + 9)); }
+      };
+      sight(); ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(22,32,43,.8)'; ctx.stroke();
+      sight(); ctx.lineWidth = 4; ctx.strokeStyle = TARGET; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fillStyle = '#fff0c9'; ctx.fill();
+    }),
+    shatter: (e, t) => at(e, t, () => {
+      glow(ctx, 0, 0, e.radius * 0.8, 0.8 * (1 - t), '150,225,255');
+      ctx.beginPath(); ctx.ellipse(0, e.up * 0.8, e.radius * (lessMotion.matches ? 0.8 : Math.sqrt(t)), 13, 0, 0, 7);
+      ctx.lineWidth = 5 * (1 - t) + 1; ctx.strokeStyle = 'rgba(225,247,255,.9)'; ctx.stroke();
+      splinters(16, e.radius * 0.85, t, [ICE, '#f2fcff', '#5fb8ea'], 11);
+    }),
+  };
+
   // What a monster suffers from, in a row above its HP bar: one small picture for each effect, and how many times it stacks.
-  // Later effects only need a line in here.
+  // Later effects only need a line in here. over: fine lines on top. once: it does not add up, so there is no number.
   const AILMENTS = [
     { count: (monster) => monster.wounds?.length ?? 0, color: BLOOD, draw: () => { ctx.moveTo(0, -7); ctx.quadraticCurveTo(7, 1, 0, 5); ctx.quadraticCurveTo(-7, 1, 0, -7); } },
+    {
+      count: (monster) => monster.cracks ?? 0, color: STEEL,
+      draw: () => { ctx.moveTo(-6, -6); ctx.lineTo(6, -6); ctx.quadraticCurveTo(6.5, 3, 0, 7); ctx.quadraticCurveTo(-6.5, 3, -6, -6); },
+      over: () => { ctx.moveTo(1.5, -6); ctx.lineTo(-2, -1.5); ctx.lineTo(2, 1); ctx.lineTo(-0.5, 6); },
+    },
+    { count: (monster) => (monster.markedFor > 0 ? 1 : 0), once: true, color: TARGET, draw: () => ctx.arc(0, 0, 6.5, 0, 7), over: () => { ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.moveTo(0, -6); ctx.lineTo(0, 6); } },
+    {
+      count: (monster) => (monster.chilledFor > 0 ? 1 : 0), once: true, color: ICE, draw: () => ctx.arc(0, 0, 6.5, 0, 7),
+      over: () => { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + Math.PI / 2; ctx.moveTo(-Math.cos(a) * 5, -Math.sin(a) * 5); ctx.lineTo(Math.cos(a) * 5, Math.sin(a) * 5); } },
+    },
   ];
-  const AILMENT_WIDTH = 27;
+  const suffers = (monster) => !!monster && AILMENTS.some((one) => one.count(monster));
+  const AILMENT_WIDTH = { counted: 34, once: 18 };
   function drawAilments(monster, y) {
-    const here = AILMENTS.map((one) => ({ ...one, times: one.count(monster) })).filter((one) => one.times);
-    here.forEach(({ color, draw, times }, i) => {
+    const here = AILMENTS.map((one) => ({ ...one, times: one.count(monster), wide: one.once ? AILMENT_WIDTH.once : AILMENT_WIDTH.counted })).filter((one) => one.times);
+    let x = monster.x - here.reduce((sum, one) => sum + one.wide, 0) / 2;
+    for (const { color, draw, over, once, times, wide } of here) {
       ctx.save();
-      ctx.translate(monster.x + (i - (here.length - 1) / 2) * AILMENT_WIDTH - 7, y);
+      ctx.translate(x + 8, y);
+      x += wide;
       ctx.beginPath();
       draw();
       ctx.lineJoin = 'round';
@@ -397,9 +499,10 @@ export function createFightView(canvas) {
       ctx.stroke();
       ctx.fillStyle = color;
       ctx.fill();
-      label(`${times}x`, 14, 0, 13, '#fff3ea');
+      if (over) { ctx.beginPath(); over(); ctx.lineWidth = 1.6; ctx.stroke(); }
+      if (!once) label(`${times}x`, 14, 0, 13, '#fff3ea');
       ctx.restore();
-    });
+    }
   }
 
   // Falls faster and faster, then shakes with every hit. With less motion it fades in and stands still.

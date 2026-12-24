@@ -5,6 +5,7 @@ import { CLASSES } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BIG_BOSSES } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
+import { crack, fadeEffects, getsThrough, mark, noEffects } from './effects.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { heroStats, monsterExp, rageOf } from './levels.js';
@@ -186,6 +187,7 @@ export function step(game, dt) {
 
   for (const hero of game.heroes) if (hero.fallen) waitToRevive(game, hero, dt);
   moveHeroes(game, dt);
+  for (const monster of game.monsters) fadeEffects(monster, dt);
   for (const hero of standing(game)) heroActs(game, hero, dt);
   moveShots(game, dt);
   for (const monster of game.monsters) bleeds(game, monster, dt);
@@ -215,7 +217,7 @@ function spawnWave(game) {
     game.monsters.push({
       id: game.nextId++, kind, boss: !!m.boss, x, dir: -1,
       hp, maxHp: hp, atk: m.atk * grow('atk'),
-      touch, reach: m.boss ? touch : touch + m.room * BITE_ROWS, attackIn: 0.4, stunFor: 0, wounds: [],
+      touch, reach: m.boss ? touch : touch + m.room * BITE_ROWS, attackIn: 0.4, stunFor: 0, wounds: [], ...noEffects(),
     });
     x += m.room;
     if (m.boss) emit(game, { type: 'boss' });
@@ -404,14 +406,14 @@ function healWithin(game, hero, amount, done, perSecond) {
 // Close-up hits land at once. Arrows and orbs have to fly there.
 // id: the skill or the strong hit, or null for a normal attack.
 function launch(game, hero, target, skill, wait = 0, id = null) {
-  const { atk, critChance, critPower, critHeal, critHealMost } = heroStats(hero);
+  const { atk, critChance, critPower, critHeal } = heroStats(hero);
   // Once for each hit, so also once for a whole group. Without any chance no luck is used up, and the same drops follow.
   const crit = !!skill.crit || (critChance > 0 && game.random() < critChance);
   const { power, drain } = rageOf(hero);
   const damage = atk * skill.power * power * (crit ? critPower : 1);
   const hit = {
     skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
-    heal: crit ? Math.min(damage * critHeal, maxHp(hero) * critHealMost) : 0,
+    cracks: skill.cracks ?? 0, marks: !!skill.mark, critHeal: crit ? critHeal : 0,
   };
   hit.wounds = crit && !!passive(hero, 'openWounds');
   const kind = CLASSES[hero.cls].shot;
@@ -442,14 +444,14 @@ function moveShots(game, dt) {
   game.shots.push(...onwards.filter(Boolean));
 }
 
-// Piercing: the arrow flies on to the next monster behind, once, for a part of the damage and without a daze. null: nobody is there.
+// Piercing: the arrow flies on to the next monster behind, once, for a part of the damage. It does not daze, crack or mark. null: nobody is there.
 function pierced(game, shot) {
   const { share, reach } = shot.hit.pierce;
   const x = shot.aimX;
   const way = Math.sign(x - shot.fromX) || 1;
   const next = nearest(game.monsters.filter((m) => m.id !== shot.targetId && m.hp > 0 && (m.x - x) * way >= 0 && Math.abs(m.x - x) <= reach), x);
   if (!next) return null;
-  const hit = { ...shot.hit, damage: shot.hit.damage * share, stun: 0, heal: 0, pierce: null };
+  const hit = { ...shot.hit, damage: shot.hit.damage * share, stun: 0, cracks: 0, marks: false, critHeal: 0, pierce: null };
   return { ...shot, id: game.nextId++, x, fromX: x, aimX: next.x, targetId: next.id, hit, pierced: true };
 }
 
@@ -461,8 +463,8 @@ function nextTarget(game, shot) {
   return nearest(ahead, shot.aimX);
 }
 
-// Gives back whether a monster was hit.
-function land(game, targetId, x, { skill, damage, radius, stun, crit, heal: back, drain, by, wounds }) {
+// Gives back whether a monster was hit. damage: before armor and mark, which can differ for every monster it hits.
+function land(game, targetId, x, { skill, damage, radius, stun, crit, critHeal, drain, by, wounds, cracks, marks }) {
   if (game.chest.here?.id === targetId) {
     hitChest(game);
     return false;
@@ -470,21 +472,35 @@ function land(game, targetId, x, { skill, damage, radius, stun, crit, heal: back
   // With nobody left to hit, a single shot ends quietly.
   if (skill && (radius || game.monsters.some((m) => m.id === targetId && m.hp > 0))) emit(game, { type: 'impact', skill, x, radius, monster: targetId });
   let landed = false;
+  let hardest = 0; // the most that got through to one monster. A critical hit heals by it once, also when it hits a group
   let dealt = 0; // only what the monsters still had, so hitting harder than needed heals nothing extra
   for (const m of game.monsters) {
     if (m.hp <= 0 || (radius ? Math.abs(m.x - x) > radius : m.id !== targetId)) continue;
-    dealt += Math.min(m.hp, damage);
-    m.hp -= damage;
+    const through = getsThrough(m, damage);
+    hardest = Math.max(hardest, through);
+    dealt += Math.min(m.hp, through);
+    m.hp -= through;
     m.stunFor = Math.max(m.stunFor, stun);
-    if (wounds) openWound(m, damage);
-    emit(game, { type: 'damage', monster: m.id, amount: Math.round(damage), x: m.x, skill, crit });
+    if (wounds) openWound(m, through);
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit });
+    if (m.hp > 0) leaveBehind(game, m, cracks, marks);
     landed = true;
   }
-  if (landed && (back || drain)) {
+  if (landed && (critHeal || drain)) {
     const hero = game.heroes.find((h) => h.cls === by);
-    healWithin(game, hero, back + dealt * drain, hero.healed, heroStats(hero).healPerSecond);
+    const { critHealMost, healPerSecond } = heroStats(hero);
+    healWithin(game, hero, Math.min(hardest * critHeal, maxHp(hero) * critHealMost) + dealt * drain, hero.healed, healPerSecond);
   }
   return landed;
+}
+
+// After the damage, so a crack or a mark only counts from the next hit on.
+function leaveBehind(game, monster, cracks, marks) {
+  const { id, x } = monster;
+  if (crack(monster, cracks)) emit(game, { type: 'crack', monster: id, x, count: monster.cracks });
+  if (!marks) return;
+  mark(monster);
+  emit(game, { type: 'mark', monster: id, x });
 }
 
 // ---------- monsters ----------

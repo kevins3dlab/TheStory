@@ -60,8 +60,8 @@ test('only four skills fit; one must come off first', () => {
 test('newly unlocked skills fill free slots', () => {
   const hero = freshHero('archer');
   hero.level = 8;
-  assert.deepEqual(unlockSkills(hero, 1), ['arrowRain']);
-  assert.deepEqual(hero.equipped, ['longShot', 'arrowRain', null, null]);
+  assert.deepEqual(unlockSkills(hero, 1), ['pinningShot']);
+  assert.deepEqual(hero.equipped, ['longShot', 'pinningShot', null, null]);
 });
 
 test('one big reward can give several levels, and level 60 is the top', () => {

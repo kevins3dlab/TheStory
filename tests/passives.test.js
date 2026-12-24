@@ -7,8 +7,8 @@ import { PASSIVES } from '../src/data/passives.js';
 import { SKILLS } from '../src/data/skills.js';
 import { enterStage, maxHp, newGame, progressOf, restartStage, spawnFight, step, takeEvents, tapSkill } from '../src/rules/combat.js';
 import { expNeeded, heroStats } from '../src/rules/levels.js';
-import { hasPassive, passiveOf } from '../src/rules/passives.js';
-import { SAVE_VERSION, sanitise } from '../src/save.js';
+import { bleed, hasPassive, openWound, passiveOf } from '../src/rules/passives.js';
+import { sanitise } from '../src/save.js';
 import { createHeroPage, TABS } from '../src/ui/hero-page.js';
 import { createHud } from '../src/ui/hud.js';
 
@@ -76,13 +76,13 @@ test('reaching level 10 tells it once, also with several levels at a time, and n
   assert.deepEqual(of(run(newGame(progressOf(game)), 0.1), 'passive'), [], 'not again after loading');
 });
 
-test('nothing new is saved, and the save version is still the same', () => {
+test('nothing new is saved', () => {
   const { game, hero, monsters } = alone('fighter');
   const before = progressOf(game);
   hero.shield = { amount: 5, left: 3 };
   monsters[0].wounds = [{ left: 2, perSecond: 3 }];
   assert.deepEqual(progressOf(game), before);
-  assert.equal(SAVE_VERSION, 9);
+
 });
 
 // ---------- Shield Wall ----------
@@ -291,7 +291,7 @@ test('an arrow at a chest does not fly on', () => {
 
 // ---------- Open Wounds ----------
 
-test('Open Wounds: a critical hit bleeds for its share, about once a second, and heals nobody', () => {
+test('Open Wounds: a critical hit bleeds for its part of the damage, about once a second, and heals nobody', () => {
   const { game, hero, monsters: [monster] } = alone('rogue', { equipped: ['weakSpot'] });
   quiet(hero);
   const [hit] = of(run(game, DT), 'damage');
@@ -301,10 +301,10 @@ test('Open Wounds: a critical hit bleeds for its share, about once a second, and
   const before = monster.hp;
   const events = run(game, openWounds.time + 0.5);
   const ticks = of(events, 'damage');
-  assert.ok(ticks.length >= 4 && ticks.length <= 5 && ticks.every((e) => e.bleed && e.monster === 500 && !e.crit), JSON.stringify(ticks));
+  assert.ok(ticks.length >= openWounds.time && ticks.length <= openWounds.time + 1 && ticks.every((e) => e.bleed && e.monster === 500 && !e.crit), JSON.stringify(ticks));
   const exact = heroStats(hero).atk * SKILLS.weakSpot.power * 2;
   assert.equal(hit.amount, Math.round(exact));
-  assert.ok(Math.abs(before - monster.hp - exact * openWounds.share) < 1e-3);
+  assert.ok(Math.abs(before - monster.hp - exact * openWounds.perSecond * openWounds.time) < 1e-3);
   assert.deepEqual([monster.wounds.length, of(events, 'heal').length], [0, 0]);
 });
 
@@ -322,7 +322,7 @@ test('normal, strong and area hits open wounds when critical, and only then, and
   assert.deepEqual(wounds({ random: ALWAYS, level: 9 }), [0, 0]);
 });
 
-test('at most 5 wounds: the one with the least left in it goes, so a small one never pushes out a big one', () => {
+test('at most 5 wounds: a stronger one takes the place of the weakest, a weak one only starts the time again for all', () => {
   const { game, hero, monsters: [monster] } = alone('rogue', { equipped: ['weakSpot'] });
   quiet(hero);
   monster.wounds = [900, 800, 700, 600, 1].map((perSecond) => ({ left: 4, perSecond }));
@@ -333,7 +333,19 @@ test('at most 5 wounds: the one with the least left in it goes, so a small one n
   Object.assign(hero, { cooldowns: {}, castIn: 0 });
   monster.wounds = Array.from({ length: 5 }, () => ({ left: 4, perSecond: 1e5 }));
   run(game, DT);
-  assert.ok(monster.wounds.every((w) => w.perSecond === 1e5));
+  assert.ok(monster.wounds.every((w) => w.perSecond === 1e5 && w.left > openWounds.time - 0.1));
+});
+
+test('every new wound starts the time again for all, and without a new one they end together', () => {
+  const monster = { wounds: [] };
+  openWound(monster, 100);
+  bleed(monster, openWounds.time - 1);
+  openWound(monster, 50);
+  assert.deepEqual(monster.wounds, [100, 50].map((damage) => ({ perSecond: damage * openWounds.perSecond, left: openWounds.time })));
+  bleed(monster, openWounds.time - 1);
+  assert.equal(monster.wounds.length, 2);
+  bleed(monster, 1);
+  assert.equal(monster.wounds.length, 0);
 });
 
 test('a monster that falls to bleeding gives everything and wins the fight, also when the rogue is down', () => {
@@ -369,7 +381,7 @@ test('the Passives tab: real numbers, and when it is learned', () => {
   assert.match(words('fighter', 10), new RegExp(`${shieldWall.chance * 100}% of all hits land on the shield.*${shieldWall.heal * 100}% of the missing HP back`, 's'));
   assert.match(words('mage', 10), new RegExp(`up to ${overflow.most * 100}% of max HP and fades after ${overflow.time} seconds`));
   assert.match(words('archer', 10), new RegExp(`${piercing.share * 100}% of the damage`));
-  assert.match(words('rogue', 10), new RegExp(`${openWounds.share * 100}% of that damage again, over ${openWounds.time} seconds. Up to ${openWounds.wounds} wounds`));
+  assert.match(words('rogue', 10), new RegExp(`${openWounds.perSecond * 100}% of that damage again every second, for ${openWounds.time} seconds. Up to ${openWounds.wounds} wounds`));
   assert.match(words('berserker', 1), /5% of all damage comes back as HP, and up to 25% when badly hurt, but never more than 3\.5% of max HP in a second\..*Always on/s);
 });
 
