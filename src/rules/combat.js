@@ -117,6 +117,7 @@ export function changeLineup(game, lineup) {
   game.heroes = lineup.map((cls) => all.find((h) => h.cls === cls));
   game.bench = all.filter((h) => !lineup.includes(h.cls)).map(lasting);
   restartStage(game);
+  emit(game, { type: 'lineup' });
   return true;
 }
 

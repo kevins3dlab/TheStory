@@ -120,6 +120,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     }
     if (e.type === 'fall') return `${name} fell over. Back in 8 seconds.`;
     if (e.type === 'stageclear') return `Stage ${stageName(e.stage)} cleared${e.time === null ? '' : ` in ${timeText(e.time)}`}${e.newBest ? ', a new best time' : ''}.`;
+    if (e.type === 'lineup') return `New line-up: ${game.heroes.map((h) => CLASSES[h.cls].name).join(', ')}. The stage starts again.`;
     if (e.type === 'enter') return `The squad starts stage ${stageName(e.stage)}.`;
     if (e.type === 'chestaway') return 'The bag is full, so the chest waits until there is room.';
     if (e.type === 'wipe') {

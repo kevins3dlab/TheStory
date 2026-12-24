@@ -262,19 +262,23 @@ test('daggers only drop once the rogue is here, and no other drop changes before
   const share = drops([...START, 'rogue']).filter((type) => type === 'dagger').length / 3000;
   assert.ok(share > 0.08 && share < 0.12, String(share));
   const found = (make) => { // in the game itself, from a boss and from a chest
-    const types = new Set();
+    const types = { boss: new Set(), chest: new Set() };
     for (let seed = 1; seed <= 60; seed++) {
       const game = make();
       game.random = seeded(seed);
       game.chest = { count: CHEST.full, exp: 0, stage: 9, called: true, here: null };
-      win(game);
+      spawnFight(game);
+      game.waves = [];
+      game.monsters = [{ ...game.monsters[0], kind: 'oldStump', boss: true, hp: 0 }];
+      step(game, DT);
+      const seen = takeEvents(game);
       if (game.chest.here) game.chest.here.hits = CHEST.hits - 1;
       for (let i = 0; i < 90 && game.chest.here; i++) step(game, DT);
-      types.add(game.bag.at(-1)?.type);
+      for (const e of [...seen, ...takeEvents(game)]) if (e.item) types[e.type === 'drop' ? 'boss' : 'chest'].add(e.item.type);
     }
-    return types.has('dagger');
+    return [types.boss.has('dagger'), types.chest.has('dagger')];
   };
-  assert.deepEqual([found(three), found(four)], [false, true]);
+  assert.deepEqual([found(three), found(four)], [[false, false], [true, true]]);
 });
 
 // ---------- saves ----------

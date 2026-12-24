@@ -80,7 +80,7 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
     const better = betterFor(game, chosen).length;
     const full = !hero.equipped.includes(null);
     $('detail').innerHTML = `
-      <p class="stats">${CLASSES[chosen].about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, one attack every ${stats.attackEvery.toFixed(2)}s, ${percent(stats.block)} less damage taken, range ${CLASSES[chosen].range}.${stats.critChance ? ` ${percent(stats.critChance)} of the hits are critical: ${stats.critPower} times the damage${stats.critHeal ? ', and some of it heals' : ''}.` : ''}</p>
+      <p class="stats">${CLASSES[chosen].about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, one attack every ${stats.attackEvery.toFixed(2)}s, ${percent(stats.block)} less damage taken, range ${CLASSES[chosen].range}.${stats.critChance ? ` ${percent(stats.critChance)} of hits are critical. They do ${stats.critPower} times the damage${stats.critHeal ? ' and heal a little' : ''}.` : ''}</p>
       ${game.heroes.includes(hero) ? '' : `<div class="bring" role="group" aria-label="Bring the ${CLASSES[chosen].name} into the squad"><p>Bring into the squad instead of:</p>${game.heroes.map(({ cls }, i) =>
         `<button type="button" id="bring-${i}" data-do="bring" data-value="${i}">${CLASSES[cls].name}</button>`).join('')}</div>`}
       <div class="gear-head"><h3>Gear</h3>

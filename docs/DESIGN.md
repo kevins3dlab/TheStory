@@ -65,9 +65,21 @@
 ## Order of the next steps (owner, 2026-12-23)
 1. Rogue, then berserker (tasks/step3-rogue-berserker.md).
 2. One passive for each hero. Ideas: Thorns for the fighter, Overflow for the mage (healing above full HP becomes a shield), Piercing for the archer. The rogue has critical hits, the berserker Blood Thirst.
-3. Armor types, so a drop does not fit everybody (owner's idea, 2026-12-24). Proposal, not agreed yet: three families. Heavy for fighter and berserker, light for rogue and archer, cloth for the mage. Before the new look, so every item is only drawn once.
+3. Armor types, so a drop does not fit everybody (owner, 2026-12-24). Three families: heavy for fighter and berserker, light for rogue and archer, cloth for the mage. Before the new look, so every item is only drawn once. See "Armor and bonus stats".
 4. A new look, see below.
 5. A small passive tree for each hero, dungeons with materials, very strong end bosses, and then the kingdom.
+
+## Armor and bonus stats (owner, 2026-12-24, not planned in detail yet)
+- Each family leans one way: heavy to HP and blocking, light to speed and critical hits, cloth to healing and stronger skills.
+- Items also roll random bonus stats. Heavy can roll attack and critical hits too, so a berserker gets something out of it, and a fighter can be a tank, a damage dealer or a mix.
+- Every family can roll every kind of bonus: tank, damage or control. It only leans one way, so a tanky mage or a bleeding rogue is possible.
+- Effects come in a few at a time, so each can be balanced. First bleed, freeze and armor break. Buffs for the squad after that.
+- Bosses resist freeze, more with every time it works, or the hardest fights are won standing still.
+- An effect must be easy to see on the monster without more text on the screen.
+- A higher rank rolls more bonus stats. Rerolls (see Screens) then have a purpose: change one bonus and keep the rest.
+- To solve in that step: one number no longer says which item is best. "Wear best" and "Dismantle weaker gear" need a goal the player picks, such as tank or damage, and must never throw away an item with rare bonuses unasked.
+- Healing by damage keeps its limit for each second, whatever the gear says.
+- Gear that players already have is changed over, not lost.
 
 ## Look (owner's direction, 2026-12-23, not planned in detail yet)
 - For kids and adults: still cute and chunky, but more serious than today.

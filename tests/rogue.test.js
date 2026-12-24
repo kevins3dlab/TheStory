@@ -225,6 +225,9 @@ test('joining is said in the fight window and in the news line, and heroes on th
   const game = newGame(sanitise({ cleared: 10, stage: 11 }));
   hud.update(game, [{ type: 'stageclear', stage: 10, time: null }, ...takeEvents(game)]);
   assert.equal(part('news').textContent, 'The Rogue joined and waits on the bench. Open Characters to bring them into the squad.');
+  assert.equal(changeLineup(game, ['rogue', 'mage', 'archer']), true);
+  hud.update(game, takeEvents(game));
+  assert.equal(part('news').textContent, 'New line-up: Rogue, Mage, Archer. The stage starts again.', 'nobody waits on the bench any more');
   hud.update(game, [{ type: 'chestopen', exp: 100, item: { type: 'hat', tier: 1, rank: 'rare' } }]);
   assert.match(part('news').textContent, /100 EXP for each hero, half on the bench\. Found/);
 });
@@ -269,7 +272,7 @@ test('the Characters page: a dark shape first, and then a card, without rebuildi
 test('the Characters page: bringing somebody in, and starting over while the rogue is chosen', (t) => {
   const { part, press, game, use } = teamPage(t, { cleared: 10, stage: 11 });
   press('choose', 'rogue');
-  assert.match(part('detail').innerHTML, /25% of the hits are critical/);
+  assert.match(part('detail').innerHTML, /25% of hits are critical/);
   assert.equal([...part('detail').innerHTML.matchAll(/data-do="bring"/g)].length, 3);
   press('bring', 1);
   assert.deepEqual([game().heroes.map((h) => h.cls), picked(part)], [['fighter', 'rogue', 'archer'], ['fighter', 'rogue', 'archer']]);
