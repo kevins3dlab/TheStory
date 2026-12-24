@@ -19,16 +19,16 @@ const GROUP_DROPS = 2000; // drops this close together share one message
 
 // words: on the button. name: for screen readers, without the number, so it is not read out with every monster.
 const CHEST_LOOK = {
-  filling: { words: (game) => `Chest ${chestPercent(game)}%`, name: 'Chest, still filling' },
-  ready: { words: () => 'Open chest', name: 'Open chest' },
-  coming: { words: () => 'Chest is coming', name: 'Chest is coming' },
-  bagfull: { words: () => 'Bag full', name: 'Bag full, the chest has to wait' },
+  filling: { words: (game) => `Chest ${chestPercent(game)}%`, name: 'Chest, still filling', say: '' },
+  ready: { words: () => 'Open chest', name: 'Open chest', say: 'The chest is ready.' },
+  coming: { words: () => 'Chest is coming', name: 'Chest is coming', say: '' },
+  bagfull: { words: () => 'Bag full', name: 'Bag full, the chest has to wait', say: 'The chest is full, but so is the bag.' },
 };
 // What the news line says to somebody who presses the button.
 const chestReply = (state, percent) => ({
   filling: `The chest is ${percent}% full. Every monster that falls fills it a little.`,
-  ready: 'The chest comes when this fight is won.',
-  coming: 'The chest is on its way. It comes when a fight is won.',
+  ready: 'The chest comes after the next fight you win.',
+  coming: 'The chest is already on its way.',
   bagfull: 'The chest holds an item, but the bag is full. Make room first.',
 })[state];
 
@@ -146,7 +146,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     $('open-bag').classList.toggle('full', full);
   }
 
-  // Only touched when something changed. The hidden line is read out once, when the gauge becomes full.
+  // Only touched when something changed. The hidden line is read out when the state changes.
   let chestShown = '';
   function showChest(game) {
     const state = chestState(game);
@@ -160,7 +160,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     button.dataset.state = state;
     button.setAttribute('aria-label', CHEST_LOOK[state].name);
     button.setAttribute('aria-disabled', state !== 'ready');
-    setText($('chest-say'), state === 'filling' ? '' : 'The chest is ready.');
+    setText($('chest-say'), CHEST_LOOK[state].say);
   }
 
   // A different player's game starts: nothing from the last one may linger.

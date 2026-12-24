@@ -147,6 +147,13 @@ test('Auto or Manual stays with the skill through taking off, swapping places an
   assert.deepEqual(hero.manual, ['heavySwing']);
 });
 
+test('a version 4 save with all auto on keeps a squad that does everything', () => {
+  const v4 = (autoAll) => sanitise({ autoAll, heroes: { fighter: { level: 9, manual: ['heavySwing'] } } });
+  assert.deepEqual([v4(true).auto, v4(true).heroes.fighter.manual], [true, []]);
+  assert.deepEqual(v4(false).heroes.fighter.manual, ['heavySwing']);
+  assert.deepEqual(sanitise({ ...v4(false), auto: true, autoAll: true }).heroes.fighter.manual, ['heavySwing'], 'only when the save is that old');
+});
+
 test('odd settings in a save are cleaned, and the order never makes a difference', () => {
   const clean = (manual, level = 60) => sanitise({ heroes: { fighter: { level, manual } } }).heroes.fighter.manual;
   assert.deepEqual(clean(['wideSweep', 'heavySwing', 'heavySwing', 'emberToss', '__proto__', 7, null, {}]), ['heavySwing', 'wideSweep']);

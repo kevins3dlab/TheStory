@@ -42,6 +42,8 @@ export function sanitise(raw) {
     const saved = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls] : null;
     if (isObject(saved)) out.heroes[cls] = cleanHero(cls, saved);
   }
+  // Version 4 had "all auto", which went before the Manual marks. Whoever used it keeps a squad that does everything.
+  if (raw.auto === undefined && raw.autoAll === true) for (const hero of Object.values(out.heroes)) hero.manual = [];
   cleanGear(raw, out);
   cleanTimes(raw, out);
   out.chest = cleanChest(raw.chest, out);

@@ -1,5 +1,5 @@
 # Step 2d: Chest
-Status: built, not reviewed, 2026-12-23. On branch chest.
+Status: built and reviewed, 2026-12-23. On branch chest, not live yet.
 Goal: something to look forward to every 10 minutes or so, and a small reward for being there.
 
 This replaces the numbers in Part 3 of step2-gear-map-chest.md. Those were written before the 48 to 72 hour target for level 30.
@@ -8,7 +8,7 @@ This replaces the numbers in Part 3 of step2-gear-map-chest.md. Those were writt
 - The Chest button in the fight window becomes a gauge: "Chest 64%". It fills with every monster that falls.
 - At 100% the button lights up and says "Open chest".
 - Pressing it changes the text to "Chest is coming". When the current fight is won, a chest drops in front of the squad.
-- The squad breaks it in a few seconds. It does not fight back. The lid flies off, the EXP is shown over the heroes, and the item is named in the news line.
+- The squad breaks it in a few seconds. It does not fight back. The lid flies off, the EXP is shown once above the squad, and the item is named in the news line.
 - The gauge then starts again at 0%.
 
 ## Rules
@@ -19,7 +19,7 @@ This replaces the numbers in Part 3 of step2-gear-map-chest.md. Those were writt
 - A full chest waits until it is opened. Only one can wait, and nothing more is collected meanwhile.
 - With a full bag it does not open. The button says why, so no item is lost.
 - The number of hits to break it is fixed, so it takes the same time at level 1 and level 50.
-- The stage clock stands still while the chest is there, so best times stay fair.
+- The stage clock stands still while the chest is there, so best times stay fair. Cooldowns and falls keep counting down, so a chest is also a short rest of about 4 seconds.
 - A wipe or a change of stage never empties the gauge. If the player had already pressed the button, the chest comes after the next fight won.
 - The chest never opens by itself, also not with "Skills: Auto". A night without anybody there gives one chest.
 
@@ -104,7 +104,7 @@ The owner asked for plain words on the squad button (2026-12-23).
 - It said "all auto" or "my settings". Now it says "Skills: Auto" or "Skills: Manual".
 - Manual means every skill waits for a tap. Auto means they go off by themselves, except a skill kept on Manual in Characters.
 - Normal attacks are not skills. They have their own timer and always go on.
-- Saves have `auto` instead of `autoAll`. Everybody starts on Auto.
+- Saves have `auto` instead of `autoAll`. Everybody starts on Auto. Whoever had "all auto" on loses the Manual marks, so the squad still does everything.
 
 ## Not here
 More than one waiting chest, different kinds of chests, combine, rerolls, upgrades, new classes.

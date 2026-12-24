@@ -367,7 +367,7 @@ test('the button: every state, and a reason for every press that does nothing', 
   show();
   press();
   assert.deepEqual(show(), ['Chest is coming', 'true', 'coming']);
-  assert.match(press(), /on its way/);
+  assert.match(press(), /already on its way/);
   assert.equal(part('chest').disabled, false, 'the keyboard can always reach it');
   win(game);
   const events = play(game, has('chestopen'));
@@ -389,9 +389,14 @@ test('a screen reader hears it once, when the chest becomes ready', (t) => {
   assert.deepEqual([said, part('chest').attributes['aria-label']], [[], name], 'the name has no number in it');
   win(game);
   for (let i = 0; i < 50; i++) show();
+  assert.deepEqual(said, ['The chest is ready.']);
+  game.bag = fullBag();
+  show();
+  game.bag = [];
+  show();
   callChest(game);
   show();
-  assert.deepEqual(said, ['The chest is ready.']);
+  assert.deepEqual(said.slice(1), ['The chest is full, but so is the bag.', 'The chest is ready.', '']);
   hud.reset();
   assert.equal(text, '', 'nothing lingers for the next player');
 });
