@@ -1,0 +1,35 @@
+// The pace of levelling: days, not hours, and nobody loses anything when the needs change.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAX_LEVEL, expNeeded } from '../src/rules/levels.js';
+import { newGame, progressOf } from '../src/rules/combat.js';
+import { freshProgress } from '../src/rules/team.js';
+import { sanitise } from '../src/save.js';
+import { simulate } from './simulate.js';
+
+const before = (level) => 25 + level * 25 + Math.round(0.5 * Math.max(0, level - 10) ** 3); // up to save version 3
+
+test('every level needs more EXP than the last, and more than before the update', () => {
+  for (let level = 1; level < MAX_LEVEL; level++) {
+    assert.ok(expNeeded(level) >= before(level), `level ${level}`);
+    if (level > 1) assert.ok(expNeeded(level) > expNeeded(level - 1), `level ${level}`);
+  }
+});
+
+test('the update changes no level and no EXP, at every level and with the most EXP the old game could hold', () => {
+  for (let level = 1; level <= MAX_LEVEL; level++) {
+    for (const exp of level === MAX_LEVEL ? [0] : [0, 7, before(level) - 1]) {
+      const { autoAll, ...old } = freshProgress();
+      for (const hero of Object.values(old.heroes)) { Object.assign(hero, { level, exp }); delete hero.manual; }
+      const now = progressOf(newGame(sanitise(JSON.parse(JSON.stringify(old)))));
+      for (const hero of Object.values(now.heroes)) assert.deepEqual([hero.level, hero.exp], [level, exp]);
+    }
+  }
+});
+
+test('level 5 takes minutes, level 10 half an hour, and level 30 takes 48 to 72 hours', () => {
+  const { levelAt, wipes } = simulate({ minutes: 72 * 60, dt: 1 / 20, gear: true, uneven: true });
+  assert.ok(levelAt[5] < 0.1 && levelAt[10] > 0.3 && levelAt[10] < 1, `${levelAt[5]}, ${levelAt[10]}`);
+  assert.ok(levelAt[30] >= 48 && levelAt[30] <= 72, String(levelAt[30]));
+  assert.ok(wipes / 72 < 30, `${wipes} wipes`);
+});

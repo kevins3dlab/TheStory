@@ -1,12 +1,13 @@
 // Levels, EXP and the stats that come from them.
 import { CLASSES } from '../data/classes.js';
+import { EXP_CURVE, MAX_LEVEL } from '../data/levels.js';
 import { gearBonus } from './gear.js';
 
-export const MAX_LEVEL = 60;
-const EXP_STEEP = 0.5;
+export { MAX_LEVEL };
 
-// The first levels come quickly. From level 10 on each one takes a good deal longer than the last.
-export const expNeeded = (level) => 25 + level * 25 + Math.round(EXP_STEEP * Math.max(0, level - 10) ** 3);
+// The first levels come quickly. Level 30 takes days of play, see tasks/step2c-pace-and-skills.md.
+export const expNeeded = (level) =>
+  Math.round((EXP_CURVE.first + EXP_CURVE.each * level) * (1 + (Math.min(level, EXP_CURVE.steepTo) / EXP_CURVE.bend) ** EXP_CURVE.power));
 
 // The only place where hero numbers are worked out: level first, then gear.
 // block: the part of each hit that the shoes take away.

@@ -38,8 +38,11 @@ function useGear(game) {
 // Per stage. at: when it was cleared, in hours. drops: items found, wiped tries included. seconds: all time spent, tries that ended in a wipe included. clearTime: only the try that worked.
 // back: after every 3 wipes in a row, go back this many stages and play on from there. 0: only ever retry.
 // With back, a row still ends when its stage is cleared for the first time, so its seconds and drops hold the replays too.
+// train: after going back, repeat that stage until everybody has a new level, then return to the stage that was too hard.
+// uneven: steps differ a little in length, as on a real screen. Without it every try with the same squad goes exactly the same.
+// levelAt: the hours after which the whole squad had each level.
 // inReach: % of the time with an enemy in reach. monsters and most: beaten in that last try, and at once on the field.
-export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed = 1, back = 0, progress = freshProgress() } = {}) {
+export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed = 1, back = 0, train = false, uneven = false, progress = freshProgress() } = {}) {
   if (lineup) progress.lineup = lineup;
   const game = newGame(progress, seeded(seed));
   const rows = [];
@@ -48,15 +51,23 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
     ...r, seconds: Math.round(r.seconds), clearTime: Math.round(r.clearTime), inReach: Math.round((r.inReach / r.seconds) * 100),
     gold: game.gold - r.gold, levels: game.heroes.map((h) => h.level).join('/'),
   });
+  const lowest = () => Math.min(...game.heroes.map((h) => h.level));
   let row = newRow();
+  const wobble = seeded(seed + 1000);
+  const levelAt = {};
+  let wipes = 0;
+  let trainUntil = 0;
   let topLevelAt = null; // hours until everybody is level 60
+  const frame = dt;
   for (let t = 0; t < minutes * 60; t += dt) {
+    if (uneven) dt = frame * (0.9 + 0.2 * wobble());
     step(game, dt);
     row.seconds += dt;
     row.clearTime += dt;
     if (enemyInReach(game)) row.inReach += dt;
     row.most = Math.max(row.most, game.monsters.length);
-    for (const h of game.heroes) row.lowestHp = Math.min(row.lowestHp, Math.round((h.hp / maxHp(h)) * 100));
+    // HP only goes down together with an event, so quiet steps can be skipped.
+    if (game.events.length) for (const h of game.heroes) row.lowestHp = Math.min(row.lowestHp, Math.round((h.hp / maxHp(h)) * 100));
     for (const e of takeEvents(game)) {
       if (e.type === 'defeat') row.monsters++;
       if (e.type === 'drop') {
@@ -67,7 +78,20 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
       if (e.type === 'revive') row.revives++;
       if (e.type === 'wipe') {
         row.wipes++;
-        if (back && e.wipes % 3 === 0) enterStage(game, Math.max(1, e.stage - back));
+        wipes++;
+        if (back && e.wipes % 3 === 0) {
+          enterStage(game, Math.max(1, e.stage - back));
+          if (train) {
+            game.repeat = true;
+            trainUntil = lowest() + 1;
+          }
+        }
+      }
+      if (e.type === 'levelup') levelAt[lowest()] ??= t / 3600;
+      if (trainUntil && lowest() >= trainUntil) {
+        trainUntil = 0;
+        game.repeat = false;
+        enterStage(game, Math.min(MAX_STAGE, game.cleared + 1));
       }
       if (e.type === 'levelup' && game.heroes.every((h) => h.level === MAX_LEVEL)) topLevelAt ??= t / 3600;
       if (e.type === 'restart') Object.assign(row, { clearTime: 0, monsters: 0 });
@@ -78,7 +102,7 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
       }
     }
   }
-  return { game, rows, unfinished: finish(row), topLevelAt };
+  return { game, rows, unfinished: finish(row), topLevelAt, levelAt, wipes };
 }
 
 const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];

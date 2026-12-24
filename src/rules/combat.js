@@ -2,7 +2,7 @@
 // Positions are world units. Heroes only ever add to x; the camera follows them.
 import { CLASSES } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
-import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, BIG_BOSSES } from '../data/monsters.js';
+import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BIG_BOSSES } from '../data/monsters.js';
 import { putInBag, rollDrop } from './gear.js';
 import { heroStats, gainExp } from './levels.js';
 import { isOpen, roundTime } from './stages.js';
@@ -156,14 +156,15 @@ export function spawnFight(game) {
   spawnWave(game);
 }
 
+const late = (growth, key, stage) => growth[key] ** Math.max(0, stage - growth.from);
+
 function spawnWave(game) {
   const { stage } = game;
-  const late = LATE_GROWTH.times ** Math.max(0, stage - LATE_GROWTH.from);
   let x = game.camera + SPAWN_AHEAD;
   for (const kind of game.waves.shift()) {
     const m = MONSTERS[kind];
     const big = m.boss && BIG_BOSSES[stage];
-    const grow = (key) => (1 + (stage - 1) * STAGE_GROWTH[key]) * late * (big ? big[key] : 1);
+    const grow = (key) => (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage) * (big ? big[key] : 1);
     const hp = Math.round(m.hp * grow('hp'));
     const touch = m.boss ? 50 : TOUCH;
     game.monsters.push({
@@ -384,11 +385,12 @@ function clearDefeated(game) {
   for (const m of beaten) {
     const base = MONSTERS[m.kind];
     const grow = 1 + (game.stage - 1) * STAGE_GROWTH.reward;
+    const exp = base.exp * grow * late(LAST_GROWTH, 'exp', game.stage);
     game.gold += Math.round(base.gold * grow);
     emit(game, { type: 'defeat', monster: m.id, kind: m.kind, x: m.x, dir: m.dir });
     dropFrom(game, m);
     // Fallen heroes still learn a little: half EXP.
-    for (const hero of game.heroes) reward(game, hero, Math.round(base.exp * grow * (hero.fallen ? 0.5 : 1)));
+    for (const hero of game.heroes) reward(game, hero, Math.round(exp * (hero.fallen ? 0.5 : 1)));
   }
   if (!game.monsters.length && !game.waves.length) winFight(game);
 }

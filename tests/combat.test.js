@@ -269,7 +269,7 @@ test('balance: stage 1 is comfortable, and the squad falls and revives within fi
     assert.ok(rows[0].lowestHp >= 30, `${lineup} stage 1 lowest HP ${rows[0].lowestHp}%`);
     const early = rows.slice(0, 5);
     assert.ok(early.some((r) => r.revives > 0), `${lineup} revives early`);
-    assert.ok(rows.length >= 6, `${lineup} is not stuck`);
+    assert.ok(rows.length >= 4, `${lineup} gets to the first wall`);
   }
 });
 
