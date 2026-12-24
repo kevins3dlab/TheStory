@@ -1,6 +1,7 @@
 // Joins everything up: log in, load the save, run the rules, draw, save again.
 import { newGame, step, takeEvents, changeLineup, enterStage, progressOf, tapSkill } from './rules/combat.js';
 import { callChest, chestPercent } from './rules/chest.js';
+import { everyone } from './rules/heroes.js';
 import { stageName } from './rules/stages.js';
 import { equip, setManual, unequip } from './rules/team.js';
 import { createGearActions } from './gear-actions.js';
@@ -20,7 +21,7 @@ let game = null; // null while nobody is playing
 let playerName = '';
 let nextFrame = 0;
 let last = 0;
-const heroOf = (cls) => game.heroes.find((h) => h.cls === cls);
+const heroOf = (cls) => everyone(game).find((h) => h.cls === cls);
 
 const saves = createSaves({
   getStorage: () => window.localStorage,
@@ -110,7 +111,7 @@ function frame(now) {
   bagPage.update(game);
   mapPage.update(game);
   nextFrame = requestAnimationFrame(frame);
-  if (events.some((e) => ['levelup', 'stageclear', 'chestopen'].includes(e.type))) save();
+  if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join'].includes(e.type))) save();
 }
 
 // ---------- starting, pausing and logging out ----------

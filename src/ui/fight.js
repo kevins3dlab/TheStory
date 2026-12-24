@@ -1,5 +1,6 @@
 // Draws the fight window from the game state. It reads the game and never changes it.
 import { CHEST } from '../data/chest.js';
+import { CLASSES } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
 import { MONSTERS } from '../data/monsters.js';
 import { maxHp, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
@@ -12,13 +13,15 @@ const HEIGHT = 300; // world units from top to bottom
 const GROUND = 246;
 const MIN_WIDTH = 460; // narrow phones still see this much
 const MAX_WIDTH = 760;
-const SWING_TIME = 0.32;
+const SWING_TIME = { usual: 0.32, rogue: 0.24 }; // short enough to end before the next attack, also with the best gloves
+export const swingTime = (id) => SWING_TIME[id] ?? SWING_TIME.usual;
 const FLASH_TIME = 0.16;
 const CAST_TIME = 0.35; // wind-up, then snap forward; over by the time the next attack can come
 const MAX_EFFECTS = 18; // the oldest make room for new ones
 const MAX_TEXTS = 12;
 const SHAKE_TIME = 0.35;
 const SHAKE_SIZE = 4;
+const CRIT = { size: 25, color: '#fff06a', edge: '#8c1240' }; // big, yellow on dark red, and with a !
 const STILL = 0.4; // the moment at which dazed and beaten monsters are drawn
 const MUZZLE = { archer: [28, -17], mage: [27, -57] }; // where shots leave the bow and the staff
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
@@ -59,7 +62,7 @@ export function createFightView(canvas) {
   // Floating words. The same key within a short time adds up in one number, so a crowd does not bury the screen in digits.
   const KEEP_ADDING = 0.4;
   const halfWidth = (t) => String(t.words).length * t.size * 0.29 + 3;
-  function text(key, x, y, words, color, size, life = 0.8) {
+  function text(key, x, y, words, color, size, life = 0.8, crit = false) {
     const same = texts.find((t) => t.key === key && t.age < KEEP_ADDING);
     if (same) {
       if (typeof words === 'number') same.words += words;
@@ -68,7 +71,7 @@ export function createFightView(canvas) {
       same.age = Math.min(same.age, 0.1);
       return;
     }
-    const t = { key, x, y, words, color, size, life, age: 0 };
+    const t = { key, x, y, words, color, size, life, crit, age: 0 };
     // Move up until there is a free spot.
     for (let tries = 0; tries < 5; tries++) {
       const hit = texts.find((o) => Math.abs(o.x - t.x) < halfWidth(o) + halfWidth(t) && Math.abs(o.y - rise(o) - t.y) < (o.size + t.size) / 2);
@@ -103,7 +106,11 @@ export function createFightView(canvas) {
       case 'damage':
         moving(e.hero ?? e.monster).flash = 1;
         if (e.hero) text(`hurt ${e.hero}`, e.x, GROUND - 74, e.amount, '#ff9d8a', 15);
-        else {
+        else if (e.crit) {
+          // Higher up than other numbers, so its size covers no heroes and no HP bars.
+          const y = GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 : 0, 102);
+          text(`crit ${e.monster}`, e.x, y, e.amount, CRIT.color, CRIT.size, 0.9, true);
+        } else {
           const y = GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 24;
           // Skills hit with big numbers in their own colour, normal attacks stay small. Each adds up on its own.
           text(`hit ${e.monster} ${e.skill ?? ''}`, e.x, y, e.amount, e.skill ? `rgb(${visualOf(e.skill).color})` : '#d9d3c4', e.skill ? 19 : 13, e.skill ? 0.9 : 0.6);
@@ -121,6 +128,7 @@ export function createFightView(canvas) {
       case 'chestaway': delete motion.chest; add({ kind: 'ring', x: e.x, radius: 40, color: '242,184,75', life: 0.7 }); break;
       case 'levelup': text(`level ${e.hero}`, e.x, GROUND - 112, 'Level up!', '#f2b84b', 17, 1.5); break;
       case 'revive': add({ kind: 'ring', x: e.x + 30, radius: 50, color: '242,184,75', life: 0.7 }); break;
+      case 'join': say(`The ${CLASSES[e.hero].name} joins!`, 'Waiting on the bench', 2.6); break;
       case 'boss': say('Boss!', MONSTERS.oldStump.name); break;
       case 'stageclear': say(`Stage ${stageName(e.stage)} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${stageName(game.stage)}`); break;
       case 'enter': say(`Stage ${stageName(e.stage)}`, areaName(e.stage)); break;
@@ -147,7 +155,7 @@ export function createFightView(canvas) {
     time += dt;
     for (const e of events) onEvent(game, e);
     for (const key in motion) {
-      motion[key].swing = Math.max(0, motion[key].swing - dt / SWING_TIME);
+      motion[key].swing = Math.max(0, motion[key].swing - dt / swingTime(key));
       motion[key].flash = Math.max(0, motion[key].flash - dt / FLASH_TIME);
       motion[key].cast = Math.max(0, motion[key].cast - dt / CAST_TIME);
     }
@@ -246,7 +254,7 @@ export function createFightView(canvas) {
     castGlow(pose);
     drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : cast, flash: flash * 0.6 });
     ctx.restore();
-    if (hero.guardFor > 0) drawPart(ctx, 'standFirm', 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
+    if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
     ctx.restore();
   }
 
@@ -360,14 +368,14 @@ export function createFightView(canvas) {
     ctx.fill(); ctx.stroke();
   }
 
-  function label(words, x, y, size, color, outline = true) {
+  function label(words, x, y, size, color, outline = true, edge = '#16202b') {
     ctx.font = `bold ${size}px "Trebuchet MS", "Segoe UI", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if (outline) {
       ctx.lineJoin = 'round';
       ctx.lineWidth = 4;
-      ctx.strokeStyle = '#16202b';
+      ctx.strokeStyle = edge;
       ctx.strokeText(words, x, y);
     }
     ctx.fillStyle = color;
@@ -378,7 +386,10 @@ export function createFightView(canvas) {
     const side = halfWidth(e) + 4; // keep the whole word on the screen
     const x = Math.min(left + width - side, Math.max(left + side, e.x));
     ctx.globalAlpha = Math.min(1, (1 - e.age / e.life) * 2.5);
-    label(e.words, x, e.y - rise(e), e.size, e.color);
+    if (e.crit) { // jumps out for a moment
+      const jump = lessMotion.matches ? 1 : 1 + 0.35 * Math.max(0, 1 - e.age / 0.12);
+      label(`${e.words}!`, x, e.y - rise(e), e.size * jump, e.color, true, CRIT.edge);
+    } else label(e.words, x, e.y - rise(e), e.size, e.color);
     ctx.globalAlpha = 1;
   }
 
@@ -403,18 +414,27 @@ export function createFightView(canvas) {
 }
 
 // One small still picture for a character card. Nothing draws it again by itself, so it has to come back after a graphics reset.
-export function drawPortrait(canvas, cls) {
-  paintPortrait(canvas, cls);
-  canvas.addEventListener('contextrestored', () => { forgetPictures(); paintPortrait(canvas, cls); });
+// unknown: only a dark shape, for a hero who has not joined yet.
+export function drawPortrait(canvas, cls, unknown = false) {
+  paintPortrait(canvas, cls, unknown);
+  canvas.addEventListener('contextrestored', () => { forgetPictures(); paintPortrait(canvas, cls, unknown); });
 }
 
-function paintPortrait(canvas, cls) {
+function paintPortrait(canvas, cls, unknown) {
   const dots = Math.min(3, window.devicePixelRatio || 1);
   canvas.width = canvas.height = 84 * dots;
   const ctx = canvas.getContext('2d');
   ctx.scale(dots, dots);
-  glow(ctx, 42, 46, 42, 0.35);
+  if (!unknown) glow(ctx, 42, 46, 42, 0.35);
+  ctx.save();
   ctx.translate(40, 80);
   ctx.scale(0.88, 0.88);
   drawHero(ctx, cls, { time: 0.6 });
+  ctx.restore();
+  if (!unknown) return;
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = '#0b1119';
+  ctx.fillRect(0, 0, 84, 84);
+  ctx.globalCompositeOperation = 'destination-over';
+  glow(ctx, 42, 46, 42, 0.45, '120,150,190');
 }

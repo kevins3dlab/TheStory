@@ -24,4 +24,12 @@ export const SKILL_VISUALS = {
   pinningShot: { shape: 'pin', color: '240,95,85', accent: '225,190,140', life: 1.3, about: 'A red arrow ties the monster down with ropes.' },
   fireflyVolley: { shape: 'fireflies', color: '205,255,70', accent: '250,255,215', life: 0.45, about: 'Five lime lights dance through the air.' },
   moonArrow: { shape: 'moon', color: '165,190,255', accent: '245,248,255', life: 0.9, shake: 0.6, about: 'A flying crescent moon.' },
+
+  // Rogue: rose steel, smoke and the dark
+  quickCuts: { shape: 'cuts', color: '255,120,165', accent: '255,240,245', life: 0.4, about: 'Two thin rose cuts, one down and one up.' },
+  weakSpot: { shape: 'mark', color: '255,70,95', accent: '255,235,150', life: 0.6, about: 'A red ring closes on one spot, then a stab goes through it.' },
+  smokeCloak: { shape: 'smoke', color: '172,160,190', accent: '236,228,244', life: 0.7, about: 'Grey smoke bursts out and keeps curling around the rogue.' },
+  bladeSpin: { shape: 'spin', color: '238,96,205', accent: '255,226,250', life: 0.55, about: 'Two blades draw a full circle on the ground.' },
+  flurry: { shape: 'flurry', color: '255,158,120', accent: '255,244,230', life: 0.65, about: 'Five cuts from every side, one after the other.' },
+  lightsOut: { shape: 'dark', color: '140,84,220', accent: '255,214,230', life: 0.9, about: 'A disc of night swallows the light, and one bright cut splits it.' },
 };

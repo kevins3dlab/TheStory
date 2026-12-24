@@ -1,8 +1,10 @@
-// The Characters page: line-up, three cards, equipped skills and the skill list.
+// The Characters page: line-up, a card for every hero, equipped skills and the skill list.
 import { CLASSES } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
 import { bagFull, betterFor } from '../rules/gear.js';
 import { MAX_LEVEL, expNeeded, heroStats } from '../rules/levels.js';
+import { everyone } from '../rules/heroes.js';
+import { stageName } from '../rules/stages.js';
 import { canUse, placeInLineup, skillsOf } from '../rules/team.js';
 import { createSteady } from './steady.js';
 import { drawPortrait } from './fight.js';
@@ -10,6 +12,10 @@ import { drawGearIcons, percent, wornGear } from './gear-parts.js';
 
 const $ = (id) => document.getElementById(id);
 const PLACES = ['1st', '2nd', '3rd'];
+
+// Heroes who can still be earned: a dark shape and how to get them.
+const unknownCard = (cls) => `<div class="unknown"><canvas id="shape-${cls}" aria-hidden="true"></canvas>Clear ${stageName(CLASSES[cls].unlock)} to meet the ${CLASSES[cls].name}</div>`;
+const option = (cls, picked) => `<option value="${cls}"${picked ? ' selected' : ''}>${CLASSES[cls].name}</option>`;
 
 // Says how it is now. A press changes it to the other one.
 const modeButton = (hero, id) => {
@@ -23,6 +29,7 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
   let chosen = Object.keys(CLASSES)[0];
   let shown = '';
   let shownLineup = '';
+  let offered = []; // the classes in the drop-downs
   const steady = createSteady(() => [$('detail'), ...$('detail').querySelectorAll('.worn, .columns')]);
 
   root.addEventListener('click', (event) => {
@@ -36,6 +43,7 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
     if (action === 'best') onWearBest(chosen);
     if (action === 'auto' || action === 'manual') onManual(chosen, value, action === 'manual');
     if (action === 'unequip') onUnequip(chosen, Number(value));
+    if (action === 'bring') onLineup((lineup) => placeInLineup(lineup, Number(value), chosen));
   });
   root.addEventListener('change', (event) => {
     if (event.target.dataset.place) onLineup((lineup) => placeInLineup(lineup, Number(event.target.dataset.place), event.target.value));
@@ -45,29 +53,36 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
     // Rebuilding replaces the buttons, so remember which one had keyboard focus.
     const active = root.contains(document.activeElement) ? document.activeElement.id : '';
 
-    // Only when the order changed, so a level-up cannot close an open drop-down.
+    const all = everyone(game);
+    const here = Object.keys(CLASSES).filter((cls) => all.some((h) => h.cls === cls));
+    const unknown = Object.keys(CLASSES).filter((cls) => !here.includes(cls));
+
+    // Only when the order changed, so a level-up cannot close an open drop-down. Somebody new is added to the ones that are there.
     const lineup = game.heroes.map((h) => h.cls).join();
-    if (lineup !== shownLineup) $('lineup').innerHTML = `<h3>Line-up</h3>${PLACES.map((place, i) => `
-      <label>${place} <select id="place-${i}" data-place="${i}">${Object.keys(CLASSES).map((cls) =>
-        `<option value="${cls}"${game.heroes[i].cls === cls ? ' selected' : ''}>${CLASSES[cls].name}</option>`).join('')}</select></label>`).join('')}
-      <p>1st place walks in front. Changing the line-up starts the stage again.</p>`;
+    if (lineup !== shownLineup || offered.some((cls) => !here.includes(cls))) {
+      $('lineup').innerHTML = `<h3>Line-up</h3>${PLACES.map((place, i) =>
+        `<label>${place} <select id="place-${i}" data-place="${i}">${here.map((cls) => option(cls, game.heroes[i].cls === cls)).join('')}</select></label>`).join('')}
+        <p>1st place walks in front. Changing the line-up starts the stage again. Heroes on the bench get half of the EXP.</p>`;
+    } else for (const cls of here.filter((one) => !offered.includes(one))) PLACES.forEach((_, i) => $(`place-${i}`).insertAdjacentHTML('beforeend', option(cls)));
     shownLineup = lineup;
+    offered = here;
 
-    $('cards').innerHTML = Object.keys(CLASSES).map((cls) => {
-      const hero = game.heroes.find((h) => h.cls === cls);
-      return `<button type="button" id="card-${cls}" data-do="choose" data-value="${cls}" aria-pressed="${cls === chosen}">
-        <canvas aria-hidden="true"></canvas>
-        <span class="name">${CLASSES[cls].name}</span> Level ${hero.level}
-        <span class="meter exp"><i></i></span><span class="exp-text"></span></button>`;
-    }).join('');
-    for (const cls of Object.keys(CLASSES)) drawPortrait($(`card-${cls}`).querySelector('canvas'), cls);
+    // The squad first, in its order, then the bench.
+    $('cards').innerHTML = all.map(({ cls, level }, i) => `<button type="button" id="card-${cls}" data-do="choose" data-value="${cls}" aria-pressed="${cls === chosen}"${PLACES[i] ? '' : ' class="bench"'}>
+        <span class="place">${PLACES[i] ? `${PLACES[i]} place` : 'Bench'}</span><canvas aria-hidden="true"></canvas>
+        <span class="name">${CLASSES[cls].name}</span> Level ${level}
+        <span class="meter exp"><i></i></span><span class="exp-text"></span></button>`).join('') + unknown.map(unknownCard).join('');
+    for (const cls of here) drawPortrait($(`card-${cls}`).querySelector('canvas'), cls);
+    for (const cls of unknown) drawPortrait($(`shape-${cls}`), cls, true);
 
-    const hero = game.heroes.find((h) => h.cls === chosen);
+    const hero = all.find((h) => h.cls === chosen);
     const stats = heroStats(hero);
     const better = betterFor(game, chosen).length;
     const full = !hero.equipped.includes(null);
     $('detail').innerHTML = `
-      <p class="stats">${CLASSES[chosen].about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, one attack every ${stats.attackEvery.toFixed(2)}s, ${percent(stats.block)} less damage taken, range ${CLASSES[chosen].range}.</p>
+      <p class="stats">${CLASSES[chosen].about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, one attack every ${stats.attackEvery.toFixed(2)}s, ${percent(stats.block)} less damage taken, range ${CLASSES[chosen].range}.${stats.critChance ? ` ${percent(stats.critChance)} of the hits are critical: ${stats.critPower} times the damage${stats.critHeal ? ', and some of it heals' : ''}.` : ''}</p>
+      ${game.heroes.includes(hero) ? '' : `<div class="bring" role="group" aria-label="Bring the ${CLASSES[chosen].name} into the squad"><p>Bring into the squad instead of:</p>${game.heroes.map(({ cls }, i) =>
+        `<button type="button" id="bring-${i}" data-do="bring" data-value="${i}">${CLASSES[cls].name}</button>`).join('')}</div>`}
       <div class="gear-head"><h3>Gear</h3>
         <button type="button" id="team-best" data-do="best"${better ? ' class="primary"' : ' disabled'}>${better ? `Wear best (${better} better in the bag)` : 'Nothing better in the bag'}</button></div>
       ${wornGear(hero, 'team', bagFull(game))}
@@ -95,8 +110,9 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
 
   return function update(game) {
     if (root.hidden) return steady.reset();
+    if (!everyone(game).some((h) => h.cls === chosen)) chosen = game.heroes[0].cls; // another player, or a new start
     // Only rebuild when something other than EXP changed.
-    const now = JSON.stringify([chosen, game.heroes.map((h) => [h.cls, h.level, h.equipped, h.manual, h.gear]), betterFor(game, chosen).length, bagFull(game)]);
+    const now = JSON.stringify([chosen, everyone(game).map((h) => [h.cls, h.level, h.equipped, h.manual, h.gear]), betterFor(game, chosen).length, bagFull(game)]);
     if (now !== shown) {
       shown = now;
       rebuild(game);
@@ -106,7 +122,7 @@ export function createTeamPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
   };
 
   function exp(game) {
-    for (const h of game.heroes) {
+    for (const h of everyone(game)) {
       const card = $(`card-${h.cls}`);
       const top = h.level >= MAX_LEVEL;
       const words = top ? 'Top level' : `EXP ${h.exp}/${expNeeded(h.level)}`;

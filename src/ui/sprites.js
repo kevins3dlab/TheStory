@@ -7,7 +7,7 @@
 
 // ---------- Colours ----------
 const CREAM = '#fff6e0';
-const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50' };
+const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', rose: '255,110,160' };
 
 const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
 const mix = (a, b, t) => `#${[0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
@@ -192,6 +192,7 @@ const LOOKS = {
   fighter: { tip: -2.9, root: -0.7, low: 3.5, lash: 2.5, gaze: 0.62 }, // stern: narrow, under heavy brows
   mage: { tip: -1.3, root: -2, low: 5, lash: 1.8, gaze: 0.82 }, // calm: big and half closed
   archer: { tip: -6.4, root: -0.9, low: 3.2, lash: 2, gaze: 0.62 }, // sly: slanted like a cat
+  rogue: { tip: -4.8, root: -2.2, low: 4.6, lash: 2.3, gaze: 0.72 }, // wide awake, up to something
 };
 const SAD = { tip: -1.4, root: -4.4, low: 4.6, lash: 1.9, gaze: 0.76 };
 const LASH = '#22132b';
@@ -228,6 +229,11 @@ const MOUTHS = {
     b.solid(wide ? 'M2.600 -2.600 Q8 -1.800 14 -5.600 Q12.600 2.600 7 2.200 Q3.400 1.600 2.600 -2.600 Z' : 'M4 -1.200 Q9 -0.800 13.800 -4.800 Q12.400 1 7.800 1 Q5 0.600 4 -1.200 Z', '#fff6ec', { sh: 0, li: 0, rim: 0, lw: 1.2, line: '#5a2233' });
     b.line('M13 -5.600 Q14.600 -5.600 14.800 -4', '#5a2233', 1.1);
   },
+  rogue(b, mood) { // a small smirk with one pointed tooth
+    if (mood === 'shout') b.solid('M4 -3.200 Q8.500 -1.800 13 -4 Q12.400 2.200 8.200 2.200 Q4.600 2 4 -3.200 Z', '#4a1524', { sh: 0, li: 0, rim: 0, lw: 1.1, line: '#4a1524' });
+    else b.line('M5 -1.400 Q8.400 0.800 12.800 -3.200', '#5a2233', 1.5);
+    b.fill(mood === 'shout' ? 'M9.600 -2.700 L12.200 -3.500 L11.400 -0.200 Z' : 'M9.400 -1 L12 -2.700 L11.600 0.700 Z', '#fff6ec');
+  },
 };
 
 function face(b, { cls, skin, iris, mood, flick }) {
@@ -244,6 +250,7 @@ function brows(b, cls, color, mood) {
   if (mood === 'sad') return b.line('M-3 -15.500 L4.500 -18.500 M10.500 -18.500 L16.500 -15.800', color, 1.9);
   if (cls === 'fighter') return b.line('M-4.200 -15.600 L5.400 -11.800 M10.200 -11.800 L17.200 -15.200', color, 3.3); // low, thick, almost touching
   if (cls === 'mage') return b.line('M-3.200 -15.400 Q0.500 -18 4.600 -16.200 M10.600 -16.200 Q14 -17.800 17 -15.400', color, 1.5); // high and at ease
+  if (cls === 'rogue') return b.line('M-4 -15.200 L4.600 -14 M10.200 -14.400 Q14 -18 17.600 -17', color, 2); // one flat, one raised
   return b.line('M-4 -17.600 L4.800 -12.400 M10 -15.600 Q13 -20.500 18 -18.400', color, 2.3); // one down, one up
 }
 
@@ -464,6 +471,71 @@ hero('arrow', (b) => {
   b.solid('M-16 0 L-20 -4 H-26 L-22.500 0 L-26 4 H-20 Z', '#3fd8d2', { sh: 0, rim: 0, lw: 0.9 });
 });
 
+// ---------- Rogue ----------
+// Spiky rose hair, a paper fox mask pushed up on the head, a dark suit with pale wraps, and two short blades.
+const ROSE = '#f0628f';
+const SUIT = '#4a4f68';
+const PAPER = '#f7ecd8';
+const DEEP_ROSE = '#a02c5c';
+
+for (const mood of MOODS) hero(`rogue ${mood}`, (b) => {
+  b.solid('M-4 -30 L-19 -33 L-15 -26 L-29 -23 L-19 -17 L-31 -9 L-19 -8.500 L-26 1 L-14 -2 L-13 5 L-3 0 L4 -20 Z', ROSE, { sh: 4, li: 1.6, rim: 1.1, shade: DEEP_ROSE, light: '#ffb7cc' }); // hair at the back
+  face(b, { cls: 'rogue', skin: '#f7cba6', iris: ['#a35a00', '#ffd84a'], mood, flick: true });
+  b.solid('M-14 -18 Q-15 -31 2 -33 Q19 -33 20 -17 L21.500 -9 L16.500 -14.500 L15 -9.500 L11.500 -16.500 L8 -11.500 L4 -17.500 L-2 -10.500 L-3.500 -16 L-7.500 -9 L-8 0 L-12.500 -5 Z', ROSE, {
+    sh: 2, li: 1, rim: 0, lw: 1.1, shade: DEEP_ROSE, light: '#ffb7cc', inside: () => b.fill('M-16 -34 H22 V-25 Q4 -20 -15 -20 Z', DEEP_ROSE, 0.75),
+  });
+  brows(b, 'rogue', '#7d1f49', mood);
+  // The mask, tipped back. Its ears make the outline of the rogue.
+  b.at(-2, -27.5, -0.3, () => {
+    b.line('M-14 1 L-19 5 M13 0 L19 4', DEEP_ROSE, 2);
+    b.solid('M-15 -3 L-18 -23 L-7 -13.500 Q0 -15.500 7 -13.500 L18 -23 L15 -3 Q10 4 3 6 L0 9.500 L-3 6 Q-10 4 -15 -3 Z', PAPER, {
+      sh: 3.4, li: 1.2, rim: 1.1, shade: '#c9a9a4', light: '#ffffff',
+      inside: () => {
+        b.fill('M-15.500 -10 L-16.300 -19 L-10 -13 Z M15.500 -10 L16.300 -19 L10 -13 Z', ROSE);
+        b.fill('M0 -13 L2.500 -7 L0 -1.500 L-2.500 -7 Z', '#d63a62');
+        b.line('M-13 1 L-7.500 1.800 M13 1 L7.500 1.800', '#d63a62', 1.4);
+      },
+    });
+    b.line('M-11 -5.500 Q-7 -8 -3.800 -3.200 M11 -5.500 Q7 -8 3.800 -3.200', '#33223c', 1.9); // closed eyes
+    b.oval(0, 6.6, 1.6, 1.3, '#33223c');
+  });
+});
+
+hero('rogue ribbons', (b) => { // the ribbons of the mask, back from (0, 0)
+  b.solid('M3 -2 Q-7 -6 -14 -2 Q-20 1 -28 -4 L-26 1 L-31 2 Q-20 7 -12 2.500 Q-5 0 3 2 Z', '#d63a62', { sh: 1.8, li: 0.9, rim: 0, shade: '#7d1f49', light: '#ff9db8' });
+  b.solid('M3 -1 Q-4 3 -9 8 Q-14 12 -22 11 L-18 15 L-22 18 Q-11 17 -5 10 Q-1 5 4 3 Z', '#d63a62', { sh: 1.6, li: 0.8, rim: 0, shade: '#7d1f49', light: '#ff9db8' });
+});
+hero('rogue cape', (b) => { // two long tails
+  b.solid('M-5 -1 L7 -1 Q7 7 11 15 L4 14 L2 20 L-2.500 11 L-10 24 L-12 17 L-21 21 Q-12 9 -5 -1 Z', DEEP_ROSE, { sh: 3, li: 0.8, rim: 1.3, inside: () => b.fill('M1 0 Q-3 9 -9 21 L-6 19 Q0 10 4 0 Z M-3 1 Q-9 10 -18 19 L-14 17 Q-6 10 0 1 Z', '#5a1440', 0.8) });
+});
+hero('rogue leg', (b) => {
+  b.solid('M-3.400 -3 L3.800 -3 L4 5 L-3.400 5 Z', '#343850', { sh: 1.2, li: 0, rim: 0, lw: 1 });
+  b.solid('M-3.800 0.500 L4.200 0 L4.200 7 L-3.800 7 Z', PAPER, { sh: 1.8, li: 0, rim: 0.6, lw: 1, shade: '#b8979c', inside: () => b.line('M-5 3.400 L6 1.800 M-5 6 L6 4.600', '#a98890', 0.9) });
+  b.solid('M-4.400 6 L4.600 6 Q10 6.600 11.500 9 L10.500 11 L-4.600 11 Z', SUIT, { sh: 1.6, rim: 0.9, inside: () => b.fill('M-6 9.800 H13 V12 H-6 Z', '#23263a') });
+});
+hero('rogue body', (b) => {
+  b.solid('M-7.500 -4 L9 -4 L11 3.500 L5 2.500 L1.500 6 L-3 2.500 L-9.500 4.500 Z', '#383c54', { sh: 2.2, rim: 1 });
+  b.solid('M-7 -16.500 Q1 -19 9 -16.500 L10 -7 L8.800 0 Q1 2 -7.500 0 L-9 -7 Z', SUIT, {
+    sh: 3, li: 1.2, rim: 1.2,
+    inside: () => { b.fill('M-12 -20 H14 V-14.500 Q1 -10.500 -12 -14.500 Z', '#23263a', 0.65); b.line('M8 -14 L-6 -5 M10 -9.500 L-3 -2', '#23263a', 2.8); b.line('M8 -14 L-6 -5 M10 -9.500 L-3 -2', PAPER, 1.4); },
+  });
+  b.solid('M-8.500 -4 Q1 -1.800 10 -4 V0.600 Q1 3 -8.500 0.600 Z', '#d63a62', { sh: 1.4, li: 0.8, rim: 0, lw: 1, shade: '#7d1f49' }); // sash
+  b.solid('M-6 -1.500 L-1.500 0 L-5 9 L-7.500 6 L-11 8 Z', '#d63a62', { sh: 1.4, li: 0.6, rim: 0, lw: 1, shade: '#7d1f49' });
+  b.oval(-4, -1, 2, 1.8, '#ff9db8');
+  b.solid('M-8 -15 Q0 -20.500 10 -16 L8 -11.500 L3.500 -8 Q-2 -9.500 -8.500 -11.500 Z', '#d63a62', { sh: 1.8, li: 0.9, rim: 0, shade: '#7d1f49', light: '#ff9db8' }); // cloth at the neck
+});
+hero('rogue arm', (b) => {
+  b.solid('M-3 -2.500 L3.200 -2.500 L3.200 4 L-3.200 4 Z', SUIT, { sh: 1.4, rim: 0.8, lw: 1 });
+  b.solid('M-3.300 2.500 L3.400 2.500 L3.200 11 Q0 13.500 -3 11 Z', PAPER, { sh: 1.6, li: 0, rim: 0.6, lw: 1.1, shade: '#b8979c', inside: () => b.line('M-4 5.600 L4 4.400 M-4 8.600 L4 7.400', '#a98890', 0.9) });
+});
+hero('dagger', (b) => { // held at (0, 0), blade up, edge to the front
+  b.shine(1, -13, 14, GLOW.rose, 0.45);
+  b.solid('M-3 -4 L-3.600 -14 Q-3 -22 3.500 -27.500 Q6.500 -17 3.400 -4 Z', '#d5dcec', { sh: 0, li: 0, rim: 0.9, inside: () => { b.fill('M1 -30 Q8 -18 4 -3 L0.600 -3 Q3 -16 1 -30 Z', '#ffffff', 0.9); b.fill('M-4 -3 V-13 L-1 -3 Z', '#8b93b4'); } });
+  b.solid('M-6 -5.500 L6 -5.500 L5 -2 L-5 -2 Z', ROSE, { sh: 1.2, rim: 0.4, lw: 1, shade: DEEP_ROSE });
+  b.solid('M-1.700 -2.500 H1.700 V5 H-1.700 Z', '#33223c', { sh: 0.6, rim: 0, lw: 1 });
+  b.oval(0, 6.4, 2, 2, '#ffd27a');
+});
+
 // ---------- Moving the heroes ----------
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const between = (a, b, t) => a + (b - a) * t;
@@ -480,8 +552,8 @@ export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast 
   const c = 1 - cast;
   const power = cast > 0 ? smooth(0, 0.25, c) * (1 - smooth(0.7, 1, c)) : 0; // weapon raised for a skill
   const mood = sad ? 'sad' : hit > 0.25 || power > 0.25 || flash > 0.3 ? 'shout' : time % 3.7 < 0.13 ? 'blink' : 'ready';
-  const lunge = cls === 'fighter' ? hit * 7 : -hit * 1.5;
-  const stance = cls === 'fighter' ? hit * 3 : cls === 'archer' ? power * 3.5 : 0;
+  const lunge = cls === 'fighter' ? hit * 7 : cls === 'rogue' ? hit * 9 : -hit * 1.5;
+  const stance = cls === 'fighter' ? hit * 3 : cls === 'rogue' ? 1.5 + hit * 4 : cls === 'archer' ? power * 3.5 : 0;
   const s = { k, ctx, time, p, hit, power, wind, step, breath, mood, swing };
 
   k.at(lunge, -bob, 0, () => HEROES[cls].behind(s));
@@ -571,15 +643,46 @@ const HEROES = {
       k.at(-7, -22.5, arm, () => k.put('archer arm'));
     },
   },
+  rogue: {
+    behind({ k, wind }) {
+      k.at(-1, -24, 0.16 + wind * 0.12, () => k.put('rogue cape'), 1, 1, -wind * 0.14);
+    },
+    front({ k, ctx, p, power, wind, breath, mood, swing, step }) {
+      // Low, one blade in front and one behind. The front one cuts down, the other follows upwards. Skill: one points ahead, the other is raised behind.
+      const cut = (from, to) => (swing > 0 ? smooth(from, from + 0.22, p) * (1 - smooth(to, 1, p)) : 0);
+      const [first, second] = [cut(0, 0.45), cut(0.26, 0.65)];
+      const lean = 0.1 + first * 0.1 - power * 0.12;
+      const hand = (x, y, arm, blade) => {
+        k.at(x - Math.sin(arm) * 10, y + Math.cos(arm) * 10, blade, () => k.put('dagger'), 0.95, 0.95);
+        k.at(x, y, arm, () => k.put('rogue arm'));
+      };
+      const backHand = () => hand(-6 + second * 6, -22, between(between(0.75 - step * 0.35, -1.45, second), 2.2, power), between(between(-2.35 + breath * 0.03, 1.1, second), -0.7, power));
+      if (second < 0.3) backHand();
+      k.at(-8, -46, wind * 0.12, () => k.put('rogue ribbons'), 0.9, 0.9, wind * 0.15);
+      k.at(1, -12.5, lean * 0.6, () => k.put('rogue body'), 1, 0.88 + breath * 0.012);
+      k.at(4 + first * 1.5, -25.5, lean * 0.5 + breath * 0.008, () => k.put(`rogue ${mood}`));
+      if (swing > 0) {
+        slash(ctx, 8, -20, 36, p, ['255,96,150', '255,232,240']);
+        ctx.save();
+        ctx.translate(10, -22);
+        ctx.scale(1, -1);
+        slash(ctx, 0, 0, 30, p - 0.2, ['214,60,150', '255,220,240']);
+        ctx.restore();
+      }
+      if (second >= 0.3) backHand();
+      hand(11, -20.5, between(between(-0.85 + step * 0.3, -1.35, first), -1.75, power), between(between(0.75 + breath * 0.03, 2.1, first), 1.2, power));
+      if (power) { glow(ctx, 32, -25, 24, power * 0.7, GLOW.rose); glow(ctx, -22, -38, 24, power * 0.7, GLOW.rose); }
+    },
+  },
 };
 
-// The trail of the blade
-function slash(ctx, x, y, r, p) {
+// The trail of the blade. colors: the wide part and the bright edge.
+function slash(ctx, x, y, r, p, [wide, edge] = ['255,170,60', '255,240,190']) {
   const end = between(-2.2, 0.75, smooth(0.02, 0.34, p));
   const start = between(-2.2, 0.6, smooth(0.16, 0.6, p));
   if (end - start < 0.05) return;
   const fade = 1 - smooth(0.3, 0.5, p);
-  for (const [thick, color] of [[15, `rgba(255,170,60,${0.5 * fade})`], [7, `rgba(255,240,190,${0.9 * fade})`]]) {
+  for (const [thick, color] of [[15, `rgba(${wide},${0.5 * fade})`], [7, `rgba(${edge},${0.9 * fade})`]]) {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(x, y, r, start, end);
@@ -618,6 +721,7 @@ export function drawFallen(ctx, cls, since, time) {
     k.at(-24, -5, -0.3, () => { k.at(-15, -32, 0.1, () => k.put('mage hat tip')); k.put('mage hat'); }, 0.7, 0.7);
     k.at(4, -1, 1.5, () => { k.put('staff'); k.at(2.2, -41.5, 0, () => k.put('staff light')); }, 0.8, 0.8);
   }
+  if (cls === 'rogue') { k.at(33, -3, 1.4, () => k.put('dagger')); k.at(-27, -2, -1.75, () => k.put('dagger')); }
   if (cls === 'archer') { k.at(29, -4, 1.45, () => k.put('bow'), 0.85, 0.85); k.at(-24, -2, 0.1, () => k.put('arrow')); }
   k.at(0, 0, 0, () => {
     if (cls !== 'mage') k.at(-5, -18, 0.42, () => k.put(`${cls} cape`), 0.92, 0.78);
@@ -626,6 +730,7 @@ export function drawFallen(ctx, cls, since, time) {
     k.at(11, -4.5, -1.3, () => k.put(`${cls} leg`), 1.05, 1.2);
     k.at(1, -15.5 + sob * 0.35, 0.2 + sob * 0.012, () => {
       if (cls === 'fighter') k.at(-3, -31, -0.55, () => k.put('plume'), 0.9, 0.8);
+      if (cls === 'rogue') k.at(-11, -22, -0.75, () => k.put('rogue ribbons'), 0.85, 0.75);
       k.put(cls === 'mage' ? 'mage bare' : `${cls} sad`);
       for (let i = 0; i < 2; i++) { // tears roll down and drop
         const age = (time * 0.55 + i * 0.5) % 1;

@@ -2,6 +2,7 @@
 import { CLASSES } from '../data/classes.js';
 import { BAG_SIZE, GEAR, RANKS, TIERS } from '../data/gear.js';
 import { bagFull, betterFor, bonusOf, byBest, canWear, compare, goldFor, isWeaker, slotOf, weakerItems } from '../rules/gear.js';
+import { everyone } from '../rules/heroes.js';
 import { SETTLE, createSteady } from './steady.js';
 import { drawGearIcons, effectOf, iconOf, nameOf, percent, wornGear } from './gear-parts.js';
 
@@ -53,7 +54,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
 
   // An item that was put on or dismantled just now.
   function emptyRow(id) {
-    const by = game.heroes.find((h) => Object.values(h.gear).some((item) => item?.id === id));
+    const by = everyone(game).find((h) => Object.values(h.gear).some((item) => item?.id === id));
     return `<li class="item gone" id="item-${id}" tabindex="-1">${by ? `Worn by the ${CLASSES[by.cls].name}` : 'Dismantled'}</li>`;
   }
 
@@ -81,16 +82,18 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     if (order.length) arrived = { ids: fresh, at: performance.now() };
     order = [...order, ...fresh];
 
-    const hero = game.heroes.find((h) => h.cls === chosen);
+    const here = Object.keys(CLASSES).filter((cls) => everyone(game).some((h) => h.cls === cls));
+    const kinds = Object.entries(GEAR).filter(([type, { cls }]) => !cls || here.includes(cls) || game.bag.some((item) => item.type === type));
+    const hero = everyone(game).find((h) => h.cls === chosen);
     const weaker = weakerItems(game);
     const better = betterFor(game, chosen).length;
     const full = bagFull(game);
     $('bag-full').textContent = full ? 'Full: new finds are left behind.' : '';
     $('bag-title').textContent = `Bag ${game.bag.length}/${BAG_SIZE}`;
     $('bag-top').innerHTML = `
-      <ul class="counts" aria-label="Items of each kind">${Object.entries(GEAR).map(([type, { many }]) =>
+      <ul class="counts" aria-label="Items of each kind">${kinds.map(([type, { many }]) =>
         `<li><canvas data-gear="${type}" aria-hidden="true"></canvas> ${many} <b>${game.bag.filter((item) => item.type === type).length}</b></li>`).join('')}</ul>
-      <div class="choose" role="group" aria-label="Compare with">${Object.keys(CLASSES).map((cls) =>
+      <div class="choose" role="group" aria-label="Compare with">${here.map((cls) =>
         `<button type="button" id="bag-${cls}" data-do="choose" data-value="${cls}" aria-pressed="${cls === chosen}">${CLASSES[cls].name}</button>`).join('')}</div>
       ${wornGear(hero, 'bag', full)}
       <div class="bulk">
@@ -111,7 +114,8 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
   function update(now) {
     game = now;
     if (root.hidden) return steady.reset();
-    const state = JSON.stringify([chosen, game.bag.map((item) => item.id), game.heroes.map((h) => Object.values(h.gear).map((item) => item?.id))]);
+    if (!everyone(game).some((h) => h.cls === chosen)) chosen = game.heroes[0].cls; // another player, or a new start
+    const state = JSON.stringify([chosen, game.bag.map((item) => item.id), everyone(game).map((h) => Object.values(h.gear).map((item) => item?.id))]);
     if (state !== shown) {
       shown = state;
       rebuild();

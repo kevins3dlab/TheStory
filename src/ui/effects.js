@@ -73,6 +73,15 @@ function arrow(ctx, x, y, turn, length, color, head) {
   shape(ctx, [[10, 0], [-1, -4.5], [-1, 4.5]], head);
   ctx.restore();
 }
+// One straight cut: a long, thin leaf in two colours. half: from the middle to each end.
+function cut(ctx, x, y, turn, half, thick, color, accent) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  shape(ctx, [[-half, 0], [0, -thick], [half, 0], [0, thick]], color);
+  shape(ctx, [[-half * 0.85, 0], [0, -thick * 0.45], [half * 0.85, 0], [0, thick * 0.45]], accent);
+  ctx.restore();
+}
 function plus(ctx, x, y, r, color) {
   line(ctx, [[x - r, y], [x + r, y]], color, r * 0.7);
   line(ctx, [[x, y - r], [x, y + r]], color, r * 0.7);
@@ -452,6 +461,128 @@ export const SHAPES = {
       ring(ctx, 0, -36, 18 + p * 42, 18 + p * 42, rgba(color, 0.9), 3);
       moonShape(ctx, p * 12, -36, 28 + p * 24, 0, rgba(accent, 0.6 * (1 - t)));
       rays(ctx, 0, -36, 30 + p * 36, 38 + p * 46, 10, rgba(accent, 0.9), 2, 0.3);
+    },
+  },
+
+  // ---------- rogue ----------
+  cuts: {
+    cast({ ctx, t, color, accent }) {
+      ctx.translate(20, -26);
+      for (const [i, from, to] of [[0, -2, 0.9], [1, 1.5, -1.1]]) {
+        const p = out(clamp(t * 4 - i * 1.1));
+        if (!p) continue;
+        crescent(ctx, 36 + i * 7, from, from + (to - from) * p, 13, rgba(color, 0.6));
+        crescent(ctx, 36 + i * 7, from + (to - from) * p * 0.4, from + (to - from) * p, 5, rgba(accent, 1));
+      }
+    },
+    hit({ ctx, t, color, accent }) {
+      const p = out(t);
+      for (const s of [1, -1]) {
+        cut(ctx, 0, -24 - s * 5, s * 0.5, 22 + p * 14, 5 * (1 - t), rgba(color, 0.9), rgba(accent, 1));
+      }
+    },
+  },
+  mark: {
+    castUnder({ ctx, t, color, accent }) {
+      const p = out(clamp(t * 3));
+      for (const y of [-38, -28, -18]) line(ctx, [[-26 + p * 14, y], [-4 + p * 26, y]], rgba(y === -28 ? accent : color, 0.8), y === -28 ? 3 : 2);
+    },
+    hit({ ctx, t, color, accent }) {
+      const p = out(clamp(t * 2.6));
+      const r = 34 - p * 20;
+      ring(ctx, 0, -26, r, r, rgba(color, 1), 3);
+      for (let i = 0; i < 4; i++) { // the four corners of a target
+        const a = (i / 4) * TAU + p * 0.8;
+        line(ctx, [[Math.cos(a) * (r - 5), -26 + Math.sin(a) * (r - 5)], [Math.cos(a) * (r + 8), -26 + Math.sin(a) * (r + 8)]], rgba(color, 1), 3);
+      }
+      const stab = clamp(t * 4 - 0.8);
+      if (stab <= 0) return;
+      cut(ctx, 0, -26, -0.25, 52 * out(stab), 8 * (1 - t), rgba(color, 0.9), rgba(accent, 1));
+      shape(ctx, starPoints(0, -26, 12 * out(stab), 3.5, 4), rgba(accent, 1));
+    },
+  },
+  smoke: {
+    castUnder({ ctx, t, color }) {
+      const p = out(t);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TAU + 0.3;
+        glow(ctx, Math.cos(a) * (14 + p * 36), -24 + Math.sin(a) * (8 + p * 20) - p * 10, 26 + p * 10 - (i % 3) * 4, 0.75, color);
+      }
+    },
+    cast({ ctx, t, accent }) {
+      const p = out(t);
+      for (let i = 0; i < 5; i++) glow(ctx, (i - 2) * (12 + p * 12), -(i % 2) * 5, 16 + p * 6, 0.7, accent);
+    },
+    aura({ ctx, time, color, accent }) { // thin around the face, thick at the feet
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * TAU + time * 0.9;
+        const low = Math.sin(a) > 0;
+        glow(ctx, Math.cos(a) * 30, -10 + Math.sin(a) * 9 - (i % 3) * 5, 17 + (i % 3) * 3, low ? 0.7 : 0.4, i % 2 ? accent : color);
+      }
+      for (let i = 0; i < 3; i++) {
+        const up = (time * 0.6 + i / 3) % 1;
+        glow(ctx, (i - 1) * 26 + Math.sin(time * 2 + i) * 4, -16 - up * 48, 14 * (1 - up) + 2, 0.6 * (1 - up), color);
+      }
+    },
+  },
+  spin: {
+    cast({ ctx, t, color, accent }) {
+      const p = out(clamp(t * 1.5));
+      const r = 88;
+      ctx.translate(0, -14);
+      for (const half of [0, Math.PI]) {
+        const end = half + p * 5.4;
+        crescent(ctx, r, end - Math.min(2.7, p * 5.4), end, 26, rgba(color, 0.5), 0.3);
+        crescent(ctx, r, end - Math.min(1.5, p * 3), end, 10, rgba(accent, 0.95), 0.3);
+        const [x, y] = [Math.cos(end) * (r - 4), Math.sin(end) * (r - 4) * 0.3];
+        shape(ctx, starPoints(x, y, 9, 3, 4, end), rgba(accent, 1));
+      }
+    },
+    hit({ ctx, t, radius, color, accent }) {
+      for (let i = 0; i < 6; i++) {
+        const x = (i / 5 - 0.5) * 2 * radius;
+        const up = out(t) * 24;
+        shape(ctx, starPoints(x, -14 - up - (i % 2) * 9, 7 * (1 - t) + 1, 2, 4, i + t * 3), rgba(i % 2 ? accent : color, 1));
+      }
+    },
+  },
+  flurry: {
+    castUnder({ ctx, t, color }) {
+      const p = out(clamp(t * 2.5));
+      for (let i = 0; i < 5; i++) line(ctx, [[-30 + p * 16, -8 - i * 11], [-8 + p * 30, -8 - i * 11]], rgba(color, 0.75), 2.5);
+    },
+    hit({ ctx, t, n, color, accent }) { // five landings follow each other at once, and each draws its own cut
+      const i = n % 5;
+      const p = clamp((t - i * 0.12) * 2.4);
+      if (p <= 0 || p >= 1) return;
+      const [x, y, turn] = [[-4, -30, 0.6], [6, -20, -0.7], [0, -38, 0.05], [-6, -16, 1.2], [3, -28, -1.25]][i];
+      cut(ctx, x, y, turn, 26 + out(p) * 22, 7 * (1 - p) + 1, rgba(color, 0.9), rgba(accent, 1));
+    },
+  },
+  dark: {
+    cast({ ctx, t, color }) {
+      const p = out(clamp(t * 2));
+      for (let i = 0; i < 6; i++) { // the light is drawn in
+        const a = (i / 6) * TAU;
+        const far = 56 - p * 44;
+        dot(ctx, Math.cos(a + p) * far, -34 + Math.sin(a + p) * far, 4, rgba(color, 0.9));
+      }
+    },
+    hitUnder({ ctx, t, color }) {
+      const r = 58 * out(clamp(t * 3.5)) * (1 - clamp((t - 0.7) * 3.3));
+      dot(ctx, 0, -34, r, 'rgba(12,8,24,.86)');
+      ring(ctx, 0, -34, r, r, rgba(color, 1), 4);
+      ring(ctx, 0, -34, r + 6, r + 6, rgba(color, 0.45), 2);
+    },
+    hit({ ctx, t, color, accent }) {
+      const p = clamp(t * 4 - 0.7);
+      if (p <= 0) return;
+      cut(ctx, 0, -34, -0.95, 84 * out(p), 13 * (1 - t), rgba(color, 0.95), rgba(accent, 1));
+      for (let i = 0; i < 7; i++) {
+        const a = i * 0.9 + 0.4;
+        const far = 14 + out(t) * (34 + (i % 3) * 12);
+        shape(ctx, starPoints(Math.cos(a) * far, -34 + Math.sin(a) * far, 6 * (1 - t) + 1, 2, 4, i), rgba(i % 2 ? accent : color, 1));
+      }
     },
   },
 };
