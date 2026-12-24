@@ -47,6 +47,11 @@ test('every class has one: by itself, on its own timer, with its own numbers, on
   }
 });
 
+test('the numbers are the ones these hits had as skills, so nobody got weaker or stronger by the change', () => {
+  const numbers = Object.values(CLASSES).map(({ strong: { id, cd, power, hits = 1 } }) => [id, cd, power, hits]);
+  assert.deepEqual(numbers, [['heavySwing', 4, 2, 1], ['emberToss', 5, 2.2, 1], ['twinArrows', 4, 1.1, 2], ['quickCuts', 4, 0.9, 2], ['bigChop', 5, 2.4, 1]]);
+});
+
 test('it cannot be tapped or put on Manual, and is on nobody\'s bar', () => {
   for (const cls of ALL) {
     const { game, hero } = alone(cls);

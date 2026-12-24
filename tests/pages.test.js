@@ -135,6 +135,9 @@ test('nothing opens while nobody is logged in, and the next one starts at the fi
   assert.deepEqual([screen(), history()], ['fight', ['']]);
   forward();
   assert.equal(screen(), 'fight');
+  pages.start();
+  arrive();
+  assert.deepEqual([screen(), history()], ['fight', ['']], 'also after pressing Forward on the log in page');
 });
 
 // ---------- the fight behind a page ----------

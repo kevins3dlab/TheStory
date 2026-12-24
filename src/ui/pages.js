@@ -11,6 +11,7 @@ const same = (a, b) => a.join() === b.join();
 export function createPages({ isHero, onShow = () => {} }) {
   let place = [];
   let playing = false; // between logging out and in again nothing opens
+  let anew = false; // somebody logged out, so entries from before do not count any more
   let travelling = false; // the browser is on its way to an older entry, which takes a moment
   const openers = []; // what had the focus before each step
   const scrolled = []; // how far down each step was
@@ -93,13 +94,15 @@ export function createPages({ isHero, onShow = () => {} }) {
     // The game is on the screen. After a reload the browser still knows which page was open.
     start() {
       playing = true;
-      show(check(inHistory()));
+      show(anew ? [] : check(inHistory()));
+      anew = false;
       write();
     },
     // Somebody logged out: the next one starts at the fight.
     stop() {
       open();
       playing = false;
+      anew = true;
     },
   };
 }

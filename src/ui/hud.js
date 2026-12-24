@@ -214,7 +214,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     if (chest) words.push(`Chest: ${chest.exp.toLocaleString('en')} EXP for each hero${game.bench.length ? ', half on the bench' : ''}. ${found([chest])}`);
     // The biggest news there is, and long enough to fill the line alone.
     const joined = events.filter((e) => e.type === 'join').map((e) => `the ${CLASSES[e.hero].name}`).join(' and ');
-    if (joined) words.splice(0, words.length, `${joined[0].toUpperCase()}${joined.slice(1)} joined${joined.includes(' and ') ? '' : ' and waits on the bench'}. Open Heroes to bring them into the squad.`);
+    if (joined) words.splice(0, words.length, `${joined[0].toUpperCase()}${joined.slice(1)} joined. Open Heroes to bring them into the squad.`);
     if (words.length) setText($('news'), words.join(' '));
   }
 

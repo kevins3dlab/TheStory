@@ -226,7 +226,7 @@ test('joining is said in the fight window and in the news line, and heroes on th
   const hud = createHud({ onRepeat() {}, onSkillMode() {}, onTap() {}, onChest() {} });
   const game = newGame(sanitise({ cleared: 10, stage: 11 }));
   hud.update(game, [{ type: 'stageclear', stage: 10, time: null }, ...takeEvents(game)]);
-  assert.equal(part('news').textContent, 'The Rogue joined and waits on the bench. Open Heroes to bring them into the squad.');
+  assert.equal(part('news').textContent, 'The Rogue joined. Open Heroes to bring them into the squad.');
   assert.equal(changeLineup(game, ['rogue', 'mage', 'archer']), true);
   hud.update(game, takeEvents(game));
   assert.equal(part('news').textContent, 'New line-up: Rogue, Mage, Archer. The stage starts again.', 'nobody waits on the bench any more');
