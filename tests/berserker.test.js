@@ -333,6 +333,9 @@ test('the page: the news about two, and the light around the HP bar', (t) => {
   hud.update(game, []);
   hud.update(game, []);
   assert.deepEqual(set, [[0, '--rage', 0.5]], 'once, and only for the berserker');
+  Object.assign(game.heroes[0], { fallen: true, hp: 0, reviveIn: 5 });
+  hud.update(game, []);
+  assert.deepEqual(set.at(-1), [0, '--rage', 0], 'no light around the bar of a fallen hero');
 });
 
 test('the Characters page: the dark shape, the numbers, and the reach of whoever stands further back', (t) => {
@@ -349,7 +352,7 @@ test('the Characters page: the dark shape, the numbers, and the reach of whoever
   page(game);
   assert.match(part('cards').innerHTML, /Clear 2-10 to meet the Berserker/);
   game = squad(['fighter', 'rogue', 'berserker']);
-  assert.match(choose('berserker'), /range 152\..*up to 80% more damage.*Blood Thirst: 5% .* up to 25%/);
+  assert.match(choose('berserker'), /range 152\..*up to 80% more damage.*Blood Thirst: 5% .* up to 25% when badly hurt, but never more than 3\.5% of max HP in a second\./);
   assert.match(choose('rogue'), /range 106\./);
   assert.match(choose('fighter'), /range 60\./);
   changeLineup(game, ['berserker', 'rogue', 'mage']);
@@ -367,6 +370,21 @@ test('the bag page notices when somebody on the bench changes gear', (t) => {
   page.update(game);
   assert.doesNotMatch(part('bag-top').innerHTML, /id="bag-weaker"[^>]* disabled/);
   assert.ok(game.bag.length < BAG_SIZE);
+});
+
+test('the fighter is the tank: clearly more HP than anybody else at every level', () => {
+  const hpAt = (cls, level) => CLASSES[cls].hp + CLASSES[cls].hpUp * (level - 1);
+  for (const cls of Object.keys(CLASSES).filter((one) => one !== 'fighter')) for (let level = 1; level <= 60; level++) {
+    assert.ok(hpAt('fighter', level) > hpAt(cls, level) * 1.08, `${cls} at level ${level}`);
+  }
+});
+
+test('Roar dazes everything nearby and nothing far away', () => {
+  const { game, hero } = alone(['roar'], { monsters: 3 });
+  for (const m of game.monsters) m.stunFor = 0;
+  game.monsters[2].x = hero.x + 100 + 200;
+  run(game, 0.8);
+  assert.deepEqual(game.monsters.map((m) => m.stunFor > 0), [true, true, false]);
 });
 
 test('every berserker skill is in the plan, and the biggest one fits beside the others of level 30', () => {

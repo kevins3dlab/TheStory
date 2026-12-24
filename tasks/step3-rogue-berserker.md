@@ -1,5 +1,5 @@
 # Step 3: Rogue and berserker
-Status: part 1 (bench and rogue) built, reviewed and in the game, 2026-12-24. Part 2 (berserker) built, not reviewed.
+Status: part 1 (bench and rogue) built, reviewed and in the game, 2026-12-24. Part 2 (berserker) built and reviewed, 2026-12-24.
 Goal: two new heroes to earn by playing, and a real choice of who comes along.
 
 Built in two parts, each playable on its own: part 1 is the bench and the rogue, part 2 is the berserker.
@@ -174,7 +174,7 @@ Try it: `node tests/pace.js orders 3` and `node tests/pace.js rogue 3` take abou
 - Save version 7. The shape is the same as in 6, but an older page would throw the berserker and their axes away. **Before the first start: stop the server and copy the users folder.**
 
 Small gaps from part 1, closed:
-- A close-up hero who came back in front of another one stood on the same spot. Now whoever is on the way back lines up behind.
+- A close-up hero who came back in front of another one stood on the same spot. Now whoever is on the way back lines up behind. When a monster comes into reach on the way there, two can still stand close together for some seconds.
 - The double EXP could carry a hero past the best one, if the best one had fallen and got only half.
 - Tests for an area hit that finds nobody, and for the bag page when the bench changes gear.
 

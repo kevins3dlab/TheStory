@@ -5,7 +5,7 @@
 - Three fight, the others wait on the bench with half of the EXP. A squad hero 3 or more levels behind the best one there gets double EXP (step 3).
 - Critical hits do double damage. The rogue's also heal, with a limit for each hit and for each second.
 - Rage: the less HP the berserker has, the harder the hits, up to 80% more. Blood Thirst gives a part of all damage back as HP, also with a limit for each second.
-- Close-up heroes stand behind each other and strike past the ones in front, so nobody is hidden.
+- Close-up heroes stand behind each other and strike past the ones in front, so nobody is hidden for long. After a fall two can stand close together for a few seconds.
 - 4 equip slots per character; about 6 skills per class to choose from.
 - Team page: pick class for slot 1st, 2nd, 3rd (starting line-up). Classes unlock, not bought.
 - Each class attacks from its own range: melee up close, mage mid, archer far.
