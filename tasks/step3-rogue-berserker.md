@@ -1,5 +1,5 @@
 # Step 3: Rogue and berserker
-Status: plan approved by the owner, 2026-12-23. Part 1 built, not reviewed (branch heroes). Part 2 follows.
+Status: part 1 (bench and rogue) built, reviewed and in the game, 2026-12-24. Part 2 (berserker) is next.
 Goal: two new heroes to earn by playing, and a real choice of who comes along.
 
 Built in two parts, each playable on its own: part 1 is the bench and the rogue, part 2 is the berserker.
