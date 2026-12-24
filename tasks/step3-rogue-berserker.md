@@ -1,5 +1,5 @@
 # Step 3: Rogue and berserker
-Status: part 1 (bench and rogue) built, reviewed and in the game, 2026-12-24. Part 2 (berserker) is next.
+Status: part 1 (bench and rogue) built, reviewed and in the game, 2026-12-24. Part 2 (berserker) built, not reviewed.
 Goal: two new heroes to earn by playing, and a real choice of who comes along.
 
 Built in two parts, each playable on its own: part 1 is the bench and the rogue, part 2 is the berserker.
@@ -159,6 +159,131 @@ Bringing the rogue in. Starts as Fighter, Mage, Archer, goes back 2 stages after
 Misses, all from before this step: "trains first" and "farms" are still under 48 hours for many or all runs, see step2d-chest.md.
 
 Try it: `node tests/pace.js orders 3` and `node tests/pace.js rogue 3` take about half a minute each.
+
+## Part 2 as built
+- The berserker joins like the rogue, when 2-10 is cleared. An old save that is far enough gets both at once, and the news names both.
+- **Rage and Blood Thirst are plain numbers** beside the critical hits, in `LUCK` in `src/data/classes.js`. `rageOf` in `src/rules/levels.js` works out what they give at this moment. Any class can have them later.
+- Rage grows evenly: half of the HP missing is 40% more damage.
+- Blood Thirst gives back 5% of the damage with full HP, and up to 25% when hardly any is left. Every monster that is hit counts, but only the HP it still had.
+- It uses the limit for each second that the rogue has, but a lower one for the berserker: 3.5% of max HP within any second, not 20%. With 8% they never fell at level 60 with the best gear.
+- **Reckless Blow** costs 12% of max HP, paid after the hit. So the price makes the next hits angrier, not this one. It needs a monster in reach, so nobody gets angry with it between fights.
+  - With too little HP it waits: at least 1 HP has to be left. By itself it also waits with 30% HP or less, because the next bite would then be the end. A tap may go lower.
+- Roar: power 1, radius 100, dazes for 1.2 seconds. Red Storm: power 3.6, radius 120, between Ground Shaker and Falling Star.
+- **Three close-up heroes** stand 46 apart, so the third strikes from 152. The Characters page now shows this real range.
+- Rage is a red glow behind the hero and around both HP bars. The bars keep their colours. With less motion it only grows, without the beat and the sparks.
+- Save version 7. The shape is the same as in 6, but an older page would throw the berserker and their axes away. **Before the first start: stop the server and copy the users folder.**
+
+Small gaps from part 1, closed:
+- A close-up hero who came back in front of another one stood on the same spot. Now whoever is on the way back lines up behind.
+- The double EXP could carry a hero past the best one, if the best one had fallen and got only half.
+- Tests for an area hit that finds nobody, and for the bag page when the bench changes gear.
+
+## Results of part 2
+Hours until 2-9 is cleared, measured as in part 1. 3 runs each: least / middle / most. Heroes in the line-up are there from the start, although a real squad has no berserker before 2-10.
+
+| Squad | Order | Hours |
+|---|---|---|
+| Archer, Berserker, Fighter | Fighter, Berserker, Archer | 1.8 / 2.6 / 4.4 |
+| | Fighter, Archer, Berserker | 1.8 / 2.9 / 3.9 |
+| | Berserker, Fighter, Archer | 2.7 / 3.4 / 3.6 |
+| | Berserker, Archer, Fighter | 3.5 / 3.6 / 3.9 |
+| | Archer, Fighter, Berserker | 3.1 / 3.8 / 4.4 |
+| | Archer, Berserker, Fighter | 3.3 / 4.0 / 4.2 |
+| Archer, Berserker, Mage | Archer, Berserker, Mage | 2.7 / 2.8 / 3.3 |
+| | Berserker, Archer, Mage | 6.1 / 6.5 / 7.0 |
+| | Mage, Berserker, Archer | 9.4 / 10.2 / 12.8 |
+| | Berserker, Mage, Archer | 9.8 / 11.1 / 12.9 |
+| | Archer, Mage, Berserker | 10.5 / 11.3 / 15.6 |
+| | Mage, Archer, Berserker | 10.2 / 11.7 / 11.9 |
+| Archer, Berserker, Rogue | Rogue, Berserker, Archer | 5.8 / 7.3 / 8.3 |
+| | Rogue, Archer, Berserker | 6.2 / 7.3 / 7.4 |
+| | Berserker, Archer, Rogue | 8.8 / 8.8 / 9.6 |
+| | Berserker, Rogue, Archer | 7.9 / 9.0 / 9.1 |
+| | Archer, Rogue, Berserker | 8.6 / 9.7 / 9.8 |
+| | Archer, Berserker, Rogue | 9.2 / 10.4 / 10.5 |
+| Archer, Fighter, Mage | Archer, Fighter, Mage | 2.7 / 3.1 / 3.9 |
+| | Fighter, Archer, Mage | 7.2 / 9.4 / 9.9 |
+| | Mage, Archer, Fighter | 9.8 / 10.8 / 11.5 |
+| | Mage, Fighter, Archer | 9.8 / 11.1 / 12.5 |
+| | Fighter, Mage, Archer | 10.3 / 11.1 / 12.1 |
+| | Archer, Mage, Fighter | 11.3 / 12.1 / 15.7 |
+| Archer, Fighter, Rogue | Rogue, Fighter, Archer | 6.5 / 7.3 / 7.5 |
+| | Fighter, Rogue, Archer | 6.3 / 7.8 / 8.0 |
+| | Rogue, Archer, Fighter | 7.4 / 8.0 / 8.2 |
+| | Archer, Rogue, Fighter | 8.4 / 8.5 / 9.3 |
+| | Fighter, Archer, Rogue | 8.3 / 8.9 / 9.4 |
+| | Archer, Fighter, Rogue | 8.9 / 9.4 / 9.4 |
+| Archer, Mage, Rogue | Archer, Rogue, Mage | 7.5 / 7.7 / 10.4 |
+| | Rogue, Archer, Mage | 11.4 / 13.3 / 14.4 |
+| | Rogue, Mage, Archer | 14.5 / 15.2 / 15.7 |
+| | Archer, Mage, Rogue | 15.4 / 16.9 / 18.2 |
+| | Mage, Rogue, Archer | 14.5 / 16.9 / 17.0 |
+| | Mage, Archer, Rogue | 17.3 / 17.8 / 21.5 |
+| Berserker, Fighter, Mage | Berserker, Fighter, Mage | 4.2 / 5.4 / 5.6 |
+| | Fighter, Berserker, Mage | 5.5 / 5.5 / 6.5 |
+| | Berserker, Mage, Fighter | 4.6 / 5.6 / 5.9 |
+| | Mage, Berserker, Fighter | 5.2 / 5.9 / 7.3 |
+| | Mage, Fighter, Berserker | 5.1 / 6.2 / 6.4 |
+| | Fighter, Mage, Berserker | 6.4 / 6.7 / 7.7 |
+| Berserker, Fighter, Rogue | Berserker, Rogue, Fighter | 3.5 / 3.6 / 3.6 |
+| | Berserker, Fighter, Rogue | 2.9 / 3.6 / 5.3 |
+| | Fighter, Rogue, Berserker | 3.6 / 3.8 / 4.1 |
+| | Rogue, Fighter, Berserker | 3.3 / 4.0 / 4.4 |
+| | Rogue, Berserker, Fighter | 3.7 / 4.1 / 4.2 |
+| | Fighter, Berserker, Rogue | 3.6 / 4.4 / 5.2 |
+| Berserker, Mage, Rogue | Mage, Rogue, Berserker | 9.2 / 10.1 / 11.9 |
+| | Mage, Berserker, Rogue | 7.9 / 10.1 / 10.7 |
+| | Berserker, Mage, Rogue | 11.6 / 11.6 / 12.0 |
+| | Berserker, Rogue, Mage | 11.4 / 11.6 / 11.7 |
+| | Rogue, Mage, Berserker | 10.0 / 11.7 / 12.8 |
+| | Rogue, Berserker, Mage | 10.7 / 11.9 / 13.1 |
+| Fighter, Mage, Rogue | Rogue, Mage, Fighter | 7.3 / 7.5 / 8.2 |
+| | Rogue, Fighter, Mage | 7.3 / 8.7 / 10.2 |
+| | Mage, Rogue, Fighter | 8.7 / 9.5 / 9.5 |
+| | Mage, Fighter, Rogue | 9.5 / 9.7 / 10.4 |
+| | Fighter, Mage, Rogue | 9.7 / 9.8 / 11.7 |
+| | Fighter, Rogue, Mage | 9.3 / 9.9 / 12.2 |
+
+- All 60 orders clear 2-9 in all 180 runs. The best order of every squad takes 2.6 to 10.1 hours (middle run), so the target holds.
+- Line-ups with one close-up hero and no berserker took exactly as long as in part 1. Fighter with rogue changed a little, because of who stands where after a fall.
+
+Hours to level 30 with today's six line-ups, every chest opened, everybody else on the bench. 3 runs each.
+
+| | Only retries | Goes back 2 stages | Trains first | Farms the best stage |
+|---|---|---|---|---|
+| Fighter, Mage, Archer | 60.6 / 62.6 / 62.7 | 55.2 / 55.4 / 57.6 | 46.6 / 48.6 / 49.3 | 41.1 / 41.1 / 41.6 |
+| Fighter, Archer, Mage | 51.7 / 53.2 / 53.8 | 52.7 / 53.7 / 53.9 | 46.9 / 47.2 / 47.4 | 40.8 / 41.3 / 41.3 |
+| Mage, Fighter, Archer | 58.3 / 60.2 / 63.2 | 54.6 / 56.2 / 56.6 | 46.2 / 47.0 / 48.6 | 40.7 / 40.9 / 41.2 |
+| Mage, Archer, Fighter | 58.4 / 61.8 / 62.9 | 55.2 / 56.0 / 56.4 | 45.6 / 46.0 / 48.8 | 39.5 / 40.3 / 40.9 |
+| Archer, Fighter, Mage | 49.4 / 50.4 / 50.4 | 50.2 / 51.5 / 51.8 | 46.2 / 49.3 / 49.5 | 41.4 / 42.3 / 43.3 |
+| Archer, Mage, Fighter | 58.3 / 59.4 / 61.6 | 55.5 / 55.6 / 56.8 | 46.7 / 46.9 / 47.0 | 39.3 / 40.8 / 40.9 |
+
+Bringing the berserker in right after 2-10. Starts as Fighter, Mage, Archer, goes back 2 stages after 3 wipes. 3 runs each.
+
+| New line-up | At hour | Squad / berserker level then | Hours to catch up | Hours to level 30 |
+|---|---|---|---|---|
+| Berserker, Mage, Archer | 15.0 to 19.4 | 21 to 23 / 20 to 22 | 0 | 57.0 to 59.0 |
+| Archer, Fighter, Berserker | 15.0 to 19.4 | 21 to 23 / 20 to 22 | 0 | 54.1 to 54.8 |
+
+Falls per hour in 1st place, with Mage and Archer behind. 3 hours on one stage with Repeat on, 6 runs. In brackets: wipes per hour.
+
+| Where | Fighter | Rogue | Berserker |
+|---|---|---|---|
+| 1-8, level 15, Rare gear | 37.5 (0) | 45.6 (0) | 18.8 (0) |
+| 2-1, level 15, Rare gear | 62.9 (19.0) | 69.7 (34.7) | 57.8 (15.4) |
+| 2-5, level 23, Epic gear | 61.6 (9.8) | 72.7 (22.8) | 53.6 (4.2) |
+| 3-1, level 28, Epic gear | 65.3 (17.2) | 69.6 (27.7) | 51.3 (10.1) |
+| 3-5, level 40, Epic gear | 56.7 (14.3) | 73.8 (26.4) | 49.6 (6.6) |
+| 3-10, level 60, best gear | 31.3 (0) | 43.8 (0) | 9.3 (0) |
+
+- Where the squad is strong enough, the berserker falls half as often as the fighter. Where it is not, they fall nearly as often.
+- These squads use the first four skills of every hero. A smaller check on 3-10 with a weaker archer (one skill) gave 20 to 37 falls per hour for four choices of berserker skills, also with the berserker alone.
+
+Misses and doubts:
+- "Trains first" and "farms" are still under 48 hours for many or all runs, as before this step.
+- The berserker is the sturdiest of the three in 1st place everywhere, although the fighter is meant to be the tank. The passive for the fighter (next step) should answer that.
+
+Try it: `node tests/pace.js orders 3`, `node tests/pace.js berserker 3` and `node tests/pace.js falls 6`. The first takes about a minute.
 
 ## Not here
 Passive trees and passives for the other three heroes: see "Builds" in docs/DESIGN.md. Critical hits, healing by damage, rage and their limits are plain numbers in one place, so passives can change them later.
