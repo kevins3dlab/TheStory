@@ -80,8 +80,8 @@ A squad at level 45 on 2-10 with Epic gear of tier 5, 2 runs for each line-up, o
 
 Not quite on target:
 - A player who only retries still wipes 22 to 26 times an hour. A squad that never leaves a stage it cannot win loses every try, and a try takes about 2.5 minutes. Only longer tries or going back can lower it.
-- From 3-3 on, one stage takes 6 to 9 hours in the middle and up to 28 at worst. Levels take 5 hours each there.
-- In a second run of 200 hours, 1 run for each line-up and player, all 12 cleared 3-10, after 53 to 157 hours.
+- 3-3 and 3-4 take 6 to 9 hours in the middle and up to 28 at worst. A level takes about 5 hours there.
+- After level 30 the walls are longer than a contest should be. In a second run of 200 hours, 1 run for each line-up and player, 3-7 to 3-10 took 7 to 23 hours each in the middle and 39 at worst. All 12 runs cleared 3-10, after 53 to 157 hours.
 - The walls are not only at the area bosses: 2-10 is one, but 3-3, 3-4 and 3-7 are as long.
 - Archer, Fighter, Mage gets through 2-10 three times as fast as most. With the archer in front the falls are spread out, so somebody is always standing. It was the strongest before too. Not changed here.
 - Without any gear a squad clears 2-1 after 62 hours. Slow, but it never stops.
