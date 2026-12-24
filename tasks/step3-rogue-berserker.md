@@ -32,7 +32,7 @@ Fast, fragile, and lives from lucky hits.
 
 ## The berserker
 Slow, heavy, and more dangerous the worse it gets.
-- Fights up close with a big axe. As much HP as the fighter, but nothing to protect it.
+- Fights up close with a big axe. Less HP than the fighter, and nothing to protect it.
 - **Rage:** the less HP is left, the harder the hits, up to 80% more. The HP bar glows as the rage grows.
 - **Blood Thirst (always on, added at the owner's wish):** a part of all damage dealt comes back as HP. The angrier, the bigger the part, so the berserker fights their way back up instead of lying down all the time. There is a limit for each second, so no number of monsters makes them immortal.
 
@@ -183,24 +183,24 @@ Hours until 2-9 is cleared, measured as in part 1. 3 runs each: least / middle /
 
 | Squad | Order | Hours |
 |---|---|---|
-| Archer, Berserker, Fighter | Fighter, Berserker, Archer | 1.8 / 2.6 / 4.4 |
-| | Fighter, Archer, Berserker | 1.8 / 2.9 / 3.9 |
-| | Berserker, Fighter, Archer | 2.7 / 3.4 / 3.6 |
-| | Berserker, Archer, Fighter | 3.5 / 3.6 / 3.9 |
-| | Archer, Fighter, Berserker | 3.1 / 3.8 / 4.4 |
-| | Archer, Berserker, Fighter | 3.3 / 4.0 / 4.2 |
-| Archer, Berserker, Mage | Archer, Berserker, Mage | 2.7 / 2.8 / 3.3 |
-| | Berserker, Archer, Mage | 6.1 / 6.5 / 7.0 |
-| | Mage, Berserker, Archer | 9.4 / 10.2 / 12.8 |
-| | Berserker, Mage, Archer | 9.8 / 11.1 / 12.9 |
-| | Archer, Mage, Berserker | 10.5 / 11.3 / 15.6 |
-| | Mage, Archer, Berserker | 10.2 / 11.7 / 11.9 |
-| Archer, Berserker, Rogue | Rogue, Berserker, Archer | 5.8 / 7.3 / 8.3 |
-| | Rogue, Archer, Berserker | 6.2 / 7.3 / 7.4 |
-| | Berserker, Archer, Rogue | 8.8 / 8.8 / 9.6 |
-| | Berserker, Rogue, Archer | 7.9 / 9.0 / 9.1 |
-| | Archer, Rogue, Berserker | 8.6 / 9.7 / 9.8 |
-| | Archer, Berserker, Rogue | 9.2 / 10.4 / 10.5 |
+| Archer, Berserker, Fighter | Berserker, Archer, Fighter | 4.4 / 4.5 / 5.4 |
+| | Berserker, Fighter, Archer | 4.1 / 4.6 / 6.0 |
+| | Archer, Fighter, Berserker | 4.2 / 5.2 / 5.9 |
+| | Archer, Berserker, Fighter | 5.0 / 5.2 / 5.5 |
+| | Fighter, Berserker, Archer | 5.3 / 5.3 / 6.4 |
+| | Fighter, Archer, Berserker | 4.2 / 6.4 / 7.2 |
+| Archer, Berserker, Mage | Archer, Berserker, Mage | 3.6 / 3.7 / 5.1 |
+| | Berserker, Archer, Mage | 7.8 / 9.8 / 10.4 |
+| | Archer, Mage, Berserker | 11.7 / 13.2 / 17.9 |
+| | Mage, Berserker, Archer | 13.4 / 13.5 / 16.9 |
+| | Berserker, Mage, Archer | 12.5 / 14.7 / 16.1 |
+| | Mage, Archer, Berserker | 12.7 / 15.4 / 15.9 |
+| Archer, Berserker, Rogue | Berserker, Archer, Rogue | 9.1 / 9.2 / 9.6 |
+| | Rogue, Archer, Berserker | 9.4 / 9.6 / 10.4 |
+| | Rogue, Berserker, Archer | 9.0 / 9.7 / 9.8 |
+| | Berserker, Rogue, Archer | 8.6 / 9.7 / 10.2 |
+| | Archer, Rogue, Berserker | 9.4 / 10.2 / 10.7 |
+| | Archer, Berserker, Rogue | 9.0 / 10.3 / 12.2 |
 | Archer, Fighter, Mage | Archer, Fighter, Mage | 2.7 / 3.1 / 3.9 |
 | | Fighter, Archer, Mage | 7.2 / 9.4 / 9.9 |
 | | Mage, Archer, Fighter | 9.8 / 10.8 / 11.5 |
@@ -219,24 +219,24 @@ Hours until 2-9 is cleared, measured as in part 1. 3 runs each: least / middle /
 | | Archer, Mage, Rogue | 15.4 / 16.9 / 18.2 |
 | | Mage, Rogue, Archer | 14.5 / 16.9 / 17.0 |
 | | Mage, Archer, Rogue | 17.3 / 17.8 / 21.5 |
-| Berserker, Fighter, Mage | Berserker, Fighter, Mage | 4.2 / 5.4 / 5.6 |
-| | Fighter, Berserker, Mage | 5.5 / 5.5 / 6.5 |
-| | Berserker, Mage, Fighter | 4.6 / 5.6 / 5.9 |
-| | Mage, Berserker, Fighter | 5.2 / 5.9 / 7.3 |
-| | Mage, Fighter, Berserker | 5.1 / 6.2 / 6.4 |
-| | Fighter, Mage, Berserker | 6.4 / 6.7 / 7.7 |
-| Berserker, Fighter, Rogue | Berserker, Rogue, Fighter | 3.5 / 3.6 / 3.6 |
-| | Berserker, Fighter, Rogue | 2.9 / 3.6 / 5.3 |
-| | Fighter, Rogue, Berserker | 3.6 / 3.8 / 4.1 |
-| | Rogue, Fighter, Berserker | 3.3 / 4.0 / 4.4 |
-| | Rogue, Berserker, Fighter | 3.7 / 4.1 / 4.2 |
-| | Fighter, Berserker, Rogue | 3.6 / 4.4 / 5.2 |
-| Berserker, Mage, Rogue | Mage, Rogue, Berserker | 9.2 / 10.1 / 11.9 |
-| | Mage, Berserker, Rogue | 7.9 / 10.1 / 10.7 |
-| | Berserker, Mage, Rogue | 11.6 / 11.6 / 12.0 |
-| | Berserker, Rogue, Mage | 11.4 / 11.6 / 11.7 |
-| | Rogue, Mage, Berserker | 10.0 / 11.7 / 12.8 |
-| | Rogue, Berserker, Mage | 10.7 / 11.9 / 13.1 |
+| Berserker, Fighter, Mage | Berserker, Fighter, Mage | 6.7 / 7.2 / 7.6 |
+| | Mage, Berserker, Fighter | 7.5 / 7.5 / 7.7 |
+| | Berserker, Mage, Fighter | 6.2 / 7.6 / 9.2 |
+| | Mage, Fighter, Berserker | 6.4 / 7.7 / 9.1 |
+| | Fighter, Berserker, Mage | 7.7 / 7.8 / 8.5 |
+| | Fighter, Mage, Berserker | 7.6 / 8.1 / 9.1 |
+| Berserker, Fighter, Rogue | Fighter, Berserker, Rogue | 4.7 / 4.8 / 5.9 |
+| | Berserker, Fighter, Rogue | 3.4 / 4.8 / 4.9 |
+| | Rogue, Berserker, Fighter | 4.5 / 5.3 / 5.6 |
+| | Fighter, Rogue, Berserker | 5.2 / 5.8 / 7.3 |
+| | Rogue, Fighter, Berserker | 5.3 / 6.0 / 7.0 |
+| | Berserker, Rogue, Fighter | 5.4 / 6.7 / 8.3 |
+| Berserker, Mage, Rogue | Rogue, Mage, Berserker | 9.7 / 10.8 / 11.2 |
+| | Rogue, Berserker, Mage | 9.8 / 11.2 / 13.0 |
+| | Mage, Rogue, Berserker | 10.7 / 11.9 / 12.0 |
+| | Berserker, Rogue, Mage | 12.0 / 12.0 / 13.4 |
+| | Mage, Berserker, Rogue | 10.9 / 12.4 / 13.0 |
+| | Berserker, Mage, Rogue | 11.9 / 12.9 / 13.7 |
 | Fighter, Mage, Rogue | Rogue, Mage, Fighter | 7.3 / 7.5 / 8.2 |
 | | Rogue, Fighter, Mage | 7.3 / 8.7 / 10.2 |
 | | Mage, Rogue, Fighter | 8.7 / 9.5 / 9.5 |
@@ -244,7 +244,7 @@ Hours until 2-9 is cleared, measured as in part 1. 3 runs each: least / middle /
 | | Fighter, Mage, Rogue | 9.7 / 9.8 / 11.7 |
 | | Fighter, Rogue, Mage | 9.3 / 9.9 / 12.2 |
 
-- All 60 orders clear 2-9 in all 180 runs. The best order of every squad takes 2.6 to 10.1 hours (middle run), so the target holds.
+- All 60 orders clear 2-9 in all 180 runs. The best order of every squad takes 3.1 to 10.8 hours (middle run), so the target holds.
 - Line-ups with one close-up hero and no berserker took exactly as long as in part 1. Fighter with rogue changed a little, because of who stands where after a fall.
 
 Hours to level 30 with today's six line-ups, every chest opened, everybody else on the bench. 3 runs each.
@@ -262,26 +262,26 @@ Bringing the berserker in right after 2-10. Starts as Fighter, Mage, Archer, goe
 
 | New line-up | At hour | Squad / berserker level then | Hours to catch up | Hours to level 30 |
 |---|---|---|---|---|
-| Berserker, Mage, Archer | 15.0 to 19.4 | 21 to 23 / 20 to 22 | 0 | 57.0 to 59.0 |
-| Archer, Fighter, Berserker | 15.0 to 19.4 | 21 to 23 / 20 to 22 | 0 | 54.1 to 54.8 |
+| Berserker, Mage, Archer | 15.0 to 19.4 | 21 to 23 / 20 to 22 | 0 | 59.4 to 61.3 |
+| Archer, Fighter, Berserker | 15.0 to 19.4 | 21 to 23 / 20 to 22 | 0 | 54.7 to 57.3 |
 
 Falls per hour in 1st place, with Mage and Archer behind. 3 hours on one stage with Repeat on, 6 runs. In brackets: wipes per hour.
 
 | Where | Fighter | Rogue | Berserker |
 |---|---|---|---|
-| 1-8, level 15, Rare gear | 37.5 (0) | 45.6 (0) | 18.8 (0) |
-| 2-1, level 15, Rare gear | 62.9 (19.0) | 69.7 (34.7) | 57.8 (15.4) |
-| 2-5, level 23, Epic gear | 61.6 (9.8) | 72.7 (22.8) | 53.6 (4.2) |
-| 3-1, level 28, Epic gear | 65.3 (17.2) | 69.6 (27.7) | 51.3 (10.1) |
-| 3-5, level 40, Epic gear | 56.7 (14.3) | 73.8 (26.4) | 49.6 (6.6) |
-| 3-10, level 60, best gear | 31.3 (0) | 43.8 (0) | 9.3 (0) |
+| 1-8, level 15, Rare gear | 37.5 (0.0) | 45.6 (0.0) | 35.7 (0.0) |
+| 2-1, level 15, Rare gear | 62.9 (19.0) | 69.7 (34.7) | 64.8 (24.9) |
+| 2-5, level 23, Epic gear | 61.6 (9.8) | 72.7 (22.8) | 68.4 (15.1) |
+| 3-1, level 28, Epic gear | 65.3 (17.2) | 69.6 (27.7) | 71.7 (22.9) |
+| 3-5, level 40, Epic gear | 56.7 (14.3) | 73.8 (26.4) | 58.4 (20.9) |
+| 3-10, level 60, best gear | 31.3 (0.0) | 43.8 (0.0) | 30.7 (0.0) |
 
-- Where the squad is strong enough, the berserker falls half as often as the fighter. Where it is not, they fall nearly as often.
+- First built with 135 HP and 14 more for each level. Then the berserker was the sturdiest of the three everywhere, although the fighter is meant to be the tank. So it is 118 and 12 now, and everything about the berserker here was measured again. The smaller check below and the 8% above are from before that.
 - These squads use the first four skills of every hero. A smaller check on 3-10 with a weaker archer (one skill) gave 20 to 37 falls per hour for four choices of berserker skills, also with the berserker alone.
 
 Misses and doubts:
 - "Trains first" and "farms" are still under 48 hours for many or all runs, as before this step.
-- The berserker is the sturdiest of the three in 1st place everywhere, although the fighter is meant to be the tank. The passive for the fighter (next step) should answer that.
+- In 1st place on 1-8, and on 3-10 with the best gear, the berserker falls about as often as the fighter. On the stages between, the fighter falls less often, and the squad wipes clearly less. A passive for the fighter comes later.
 
 Try it: `node tests/pace.js orders 3`, `node tests/pace.js berserker 3` and `node tests/pace.js falls 6`. The first takes about a minute.
 

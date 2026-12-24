@@ -23,7 +23,7 @@ export const CLASSES = {
   },
   berserker: {
     name: 'Berserker', about: 'Slow and heavy. Most dangerous when badly hurt.', unlock: 20,
-    hp: 135, hpUp: 14, atk: 12, atkUp: 2.3, range: 60, attackEvery: 1.15, luck: { rage: 0.8, drain: 0.05, drainRage: 0.2, healPerSecond: 0.035 },
+    hp: 118, hpUp: 12, atk: 12, atkUp: 2.3, range: 60, attackEvery: 1.15, luck: { rage: 0.8, drain: 0.05, drainRage: 0.2, healPerSecond: 0.035 },
   },
 };
 
