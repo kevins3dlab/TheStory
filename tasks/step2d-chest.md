@@ -1,5 +1,5 @@
 # Step 2d: Chest
-Status: plan approved by the owner, 2026-12-23. Being built on branch chest.
+Status: built, not reviewed, 2026-12-23. On branch chest.
 Goal: something to look forward to every 10 minutes or so, and a small reward for being there.
 
 This replaces the numbers in Part 3 of step2-gear-map-chest.md. Those were written before the 48 to 72 hour target for level 30.
@@ -50,6 +50,54 @@ Hours to level 30, simulated in a trial copy: 3 line-ups, 1 run of luck each, al
 - Saves get the gauge, the EXP inside and the stage for the item. Save version 5. Old saves start with an empty gauge and keep everything else.
 - The server checks the new numbers against the most a chest could ever hold.
 - The gauge does not make a screen reader talk with every monster, only when the chest is ready.
+
+## As built
+- A break is 9 normal attacks. With all three standing it takes 3.4 to 4 seconds, from the moment the chest falls. One hero alone needs 8 to 12, which is longer than the 3 to 6 that were asked for, but others are back after 8 seconds at most.
+- Gloves do not make the squad hit the chest faster, or it would take less time at level 50. Skills are not used on it. Heals still go off, and a tapped skill waits for the next fight.
+- The save holds the full EXP of the monsters. The fifth is taken when the chest breaks.
+- The button is a wish, `called`. It is not saved: after a reload the gauge is full and the button has to be pressed again. Pressing while the chest is coming does nothing but say so.
+- **Full bag, one rule: with no room for the item, nothing is paid and nothing is taken away.** It is checked at the button, when the chest would come and at the last hit. At the last hit the chest leaves, the gauge stays full and the squad walks on. The wish stays too, so the chest comes after the first fight won with room in the bag.
+- After the last fight of a stage, the stage is cleared first (time, Repeat, next stage). Then the chest comes, before the first fight of what follows.
+- The chest is not in the list of monsters, so nothing counts it, and it gives no gold. It is `game.chest.here`.
+- Check of a save: a gauge from 0 to 260, and never more EXP than that many bosses on the furthest open stage would give. That is far above a real chest (up to about 18 times), but it never cuts a real one. The stage has to be an open one, and only a full gauge has it. Without a good one it becomes the stage the squad is on.
+- Saving: a monster already changed gold and EXP in the save, so the gauge adds no writes to the autosave of every 3 seconds. One extra save comes right after a chest breaks.
+- The old game cannot read version 5 saves. Stop the server and copy the users folder before the first start, to be able to go back.
+
+## Results
+Hours to level 30, simulated, always wearing the best gear found. Least, middle and most of 3 runs of luck for each line-up with every chest opened.
+
+| Chests opened | Only retries | Goes back 2 stages | Trains first | Farms the best stage |
+|---|---|---|---|---|
+| Fighter, Mage, Archer | 58.8 / 59.6 / 61.6 | 54.8 / 55.4 / 55.8 | 45.8 / 46.7 / 47.3 | 40.8 / 40.8 / 41.3 |
+| Fighter, Archer, Mage | 51.2 / 51.9 / 54.5 | 51.2 / 52.5 / 54.9 | 46.9 / 46.9 / 47.7 | 40.7 / 41.8 / 42.0 |
+| Mage, Fighter, Archer | 57.2 / 60.3 / 62.5 | 54.5 / 55.1 / 55.6 | 45.9 / 46.0 / 47.6 | 40.5 / 40.6 / 40.7 |
+| Mage, Archer, Fighter | 57.9 / 59.8 / 61.1 | 54.9 / 55.7 / 56.5 | 46.8 / 46.9 / 48.2 | 38.8 / 40.0 / 40.3 |
+| Archer, Fighter, Mage | 47.8 / 48.4 / 48.8 | 50.0 / 51.6 / 52.9 | 47.0 / 48.9 / 49.9 | 43.1 / 43.6 / 44.0 |
+| Archer, Mage, Fighter | 58.7 / 59.9 / 60.0 | 54.5 / 54.5 / 55.3 | 45.3 / 46.2 / 49.0 | 39.4 / 39.6 / 39.8 |
+
+The same, never opened. 2 runs of luck for each line-up, both shown.
+
+| Never opened | Only retries | Goes back 2 stages | Trains first | Farms the best stage |
+|---|---|---|---|---|
+| Fighter, Mage, Archer | 74.3, 74.4 | 65.3, 66.3 | 54.6, 56.1 | 48.3, 48.9 |
+| Fighter, Archer, Mage | 63.8, 64.1 | 64.0, 65.3 | 55.6, 56.4 | 48.4, 49.7 |
+| Mage, Fighter, Archer | 72.2, 73.1 | 67.1, 67.7 | 54.2, 57.0 | 47.8, 48.0 |
+| Mage, Archer, Fighter | 73.9, 75.9 | 66.5, 67.1 | 54.8, 57.2 | 47.4, 47.6 |
+| Archer, Fighter, Mage | 59.4, 59.7 | 57.8, 58.3 | 58.1, 58.2 | 51.8, 53.5 |
+| Archer, Mage, Fighter | 70.4, 71.6 | 65.1, 65.7 | 52.7, 54.0 | 47.8, 48.0 |
+
+- "Trains first" repeats a stage 2 back after 3 wipes, until everybody has a new level. "Farms" has Repeat on for the one of the 5 highest cleared stages that gives the most EXP an hour, and makes one try at the next stage for every new level.
+- Chests an hour, in the middle: 5 for only retries and goes back, 6 for trains first, 10 for the farmer.
+
+Misses:
+- **The target is 48 to 72 hours for everybody who opens every chest. The farmer is far under it: 39 to 44 hours, in every line-up.** The 15% and the chest cancel each other out for this player, who was too fast before the chest too.
+- "Trains first" is just under it: 45 to 50 hours. 14 of the 18 runs take less than 48.
+- "Only retries" with Archer, Fighter, Mage has one run just under 48 hours (47.8). The other line-ups and "goes back" hold.
+- Never opening costs more than the plan said: about 11 to 15 hours in the middle for only retries, instead of 7 to 13. Some of those runs pass 72 hours, up to 75.9.
+- Without gear, 1-4 can now be lost twice before it is cleared. It was once. With gear nothing changes there. The test for it was changed on purpose.
+- Nothing was tuned again. That is a choice for the owner.
+
+Try it: `node tests/pace.js 120 1 0 30` takes about a minute and stops at level 30. Add `never` for the player who never opens a chest.
 
 ## Not here
 More than one waiting chest, different kinds of chests, combine, rerolls, upgrades, new classes.

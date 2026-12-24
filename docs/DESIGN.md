@@ -13,7 +13,7 @@
 ## Difficulty (owner, 2026-12-23)
 - Finishing a stage is never guaranteed. Monsters should outgrow the squad until gear, skills or levels improve.
 - Players should struggle, stall, replay earlier stages to get stronger, then break through. Stage 5 in step 1 felt like a good struggle.
-- Level 30 takes 48 to 72 hours of play, by EXP alone. Measured: 52 to 68 hours, and 41 to 47 for a player who farms the best cleared stage with Repeat on (step 2c). Late fights are long, not suddenly deadly: monster HP grows faster than attack.
+- Level 30 takes 48 to 72 hours of play, by EXP alone. Measured with every chest opened: 48 to 63 hours, 45 to 50 for a player who trains after every wall, and 39 to 44 for one who farms the best cleared stage with Repeat on (step 2d). Late fights are long, not suddenly deadly: monster HP grows faster than attack.
 - Check stall points by simulation whenever gear, EXP or monster numbers change.
 
 ## Screens
@@ -35,7 +35,8 @@
   - Side panel: selected stage, best clear time, highest stage cleared, and an Enter button that is disabled for locked stages.
   - Any cleared stage can be replayed.
 - Fight window extras: a short message for each drop, bag button showing used and total space, bag shows how many drops of each gear type.
-- Chest: a gauge that fills while fighting, then becomes a button. Pressing it drops a chest in front of the squad, who break it for a lot of EXP. Amount to be tuned.
+- Chest: a gauge that fills while fighting, then becomes a button. Pressing it drops a chest in front of the squad, who break it for EXP and one item.
+  - Built in step 2d: full after 260 monsters, a fifth of their EXP for every hero, an item with the odds of a boss. It never opens by itself.
 - Keep fight effects readable. Do not cover the heroes, HP bars or monsters.
 - Coin shop: two tabs, prices, limited stock. Proposed: outfits and small boosts (not yet agreed).
 

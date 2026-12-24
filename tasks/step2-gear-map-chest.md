@@ -1,5 +1,5 @@
 # Step 2: Gear, stage map and chest
-Status: plan approved by the owner, 2026-12-23. Part 1 is in step2a-gear-and-bag.md. Part 2 is in step2b-stage-map.md. Part 3 is not started.
+Status: plan approved by the owner, 2026-12-23. Part 1 is in step2a-gear-and-bag.md. Part 2 is in step2b-stage-map.md. Part 3 is in step2d-chest.md.
 Goal: the squad stalls, the player gets stronger through gear and replays, then breaks through.
 
 Three parts, built and playable one after the other. Each gets its own task file when it starts, and goes builder, checker, explainer.
@@ -41,6 +41,7 @@ Three parts, built and playable one after the other. Each gets its own task file
 - Not in this part: first-clear rewards, new monsters or scenery for areas 2 and 3, Chaos mode.
 
 ## Part 3: Chest
+The numbers here are old. step2d-chest.md has the ones that were built.
 - A gauge fills as monsters fall, full after about 3 stages. Then it becomes a button.
 - Pressing it drops a chest in front of the squad between two fights. The squad breaks it. It does not fight back.
 - It gives about one full stage of EXP, and one item. The gauge then starts again. It is saved, and is not lost in a wipe.
