@@ -136,8 +136,8 @@ export function createHud({ onRepeat, onAutoAll, onTap }) {
     setText($('gold'), game.gold.toLocaleString('en'));
     setText($('repeat'), `Repeat: ${game.repeat ? 'on' : 'off'}`);
     $('repeat').setAttribute('aria-pressed', game.repeat);
-    setText($('auto-all'), `All auto: ${game.autoAll ? 'on' : 'off'}`);
-    $('auto-all').setAttribute('aria-pressed', game.autoAll);
+    setText($('auto-all'), `Skills: ${game.autoAll ? 'all auto' : 'my settings'}`);
+    $('auto-all').classList.toggle('on', game.autoAll);
 
     const now = String(game.fight);
     if ($('gauge').dataset.now !== now) {

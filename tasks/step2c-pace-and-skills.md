@@ -93,7 +93,7 @@ Try it: `npm run pace` takes a few minutes. `node tests/pace.js 24 1` is a quick
 - If the first tapped skill cannot be used yet, a later one goes first. A tapped guard waits for a target in range, like every skill that is not a heal.
 - "Full HP" for a tapped heal means full as shown, so less than one missing HP does not count.
 - Manual is a list of skills for each hero, so taking a skill off and putting it back keeps its setting. setManual in src/rules/team.js.
-- The squad button says "All auto". With it off, skills set to Auto still go off by themselves.
+- The squad button says "Skills: all auto" or "Skills: my settings". The first label, "All auto: off", sounded as if every skill had stopped.
 - Marks on a skill button: a dark clock is recovering, M is Manual, a number is a tapped skill that waits (1 goes first).
 - Skill buttons are made once and only their contents change. 44 px at 320 px wide in 2 rows of 2, 48 px and up to 4 in a row where there is room.
 - The old game cannot read version 4 saves. Stop the server and copy the users folder before the first start, to be able to go back.

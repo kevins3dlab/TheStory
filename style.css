@@ -55,7 +55,7 @@ button, select, input {
 button:hover:not(:disabled), select:hover { border-color: var(--amber); }
 button:disabled { cursor: default; color: var(--soft); background: none; border-style: dashed; }
 :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
-button[aria-pressed="true"], button.primary:not(:disabled) { background: var(--amber); border-color: var(--amber); color: var(--night); }
+button[aria-pressed="true"], button.on, button.primary:not(:disabled) { background: var(--amber); border-color: var(--amber); color: var(--night); }
 
 /* Fight window */
 #fight { background: var(--deep); border: 2px solid var(--amber); border-radius: 14px; overflow: hidden; }
