@@ -9,6 +9,8 @@
 // below:  only heal when somebody is under this part of their HP
 // stun:   seconds the monster is dazed
 // crit:   always a critical hit
+// cost:   part of max HP the caster pays for it. Never the last HP: without enough the skill waits
+// above:  by itself it only goes off with more than this part of HP. A tap does not mind
 // speed:  how fast it flies, for skills that should be slower than a normal shot
 export const SKILLS = {
   heavySwing: { cls: 'fighter', name: 'Heavy Swing', level: 1, cd: 4, kind: 'strike', power: 2, about: 'One big hit.' },
@@ -38,4 +40,11 @@ export const SKILLS = {
   bladeSpin: { cls: 'rogue', name: 'Blade Spin', level: 12, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits everything nearby.' },
   flurry: { cls: 'rogue', name: 'Flurry', level: 20, cd: 12, kind: 'strike', power: 0.8, hits: 5, about: 'Five cuts in a row, each can be critical.' },
   lightsOut: { cls: 'rogue', name: 'Lights Out', level: 30, cd: 16, kind: 'strike', power: 3.5, crit: true, about: 'One huge hit, always critical.' },
+
+  bigChop: { cls: 'berserker', name: 'Big Chop', level: 1, cd: 5, kind: 'strike', power: 2.4, about: 'One very heavy hit.' },
+  wildSwing: { cls: 'berserker', name: 'Wild Swing', level: 3, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits a small group.' },
+  hotSoup: { cls: 'berserker', name: 'Hot Soup', level: 8, cd: 14, kind: 'heal', self: true, amount: 0.25, below: 0.4, about: 'Heals the berserker when badly hurt.' },
+  roar: { cls: 'berserker', name: 'Roar', level: 12, cd: 12, kind: 'area', power: 1, radius: 100, stun: 1.2, about: 'Hurts and dazes everything nearby.' },
+  recklessBlow: { cls: 'berserker', name: 'Reckless Blow', level: 20, cd: 12, kind: 'strike', power: 4, cost: 0.12, above: 0.3, about: 'A giant hit that costs 12% of max HP, but never the last of it.' },
+  redStorm: { cls: 'berserker', name: 'Red Storm', level: 30, cd: 16, kind: 'area', power: 3.6, radius: 120, about: 'Spins through a whole group.' },
 };

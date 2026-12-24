@@ -34,8 +34,8 @@ const duel = (game, extra = {}) => {
   return hero(game, 'fighter');
 };
 
-test('data: 7 types, 4 slots, 8 tiers, 4 ranks, and a higher tier or rank is always stronger', () => {
-  assert.deepEqual([Object.keys(GEAR).length, Object.keys(GEAR_SLOTS).length, TIERS.length, Object.keys(RANKS).length], [7, 4, 8, 4]);
+test('data: 8 types, 4 slots, 8 tiers, 4 ranks, and a higher tier or rank is always stronger', () => {
+  assert.deepEqual([Object.keys(GEAR).length, Object.keys(GEAR_SLOTS).length, TIERS.length, Object.keys(RANKS).length], [8, 4, 8, 4]);
   for (const cls of Object.keys(CLASSES)) assert.equal(Object.values(GEAR).filter((g) => g.cls === cls && g.slot === 'weapon').length, 1);
   for (const key of ['odds', 'bossOdds']) assert.equal(Object.values(RANKS).reduce((sum, r) => sum + r[key], 0), 100);
   for (let tier = 1; tier <= 8; tier++) {
@@ -224,7 +224,7 @@ test('balance: early stages are safe, no gear stalls, and gear gets past the wal
 
 test('every gear type has its own icon that draws, and comes back after a graphics reset', async () => {
   assert.deepEqual(Object.keys(GEAR_ICONS), Object.keys(GEAR));
-  assert.equal(new Set(Object.values(GEAR_ICONS).map((i) => i.color)).size, 7);
+  assert.equal(new Set(Object.values(GEAR_ICONS).map((i) => i.color)).size, 8);
   globalThis.window = { devicePixelRatio: 1 };
   const { keepDrawn } = await import('../src/ui/skill-icons.js');
   for (const type of Object.keys(GEAR)) {

@@ -7,7 +7,7 @@ import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BI
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
-import { heroStats, monsterExp } from './levels.js';
+import { heroStats, monsterExp, rageOf } from './levels.js';
 import { isOpen, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, freshProgress } from './team.js';
 
@@ -224,12 +224,14 @@ function waitToRevive(game, hero, dt) {
   emit(game, { type: 'revive', hero: hero.cls, x: hero.x });
 }
 
-// Close-up heroes strike past the ones before them in the line-up.
-function rangeOf(game, hero) {
-  const { range, shot } = CLASSES[hero.cls];
-  if (shot) return range;
-  return range + BEHIND * game.heroes.slice(0, game.heroes.indexOf(hero)).filter((h) => !h.fallen && !h.returning && !CLASSES[h.cls].shot).length;
+// Close-up heroes strike past the ones before them. row: who is on the road, front first. Somebody who is not in it stands in front.
+export function rangeIn(row, { cls }) {
+  const { range, shot } = CLASSES[cls];
+  return shot ? range : range + BEHIND * Math.max(0, row.filter((h) => !CLASSES[h.cls].shot).findIndex((h) => h.cls === cls));
 }
+
+// Whoever is still on the way back lines up behind the others, because nobody makes room by stepping back.
+const rangeOf = (game, hero) => rangeIn(standing(game).sort((a, b) => a.returning - b.returning), hero);
 
 const targetOf = (game, hero) => {
   // A returning hero steps fully onto the screen before stopping to fight.
@@ -313,6 +315,8 @@ function castSkill(game, hero, id, target, tapped) {
     return true;
   }
   if (!target) return false;
+  const cost = maxHp(hero) * (skill.cost ?? 0);
+  if (cost && (hero.hp - cost < 1 || (!tapped && hero.hp / maxHp(hero) <= skill.above))) return false;
   if (skill.kind === 'guard') {
     used({ toX: hero.x, targets: [hero.cls] });
     hero.guardFor = skill.time;
@@ -322,6 +326,11 @@ function castSkill(game, hero, id, target, tapped) {
   }
   used({ toX: target.x, targets: [target.id] });
   for (let i = 0; i < (skill.hits ?? 1); i++) launch(game, hero, target, skill, i * 0.12, id);
+  // Paid after the hit, so the price adds no rage to the hit it pays for.
+  if (cost) {
+    hero.hp -= cost;
+    emit(game, { type: 'cost', hero: hero.cls, amount: Math.round(cost), x: hero.x });
+  }
   return true;
 }
 
@@ -348,9 +357,10 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
   const { atk, critChance, critPower, critHeal, critHealMost } = heroStats(hero);
   // Once for each hit, so also once for a whole group. Without any chance no luck is used up, and the same drops follow.
   const crit = !!skill.crit || (critChance > 0 && game.random() < critChance);
-  const damage = atk * skill.power * (crit ? critPower : 1);
+  const { power, drain } = rageOf(hero);
+  const damage = atk * skill.power * power * (crit ? critPower : 1);
   const hit = {
-    skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls,
+    skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
     heal: crit ? Math.min(damage * critHeal, maxHp(hero) * critHealMost) : 0,
   };
   const kind = CLASSES[hero.cls].shot;
@@ -386,19 +396,21 @@ function nextTarget(game, shot) {
   return nearest(ahead, shot.aimX);
 }
 
-function land(game, targetId, x, { skill, damage, radius, stun, crit, heal: back, by }) {
+function land(game, targetId, x, { skill, damage, radius, stun, crit, heal: back, drain, by }) {
   if (game.chest.here?.id === targetId) return hitChest(game);
   // With nobody left to hit, a single shot ends quietly.
   if (skill && (radius || game.monsters.some((m) => m.id === targetId && m.hp > 0))) emit(game, { type: 'impact', skill, x, radius, monster: targetId });
   let landed = false;
+  let dealt = 0; // only what the monsters still had, so hitting harder than needed heals nothing extra
   for (const m of game.monsters) {
     if (m.hp <= 0 || (radius ? Math.abs(m.x - x) > radius : m.id !== targetId)) continue;
+    dealt += Math.min(m.hp, damage);
     m.hp -= damage;
     m.stunFor = Math.max(m.stunFor, stun);
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(damage), x: m.x, skill, crit });
     landed = true;
   }
-  if (landed && back) healByDamage(game, game.heroes.find((h) => h.cls === by), back);
+  if (landed && (back || drain)) healByDamage(game, game.heroes.find((h) => h.cls === by), back + dealt * drain);
 }
 
 // ---------- monsters ----------

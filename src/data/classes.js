@@ -21,11 +21,17 @@ export const CLASSES = {
     name: 'Rogue', about: 'Fast and fragile. Lives from lucky hits.', unlock: 10,
     hp: 95, hpUp: 10, atk: 8, atkUp: 1.6, range: 60, attackEvery: 0.6, luck: { critChance: 0.25, critHeal: 0.25 },
   },
+  berserker: {
+    name: 'Berserker', about: 'Slow and heavy. Most dangerous when badly hurt.', unlock: 20,
+    hp: 135, hpUp: 14, atk: 12, atkUp: 2.3, range: 60, attackEvery: 1.15, luck: { rage: 0.8, drain: 0.05, drainRage: 0.2, healPerSecond: 0.035 },
+  },
 };
 
-// Critical hits and healing by damage, for everybody. heroStats in rules/levels.js works out the numbers of one hero.
+// Critical hits, rage and healing by damage, for everybody. heroStats and rageOf in rules/levels.js work out the numbers of one hero.
 // critChance: part of the hits that are critical. critPower: how many times the damage. critHeal: part of that damage that comes back as HP.
-// critHealMost: the most one hit heals. healPerSecond: the most all healing by damage gives within any second. Both are parts of max HP.
-export const LUCK = { critChance: 0, critPower: 2, critHeal: 0, critHealMost: 0.05, healPerSecond: 0.2 };
+// rage: the most extra damage, reached when all HP is missing. drain: part of all damage dealt that comes back as HP (Blood Thirst).
+// drainRage: how much bigger that part gets when all HP is missing.
+// critHealMost: the most one critical hit heals. healPerSecond: the most all healing by damage gives within any second. Both are parts of max HP.
+export const LUCK = { critChance: 0, critPower: 2, critHeal: 0, critHealMost: 0.05, healPerSecond: 0.2, rage: 0, drain: 0, drainRage: 0 };
 
 export const STARTING_LINEUP = ['fighter', 'mage', 'archer'];

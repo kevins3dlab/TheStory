@@ -178,8 +178,8 @@ test('no saved field gets lost between the game and the save', () => {
     gear: { weapon: item(id, weapon), gloves: item(id + 1, 'gloves'), hat: item(id + 2, 'hat'), shoes: item(id + 3, 'shoes') },
   });
   const full = {
-    stage: 7, fight: 3, gold: 99, repeat: true, bag: [item(50, 'hat')], nextItem: 60, cleared: 12, best: { 3: 61.5 }, began: 42.5, auto: false, chest: { count: 260, exp: 900, stage: 5 },
-    lineup: ['archer', 'mage', 'fighter'], heroes: { fighter: hero('fighter', 'sword', 1), mage: hero('mage', 'staff', 5), archer: hero('archer', 'bow', 9), rogue: hero('rogue', 'dagger', 13) },
+    stage: 7, fight: 3, gold: 99, repeat: true, bag: [item(50, 'hat')], nextItem: 60, cleared: 20, best: { 3: 61.5 }, began: 42.5, auto: false, chest: { count: 260, exp: 900, stage: 5 },
+    lineup: ['archer', 'mage', 'fighter'], heroes: { fighter: hero('fighter', 'sword', 1), mage: hero('mage', 'staff', 5), archer: hero('archer', 'bow', 9), rogue: hero('rogue', 'dagger', 13), berserker: hero('berserker', 'axe', 17) },
   };
   const compare = (value, fresh, path) => {
     assert.deepEqual(Object.keys(value).sort(), Object.keys(fresh).sort(), path);

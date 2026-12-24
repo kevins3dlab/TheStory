@@ -46,12 +46,13 @@ export function shareExp(game, exp, fallenShare = 1) {
   // Looked up before anybody is paid, so the order of the squad makes no difference.
   const best = game.heroes.reduce((a, b) => (b.level > a.level ? b : a));
   const top = { level: best.level, total: null };
+  const ownPart = (hero) => Math.round(exp * (hero.fallen ? fallenShare : 1));
   const parts = game.heroes.map((hero) => {
-    const own = Math.round(exp * (hero.fallen ? fallenShare : 1));
+    const own = ownPart(hero);
     if (hero.level > top.level - BEHIND) return [hero, own];
     // The extra part never carries a hero past the best one. So two heroes cannot pull each other up in turns.
-    top.total ??= totalExp(best);
-    return [hero, own + Math.min(own, top.total - totalExp(hero))];
+    top.total ??= totalExp(best) + ownPart(best); // where the best one stands after this reward
+    return [hero, own + Math.max(0, Math.min(own, top.total - totalExp(hero) - own))];
   });
   // Halves are kept for the next time, so small rewards are not lost and rounding never gives more than half.
   for (const hero of game.bench) {

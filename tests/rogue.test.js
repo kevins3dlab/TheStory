@@ -250,7 +250,7 @@ const picked = (part) => [...part('lineup').innerHTML.matchAll(/value="(\w+)" se
 
 test('the Characters page: a dark shape first, and then a card, without rebuilding the drop-downs', (t) => {
   const { part, page, game } = teamPage(t, { cleared: 9, stage: 10 });
-  assert.deepEqual(cards(part), ['card fighter', 'card mage', 'card archer', 'shape rogue']);
+  assert.deepEqual(cards(part), ['card fighter', 'card mage', 'card archer', 'shape rogue', 'shape berserker']);
   assert.match(part('cards').innerHTML, /Clear 1-10 to meet the Rogue/);
   assert.ok(!part('lineup').innerHTML.includes('rogue'));
   const before = part('lineup').innerHTML = 'open by the player';
@@ -261,7 +261,7 @@ test('the Characters page: a dark shape first, and then a card, without rebuildi
   game().monsters[0].hp = 0;
   step(game(), DT);
   page(game());
-  assert.deepEqual(cards(part), ['card fighter', 'card mage', 'card archer', 'card rogue']);
+  assert.deepEqual(cards(part), ['card fighter', 'card mage', 'card archer', 'card rogue', 'shape berserker']);
   assert.equal(part('lineup').innerHTML, before);
   for (const i of [0, 1, 2]) assert.equal(part(`place-${i}`).innerHTML, '<option value="rogue">Rogue</option>');
   game().heroes[0].level++;
@@ -276,11 +276,11 @@ test('the Characters page: bringing somebody in, and starting over while the rog
   assert.equal([...part('detail').innerHTML.matchAll(/data-do="bring"/g)].length, 3);
   press('bring', 1);
   assert.deepEqual([game().heroes.map((h) => h.cls), picked(part)], [['fighter', 'rogue', 'archer'], ['fighter', 'rogue', 'archer']]);
-  assert.deepEqual(cards(part), ['card fighter', 'card rogue', 'card archer', 'card mage']);
+  assert.deepEqual(cards(part), ['card fighter', 'card rogue', 'card archer', 'card mage', 'shape berserker']);
   assert.ok(!part('detail').innerHTML.includes('data-do="bring"'));
   assert.doesNotMatch(['lineup', 'cards', 'detail'].map((id) => part(id).innerHTML).join(), /style=/);
   use(newGame());
-  assert.deepEqual([cards(part).at(-1), picked(part)], ['shape rogue', ['fighter', 'mage', 'archer']]);
+  assert.deepEqual([cards(part).at(-2), picked(part)], ['shape rogue', ['fighter', 'mage', 'archer']]);
   assert.match(part('detail').innerHTML, /Fighter skills/);
   assert.ok(!part('lineup').innerHTML.includes('rogue'));
   assert.equal(Object.keys(progressOf(game()).heroes).length, 3);

@@ -3,6 +3,7 @@ import { CHEST } from '../data/chest.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
 import { maxHp, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
+import { rageOf } from '../rules/levels.js';
 import { areaName, stageName } from '../rules/stages.js';
 import { drawBackdrop, drawForeground } from './backdrop.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
@@ -12,7 +13,7 @@ const HEIGHT = 300; // world units from top to bottom
 const GROUND = 246;
 const MIN_WIDTH = 460; // narrow phones still see this much
 const MAX_WIDTH = 760;
-const SWING_TIME = { usual: 0.32, rogue: 0.24 }; // short enough to end before the next attack, also with the best gloves
+const SWING_TIME = { usual: 0.32, rogue: 0.24, berserker: 0.5 }; // short enough to end before the next attack, also with the best gloves
 export const swingTime = (id) => SWING_TIME[id] ?? SWING_TIME.usual;
 const FLASH_TIME = 0.16;
 const CAST_TIME = 0.35; // wind-up, then snap forward; over by the time the next attack can come
@@ -21,6 +22,7 @@ const MAX_TEXTS = 12;
 const SHAKE_TIME = 0.35;
 const SHAKE_SIZE = 4;
 const CRIT = { size: 25, color: '#fff06a', edge: '#8c1240' }; // big, yellow on dark red, and with a !
+const RAGE = '255,84,40';
 const STILL = 0.4; // the moment at which dazed and beaten monsters are drawn
 const MUZZLE = { archer: [28, -17], mage: [27, -57] }; // where shots leave the bow and the staff
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
@@ -113,6 +115,7 @@ export function createFightView(canvas) {
           text(`hit ${e.monster} ${e.skill ?? ''}`, e.x, y, e.amount, e.skill ? `rgb(${visualOf(e.skill).color})` : '#d9d3c4', e.skill ? 19 : 13, e.skill ? 0.9 : 0.6);
         }
         break;
+      case 'cost': text(`cost ${e.hero}`, e.x, GROUND - 74, `-${e.amount} HP`, '#ff7a6b', 15); break;
       case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
       case 'defeat': delete motion[e.monster]; add({ kind: 'puff', x: e.x, monster: e.kind, dir: e.dir, life: 0.6 }); break;
       case 'chesthit': moving('chest').flash = 1; break;
@@ -125,7 +128,6 @@ export function createFightView(canvas) {
       case 'chestaway': delete motion.chest; add({ kind: 'ring', x: e.x, radius: 40, color: '242,184,75', life: 0.7 }); break;
       case 'levelup': text(`level ${e.hero}`, e.x, GROUND - 112, 'Level up!', '#f2b84b', 17, 1.5); break;
       case 'revive': add({ kind: 'ring', x: e.x + 30, radius: 50, color: '242,184,75', life: 0.7 }); break;
-      case 'join': say(`The ${CLASSES[e.hero].name} joins!`, 'Waiting on the bench', 2.6); break;
       case 'boss': say('Boss!', MONSTERS.oldStump.name); break;
       case 'stageclear': say(`Stage ${stageName(e.stage)} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${stageName(game.stage)}`); break;
       case 'enter': say(`Stage ${stageName(e.stage)}`, areaName(e.stage)); break;
@@ -151,6 +153,9 @@ export function createFightView(canvas) {
   function draw(game, events, dt) {
     time += dt;
     for (const e of events) onEvent(game, e);
+    // Two can join at once, from an old save. They share the words.
+    const joined = events.filter((e) => e.type === 'join').map((e) => CLASSES[e.hero].name);
+    if (joined.length) say(joined.length > 1 ? `${joined.join(' and ')} join!` : `The ${joined[0]} joins!`, 'Waiting on the bench', 2.6);
     for (const key in motion) {
       motion[key].swing = Math.max(0, motion[key].swing - dt / swingTime(key));
       motion[key].flash = Math.max(0, motion[key].flash - dt / FLASH_TIME);
@@ -222,6 +227,13 @@ export function createFightView(canvas) {
 
   function drawHeroBar(hero) {
     const part = hero.hp / maxHp(hero);
+    const { anger } = rageOf(hero);
+    if (anger > 0.05) { // a light around the bar. The bar itself stays as it is
+      glow(ctx, hero.x, 11.5, 34, anger * 0.8, RAGE);
+      ctx.strokeStyle = `rgba(${RAGE},${anger})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(hero.x - 24, 6, 48, 11, 5.5); ctx.stroke();
+    }
     hpBar(hero.x, 9, 42, part, part < 0.3 ? '#e4634f' : '#7fd67a');
   }
 
@@ -245,6 +257,7 @@ export function createFightView(canvas) {
     ctx.save();
     ctx.translate(hero.x, 0);
     glow(ctx, 0, -28, 62, 0.22);
+    drawRage(rageOf(hero).anger);
     shadow(20);
     ctx.save();
     ctx.scale(hero.dir, 1);
@@ -253,6 +266,20 @@ export function createFightView(canvas) {
     ctx.restore();
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
     ctx.restore();
+  }
+
+  // Grows with the rage and beats like a heart. Behind the hero, so the face stays clear. With less motion it only grows.
+  function drawRage(anger) {
+    if (anger <= 0.05) return;
+    const calm = lessMotion.matches;
+    const beat = calm ? 0 : Math.sin(time * (4 + anger * 5)) * 0.08;
+    glow(ctx, 0, -32, 44 + anger * 30, anger * (0.8 + beat), RAGE);
+    if (calm || anger < 0.4) return;
+    ctx.fillStyle = `rgba(255,170,90,${anger})`;
+    for (let i = 0; i < 5; i++) {
+      const up = (time * 0.9 + i * 0.37) % 1;
+      ctx.beginPath(); ctx.arc((i - 2) * 13 + Math.sin(time * 4 + i * 2) * 3, -10 - up * 66, 2.2 * (1 - up) + 0.4, 0, 7); ctx.fill();
+    }
   }
 
   // paused: the countdown stands still while everyone is down, but the last hero still has to finish falling.

@@ -16,8 +16,9 @@ import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, skillsOf } from
 // 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. 3: also cleared, best and began.
 // 4: also manual for each hero, and autoAll, which is not used any more. 5: also chest and auto.
 // 6: heroes who have not joined yet are not in it, and the others may be on the bench.
+// 7: also the berserker and axes. The shape is the same, but an older page would throw both away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;

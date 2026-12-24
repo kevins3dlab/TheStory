@@ -6,6 +6,7 @@ export const GEAR = {
   staff: { name: 'Staff', many: 'Staffs', slot: 'weapon', cls: 'mage', weight: 1 },
   bow: { name: 'Bow', many: 'Bows', slot: 'weapon', cls: 'archer', weight: 1 },
   dagger: { name: 'Dagger', many: 'Daggers', slot: 'weapon', cls: 'rogue', weight: 1 }, // only drops once the rogue has joined
+  axe: { name: 'Axe', many: 'Axes', slot: 'weapon', cls: 'berserker', weight: 1 }, // and axes once the berserker has
   gloves: { name: 'Gloves', many: 'Gloves', slot: 'gloves', weight: 2 },
   hat: { name: 'Hat', many: 'Hats', slot: 'hat', weight: 2 },
   shoes: { name: 'Shoes', many: 'Shoes', slot: 'shoes', weight: 2 },

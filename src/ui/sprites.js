@@ -7,7 +7,7 @@
 
 // ---------- Colours ----------
 const CREAM = '#fff6e0';
-const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', rose: '255,110,160' };
+const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', ice: '120,200,255', rose: '255,110,160' };
 
 const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
 const mix = (a, b, t) => `#${[0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
@@ -193,6 +193,7 @@ const LOOKS = {
   mage: { tip: -1.3, root: -2, low: 5, lash: 1.8, gaze: 0.82 }, // calm: big and half closed
   archer: { tip: -6.4, root: -0.9, low: 3.2, lash: 2, gaze: 0.62 }, // sly: slanted like a cat
   rogue: { tip: -4.8, root: -2.2, low: 4.6, lash: 2.3, gaze: 0.72 }, // wide awake, up to something
+  berserker: { tip: -4.6, root: -0.4, low: 3.9, lash: 2.7, gaze: 0.5 }, // glaring: small irises under a hard lid
 };
 const SAD = { tip: -1.4, root: -4.4, low: 4.6, lash: 1.9, gaze: 0.76 };
 const LASH = '#22132b';
@@ -234,6 +235,15 @@ const MOUTHS = {
     else b.line('M5 -1.400 Q8.400 0.800 12.800 -3.200', '#5a2233', 1.5);
     b.fill(mood === 'shout' ? 'M9.600 -2.700 L12.200 -3.500 L11.400 -0.200 Z' : 'M9.400 -1 L12 -2.700 L11.600 0.700 Z', '#fff6ec');
   },
+  berserker(b, mood) { // a roar, or a grim mouth with one tooth sticking up
+    if (mood === 'shout') {
+      b.solid('M2.600 -3.600 Q8 -5 14.200 -4.400 Q15 1.600 9 2.600 Q3 2.600 2.600 -3.600 Z', '#4a1220', { sh: 0, li: 0, rim: 0, lw: 1.2, line: '#33101c' });
+      b.fill('M3.400 -3.700 L13.600 -4.400 L12.800 -2.400 L4.200 -1.900 Z M5.200 1.700 L6.400 -0.500 L8 2.100 Z M10 2 L11.600 -0.700 L12.600 0.900 Z', '#fff6ec');
+    } else {
+      b.line('M4 -0.200 Q8.500 -2.600 13.400 -0.800', '#5a2233', 1.8);
+      b.fill('M6 -0.600 L7.500 -4 L9 -1.300 Z', '#fff6ec');
+    }
+  },
 };
 
 function face(b, { cls, skin, iris, mood, flick }) {
@@ -250,6 +260,7 @@ function brows(b, cls, color, mood) {
   if (mood === 'sad') return b.line('M-3 -15.500 L4.500 -18.500 M10.500 -18.500 L16.500 -15.800', color, 1.9);
   if (cls === 'fighter') return b.line('M-4.200 -15.600 L5.400 -11.800 M10.200 -11.800 L17.200 -15.200', color, 3.3); // low, thick, almost touching
   if (cls === 'mage') return b.line('M-3.200 -15.400 Q0.500 -18 4.600 -16.200 M10.600 -16.200 Q14 -17.800 17 -15.400', color, 1.5); // high and at ease
+  if (cls === 'berserker') return b.line('M-5 -17.400 L5 -11.800 M9.800 -11.800 L18 -16.800', color, 3.6); // steep and heavy
   if (cls === 'rogue') return b.line('M-4 -15.200 L4.600 -14 M10.200 -14.400 Q14 -18 17.600 -17', color, 2); // one flat, one raised
   return b.line('M-4 -17.600 L4.800 -12.400 M10 -15.600 Q13 -20.500 18 -18.400', color, 2.3); // one down, one up
 }
@@ -536,6 +547,99 @@ hero('dagger', (b) => { // held at (0, 0), blade up, edge to the front
   b.oval(0, 6.4, 2, 2, '#ffd27a');
 });
 
+// ---------- Berserker ----------
+// Broad and wild: a storm-grey mane, a pale fur over the shoulders, war paint, worn leather, and an axe as big as they are.
+const MANE = '#7d7690';
+const DEEP_MANE = '#3a3355';
+const FUR = '#cdbb9f';
+const HIDE = '#7a4b34';
+const IRON = '#87909c';
+const PAINT = '#7fd0f2';
+const TAN = '#d99a6c';
+
+for (const mood of MOODS) hero(`berserker ${mood}`, (b) => {
+  const mane = { shade: DEEP_MANE, light: '#c9c2dc' };
+  b.solid('M4 -36 Q-12 -43 -22 -32 Q-30 -27 -27.500 -17 Q-35 -12 -32 -2 L-26 -6 Q-30 5 -24 14 L-18.500 6 Q-18 13 -11.500 17 L-9 8 L-2 10 L2 -4 L14 -30 Z', MANE, { ...mane, sh: 5, li: 1.8, rim: 1.4 });
+  b.line('M-16 -28 Q-24 -24 -23 -15 M-19 -18 Q-27 -11 -26 -6 M-17 -8 Q-23 -1 -20 6 M-13 -2 Q-15 5 -12 11', DEEP_MANE, 1.6, 0.8);
+  face(b, { cls: 'berserker', skin: TAN, iris: ['#1d4f8a', '#9fe4ff'], mood });
+  b.line('M-7 -4.600 L-0.500 -2.400 M-7.600 -1.200 L-2 0.600', PAINT, 1.9); // war paint on the cheek
+  b.line('M12.800 -5.200 L17.300 -6.600', PAINT, 1.7);
+  b.solid('M-15 -12 Q-20 -28 -8 -35 Q-3 -43 8 -42.500 L4.500 -38.500 Q14 -43 22 -37 L16 -35 Q24 -31 23 -18 L20 -8 L17 -17.500 L13.500 -20 L10.500 -15.500 L6.500 -21 L2 -15.500 L-1.500 -20 L-6 -12 L-8.500 -1.500 L-13 -6 Z', MANE, {
+    ...mane, sh: 2.4, li: 1.4, rim: 0, lw: 1.2,
+    inside: () => {
+      b.fill('M-2 -44 Q-9 -34 -8 -24 L-1 -24 Q0 -34 8 -43 Z', '#ece4ea', 0.9); // a white streak
+      b.fill('M-17 -24 Q4 -30 24 -25 L24 -21 Q4 -25 -17 -18 Z', DEEP_MANE, 0.6);
+      b.line('M4 -26 Q5 -33 11 -38 M12 -27 Q14 -33 18 -35 M-12 -24 Q-13 -30 -8 -34', DEEP_MANE, 1.3, 0.8);
+    },
+  });
+  b.line('M-15.500 -20.500 Q3 -27 21 -21.500', lineOf(HIDE), 4.6); b.line('M-15.500 -20.500 Q3 -27 21 -21.500', '#94603f', 2.8); // a strap keeps it out of the eyes
+  b.solid('M6 -28 L10.500 -24.500 L8.500 -19.500 L4 -19.500 L2 -24.500 Z', IRON, { sh: 1.4, li: 0.8, rim: 0, lw: 1 });
+  brows(b, 'berserker', '#2f2945', mood);
+  // One braid in front of the ear, with a bone ring
+  b.solid('M-13 -7 L-7.500 -5 L-8.500 1 L-7 4 L-9.500 8 L-9 13 L-12.500 9.500 L-14.500 4 L-12.500 0 Z', MANE, { ...mane, sh: 1.6, li: 0.8, rim: 0.6, lw: 1.1, inside: () => b.line('M-14 0.500 L-7 -1.500 M-14 5 L-6 3', DEEP_MANE, 1.1) });
+  b.solid('M-13.500 6 L-7.500 5 L-7.500 8 L-13 9 Z', '#f0e2c4', { sh: 0.8, li: 0, rim: 0, lw: 0.9 });
+});
+
+hero('berserker cape', (b) => { // the rest of the fur, torn at the end
+  b.solid('M-9 -3 L8 -3 Q8 7 10 15 L4 13 L3 20 L-3 15 L-7 23 L-11 16 L-19 21 L-18 13 L-26 13 Q-16 7 -9 -3 Z', '#8d7560', { sh: 4, li: 1.2, rim: 1.3, inside: () => b.line('M-4 3 L-9 13 M1 5 L-1 14 M-10 6 L-17 13', '#59443e', 1.5) });
+});
+hero('berserker leg', (b) => {
+  b.solid('M-5 -3 L5.500 -3 L5.500 5 L-5 5 Z', '#4c4456', { sh: 1.8, li: 0, rim: 0, lw: 1.1 });
+  b.solid('M-5.500 5 L5.600 5 Q11.500 6 12.500 11 L-6 11 Z', HIDE, { sh: 2.2, rim: 0.9, inside: () => b.fill('M-7 9.500 H14 V12 H-7 Z', '#3c2424') });
+  b.solid('M-7 1 L-2 -0.500 L1 0.600 L6 -0.500 L7.500 5 L4.500 8 L2.500 5.600 L0 8.600 L-2.500 5.600 L-5 8 Z', FUR, { sh: 2, li: 0.8, rim: 0.7, lw: 1.1, shade: '#927a70' });
+});
+hero('berserker body', (b) => {
+  b.solid('M-12 -5 L14 -5 L17 5 L11.500 3.500 L9 8 L4 4.500 L-1 9 L-5.500 4.500 L-10.500 8 L-11.500 3.500 L-16 5 Z', '#4d5f86', { sh: 3, rim: 1.1, shade: '#2a3057' }); // torn skirt
+  b.solid('M-13 -17 Q1 -21 15 -17 L15.500 -8 L12.500 0 Q1 2.500 -11.500 0 L-14.500 -8 Z', TAN, {
+    sh: 3.6, li: 1.2, rim: 1.2,
+    inside: () => {
+      b.fill('M-16 -21 H18 V-14 Q1 -9 -16 -14 Z', '#7c4147', 0.5);
+      b.line('M2.500 -13 V-3 M-6 -8.500 Q-1.500 -6 2 -8.500 Q6 -6 11 -8.500', '#96573f', 1.2); // chest
+      b.line('M12 -16 L-10 -2', lineOf(HIDE), 5.4); b.line('M12 -16 L-10 -2', '#8c5a3c', 3.6);
+      b.line('M-12 -12 L-6 -15', PAINT, 2);
+    },
+  });
+  b.solid('M2 -13 L7 -9.500 L3.500 -5.500 L-1.500 -8.500 Z', IRON, { sh: 1.5, li: 0.9, rim: 0, lw: 1 });
+  b.solid('M-13.500 -4 Q1 -1.500 14.500 -4 V1.500 Q1 4 -13.500 1.500 Z', HIDE, { sh: 1.6, li: 0.8, rim: 0, lw: 1.1 });
+  b.solid('M-0.500 -4.600 H8.500 L7.500 3.600 H0.500 Z', IRON, { sh: 1.6, li: 0.9, rim: 0, lw: 1.1 });
+  b.line('M2 -2.500 L6 1.500 M5.500 -2.500 L4 -0.500', '#4b4f63', 1); // scratches
+});
+hero('berserker fur', (b) => { // over both shoulders, wider than the head
+  b.solid('M-22 -1 L-27 -6 L-21 -8 L-22 -14 L-14 -12 Q1 -17 15 -12 L22 -14 L22 -8 L28 -5 L23 -1 L25 5 L18 3 L16 8 L11 3 L6 7 L2 3 L-3 7 L-8 3 L-13 8 L-16 3 L-24 6 Z', FUR, {
+    sh: 3.6, li: 1.5, rim: 1.3, shade: '#8e7670', light: '#f6ead0',
+    inside: () => b.line('M-18 -5 L-20 0 M-13 -4 L-14 2 M17 -5 L19 0 M12 -4 L13 1 M-6 -2 L-7 3 M6 -2 L6 3', '#8e7670', 1.4),
+  });
+});
+hero('berserker arm', (b) => { // the shoulder is at (0, 0), the hand at (0, 12)
+  b.solid('M-4.500 -3 Q0 -5 4.800 -3 L5 5 L-4.700 5 Z', TAN, { sh: 1.9, li: 0.9, rim: 0.8, lw: 1.1, inside: () => b.line('M-6 1 L6 -0.500', PAINT, 1.8) });
+  b.solid('M-4.900 4 L5.100 4 L4.600 10 L-4.400 10 Z', HIDE, { sh: 1.7, li: 0.8, rim: 0.6, lw: 1.1, inside: () => b.line('M-6 6 L6 8 M-6 8 L6 6', '#c59a66', 1) });
+  b.solid('M-4 9.500 L4.200 9.500 L4.400 13.500 Q0 16.500 -4.200 13.500 Z', TAN, { sh: 1.4, li: 0.6, rim: 0, lw: 1.1 });
+});
+hero('berserker shoulder', (b) => { // the fur over the near shoulder, on top of the arm
+  b.solid('M-9 5 L-14 3 L-10.500 0 L-14.500 -5 L-8.500 -5.500 L-8 -10.500 L-3 -8 L2 -11 L4 -6.500 L10 -6 L7 -2 L9.500 3 L4 2 L2.500 7.500 L-1.500 4 L-5 8.500 Z', FUR, {
+    sh: 3, li: 1.4, rim: 1.2, shade: '#8e7670', light: '#f6ead0', inside: () => b.line('M-8 -2 L-9 2 M-2 -4 L-2.500 1 M4 -3 L4.500 0', '#8e7670', 1.4),
+  });
+});
+hero('axe', (b) => { // held at (0, 0), blade up, edge to the front
+  b.shine(8, -39, 20, GLOW.ice, 0.35);
+  b.solid('M-2.200 16 L-2.400 -46 L2.400 -46 L2.200 16 Z', '#71492f', { sh: 1.4, li: 0.7, rim: 0.7, lw: 1.2 });
+  b.line('M-2 -4 L2 -7 M-2 1 L2 -2 M-2 6 L2 3 M-2 11 L2 8', '#c9a06c', 1.5);
+  b.solid('M-2 -44 L-11 -40 L-13.500 -34 L-9 -34.500 L-2 -31 Z', IRON, { sh: 1.8, li: 1, rim: 0.9 }); // spike at the back
+  b.solid('M1 -47 L9 -48 Q15 -52 19 -57 Q27 -39 18 -20 Q14 -25 8 -28 L1 -29 Z', IRON, {
+    sh: 3.4, li: 0, rim: 0, light: '#dbe6f0',
+    inside: () => {
+      b.fill('M19 -59 Q12 -50 13.500 -38 Q14 -27 19 -18 L30 -18 V-59 Z', '#c9d8e6'); // the ground edge
+      b.fill('M20 -60 Q17 -49 18.500 -38 Q18.500 -27 19 -16 L30 -18 V-59 Z', '#ffffff', 0.75);
+      b.line('M4 -44 L8 -40 M5 -33 L9 -35', '#565d70', 1.2);
+      b.oval(6, -30, 3.2, 1.8, '#8a5a48', 0.7); // rust
+    },
+  });
+  b.fill('M24.600 -45 L20.200 -43.200 L24.800 -41.400 Z', '#1d2338'); // a notch
+  b.solid('M-4 -46 H4.500 V-30 H-4 Z', '#5d6474', { sh: 1.6, li: 0.9, rim: 0.5, lw: 1.1 });
+  b.line('M0.200 -43 V-33', PAINT, 1.4);
+  b.solid('M-3 14 H3 L2 19 H-2 Z', IRON, { sh: 0.9, rim: 0, lw: 1 });
+});
+
 // ---------- Moving the heroes ----------
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const between = (a, b, t) => a + (b - a) * t;
@@ -552,8 +656,8 @@ export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast 
   const c = 1 - cast;
   const power = cast > 0 ? smooth(0, 0.25, c) * (1 - smooth(0.7, 1, c)) : 0; // weapon raised for a skill
   const mood = sad ? 'sad' : hit > 0.25 || power > 0.25 || flash > 0.3 ? 'shout' : time % 3.7 < 0.13 ? 'blink' : 'ready';
-  const lunge = cls === 'fighter' ? hit * 7 : cls === 'rogue' ? hit * 9 : -hit * 1.5;
-  const stance = cls === 'fighter' ? hit * 3 : cls === 'rogue' ? 1.5 + hit * 4 : cls === 'archer' ? power * 3.5 : 0;
+  const lunge = cls === 'fighter' ? hit * 7 : cls === 'rogue' ? hit * 9 : cls === 'berserker' ? hit * 6 + power * 2 : -hit * 1.5;
+  const stance = cls === 'fighter' ? hit * 3 : cls === 'rogue' ? 1.5 + hit * 4 : cls === 'berserker' ? 2 + hit * 4 + power * 2 : cls === 'archer' ? power * 3.5 : 0;
   const s = { k, ctx, time, p, hit, power, wind, step, breath, mood, swing };
 
   k.at(lunge, -bob, 0, () => HEROES[cls].behind(s));
@@ -674,6 +778,37 @@ const HEROES = {
       if (power) { glow(ctx, 32, -25, 24, power * 0.7, GLOW.rose); glow(ctx, -22, -38, 24, power * 0.7, GLOW.rose); }
     },
   },
+  berserker: {
+    behind({ k, wind }) {
+      k.at(-3, -23, 0.1 + wind * 0.07, () => k.put('berserker cape'), 1.05, 1, -wind * 0.09);
+    },
+    front({ k, ctx, p, hit, power, wind, breath, mood, swing, step }) {
+      // The axe rests on the shoulder. It comes down with the whole body behind it, stays in the ground for a moment, and is heaved back up.
+      const down = swing > 0 ? smooth(0, 0.2, p) : 0;
+      const up = swing > 0 ? smooth(0.5, 1, p) : 0;
+      const blow = down * (1 - up);
+      const rest = [9, -14 - step * 0.6, -1.02 + breath * 0.02 + step * 0.03];
+      const start = swing > 0 ? [2, -42, -0.95] : rest;
+      const [x, y, turn] = rest.map((v, i) => between(between(between(start[i], [20, -22, 1.6][i], down), v, up), [-4, -43, -0.5][i], power));
+      const lean = blow * 0.2 - power * 0.12;
+      // An arm from the shoulder to a place on the handle, d below the middle of the grip.
+      const arm = (sx, sy, d) => {
+        const dx = x - Math.sin(turn) * d - sx;
+        const dy = y + Math.cos(turn) * d - sy;
+        k.at(sx, sy, Math.atan2(-dx, dy), () => k.put('berserker arm'), 1, Math.max(0.8, Math.hypot(dx, dy) / 12));
+      };
+      arm(14 + blow * 3, -23 + blow * 2, -5);
+      k.at(1, -12.5, lean * 0.5, () => k.put('berserker body'), 1.12, 1.05 + breath * 0.014);
+      k.at(1 + blow * 5, -25 + blow * 2, lean + wind * 0.015, () => k.put('berserker fur'), 1.15, 1.1 + breath * 0.02);
+      k.at(5 + blow * 6 - power * 2, -29.5 + blow * 3 + breath * 0.3, lean * 0.8 + breath * 0.008, () => k.put(`berserker ${mood}`), 0.92, 0.92);
+      if (swing > 0) slash(ctx, 8, -24, 54, p, ['150,205,245', '240,250,255']);
+      k.at(x, y, turn, () => k.put('axe'));
+      arm(-12 + blow * 6, -22 + blow, 5);
+      k.at(-12 + blow * 7, -23 + blow * 2, lean - power * 0.3, () => k.put('berserker shoulder'));
+      if (power) glow(ctx, x + Math.sin(turn + 0.3) * 42, y - Math.cos(turn + 0.3) * 42, 32, power * 0.6, GLOW.ice);
+      if (blow > 0.4) dust(ctx, 64, blow, p);
+    },
+  },
 };
 
 // The trail of the blade. colors: the wide part and the bright edge.
@@ -690,6 +825,15 @@ function slash(ctx, x, y, r, p, [wide, edge] = ['255,170,60', '255,240,190']) {
       ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
     ctx.fill();
   }
+}
+
+// Where something heavy hits the ground.
+function dust(ctx, x, strength, p) {
+  const before = ctx.globalAlpha;
+  ctx.globalAlpha = before * strength * 0.6 * (1 - smooth(0.4, 0.8, p));
+  ctx.fillStyle = '#cbb9a0';
+  for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(x + (i - 2) * (4 + p * 12), -1 - (i % 2) * p * 12, 2.4 + (i % 3) * 1.1, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = before;
 }
 
 // ---------- Fallen heroes ----------
@@ -722,12 +866,14 @@ export function drawFallen(ctx, cls, since, time) {
     k.at(4, -1, 1.5, () => { k.put('staff'); k.at(2.2, -41.5, 0, () => k.put('staff light')); }, 0.8, 0.8);
   }
   if (cls === 'rogue') { k.at(33, -3, 1.4, () => k.put('dagger')); k.at(-27, -2, -1.75, () => k.put('dagger')); }
+  if (cls === 'berserker') k.at(-19, -4, -1.5, () => k.put('axe'), 0.9, 0.9);
   if (cls === 'archer') { k.at(29, -4, 1.45, () => k.put('bow'), 0.85, 0.85); k.at(-24, -2, 0.1, () => k.put('arrow')); }
   k.at(0, 0, 0, () => {
     if (cls !== 'mage') k.at(-5, -18, 0.42, () => k.put(`${cls} cape`), 0.92, 0.78);
     k.at(-5, -4.5, -1.15, () => k.put(`${cls} leg`), 0.95, 0.95);
     k.at(-3, -4, -0.1, () => k.put(`${cls} body`), 1, 0.92 + sob * 0.01);
     k.at(11, -4.5, -1.3, () => k.put(`${cls} leg`), 1.05, 1.2);
+    if (cls === 'berserker') k.at(-2, -13.5, 0, () => k.put('berserker fur'), 0.95, 0.9);
     k.at(1, -15.5 + sob * 0.35, 0.2 + sob * 0.012, () => {
       if (cls === 'fighter') k.at(-3, -31, -0.55, () => k.put('plume'), 0.9, 0.8);
       if (cls === 'rogue') k.at(-11, -22, -0.75, () => k.put('rogue ribbons'), 0.85, 0.75);
@@ -740,6 +886,7 @@ export function drawFallen(ctx, cls, since, time) {
       }
     });
     k.at(-12, -15, 0.3, () => k.put(`${cls} arm`), 1, 1);
+    if (cls === 'berserker') k.at(-12, -15, 0, () => k.put('berserker shoulder'), 0.9, 0.85);
     if (cls === 'fighter') k.at(33, -7, 0.95, () => k.put('shield'), 0.85, 0.72);
   }, 1 + land, 1 - land);
 }

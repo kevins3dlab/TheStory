@@ -33,7 +33,7 @@ const only = (game, cls) => {
 test('each class walks up to its own range, stops there and attacks', () => {
   assert.ok(CLASSES.fighter.range < CLASSES.mage.range && CLASSES.mage.range < CLASSES.archer.range);
   for (const cls of Object.keys(CLASSES)) {
-    const game = newGame({ ...freshProgress(), stage: 11, cleared: 10 });
+    const game = newGame({ ...freshProgress(), stage: 21, cleared: 20 });
     changeLineup(game, [cls, ...['fighter', 'mage', 'archer'].filter((one) => one !== cls)].slice(0, 3));
     const h = only(game, cls);
     const monster = dummy(game, 700, { stunFor: 1e9 });

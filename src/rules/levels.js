@@ -28,6 +28,14 @@ export function heroStats({ cls, level, gear }) {
   };
 }
 
+// What missing HP does to a hero in a fight, right now. power: times the damage. drain: part of the damage that comes back as HP.
+// anger: from 0 to 1, for the screen. 0 for everybody without rage.
+export function rageOf(hero) {
+  const { maxHp, rage, drain, drainRage } = heroStats(hero);
+  const missing = Math.min(1, Math.max(0, 1 - hero.hp / maxHp));
+  return { anger: rage ? missing : 0, power: 1 + rage * missing, drain: drain + drainRage * missing };
+}
+
 // Adds EXP and returns how many levels were gained (can be more than one).
 export function gainExp(hero, amount) {
   if (hero.level >= MAX_LEVEL) return 0;
