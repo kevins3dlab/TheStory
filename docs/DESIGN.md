@@ -61,5 +61,19 @@
 - Every kind of healing by damage has a limit for each second, or one good build ends all difficulty.
 - All names, trees and effects are our own.
 
+## Order of the next steps (owner, 2026-12-23)
+1. Rogue, then berserker (tasks/step3-rogue-berserker.md).
+2. One passive for each hero. Ideas: Thorns for the fighter, Overflow for the mage (healing above full HP becomes a shield), Piercing for the archer. The rogue has critical hits, the berserker Blood Thirst.
+3. A new look, see below.
+4. A small passive tree for each hero, dungeons with materials, very strong end bosses, and then the kingdom.
+
+## Look (owner's direction, 2026-12-23, not planned in detail yet)
+- For kids and adults: still cute and chunky, but more serious than today.
+- Shapes stay simple, so they can be read on a phone. The serious side comes from darker light, worn metal and cloth, scarier monsters and bosses, and heavier skill effects.
+- Dungeons get their own mood: deep shadows, and the lantern as the main light.
+- The kingdom has to fit the same look: solid, friendly buildings with weight.
+- First one sample scene, shown next to today's. Only after the owner's OK is everything redrawn.
+- Other games are only a mood. Nothing is copied, and no pictures from them come into the repo.
+
 ## Later ideas
 Healer, summoner, more dungeons, endless tower, hosting for friends.
