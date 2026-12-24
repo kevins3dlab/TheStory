@@ -17,12 +17,16 @@ const SWING_TIME = { usual: 0.32, rogue: 0.24, berserker: 0.5 }; // short enough
 export const swingTime = (id) => SWING_TIME[id] ?? SWING_TIME.usual;
 const FLASH_TIME = 0.16;
 const CAST_TIME = 0.35; // wind-up, then snap forward; over by the time the next attack can come
-const MAX_EFFECTS = 18; // the oldest make room for new ones
-const MAX_TEXTS = 12;
+const MAX_EFFECTS = 24; // the oldest make room for new ones
+const MAX_TEXTS = 18;
 const SHAKE_TIME = 0.35;
 const SHAKE_SIZE = 4;
 const CRIT = { size: 25, color: '#fff06a', edge: '#8c1240' }; // big, yellow on dark red, and with a !
 const RAGE = '255,84,40';
+const BLOOD = '#ff5a72';
+const LIGHT = '190,232,255'; // the shield of light, see Overflow in data/passives.js
+const ROW = 18; // room for the row of effects above an HP bar, so numbers do not cover it
+const SHIELD_FADES = 1.5; // seconds
 const STILL = 0.4; // the moment at which dazed and beaten monsters are drawn
 const MUZZLE = { archer: [28, -17], mage: [27, -57] }; // where shots leave the bow and the staff
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
@@ -104,19 +108,25 @@ export function createFightView(canvas) {
         if (visualOf(e.skill).shake && !lessMotion.matches) shake = Math.max(shake, visualOf(e.skill).shake);
         break;
       case 'damage':
+        if (e.bleed) { // no flash, and a red number of its own
+          text(`bleed ${e.monster}`, e.x + 10, GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 24 - ROW, e.amount, BLOOD, 17, 0.8);
+          break;
+        }
         moving(e.hero ?? e.monster).flash = 1;
-        if (e.hero) text(`hurt ${e.hero}`, e.x, GROUND - 74, e.amount, '#ff9d8a', 15);
+        if (e.held) text(`held ${e.hero}`, e.x, GROUND - 90, e.held, '#bfe6ff', 17);
+        if (e.hero) { if (e.amount || !e.held) text(`hurt ${e.hero}`, e.x, GROUND - 74, e.amount, '#ff9d8a', 15); }
         else if (e.crit) {
           // Higher up than other numbers, so its size covers no heroes and no HP bars.
-          const y = GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 : 0, 102);
+          const y = GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 + (monster.wounds?.length ? ROW : 0) : 0, 102);
           text(`crit ${e.monster}`, e.x, y, e.amount, CRIT.color, CRIT.size, 0.9, true);
         } else {
-          const y = GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 24;
+          const y = GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 24 - (monster?.wounds?.length ? ROW : 0);
           // Skills hit with big numbers in their own colour, normal attacks stay small. Each adds up on its own.
           text(`hit ${e.monster} ${e.skill ?? ''}`, e.x, y, e.amount, e.skill ? `rgb(${visualOf(e.skill).color})` : '#d9d3c4', e.skill ? 19 : 13, e.skill ? 0.9 : 0.6);
         }
         break;
       case 'cost': text(`cost ${e.hero}`, e.x, GROUND - 74, `-${e.amount} HP`, '#ff7a6b', 15); break;
+      case 'block': add({ kind: 'block', hero: e.hero, x: e.x, life: 0.4 }); break;
       case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
       case 'defeat': delete motion[e.monster]; add({ kind: 'puff', x: e.x, monster: e.kind, dir: e.dir, life: 0.6 }); break;
       case 'chesthit': moving('chest').flash = 1; break;
@@ -187,6 +197,7 @@ export function createFightView(canvas) {
     for (const monster of crowd) drawOneMonster(monster);
     // Last place first, so 1st place is drawn in front.
     for (const hero of [...game.heroes].reverse()) if (!hero.fallen) drawOneHero(hero);
+    for (const e of effects) if (e.kind === 'block') drawBlock(e, game.heroes.find((h) => h.cls === e.hero));
     for (const shot of game.shots) if (!(shot.wait > 0)) drawOneShot(shot);
     drawSkills(false);
     // Everything the player has to read comes last, so no effect can hide it. Skill names stay behind the HP bars.
@@ -236,10 +247,17 @@ export function createFightView(canvas) {
       ctx.beginPath(); ctx.roundRect(hero.x - 24, 6, 48, 11, 5.5); ctx.stroke();
     }
     hpBar(hero.x, 9, 42, part, part < 0.3 ? '#e4634f' : '#7fd67a');
+    if (!hero.shield) return;
+    // From the right, over the green. So it shows at full HP too.
+    const w = Math.max(3, 42 * Math.min(1, hero.shield.amount / maxHp(hero)));
+    ctx.fillStyle = `rgb(${LIGHT})`;
+    ctx.beginPath(); ctx.roundRect(hero.x + 21 - w, 9, w, 5, 2.5); ctx.fill();
   }
 
   function drawMonsterBar(monster) {
-    hpBar(monster.x, lane(monster) - MONSTERS[monster.kind].size - 14, monster.boss ? 120 : 28, monster.hp / monster.maxHp, '#e4634f');
+    const y = lane(monster) - MONSTERS[monster.kind].size - 14;
+    hpBar(monster.x, y, monster.boss ? 120 : 28, monster.hp / monster.maxHp, '#e4634f');
+    drawAilments(monster, y - 11);
   }
 
   // A glow in the colour of the skill. The pose itself belongs to drawHero. With less motion only this glow is shown.
@@ -266,6 +284,42 @@ export function createFightView(canvas) {
     drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : cast, flash: flash * 0.6 });
     ctx.restore();
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
+    if (hero.shield) drawLight(hero.shield);
+    ctx.restore();
+  }
+
+  // A bubble of light around the hero. Thin in the middle, so the hero stays clear.
+  function drawLight({ left }) {
+    const strength = Math.min(1, left / SHIELD_FADES) * (lessMotion.matches ? 0.8 : 0.75 + Math.sin(time * 3) * 0.1);
+    ctx.fillStyle = `rgba(${LIGHT},${strength * 0.1})`;
+    ctx.strokeStyle = `rgba(${LIGHT},${strength * 0.9})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(0, -32, 34, 41, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(0, -32, 27, 34, 0, 3.5, 4.4); ctx.stroke();
+  }
+
+  // A hit lands on the shield: a steel arc in front of the hero, and sparks.
+  function drawBlock(e, hero) {
+    if (!hero || hero.fallen) return;
+    const t = lessMotion.matches ? 0.3 : e.age / e.life;
+    ctx.save();
+    ctx.translate(hero.x, -30);
+    ctx.scale(hero.dir, 1);
+    ctx.globalAlpha = Math.min(1, (1 - e.age / e.life) * 2);
+    ctx.lineCap = 'round';
+    for (const [color, w] of [['#3f78c4', 12], ['#e3f1ff', 5]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w * (1 - t * 0.5);
+      ctx.beginPath(); ctx.arc(4 + t * 5, 0, 28, -0.95, 0.95); ctx.stroke();
+    }
+    ctx.strokeStyle = '#ffe38a';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 5; i++) {
+      const a = (i - 2) * 0.5;
+      const from = 34 + t * 14;
+      ctx.beginPath(); ctx.moveTo(4 + Math.cos(a) * from, Math.sin(a) * from); ctx.lineTo(4 + Math.cos(a) * (from + 15 * (1 - t)), Math.sin(a) * (from + 15 * (1 - t))); ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -324,6 +378,30 @@ export function createFightView(canvas) {
     ctx.restore();
   }
 
+  // What a monster suffers from, in a row above its HP bar: one small picture for each effect, and how many times it stacks.
+  // Later effects only need a line in here.
+  const AILMENTS = [
+    { count: (monster) => monster.wounds?.length ?? 0, color: BLOOD, draw: () => { ctx.moveTo(0, -7); ctx.quadraticCurveTo(7, 1, 0, 5); ctx.quadraticCurveTo(-7, 1, 0, -7); } },
+  ];
+  const AILMENT_WIDTH = 27;
+  function drawAilments(monster, y) {
+    const here = AILMENTS.map((one) => ({ ...one, times: one.count(monster) })).filter((one) => one.times);
+    here.forEach(({ color, draw, times }, i) => {
+      ctx.save();
+      ctx.translate(monster.x + (i - (here.length - 1) / 2) * AILMENT_WIDTH - 7, y);
+      ctx.beginPath();
+      draw();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#16202b';
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.fill();
+      label(`${times}x`, 14, 0, 13, '#fff3ea');
+      ctx.restore();
+    });
+  }
+
   // Falls faster and faster, then shakes with every hit. With less motion it fades in and stands still.
   function drawStandingChest({ x, hits, dropIn }) {
     const { flash } = moving('chest');
@@ -359,9 +437,14 @@ export function createFightView(canvas) {
       ctx.restore();
       return;
     }
-    const [startX, startY] = MUZZLE[shot.owner] ?? [20, -28];
+    const [startX, startY] = shot.pierced ? [0, -28] : MUZZLE[shot.owner] ?? [20, -28];
     ctx.translate(shot.x + way * startX * (1 - trip), startY + (-28 - startY) * trip - Math.sin(trip * Math.PI) * 6);
     ctx.scale(way, 1);
+    if (shot.pierced) { // a bright trail, so it can be seen that the arrow flies on
+      ctx.strokeStyle = 'rgba(170,255,150,.85)';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-Math.min(46, trip * far), 0); ctx.lineTo(0, 0); ctx.stroke();
+    }
     if (skill) drawPart(ctx, skill, 'shot', { t: trip, far, n: shot.id, time }, calm);
     else drawShot(ctx, shot, time);
     ctx.restore();

@@ -12,24 +12,29 @@ Accounts and saves, three areas with 30 stages, gear with ranks and tiers, bag, 
 ## Next, in this order
 1. ~~Small fixes from playing~~ Done and live since 2026-12-24 (tasks/step5-small-fixes.md)
 2. **Passives**, one for each hero (tasks/step6-passives.md). The fighter heals a little with every blocked hit, so a squad without a healer has a real tank. Ideas for the others: Overflow for the mage, Piercing for the archer, bleeding for the rogue. The berserker has Blood Thirst.
-3. **More bag space** for gold, the first part of the Upgrades page.
+3. **Effects from skills** (owner, 2026-12-24: before the bag space, because it changes how the game plays). Armor break for the fighter, the rogue and the berserker: the monster takes more damage from everybody for a while. Freeze for the mage. Later poison, for a hero who fits it. Every effect comes from at least two heroes in the end, so a boss can ask for an effect but never for one certain hero, and heroes can be swapped around for a boss. Each effect is one small picture with a counter above the HP bar.
+4. **Three new heroes, one at a time** (owner, 2026-12-24: wished for before the bag space). Each gets a task file, five skills, a strong hit and a passive.
+   - **Witch:** calls small helpers, and her passive is poison. Comes first, because poison is still missing and helpers are the base for the pet of the hunter.
+   - **Hunter:** crossbow, a pet that fights along, freezing traps or grenades. The second hero with freeze.
+   - **Chain fighter:** mid range, a curved blade on a long chain, bleeding like the rogue. The second hero with bleed. Passive still open. Ideas: every hit in a row makes the next one stronger, or pulling monsters together.
+5. **More bag space** for gold, the first part of the Upgrades page.
 
 ## Backlog, in the order that seems best
-4. **Gear worth hunting for:** bonus lines on every item, three armor families, and the first effects (bleed, freeze, armor break). With it the two drop-downs for a build on every hero. See DESIGN.md, "Armor and bonus stats".
-5. **Stagger bar for bosses and small bosses:** dazes and freezing do not stop a boss. They slow it, make it take a little more damage, and fill a bar. When the bar is full, the boss is dazed for a set time and everybody hits hard. Every class gets something that fills it. Today a daze stops a boss completely, for example the archer's Pinning Shot, so this has to be measured.
-6. **Gear levels:** an item can be levelled up with gold and materials (idea from the owner's friends). Proposed: it never breaks and never fails, and a new item can take over most of the levels of the old one, so finding something better is always good news.
-7. **Rerolls:** change one bonus line and keep the rest, with materials that can be farmed.
-8. **Themed dungeons** to farm those materials. Every region a world of its own, with its own monsters, light and weather.
-9. **Boss dungeons** with accessories as rewards: two rings, earrings, something for the face. Each boss tests something else.
-10. **The new look:** first one sample scene for an OK. Then heroes, monsters, menus and icons. Worn gear changes how a hero looks.
-11. **New heroes:** the chain fighter (a fallen lamplighter, dark, with a curved blade on a long chain and combos), witch, monk, gunner, summoner.
-12. **Small passive trees**, more effects (poison, lightning), second weapons and emblems.
-13. **Skins:** completely different outfits, after the new look.
-14. **The rest of the Upgrades page:** drop rate and bonus gold. Also combining 9 items into 1, Chaos mode and rewards for a first clear.
-15. **Very strong end bosses** as the test for a build.
-16. **The kingdom**, the main game (KINGDOM.md): building, warriors, attacking friends, fights worked out on the server. Big buildings may take a few hours.
+6. **Gear worth hunting for:** bonus lines on every item, three armor families, and the first effects (bleed, freeze, armor break). With it the two drop-downs for a build on every hero. See DESIGN.md, "Armor and bonus stats".
+7. **Stagger bar for bosses and small bosses:** dazes and freezing do not stop a boss. They slow it, make it take a little more damage, and fill a bar. When the bar is full, the boss is dazed for a set time and everybody hits hard. Every class gets something that fills it. Today a daze stops a boss completely, for example the archer's Pinning Shot, so this has to be measured.
+8. **Gear levels:** an item can be levelled up with gold and materials (idea from the owner's friends). Proposed: it never breaks and never fails, and a new item can take over most of the levels of the old one, so finding something better is always good news.
+9. **Rerolls:** change one bonus line and keep the rest, with materials that can be farmed.
+10. **Themed dungeons** to farm those materials. Every region a world of its own, with its own monsters, light and weather.
+11. **Boss dungeons** with accessories as rewards: two rings, earrings, something for the face. Each boss tests something else.
+12. **The new look:** first one sample scene for an OK. Then heroes, monsters, menus and icons. Worn gear changes how a hero looks.
+13. **More heroes:** monk and gunner. The witch, the hunter and the chain fighter moved up. The gunner has to be clearly different from the hunter.
+14. **Building a hero of your own** (owner and friends, 2026-12-24): several passives for each hero to mix and match, then small passive trees. The point is to express yourself: two players with the same hero should end up with heroes that play and feel different, and odd ideas should work too, not one best build. Chosen on the page of the hero, never during a fight, and only one small passive icon next to the skills. Also more effects (poison, lightning), second weapons and emblems.
+15. **Skins:** completely different outfits, after the new look.
+16. **The rest of the Upgrades page:** drop rate and bonus gold. Also combining 9 items into 1, Chaos mode and rewards for a first clear.
+17. **Very strong end bosses** as the test for a build.
+18. **The kingdom**, the main game (KINGDOM.md): building, warriors, attacking friends, fights worked out on the server. Big buildings may take a few hours.
 
-## Why 4 to 9 matter
+## Why effects, gear and dungeons matter
 Leveling is the only way forward today, and that gets boring (owner, 2026-12-24). A player should always have several things to build on: hero level, passives, better gear, gear levels, the right bonus lines, and the materials for them.
 
 Details are in DESIGN.md, BUILDS.md and KINGDOM.md.

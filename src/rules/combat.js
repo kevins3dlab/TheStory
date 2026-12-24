@@ -8,6 +8,7 @@ import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { heroStats, monsterExp, rageOf } from './levels.js';
+import { addShield, bleed, fadeShield, holdBack, openWound, passive } from './passives.js';
 import { isOpen, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, freshProgress } from './team.js';
 
@@ -79,6 +80,8 @@ export const progressOf = (game) => ({
 const rested = () => ({
   strongIn: 0, cooldowns: {}, guardFor: 0, guard: 0, guardBy: null,
   healed: [], // healing by damage in the last second: { left, amount }
+  walled: [], // the same for the hits on the shield, see Shield Wall
+  shield: null, // the shield of light: { amount, left }, see Overflow
   wanted: [], // skills the player tapped, first tap first
 });
 
@@ -185,6 +188,7 @@ export function step(game, dt) {
   moveHeroes(game, dt);
   for (const hero of standing(game)) heroActs(game, hero, dt);
   moveShots(game, dt);
+  for (const monster of game.monsters) bleeds(game, monster, dt);
   clearDefeated(game); // before monsters act, so a beaten monster never hits back
   for (const monster of game.monsters) monsterActs(game, monster, dt);
   checkFalls(game);
@@ -211,7 +215,7 @@ function spawnWave(game) {
     game.monsters.push({
       id: game.nextId++, kind, boss: !!m.boss, x, dir: -1,
       hp, maxHp: hp, atk: m.atk * grow('atk'),
-      touch, reach: m.boss ? touch : touch + m.room * BITE_ROWS, attackIn: 0.4, stunFor: 0,
+      touch, reach: m.boss ? touch : touch + m.room * BITE_ROWS, attackIn: 0.4, stunFor: 0, wounds: [],
     });
     x += m.room;
     if (m.boss) emit(game, { type: 'boss' });
@@ -272,12 +276,16 @@ function moveHeroes(game, dt) {
   }
 }
 
+const lastSecond = (list, dt) => (list.length ? list.map(({ left, amount }) => ({ left: left - dt, amount })).filter((one) => one.left > 0) : list);
+
 function heroActs(game, hero, dt) {
   hero.attackIn -= dt;
   hero.castIn -= dt;
   hero.strongIn = Math.max(0, hero.strongIn - dt);
   hero.guardFor = Math.max(0, hero.guardFor - dt);
-  if (hero.healed.length) hero.healed = hero.healed.map(({ left, amount }) => ({ left: left - dt, amount })).filter((one) => one.left > 0);
+  hero.healed = lastSecond(hero.healed, dt);
+  hero.walled = lastSecond(hero.walled, dt);
+  fadeShield(hero, dt);
   for (const id in hero.cooldowns) hero.cooldowns[id] = Math.max(0, hero.cooldowns[id] - dt);
 
   const target = targetOf(game, hero);
@@ -323,22 +331,23 @@ function strike(game, hero, target, skill, id) {
 
 // Returns true if the skill was used. The event says who was aimed at, so the screen can show it.
 // A tapped heal does not wait until somebody is badly hurt. One missing HP is enough, as shown on the screen.
+// With Overflow a tap also works at full HP, because it gives a shield.
 function castSkill(game, hero, id, target, tapped) {
   const skill = SKILLS[id];
   const used = (at) => emit(game, { type: 'skill', hero: hero.cls, skill: id, x: hero.x, ...at });
-  const hurt = (h) => (tapped ? h.hp <= maxHp(h) - 1 : h.hp / maxHp(h) < skill.below);
+  const hurt = (h) => (tapped ? !!passive(hero, 'overflow') || h.hp <= maxHp(h) - 1 : h.hp / maxHp(h) < skill.below);
   if (skill.kind === 'heal') {
     const friends = skill.self ? [hero] : standing(game);
     const worst = friends.reduce((a, b) => (b.hp / maxHp(b) < a.hp / maxHp(a) ? b : a));
     if (!hurt(worst)) return false;
     used({ toX: worst.x, targets: [worst.cls] });
-    heal(game, worst, maxHp(worst) * skill.amount);
+    healBySkill(game, hero, worst, skill);
     return true;
   }
   if (skill.kind === 'healAll') {
     if (!standing(game).some(hurt)) return false;
     used({ toX: hero.x, targets: standing(game).map((h) => h.cls) });
-    standing(game).forEach((h) => heal(game, h, maxHp(h) * skill.amount));
+    standing(game).forEach((h) => healBySkill(game, hero, h, skill));
     return true;
   }
   if (!target) return false;
@@ -364,6 +373,17 @@ function castSkill(game, hero, id, target, tapped) {
   return true;
 }
 
+// With Overflow, a part of every heal and all that is above full HP becomes a shield of light.
+function healBySkill(game, healer, hero, skill) {
+  const amount = maxHp(hero) * skill.amount;
+  const above = Math.max(0, amount - (maxHp(hero) - hero.hp));
+  heal(game, hero, amount);
+  const overflow = passive(healer, 'overflow');
+  if (!overflow) return;
+  const gained = addShield(hero, above + amount * overflow.gift, maxHp(hero));
+  if (gained > 0) emit(game, { type: 'shield', hero: hero.cls, amount: Math.round(gained), x: hero.x });
+}
+
 function heal(game, hero, amount) {
   const gained = Math.min(maxHp(hero) - hero.hp, amount);
   if (gained <= 0) return;
@@ -371,13 +391,13 @@ function heal(game, hero, amount) {
   emit(game, { type: 'heal', hero: hero.cls, amount: Math.round(gained), x: hero.x });
 }
 
-// Healing that comes from hitting. Never more than the limit within any second, however many hits a hero gets in.
-function healByDamage(game, hero, amount) {
+// Healing that comes from hitting or from being hit. Never more than the limit within any second, however many hits there are.
+// done: what this kind of healing gave in the last second. perSecond: the limit, as a part of max HP.
+function healWithin(game, hero, amount, done, perSecond) {
   if (hero.fallen || hero.hp <= 0) return;
-  const top = maxHp(hero) * heroStats(hero).healPerSecond;
-  const part = Math.min(amount, maxHp(hero) - hero.hp, top - hero.healed.reduce((sum, one) => sum + one.amount, 0));
+  const part = Math.min(amount, maxHp(hero) - hero.hp, maxHp(hero) * perSecond - done.reduce((sum, one) => sum + one.amount, 0));
   if (part <= 0) return;
-  hero.healed.push({ left: 1, amount: part });
+  done.push({ left: 1, amount: part });
   heal(game, hero, part);
 }
 
@@ -393,7 +413,9 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
     skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
     heal: crit ? Math.min(damage * critHeal, maxHp(hero) * critHealMost) : 0,
   };
+  hit.wounds = crit && !!passive(hero, 'openWounds');
   const kind = CLASSES[hero.cls].shot;
+  hit.pierce = kind && !hit.radius ? passive(hero, 'piercing') : null;
   if (!kind) return land(game, target.id, target.x, hit);
   game.shots.push({
     id: game.nextId++, owner: hero.cls, kind, speed: skill.speed ?? SHOT_SPEED, x: hero.x, fromX: hero.x, aimX: target.x, targetId: target.id, wait, hit,
@@ -401,6 +423,7 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
 }
 
 function moveShots(game, dt) {
+  const onwards = [];
   game.shots = game.shots.filter((shot) => {
     const target = game.monsters.find((m) => m.id === shot.targetId && m.hp > 0) ?? nextTarget(game, shot);
     if (target) Object.assign(shot, { targetId: target.id, aimX: target.x });
@@ -413,9 +436,21 @@ function moveShots(game, dt) {
       shot.x += Math.sign(left) * shot.speed * dt;
       return true;
     }
-    land(game, shot.targetId, shot.aimX, shot.hit);
+    if (land(game, shot.targetId, shot.aimX, shot.hit) && shot.hit.pierce) onwards.push(pierced(game, shot));
     return false;
   });
+  game.shots.push(...onwards.filter(Boolean));
+}
+
+// Piercing: the arrow flies on to the next monster behind, once, for a part of the damage and without a daze. null: nobody is there.
+function pierced(game, shot) {
+  const { share, reach } = shot.hit.pierce;
+  const x = shot.aimX;
+  const way = Math.sign(x - shot.fromX) || 1;
+  const next = nearest(game.monsters.filter((m) => m.id !== shot.targetId && m.hp > 0 && (m.x - x) * way >= 0 && Math.abs(m.x - x) <= reach), x);
+  if (!next) return null;
+  const hit = { ...shot.hit, damage: shot.hit.damage * share, stun: 0, heal: 0, pierce: null };
+  return { ...shot, id: game.nextId++, x, fromX: x, aimX: next.x, targetId: next.id, hit, pierced: true };
 }
 
 // The target is already beaten: fly on to the closest one ahead. Skills that hit an area keep their spot.
@@ -426,8 +461,12 @@ function nextTarget(game, shot) {
   return nearest(ahead, shot.aimX);
 }
 
-function land(game, targetId, x, { skill, damage, radius, stun, crit, heal: back, drain, by }) {
-  if (game.chest.here?.id === targetId) return hitChest(game);
+// Gives back whether a monster was hit.
+function land(game, targetId, x, { skill, damage, radius, stun, crit, heal: back, drain, by, wounds }) {
+  if (game.chest.here?.id === targetId) {
+    hitChest(game);
+    return false;
+  }
   // With nobody left to hit, a single shot ends quietly.
   if (skill && (radius || game.monsters.some((m) => m.id === targetId && m.hp > 0))) emit(game, { type: 'impact', skill, x, radius, monster: targetId });
   let landed = false;
@@ -437,13 +476,27 @@ function land(game, targetId, x, { skill, damage, radius, stun, crit, heal: back
     dealt += Math.min(m.hp, damage);
     m.hp -= damage;
     m.stunFor = Math.max(m.stunFor, stun);
+    if (wounds) openWound(m, damage);
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(damage), x: m.x, skill, crit });
     landed = true;
   }
-  if (landed && (back || drain)) healByDamage(game, game.heroes.find((h) => h.cls === by), back + dealt * drain);
+  if (landed && (back || drain)) {
+    const hero = game.heroes.find((h) => h.cls === by);
+    healWithin(game, hero, back + dealt * drain, hero.healed, heroStats(hero).healPerSecond);
+  }
+  return landed;
 }
 
 // ---------- monsters ----------
+
+// Also when the rogue has fallen. Nobody is healed by it. A monster that falls to it is cleared like any other.
+function bleeds(game, monster, dt) {
+  if (monster.hp <= 0) return;
+  const lost = bleed(monster, dt);
+  if (!lost) return;
+  monster.hp -= lost;
+  emit(game, { type: 'damage', monster: monster.id, amount: Math.round(lost), x: monster.x, bleed: true });
+}
 
 function monsterActs(game, monster, dt) {
   if (monster.stunFor > 0) {
@@ -472,10 +525,17 @@ function monsterActs(game, monster, dt) {
   if (monster.attackIn > 0) return;
   monster.attackIn = MONSTERS[monster.kind].attackEvery;
   // Guard works on what the shoes let through, so the two together never stop everything.
-  const damage = monster.atk * (1 - heroStats(close).block) * (close.guardFor > 0 ? 1 - close.guard : 1);
-  close.hp -= damage;
+  const guarded = close.guardFor > 0;
+  const wall = passive(close, 'shieldWall');
+  const onShield = !!wall && (guarded || game.random() < wall.chance); // no luck is used up without the passive, or on guard
+  const damage = monster.atk * (1 - heroStats(close).block) * (guarded ? 1 - close.guard : 1) * (onShield ? 1 - wall.block : 1);
+  const held = holdBack(close, damage);
+  close.hp -= damage - held;
   emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
-  emit(game, { type: 'damage', hero: close.cls, amount: Math.round(damage), x: close.x });
+  emit(game, { type: 'damage', hero: close.cls, amount: Math.round(damage - held), x: close.x, ...(held && { held: Math.round(held) }) });
+  if (!onShield) return;
+  emit(game, { type: 'block', hero: close.cls, x: close.x });
+  healWithin(game, close, (maxHp(close) - close.hp) * wall.heal, close.walled, wall.healPerSecond);
 }
 
 // How far a monster can walk before it bumps into the one in front of it.
@@ -517,11 +577,12 @@ function dropFrom(game, monster) {
 
 // Heroes on the bench gain levels and skills quietly: they are not in the fight, and the news is about the fight.
 function reward(game, exp, fallenShare) {
-  for (const { hero, skills } of shareExp(game, exp, fallenShare)) {
+  for (const { hero, skills, learned } of shareExp(game, exp, fallenShare)) {
     if (!game.heroes.includes(hero)) continue;
     if (!hero.fallen) hero.hp = maxHp(hero);
     emit(game, { type: 'levelup', hero: hero.cls, level: hero.level, x: hero.x });
     for (const skill of skills) emit(game, { type: 'unlock', hero: hero.cls, skill });
+    if (learned) emit(game, { type: 'passive', hero: hero.cls, passive: learned });
   }
 }
 
@@ -587,7 +648,7 @@ function winStage(game) {
 function checkFalls(game) {
   for (const hero of standing(game)) {
     if (hero.hp > 0) continue;
-    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, moving: false, guardFor: 0, wanted: [] });
+    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, moving: false, guardFor: 0, shield: null, wanted: [] });
     // Arrows already flying still land, but a fallen hero cannot let go of any more.
     game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0);
     emit(game, { type: 'fall', hero: hero.cls, x: hero.x });

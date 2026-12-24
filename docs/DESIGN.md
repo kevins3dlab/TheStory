@@ -5,6 +5,10 @@
 - Three fight, the others wait on the bench with half of the EXP. A squad hero 3 or more levels behind the best one there gets double EXP (step 3).
 - Critical hits do double damage. The rogue's also heal, with a limit for each hit and for each second.
 - Rage: the less HP the berserker has, the harder the hits, up to 80% more. Blood Thirst gives a part of all damage back as HP, also with a limit for each second.
+- Every class has one passive, a talent that is always on (step 6): Shield Wall, Overflow, Piercing, Open Wounds and Blood Thirst. Four are learned at level 10, Blood Thirst is there from the start. The level decides, so nothing is saved. Numbers: src/data/passives.js.
+  - A small round picture beside the name on the plate shows it. It cannot be pressed. The words are on the Passives tab.
+  - Shield Wall is not the "less damage" of the shoes: shoes take a part of every hit, the shield only takes some hits. In the game the word block is not used for either.
+  - Shield Wall gives back a part of the missing HP. So a fighter without a healer gets a lot from it, and one with a healer stays mortal.
 - Close-up heroes stand behind each other and strike past the ones in front, so nobody is hidden for long. After a fall two can stand close together for a few seconds.
 - 4 places on the skill bar of each hero, and 5 skills to choose from, one of them from level 1.
 - Every class also has a strong hit, such as Heavy Swing. It is a part of the automatic attacks, also on Manual, and never on the skill bar: nothing there may feel like the normal attack (step 4).
@@ -17,8 +21,10 @@
 
 ## Difficulty (owner, 2026-12-23)
 - Finishing a stage is never guaranteed. Monsters should outgrow the squad until gear, skills or levels improve.
+- The struggle belongs to the boss (owner, 2026-12-24). A squad that fits the stage gets through the normal fights without falling all the time, and then the boss is the wall: come back with better levels, gear or skills. Measured with the passives at level 22 in Rare gear: every lost try on 2-10 and 3-1 is lost at the boss, and falls in normal fights went from about 130 to 26 an hour on 2-10 for a squad without a healer.
 - Players should struggle, stall, replay earlier stages to get stronger, then break through. Stage 5 in step 1 felt like a good struggle.
 - Level 30 takes 48 to 72 hours of play, by EXP alone. Measured with every chest opened: 48 to 63 hours, 45 to 50 for a player who trains after every wall, and 39 to 44 for one who farms the best cleared stage with Repeat on (step 2d). Late fights are long, not suddenly deadly: monster HP grows faster than attack.
+- Measured after the passives (step 6): 50 to 60 hours for normal play with every chest opened. No squad should get clearly slower by an update like this, also not one without a fighter, so builds stay varied. (On 3-10 with the best gear, the berserker with fighter and mage is about 9% slower.) Monsters after 1-4 have a little more HP. A chest takes about 16 minutes to fill now, because the squad gets to later stages sooner, where fights are longer.
 - Check stall points by simulation whenever gear, EXP or monster numbers change.
 
 ## Screens
@@ -27,7 +33,7 @@
   - Fight, Escape and the back button close a page. Small marks show what needs attention.
   - A button for something new only comes when there is something behind it.
 - Fight: stage name, wave gauge ending in boss, HP and EXP bars, skill bars, Auto or Manual, repeat, chest and news. It fits on a phone from 320 px wide without scrolling.
-- Heroes: the squad with its three places (3rd, 2nd, 1st from left to right, as they walk in the fight), then the bench as a grid of small portraits, then dark shapes for heroes who can still be earned. A tap opens the page of one hero with tabs: Gear, Skills, and later Passives and Look.
+- Heroes: the squad with its three places (3rd, 2nd, 1st from left to right, as they walk in the fight), then the bench as a grid of small portraits, then dark shapes for heroes who can still be earned. A tap opens the page of one hero with tabs: Gear, Skills, Passives, and later Look.
 - Rerolls: Before and After, with Keep old and Keep new buttons.
 - Combine: 9 of one tier make 1 of the next (8 tiers). Items show tier number and rank border.
 - Dismantle: like Combine, deletes items for gold.
@@ -71,7 +77,7 @@
 
 ## Order of the next steps (owner, 2026-12-23)
 1. Rogue, then berserker (tasks/step3-rogue-berserker.md).
-2. One passive for each hero. Ideas: Thorns for the fighter, Overflow for the mage (healing above full HP becomes a shield), Piercing for the archer. The rogue has critical hits, the berserker Blood Thirst.
+2. One passive for each hero (tasks/step6-passives.md).
 3. Armor types, so a drop does not fit everybody (owner, 2026-12-24). Three families: heavy for fighter and berserker, light for rogue and archer, cloth for the mage. Before the new look, so every item is only drawn once. See "Armor and bonus stats".
 4. A new look, see below.
 5. A small passive tree for each hero, dungeons with materials, very strong end bosses, and then the kingdom.

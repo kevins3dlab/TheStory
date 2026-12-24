@@ -96,11 +96,14 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 #plates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--dusk); }
 .plate { background: var(--deep); padding: 8px 12px; }
 .plate .top { display: flex; justify-content: space-between; gap: 6px; }
+.passive { flex: none; align-self: center; margin-right: auto; } /* beside the name: a small round picture, nothing to press */
+.passive canvas { display: block; width: 20px; height: 20px; }
 .plate .state { color: var(--soft); font-size: .9rem; font-variant-numeric: tabular-nums; }
 .plate.down .state { color: var(--warn); }
-.meter { height: 9px; border-radius: 5px; background: var(--dusk); overflow: hidden; margin-top: 4px; }
+.meter { position: relative; height: 9px; border-radius: 5px; background: var(--dusk); overflow: hidden; margin-top: 4px; }
 .meter i { display: block; height: 100%; width: 100%; background: var(--green); transform-origin: left; }
 .meter.low i { background: var(--red); }
+.meter b { position: absolute; inset: 0; background: #d9f3ff; transform: scaleX(0); transform-origin: left; } /* the shield of light */
 .plate .meter { box-shadow: 0 0 calc(var(--rage, 0) * 9px) calc(var(--rage, 0) * 2px) #ff5428; } /* rage: a light around the bar */
 .meter.exp i { background: var(--amber); }
 .plate .exp { height: 3px; margin-top: 2px; transition: box-shadow .3s; }
@@ -168,7 +171,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 #hero-bring { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
 #hero-about { color: var(--soft); font-size: .95rem; }
 #hero-tabs { display: flex; gap: 4px; margin: 14px 0; border-bottom: 2px solid var(--line); }
-#hero-tabs button { min-width: 6rem; border-bottom: 0; border-radius: 8px 8px 0 0; background: none; }
+#hero-tabs button { min-width: min(6rem, 30%); border-bottom: 0; border-radius: 8px 8px 0 0; background: none; }
 #hero-tabs [aria-selected="true"] { background: var(--amber); border-color: var(--amber); color: var(--night); font-weight: bold; }
 .skill-icon { flex: none; width: 36px; height: 36px; border-radius: 6px; }
 .grow { flex: 1; min-width: 0; }
@@ -184,6 +187,9 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 .skill { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--dusk); padding-bottom: 8px; }
 .skill p { font-size: .9rem; color: var(--soft); }
 .skill.locked strong { color: var(--soft); }
+.passives { list-style: none; margin: 0 0 8px; padding: 0; max-width: 40rem; }
+.passives .skill { align-items: flex-start; }
+.skill .when { margin-top: 4px; color: var(--cream); }
 .skill .tag { white-space: nowrap; color: var(--soft); font-size: .9rem; }
 
 /* Gear. A rank has a colour and its own kind of border, and is always written out too. */
@@ -260,6 +266,9 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 @media (max-width: 1000px) {
   #map-body { grid-template-columns: minmax(0, 1fr); }
   .plate .top, .plate .state { display: block; }
+  .plate .top { position: relative; }
+  .passive { position: absolute; top: 0; right: 0; } /* so it never takes a line of its own */
+  .passive canvas { width: 18px; height: 18px; }
   .plate .state { height: 2.9em; }
 }
 @media (max-width: 760px) {
@@ -324,6 +333,8 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
   .plate .meter:not(.exp) { height: 7px; margin-top: 2px; } /* makes room for the EXP bar, or 568 x 320 would scroll */
   .plate .top { font-size: .85rem; line-height: 1.25; }
   .plate .state { height: 2.5em; font-size: .8rem; }
+  .passive { right: -7px; }
+  .passive canvas { width: 16px; height: 16px; } /* or it would touch the longest name */
   .plate .icons { grid-column: 2; grid-row: 1 / 4; grid-template-columns: repeat(4, 44px); gap: 2px; margin: 0; align-self: center; }
   .foot { grid-column: 2; grid-row: 3; padding: 6px 8px; gap: 6px; }
   .foot button { flex: 1; padding: 4px; font-size: .85rem; line-height: 1.2; }

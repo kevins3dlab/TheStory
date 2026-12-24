@@ -108,10 +108,39 @@ export const ICONS = {
   storm: (p) => { p.l('M2 10.5 Q12 15 22 10', 1, 2.6); p.l('M5 15 Q12 18.5 18.5 14.5', 2, 1.9); p.l('M8 19 Q12 21 15.5 18.5', 1, 2.2); p.d(12, 22, 1.1, 2); axe(p, 11, 7, 1.4, 0.78); },
 };
 
+const PASSIVE_ICONS = {
+  shieldWall: { cls: 'fighter', color: '110,170,240', accent: '155,234,148', draw: (p) => {
+    p.s('M12 3 L19 5.2 V12 Q18 18 12 21.5 Q6 18 5 12 V5.2 Z', STEEL); p.n('M12 5 L17.3 6.7 V12 Q16.5 16.6 12 19.3 Z', DARK_STEEL); cross(p, 12, 12, 1, 2);
+  } },
+  overflow: { cls: 'mage', color: '255,214,120', accent: '190,232,255', draw: (p) => {
+    p.o(12, 12, 8.2, 2, 1.6); heart(p, 12, 12.5, 0.72, '#ff8fae'); spark(p, 18, 6, 0.7, 1); spark(p, 5.8, 17, 0.55, 1);
+  } },
+  piercing: { cls: 'archer', color: '130,235,120', accent: '235,255,225', draw: (p) => {
+    for (const x of [9.5, 15]) p.s(`M${x} 5.5 Q${x + 2.6} 12 ${x} 18.5 Q${x - 2.6} 12 ${x} 5.5 Z`, '#8d6bb8'); arrow(p, 12, 12, Math.PI / 2, 0.9);
+  } },
+  openWounds: { cls: 'rogue', color: '236,52,84', accent: '255,190,190', draw: (p) => {
+    for (const x of [6.5, 11, 15.5]) p.l(`M${x + 2.5} 4 L${x - 1} 13`, 1, 1.6);
+    for (const [x, y, size] of [[7, 17, 0.8], [12.5, 18.5, 1], [17, 15.5, 0.7]]) p.at(x, y, 0, size, () => { p.s('M0 -4 Q3.4 0 2.4 2 Q0 4 -2.4 2 Q-3.4 0 0 -4 Z', 1); p.n('M-1.2 0 Q-1.6 1.4 -0.4 2 Q-0.8 1 -1.2 0 Z', 2); });
+  } },
+  bloodThirst: { cls: 'berserker', color: '205,34,58', accent: '255,200,190', draw: (p) => {
+    p.s('M12 2.5 Q20 11 18.5 16 Q16.5 21 12 21 Q7.5 21 5.5 16 Q4 11 12 2.5 Z', 1); p.n('M8 13 Q7.5 17 10.5 18.8 Q9 16 8 13 Z', 2); axe(p, 12.5, 13.5, 0.4, 0.55);
+  } },
+};
+
 export function drawSkillIcon(canvas, id) {
   const { shape, color, accent } = SKILL_VISUALS[id];
+  paintIcon(canvas, ICONS[shape], color, accent, BACK[ownerOf(id)]);
+}
+
+// Passives are round, so nobody takes them for a skill that can be tapped.
+export function drawPassiveIcon(canvas, id) {
+  const { cls, color, accent, draw } = PASSIVE_ICONS[id];
+  paintIcon(canvas, draw, color, accent, BACK[cls], true);
+}
+
+function paintIcon(canvas, picture, color, accent, back, badge = false) {
   const ctx = sheet(canvas, 40); // a button is up to 56 wide, so this is never stretched
-  const back = BACK[ownerOf(id)];
+  if (badge) { ctx.save(); ctx.beginPath(); ctx.arc(12, 12, 11.6, 0, TAU); ctx.clip(); }
   const light = ctx.createRadialGradient(12, 10, 1, 12, 12, 17);
   light.addColorStop(0, `rgba(${color},.42)`);
   light.addColorStop(1, `rgba(${color},.06)`);
@@ -121,7 +150,7 @@ export function drawSkillIcon(canvas, id) {
   const fill = (d, c) => { ctx.fillStyle = paint(c); ctx.fill(new Path2D(d)); };
   const line = (d, c, width) => { ctx.strokeStyle = paint(c); ctx.lineWidth = width; ctx.stroke(new Path2D(d)); };
   const round = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); };
-  ICONS[shape]({
+  picture({
     s(d, c) { line(d, INK, 2.2); fill(d, c); },
     n: fill,
     l(d, c, width) { line(d, INK, width + 1.8); line(d, c, width); },
@@ -132,7 +161,7 @@ export function drawSkillIcon(canvas, id) {
   });
   ctx.strokeStyle = back;
   ctx.lineWidth = 1.6;
-  ctx.strokeRect(0.4, 0.4, 23.2, 23.2);
+  if (badge) { ctx.restore(); round(12, 12, 11.2); ctx.strokeStyle = back; ctx.lineWidth = 1.6; ctx.stroke(); } else ctx.strokeRect(0.4, 0.4, 23.2, 23.2);
 }
 
 // Draws it now, and again after a graphics reset. draw is a function that takes the canvas.

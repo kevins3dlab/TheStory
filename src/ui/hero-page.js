@@ -1,16 +1,18 @@
 // The page of one hero: who they are, a way into the squad, and tabs. Only the open tab is built.
 import { CLASSES } from '../data/classes.js';
+import { PASSIVES } from '../data/passives.js';
 import { SKILLS } from '../data/skills.js';
 import { rangeIn } from '../rules/combat.js';
 import { bagFull, betterFor } from '../rules/gear.js';
 import { heroStats } from '../rules/levels.js';
 import { everyone } from '../rules/heroes.js';
+import { hasPassive, passiveOf } from '../rules/passives.js';
 import { canUse, placeInLineup, skillsOf } from '../rules/team.js';
 import { createSteady } from './steady.js';
 import { drawPortrait } from './fight.js';
 import { drawGearIcons, percent, wornGear } from './gear-parts.js';
 import { PLACES, expOf } from './heroes-page.js';
-import { drawSkillIcon, keepDrawn } from './skill-icons.js';
+import { drawPassiveIcon, drawSkillIcon, keepDrawn } from './skill-icons.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,8 +24,19 @@ const modeButton = (hero, id) => {
 };
 const skillIcon = (id) => `<canvas class="skill-icon" data-skill="${id}" aria-hidden="true"></canvas>`;
 
+const exact = (part) => `${Math.round(part * 1000) / 10}%`; // 3.5%
+
+// What each passive does, with its real numbers.
+const PASSIVE_WORDS = {
+  shieldWall: (p) => `${exact(p.chance)} of all hits land on the shield. Such a hit does ${exact(p.block)} less damage, on top of what the shoes take off, and gives ${exact(p.heal)} of the missing HP back, so it helps most when badly hurt, but never more than ${exact(p.healPerSecond)} of max HP in a second. During Stand Firm every hit lands on the shield.`,
+  overflow: (p) => `Every heal by the mage's skills also gives a shield of light worth ${exact(p.gift)} of the heal, and all healing above full HP goes into it too. The shield takes damage before the HP does. It holds up to ${exact(p.most)} of max HP and fades after ${p.time} seconds. A tap on a healing skill also works at full HP.`,
+  piercing: (p) => `An arrow that hits a monster flies on to the next one behind it and does ${exact(p.share)} of the damage there. Arrows that hit a whole group do not fly on.`,
+  openWounds: (p) => `A critical hit makes the monster bleed: ${exact(p.share)} of that damage again, over ${p.time} seconds. Up to ${p.wounds} wounds add up on one monster.`,
+  bloodThirst(p, { drain, drainRage, healPerSecond }) { return `${exact(drain)} of all damage comes back as HP, and up to ${exact(drain + drainRage)} when badly hurt, but never more than ${exact(healPerSecond)} of max HP in a second.`; },
+};
+
 // Every tab: its name, what it depends on (it is built again when that changes), and what is in it.
-// A new tab, such as passives or looks, is one more entry here.
+// A new tab, such as looks, is one more entry here.
 export const TABS = {
   gear: {
     name: 'Gear',
@@ -58,6 +71,18 @@ export const TABS = {
       </div>`;
     },
   },
+  passives: {
+    name: 'Passives',
+    key: (game, hero) => hasPassive(hero, passiveOf(hero.cls)),
+    html(game, hero) {
+      const id = passiveOf(hero.cls);
+      const { name, level } = PASSIVES[id];
+      const learned = hasPassive(hero, id);
+      return `<ul class="passives"><li class="skill${learned ? '' : ' locked'}"><canvas class="skill-icon" data-passive="${id}" aria-hidden="true"></canvas>
+          <div class="grow"><strong>${name}</strong><p>${PASSIVE_WORDS[id](PASSIVES[id], heroStats(hero))}</p><p class="when">${learned ? 'Always on.' : `Learned at level ${level}.`}</p></div></li></ul>
+        <p class="hint">A passive works by itself and takes no place on the skill bar.</p>`;
+    },
+  },
 };
 
 function aboutText(game, hero) {
@@ -68,7 +93,6 @@ function aboutText(game, hero) {
     `Every ${strong.cd} seconds comes a strong hit by itself, ${strong.name}: ${strong.about}.`,
     stats.critChance && `${percent(stats.critChance)} of hits are critical. They do ${stats.critPower} times the damage${stats.critHeal ? ' and heal a little' : ''}.`,
     stats.rage && `Rage: up to ${percent(stats.rage)} more damage, the less HP is left.`,
-    stats.drain && `Blood Thirst: ${percent(stats.drain)} of all damage comes back as HP, and up to ${percent(stats.drain + stats.drainRage)} when badly hurt, but never more than ${Math.round(stats.healPerSecond * 1000) / 10}% of max HP in a second.`,
   ].filter(Boolean).join(' ');
 }
 
@@ -144,6 +168,7 @@ export function createHeroPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
     replace($('hero-tab'), TABS[tab].html(game, hero), `tab-${tab}`);
     drawGearIcons($('hero-tab'));
     for (const canvas of $('hero-tab').querySelectorAll('canvas[data-skill]')) keepDrawn(canvas, (c) => drawSkillIcon(c, c.dataset.skill));
+    for (const canvas of $('hero-tab').querySelectorAll('canvas[data-passive]')) keepDrawn(canvas, (c) => drawPassiveIcon(c, c.dataset.passive));
   }
 
   function update(now) {

@@ -144,7 +144,8 @@ test('with the best gear at level 60, the berserker still falls on the last stag
   Object.entries(start).forEach(([cls, hero], i) => { hero.level = 60; unlockSkills(hero, 1); hero.gear = best({ berserker: 'axe', mage: 'staff', archer: 'bow' }[cls], i * 4 + 1); });
   const game = newGame(sanitise({ stage: 30, cleared: 30, repeat: true, lineup: ['berserker', 'mage', 'archer'], heroes: start }), seeded(1));
   let falls = 0;
-  for (let t = 0; t < 3600; t += 1 / 20) { step(game, 1 / 20); falls += takeEvents(game).filter((e) => e.type === 'fall' && e.hero === 'berserker').length; }
+  const wobble = seeded(2); // steps differ a little, as on a real screen. Without it one lucky rhythm can repeat for the whole hour
+  for (let t = 0; t < 3600; t += 1 / 20) { step(game, (0.9 + 0.2 * wobble()) / 20); falls += takeEvents(game).filter((e) => e.type === 'fall' && e.hero === 'berserker').length; }
   assert.ok(falls >= 2 && falls < 60, String(falls));
 });
 
@@ -413,7 +414,8 @@ test('the pages of heroes: the dark shape, the numbers, and the reach of whoever
   list.update(game);
   assert.match(part('bench').innerHTML, /Clear 2-10 to meet the Berserker/);
   game = squad(['fighter', 'rogue', 'berserker']);
-  assert.match(choose('berserker'), /range 152\..*up to 80% more damage.*Blood Thirst: 5% .* up to 25% when badly hurt, but never more than 3\.5% of max HP in a second\./);
+  assert.match(choose('berserker'), /range 152\..*up to 80% more damage/);
+  assert.doesNotMatch(part('hero-about').textContent, /Blood Thirst/, 'that is on the Passives tab');
   assert.match(choose('rogue'), /range 106\./);
   assert.match(choose('fighter'), /range 60\./);
   changeLineup(game, ['berserker', 'rogue', 'mage']);

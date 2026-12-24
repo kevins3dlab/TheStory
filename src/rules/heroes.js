@@ -5,6 +5,7 @@ import { GEAR, GEAR_SLOTS } from '../data/gear.js';
 import { everyone } from './everyone.js';
 import { canWear, tierAt } from './gear.js';
 import { expNeeded, gainExp } from './levels.js';
+import { learnedPassive } from './passives.js';
 import { freshHero, unlockSkills } from './team.js';
 
 export { everyone };
@@ -41,7 +42,7 @@ const totalExp = (hero) => {
 };
 
 // Gives everybody their part of one reward: a monster or a chest. exp: what a standing hero of the squad gets.
-// fallenShare: the part for a hero who lies on the road. Gives back who gained levels: [{ hero, skills }].
+// fallenShare: the part for a hero who lies on the road. Gives back who gained levels: [{ hero, skills, learned }]. learned: the passive, or null.
 export function shareExp(game, exp, fallenShare = 1) {
   // Looked up before anybody is paid, so the order of the squad makes no difference.
   const best = game.heroes.reduce((a, b) => (b.level > a.level ? b : a));
@@ -62,6 +63,6 @@ export function shareExp(game, exp, fallenShare = 1) {
   }
   return parts.map(([hero, part]) => {
     const before = hero.level;
-    return gainExp(hero, part) ? { hero, skills: unlockSkills(hero, before) } : null;
+    return gainExp(hero, part) ? { hero, skills: unlockSkills(hero, before), learned: learnedPassive(hero, before) } : null;
   }).filter(Boolean);
 }

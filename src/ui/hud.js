@@ -1,14 +1,16 @@
 // The page parts around the fight: stage, wave gauge, HP plates, chest button and news. Also the gold in the bag.
 import { CLASSES } from '../data/classes.js';
+import { PASSIVES } from '../data/passives.js';
 import { SKILLS } from '../data/skills.js';
 import { maxHp } from '../rules/combat.js';
 import { chestPercent, chestState } from '../rules/chest.js';
 import { rageOf } from '../rules/levels.js';
+import { hasPassive, passiveOf } from '../rules/passives.js';
 import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
 import { found } from './gear-parts.js';
 import { expOf } from './heroes-page.js';
-import { drawSkillIcon } from './skill-icons.js';
+import { drawPassiveIcon, drawSkillIcon, keepDrawn } from './skill-icons.js';
 
 const $ = (id) => document.getElementById(id);
 const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
@@ -56,7 +58,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     $('plates').replaceChildren(...[...game.heroes].reverse().map((h) => {
       const el = document.createElement('div');
       el.className = 'plate';
-      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="state"></span></div><div class="meter"><i></i></div><div class="meter exp"><i></i></div><span class="exp-say unseen"></span><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>`;
+      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="passive" hidden><canvas aria-hidden="true"></canvas><span class="unseen"></span></span><span class="state"></span></div><div class="meter"><i></i><b></b></div><div class="meter exp"><i></i></div><span class="exp-say unseen"></span><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>`;
       const slots = [...el.querySelectorAll('.icons li')].map((li) => ({
         el: li, id: null, button: li.querySelector('button'), canvas: li.querySelector('canvas'), order: li.querySelector('b'), say: li.querySelector('.say'), empty: li.querySelector('.none'),
       }));
@@ -64,7 +66,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
         slot.button.setAttribute('aria-describedby', slot.say.id = `say-${h.cls}-${i}`);
         slot.canvas.addEventListener('contextrestored', () => { if (slot.id) drawSkillIcon(slot.canvas, slot.id); });
       });
-      plates[h.cls] = { slots, el, state: el.querySelector('.state'), meter: el.querySelector('.meter'), fill: el.querySelector('i'), exp: el.querySelector('.exp'), expFill: el.querySelector('.exp i'), expSay: el.querySelector('.exp-say'), glowUntil: 0, glows: false };
+      plates[h.cls] = { slots, el, state: el.querySelector('.state'), meter: el.querySelector('.meter'), fill: el.querySelector('i'), light: el.querySelector('.meter b'), lit: '', passive: el.querySelector('.passive'), learned: null, exp: el.querySelector('.exp'), expFill: el.querySelector('.exp i'), expSay: el.querySelector('.exp-say'), glowUntil: 0, glows: false };
       return el;
     }));
   }
@@ -112,6 +114,28 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
       slot.order.textContent = order || '';
       slot.say.textContent = h.fallen ? 'Fallen' : `${order ? 'Waiting to go off. ' : ''}${left ? 'Recovering' : 'Ready'}`;
     });
+  }
+
+  // The shield of light: a pale piece after the HP, or over the end of the bar when there is no room. In steps, so it is not touched on every frame.
+  function showLight(plate, h) {
+    const steps = 50;
+    const wide = Math.min(steps, Math.ceil(((h.shield?.amount ?? 0) / maxHp(h)) * steps));
+    const from = Math.min(Math.round((h.hp / maxHp(h)) * steps), steps - wide);
+    const lit = wide ? `translateX(${(from / steps) * 100}%) scaleX(${wide / steps})` : 'scaleX(0)';
+    if (lit !== plate.lit) plate.light.style.transform = plate.lit = lit;
+  }
+
+  // Which passive the hero has. Only a picture: it cannot be pressed, and the fight shows when it does something.
+  function showPassive(plate, h) {
+    const id = passiveOf(h.cls);
+    const learned = hasPassive(h, id);
+    if (learned === plate.learned) return;
+    plate.learned = learned;
+    plate.passive.hidden = !learned;
+    if (!learned) return;
+    plate.passive.title = PASSIVES[id].name;
+    plate.passive.querySelector('.unseen').textContent = `Passive: ${PASSIVES[id].name}`;
+    keepDrawn(plate.passive.querySelector('canvas'), (canvas) => drawPassiveIcon(canvas, id));
   }
 
   // Not a live region, so a screen reader finds the EXP but does not read out every monster.
@@ -209,6 +233,8 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
       const { el, state, meter, fill } = plates[h.cls];
       showSkills(plates[h.cls], h, game);
       showExp(plates[h.cls], h);
+      showPassive(plates[h.cls], h);
+      showLight(plates[h.cls], h);
       const part = h.hp / maxHp(h);
       setText(state, h.fallen ? `Back in ${Math.ceil(h.reviveIn)}s` : `Lv ${h.level}, ${Math.ceil(h.hp)}/${maxHp(h)}`);
       el.classList.toggle('down', h.fallen);
@@ -225,6 +251,9 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     showDrops(fresh);
     // A boss drops its item in the same moment as the stage ends, so both go in one line.
     const words = events.map((e) => news(e, game)).filter(Boolean).slice(-1);
+    // Heroes with the same EXP learn theirs in the same moment, so all of them go in one line. It only comes once.
+    const learned = events.filter((e) => e.type === 'passive').map((e) => PASSIVES[e.passive].name);
+    if (learned.length) words.splice(0, words.length, `New ${learned.length > 1 ? 'passives' : 'passive'}: ${learned.join(', ')}. See Heroes.`);
     if (fresh.length) words.push(found(drops));
     const chest = events.find((e) => e.type === 'chestopen');
     if (chest) words.push(`Chest: ${chest.exp.toLocaleString('en')} EXP for each hero${game.bench.length ? ', half on the bench' : ''}. ${found([chest])}`);

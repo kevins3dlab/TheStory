@@ -82,9 +82,11 @@ test('taps go before automatic skills, in the order of the taps', () => {
   assert.deepEqual(hero.wanted, ['groundShaker']);
 });
 
-test('a tapped heal is used for a small wound, but not at full HP', () => {
+test('without Overflow a tapped heal is used for a small wound, but not at full HP', () => {
   for (const [cls, id] of [['mage', 'warmGlow'], ['mage', 'lanternCircle'], ['fighter', 'secondWind']]) {
     const { game, hero, tap } = alone(cls, [id]);
+    hero.level = 9;
+    hero.hp = maxHp(hero);
     tap(id);
     assert.deepEqual([used(run(game, 2)), hero.wanted], [[], [id]], `${id} waits at full HP`);
     hero.hp = maxHp(hero) - 0.4; // still full on the screen
