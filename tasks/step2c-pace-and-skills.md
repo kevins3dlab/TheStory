@@ -1,5 +1,5 @@
 # Step 2c: Slower levels and manual skills
-Status: built 2026-12-23, waiting for the checker and the owner's verdict.
+Status: built and reviewed, 2026-12-23.
 Goal: getting strong takes days, the stages stay a contest, and the player can choose when skills go off.
 
 ## Levelling
@@ -79,6 +79,7 @@ A squad at level 45 on 2-10 with Epic gear of tier 5, 2 runs for each line-up, o
 - So the first three stages are still easy, 3-4 to 3-7 are a fight, and 3-8 is the wall. Level 46 takes about 10 hours instead of half an hour.
 
 Not quite on target:
+- The checker found a faster player: Repeat on for one of the 5 highest cleared stages, and one try at the next stage for every new level. Level 30 after 41 to 47 hours (4 runs), with about 1 wipe in 2 hours. tests/pace.js does not have this player yet.
 - A player who only retries still wipes 22 to 26 times an hour. A squad that never leaves a stage it cannot win loses every try, and a try takes about 2.5 minutes. Only longer tries or going back can lower it.
 - 3-3 and 3-4 take 6 to 9 hours in the middle and up to 28 at worst. A level takes about 5 hours there.
 - After level 30 the walls are longer than a contest should be. In a second run of 200 hours, 1 run for each line-up and player, 3-7 to 3-10 took 7 to 23 hours each in the middle and 39 at worst. All 12 runs cleared 3-10, after 53 to 157 hours.

@@ -33,3 +33,7 @@ test('level 5 takes minutes, level 10 half an hour, and level 30 takes 48 to 72 
   assert.ok(levelAt[30] >= 48 && levelAt[30] <= 72, String(levelAt[30]));
   assert.ok(wipes / 72 < 30, `${wipes} wipes`);
 });
+
+test('the EXP numbers are the agreed ones, also past level 30 where the steep part stops growing', () => {
+  assert.deepEqual([1, 10, 30, 45].map(expNeeded), [53, 4904, 353101, 524365]);
+});

@@ -133,7 +133,7 @@ test('skill buttons: the same ones all the time, with a name and a state in word
   const { part } = fakePage(t);
   part('gauge').children = [];
   const taps = [];
-  const hud = createHud({ onRepeat() {}, onAutoAll() {}, onTap: (...tap) => taps.push(tap) });
+  const hud = createHud({ onRepeat() {}, onAutoAll: () => taps.push('all auto'), onTap: (...tap) => taps.push(tap) });
   const game = newGame();
   const [fighter] = game.heroes;
   fighter.manual = ['heavySwing'];
@@ -165,5 +165,7 @@ test('skill buttons: the same ones all the time, with a name and a state in word
   const click = new Event('click');
   Object.defineProperty(click, 'target', { value: { closest: () => button } });
   part('plates').dispatchEvent(click);
-  assert.deepEqual(taps, [['fighter', 'shieldBump']]);
+  part('auto-all').onclick();
+  assert.deepEqual(taps, [['fighter', 'shieldBump'], 'all auto']);
+  assert.ok(part('auto-all').marks.has('on'));
 });

@@ -13,7 +13,7 @@
 ## Difficulty (owner, 2026-12-23)
 - Finishing a stage is never guaranteed. Monsters should outgrow the squad until gear, skills or levels improve.
 - Players should struggle, stall, replay earlier stages to get stronger, then break through. Stage 5 in step 1 felt like a good struggle.
-- Level 30 takes 48 to 72 hours of play, by EXP alone. Measured: 52 to 68 hours (step 2c). Late fights are long, not suddenly deadly: monster HP grows faster than attack.
+- Level 30 takes 48 to 72 hours of play, by EXP alone. Measured: 52 to 68 hours, and 41 to 47 for a player who farms the best cleared stage with Repeat on (step 2c). Late fights are long, not suddenly deadly: monster HP grows faster than attack.
 - Check stall points by simulation whenever gear, EXP or monster numbers change.
 
 ## Screens
