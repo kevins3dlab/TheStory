@@ -3,7 +3,7 @@
 // Not saved: called (the player pressed the button) and here (the chest on the road, or null).
 import { CHEST } from '../data/chest.js';
 import { MONSTERS } from '../data/monsters.js';
-import { bagFull, putInBag, rollDrop } from './gear.js';
+import { bagFull, joinedOf, putInBag, rollDrop } from './gear.js';
 import { monsterExp } from './levels.js';
 
 export const emptyChest = () => ({ count: 0, exp: 0, stage: null });
@@ -48,7 +48,7 @@ export function openChest(game) {
   const { exp, stage } = game.chest;
   game.chest.here = null;
   if (bagFull(game)) return null;
-  const item = putInBag(game, rollDrop(stage, true, game.random));
+  const item = putInBag(game, rollDrop(stage, true, game.random, joinedOf(game)));
   game.chest = { ...emptyChest(), called: false, here: null };
   return { exp: Math.round(exp * CHEST.share), item };
 }

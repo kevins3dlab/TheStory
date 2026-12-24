@@ -11,17 +11,18 @@ export const skillsOf = (cls) => Object.keys(SKILLS).filter((id) => SKILLS[id].c
 export const canUse = (hero, id) =>
   Object.hasOwn(SKILLS, id) && SKILLS[id].cls === hero.cls && hero.level >= SKILLS[id].level;
 
-// Valid means three different, known classes.
-export const isValidLineup = (lineup) =>
+// Valid means three different heroes who have all joined. joined: their classes.
+export const isValidLineup = (lineup, joined) =>
   Array.isArray(lineup) && lineup.length === 3 && new Set(lineup).size === 3 &&
-  lineup.every((cls) => typeof cls === 'string' && Object.hasOwn(CLASSES, cls));
+  lineup.every((cls) => joined.includes(cls));
 
-// Puts a class in a place. Whoever stood there swaps with it.
+// Puts a class in a place. If it already has one, whoever stood there swaps with it. If not, they go to the bench.
 export function placeInLineup(lineup, place, cls) {
   const from = lineup.indexOf(cls);
-  if (from < 0 || !(place in lineup)) return lineup;
+  if (!Object.hasOwn(CLASSES, cls) || !(place in lineup)) return lineup;
   const next = [...lineup];
-  [next[place], next[from]] = [next[from], next[place]];
+  if (from >= 0) next[from] = next[place];
+  next[place] = cls;
   return next;
 }
 
@@ -64,12 +65,12 @@ export function freshHero(cls) {
   return hero;
 }
 
-// Everything worth remembering between visits.
+// Everything worth remembering between visits. heroes: only those who have joined.
 export const freshProgress = () => ({
   stage: 1, fight: 0, gold: 0, repeat: false, bag: [], nextItem: 1,
   cleared: 0, best: {}, began: 0, // highest stage cleared, best time per stage, and the clock when this fight began
   auto: true, // the squad button: Auto, or Manual when false
   chest: emptyChest(),
   lineup: [...STARTING_LINEUP],
-  heroes: Object.fromEntries(Object.keys(CLASSES).map((cls) => [cls, freshHero(cls)])),
+  heroes: Object.fromEntries(STARTING_LINEUP.map((cls) => [cls, freshHero(cls)])),
 });

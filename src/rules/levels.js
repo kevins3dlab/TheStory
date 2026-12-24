@@ -1,5 +1,5 @@
 // Levels, EXP and the stats that come from them.
-import { CLASSES } from '../data/classes.js';
+import { CLASSES, LUCK } from '../data/classes.js';
 import { EXP_CURVE, MAX_LEVEL } from '../data/levels.js';
 import { LAST_GROWTH, MONSTERS, STAGE_GROWTH } from '../data/monsters.js';
 import { gearBonus } from './gear.js';
@@ -15,7 +15,7 @@ export const monsterExp = (kind, stage) =>
   MONSTERS[kind].exp * (1 + (stage - 1) * STAGE_GROWTH.reward) * LAST_GROWTH.exp ** Math.max(0, stage - LAST_GROWTH.from);
 
 // The only place where hero numbers are worked out: level first, then gear.
-// block: the part of each hit that the shoes take away.
+// block: the part of each hit that the shoes take away. For the rest see LUCK in data/classes.js.
 export function heroStats({ cls, level, gear }) {
   const c = CLASSES[cls];
   const more = gearBonus(gear);
@@ -24,6 +24,7 @@ export function heroStats({ cls, level, gear }) {
     atk: (c.atk + (level - 1) * c.atkUp) * (1 + more.atk),
     attackEvery: c.attackEvery / (1 + more.speed),
     block: more.block,
+    ...LUCK, ...c.luck,
   };
 }
 

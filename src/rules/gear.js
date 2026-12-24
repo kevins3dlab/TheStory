@@ -1,6 +1,8 @@
 // Gear rules: what drops, who may wear it, and what happens in the bag.
-// An item is { id, type, tier, rank }. A "state" here only needs heroes, bag, nextItem and gold, so a running game fits.
+// An item is { id, type, tier, rank }. A "state" here only needs heroes, bench, bag, nextItem and gold, so a running game fits.
 import { BAG_SIZE, DROP_CHANCE, GEAR, GEAR_SLOTS, RANKS, STAGES_PER_TIER, TIERS } from '../data/gear.js';
+import { STARTING_LINEUP } from '../data/classes.js';
+import { everyone } from './everyone.js';
 
 export const noGear = () => Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot) => [slot, null]));
 
@@ -23,16 +25,16 @@ export const gearBonus = (gear) =>
 
 export const tierAt = (stage) => Math.min(TIERS.length, 1 + Math.floor((stage - 1) / STAGES_PER_TIER));
 
-function pick(table, key, random) {
-  const names = Object.keys(table);
+function pick(table, key, random, names = Object.keys(table)) {
   let left = random() * names.reduce((sum, name) => sum + table[name][key], 0);
   return names.find((name) => (left -= table[name][key]) < 0) ?? names[0];
 }
 
-// What a beaten monster leaves behind, or null.
-export function rollDrop(stage, boss, random) {
+// What a beaten monster leaves behind, or null. joined: the classes that are here. Weapons for anybody else never drop.
+export function rollDrop(stage, boss, random, joined = STARTING_LINEUP) {
   if (!boss && random() >= DROP_CHANCE) return null;
-  return { type: pick(GEAR, 'weight', random), tier: tierAt(stage), rank: pick(RANKS, boss ? 'bossOdds' : 'odds', random) };
+  const types = Object.keys(GEAR).filter((type) => !GEAR[type].cls || joined.includes(GEAR[type].cls));
+  return { type: pick(GEAR, 'weight', random, types), tier: tierAt(stage), rank: pick(RANKS, boss ? 'bossOdds' : 'odds', random) };
 }
 
 // ---------- the bag. Worn items are not in it ----------
@@ -47,13 +49,14 @@ export function putInBag(state, drop) {
   return item;
 }
 
-const heroOf = (state, cls) => state.heroes.find((h) => h.cls === cls);
+export const joinedOf = (state) => everyone(state).map((h) => h.cls);
+const heroOf = (state, cls) => everyone(state).find((h) => h.cls === cls); // undefined for somebody who has not joined
 
 // The item worn before takes the free place in the bag, so this also works with a full bag.
 export function wear(state, cls, id) {
   const hero = heroOf(state, cls);
   const place = state.bag.findIndex((item) => item.id === id);
-  if (place < 0 || !canWear(cls, state.bag[place])) return false;
+  if (!hero || place < 0 || !canWear(cls, state.bag[place])) return false;
   const item = state.bag[place];
   const before = hero.gear[slotOf(item)];
   state.bag.splice(place, 1, ...(before ? [before] : []));
@@ -62,8 +65,8 @@ export function wear(state, cls, id) {
 }
 
 export function takeOff(state, cls, slot) {
-  const { gear } = heroOf(state, cls);
-  if (!gear[slot] || bagFull(state)) return false;
+  const gear = heroOf(state, cls)?.gear;
+  if (!gear?.[slot] || bagFull(state)) return false;
   state.bag.push(gear[slot]);
   gear[slot] = null;
   return true;
@@ -77,6 +80,7 @@ export const byBest = (a, b) => strengthOf(b) - strengthOf(a) || a.type.localeCo
 // The items in the bag that beat what this hero wears, at most one per slot.
 export function betterFor(state, cls) {
   const hero = heroOf(state, cls);
+  if (!hero) return [];
   const better = state.bag.filter((item) => canWear(cls, item) && compare(hero, item) > 0).sort(byBest);
   return Object.keys(GEAR_SLOTS).map((slot) => better.find((item) => slotOf(item) === slot)).filter(Boolean);
 }
@@ -86,10 +90,10 @@ export const wearBest = (state, cls) => betterFor(state, cls).filter((item) => w
 
 // ---------- dismantling ----------
 
-// Weaker: every hero who could wear it already wears something at least as good in that slot.
+// Weaker: every hero who could wear it, also on the bench, already wears something at least as good in that slot.
 // With an empty slot, or a weaker item on anybody, it is kept.
 export const isWeaker = (state, item) =>
-  state.heroes.every((hero) => !canWear(hero.cls, item) || compare(hero, item) <= 0);
+  everyone(state).every((hero) => !canWear(hero.cls, item) || compare(hero, item) <= 0);
 export const weakerItems = (state) => state.bag.filter((item) => isWeaker(state, item));
 
 // Only takes items that are in the bag right now, so nothing worn is touched and nothing pays twice.

@@ -8,6 +8,7 @@
 // amount: part of max HP healed, or part of damage blocked
 // below:  only heal when somebody is under this part of their HP
 // stun:   seconds the monster is dazed
+// crit:   always a critical hit
 // speed:  how fast it flies, for skills that should be slower than a normal shot
 export const SKILLS = {
   heavySwing: { cls: 'fighter', name: 'Heavy Swing', level: 1, cd: 4, kind: 'strike', power: 2, about: 'One big hit.' },
@@ -30,4 +31,11 @@ export const SKILLS = {
   pinningShot: { cls: 'archer', name: 'Pinning Shot', level: 14, cd: 10, kind: 'strike', power: 1.4, stun: 1.5, about: 'Sticks a monster in place.' },
   fireflyVolley: { cls: 'archer', name: 'Firefly Volley', level: 22, cd: 11, kind: 'strike', power: 0.8, hits: 5, about: 'Five glowing arrows.' },
   moonArrow: { cls: 'archer', name: 'Moon Arrow', level: 32, cd: 16, kind: 'strike', power: 6, speed: 460, about: 'An arrow of moonlight.' },
+
+  quickCuts: { cls: 'rogue', name: 'Quick Cuts', level: 1, cd: 4, kind: 'strike', power: 0.9, hits: 2, about: 'Two fast cuts.' },
+  weakSpot: { cls: 'rogue', name: 'Weak Spot', level: 3, cd: 8, kind: 'strike', power: 1.6, crit: true, about: 'One hit that is always critical.' },
+  smokeCloak: { cls: 'rogue', name: 'Smoke Cloak', level: 6, cd: 12, kind: 'guard', amount: 0.6, time: 3, about: 'Take 60% less damage for 3 seconds.' },
+  bladeSpin: { cls: 'rogue', name: 'Blade Spin', level: 12, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits everything nearby.' },
+  flurry: { cls: 'rogue', name: 'Flurry', level: 20, cd: 12, kind: 'strike', power: 0.8, hits: 5, about: 'Five cuts in a row, each can be critical.' },
+  lightsOut: { cls: 'rogue', name: 'Lights Out', level: 30, cd: 16, kind: 'strike', power: 3.5, crit: true, about: 'One huge hit, always critical.' },
 };

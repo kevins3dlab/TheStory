@@ -3,18 +3,21 @@
 // 2. createSaves: logs in, talks to the server and keeps a backup of each player in the browser.
 import { CHEST } from './data/chest.js';
 import { BAG_SIZE, GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
+import { CLASSES } from './data/classes.js';
 import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
+import { mayJoin } from './rules/heroes.js';
 import { isTime } from './rules/stages.js';
 import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, skillsOf } from './rules/team.js';
 
 // Raise this when the shape of a save changes, and make sure sanitise can read the old ones.
 // 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. 3: also cleared, best and began.
 // 4: also manual for each hero, and autoAll, which is not used any more. 5: also chest and auto.
+// 6: heroes who have not joined yet are not in it, and the others may be on the bench.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -37,15 +40,16 @@ export function sanitise(raw) {
   out.gold = whole(raw.gold, 0, Number.MAX_SAFE_INTEGER, 0);
   out.repeat = raw.repeat === true;
   out.auto = raw.auto !== false;
-  if (isValidLineup(raw.lineup)) out.lineup = [...raw.lineup];
-  for (const cls of Object.keys(out.heroes)) {
+  cleanTimes(raw, out);
+  // Somebody whose stage is not cleared cannot be here. Whoever is missing joins when the game starts, see rules/heroes.js.
+  for (const cls of Object.keys(CLASSES)) {
     const saved = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls] : null;
-    if (isObject(saved)) out.heroes[cls] = cleanHero(cls, saved);
+    if (isObject(saved) && mayJoin(cls, out.cleared)) out.heroes[cls] = cleanHero(cls, saved);
   }
+  if (isValidLineup(raw.lineup, Object.keys(out.heroes))) out.lineup = [...raw.lineup];
   // Version 4 had "all auto", which went before the Manual marks. Whoever used it keeps a squad that does everything.
   if (raw.auto === undefined && raw.autoAll === true) for (const hero of Object.values(out.heroes)) hero.manual = [];
   cleanGear(raw, out);
-  cleanTimes(raw, out);
   out.chest = cleanChest(raw.chest, out);
   return out;
 }
@@ -73,7 +77,7 @@ function cleanTimes(raw, out) {
 }
 
 // Anything that is not a real item is dropped, and so is a second item with the same id.
-// An item worn by the wrong hero or in the wrong slot goes to the bag, if there is room.
+// An item worn by the wrong hero, in the wrong slot or by somebody who has not joined goes to the bag, if there is room.
 function cleanGear(raw, out) {
   const seen = new Set();
   const cleanItem = (item) => {
@@ -86,12 +90,13 @@ function cleanGear(raw, out) {
     return { id, type, tier, rank };
   };
   const misplaced = [];
-  for (const [cls, hero] of Object.entries(out.heroes)) {
-    hero.gear = noGear();
+  for (const cls of Object.keys(CLASSES)) {
+    const hero = out.heroes[cls];
+    if (hero) hero.gear = noGear();
     const worn = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls]?.gear : null;
     for (const slot of Object.keys(GEAR_SLOTS)) {
       const item = isObject(worn) ? cleanItem(worn[slot]) : null;
-      if (item && slotOf(item) === slot && canWear(cls, item)) hero.gear[slot] = item;
+      if (item && hero && slotOf(item) === slot && canWear(cls, item)) hero.gear[slot] = item;
       else if (item) misplaced.push(item);
     }
   }
