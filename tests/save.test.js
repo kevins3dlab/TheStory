@@ -14,10 +14,10 @@ test('missing or broken saves start fresh', () => {
 test('a good save comes back unchanged', () => {
   const progress = freshProgress();
   Object.assign(progress, { stage: 4, fight: 7, gold: 123, repeat: true, lineup: ['archer', 'mage', 'fighter'] });
-  progress.heroes.fighter = { cls: 'fighter', level: 6, exp: 10, equipped: [null, 'standFirm', 'heavySwing', null], gear: { ...noGear(), hat: { id: 3, type: 'hat', tier: 2, rank: 'epic' } } };
+  progress.heroes.fighter = { cls: 'fighter', level: 6, exp: 10, equipped: [null, 'standFirm', 'heavySwing', null], manual: ['heavySwing', 'shieldBump'], gear: { ...noGear(), hat: { id: 3, type: 'hat', tier: 2, rank: 'epic' } } };
   progress.bag = [{ id: 1, type: 'bow', tier: 8, rank: 'legendary' }];
   progress.nextItem = 9;
-  Object.assign(progress, { cleared: 12, best: { 1: 71.3, 12: 88 }, began: 63.5 });
+  Object.assign(progress, { autoAll: true, cleared: 12, best: { 1: 71.3, 12: 88 }, began: 63.5 });
   assert.deepEqual(sanitise(JSON.parse(JSON.stringify(progress))), progress);
 });
 
@@ -55,11 +55,12 @@ test('a version 1 save keeps everything and starts with an empty bag', () => {
     stage: 11, fight: 4, gold: 4321, repeat: true, lineup: ['mage', 'fighter', 'archer'],
     heroes: Object.fromEntries(['fighter', 'mage', 'archer'].map((cls) => [cls, { cls, level: 25, exp: 600, equipped: [null, null, null, null] }])),
   };
-  const { bag, nextItem, cleared, best, began, ...rest } = sanitise(old);
-  assert.deepEqual([bag, nextItem, cleared, best, began], [[], 1, 10, {}, null]);
+  const { bag, nextItem, cleared, best, began, autoAll, ...rest } = sanitise(old);
+  assert.deepEqual([bag, nextItem, cleared, best, began, autoAll], [[], 1, 10, {}, null, false]);
   for (const hero of Object.values(rest.heroes)) {
-    assert.deepEqual(hero.gear, noGear());
+    assert.deepEqual([hero.gear, hero.manual], [noGear(), []]);
     delete hero.gear;
+    delete hero.manual;
   }
   assert.deepEqual(rest, old);
 });

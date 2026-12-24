@@ -192,13 +192,14 @@ test('a busy file is retried; a real disk failure leaves the old save in place',
   assert.equal((await players.load(ann.id)).progress.gold, 2);
 });
 
-for (const version of [1, 2]) test(`version ${version} saves and their previous copies are upgraded, and a page from before is refused`, async () => {
+for (const version of [1, 2, 3]) test(`version ${version} saves and their previous copies are upgraded, and a page from before is refused`, async () => {
   const { players, main, previous } = setup();
   const ann = await players.create('Ann');
   const old = (gold) => {
-    const { bag, nextItem, cleared, best, began, ...rest } = progress(gold, 11);
-    for (const hero of Object.values(rest.heroes)) { if (version === 1) delete hero.gear; hero.level = 24; }
-    if (version === 2) Object.assign(rest, { bag, nextItem });
+    const { bag, nextItem, cleared, best, began, autoAll, ...rest } = progress(gold, 11);
+    for (const hero of Object.values(rest.heroes)) { if (version === 1) delete hero.gear; delete hero.manual; hero.level = 24; }
+    if (version >= 2) Object.assign(rest, { bag, nextItem });
+    if (version === 3) Object.assign(rest, { cleared: 10, best, began });
     return JSON.stringify({ version, name: 'Ann', revision: ann.revision, savedAt: ann.savedAt, writer: null, progress: rest });
   };
   await fs.writeFile(main(ann.id), old(20));

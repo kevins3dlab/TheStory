@@ -6,7 +6,7 @@ import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BI
 import { putInBag, rollDrop } from './gear.js';
 import { heroStats, gainExp } from './levels.js';
 import { isOpen, roundTime } from './stages.js';
-import { isValidLineup, unlockSkills, freshProgress } from './team.js';
+import { goesByItself, isValidLineup, unlockSkills, freshProgress } from './team.js';
 
 export const REVIVE_TIME = 8;
 export const WALK = 95; // squad walking speed
@@ -37,10 +37,11 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     cleared: progress.cleared, best: { ...progress.best },
     // Seconds since fight 1 of this try, and what that was when the current fight began. null: not known.
     clock: progress.began, began: progress.began,
+    autoAll: progress.autoAll,
     wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => {
-      const { level, exp, equipped, gear } = progress.heroes[cls];
-      return { cls, level, exp, equipped: [...equipped], gear: { ...gear } };
+      const { level, exp, equipped, manual, gear } = progress.heroes[cls];
+      return { cls, level, exp, equipped: [...equipped], manual: [...manual], gear: { ...gear } };
     }),
     monsters: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
   };
@@ -54,8 +55,9 @@ export const progressOf = (game) => ({
   stage: game.stage, fight: game.fight, gold: game.gold, repeat: game.repeat,
   bag: [...game.bag], nextItem: game.nextItem,
   cleared: game.cleared, best: { ...game.best }, began: game.began,
+  autoAll: game.autoAll,
   lineup: game.heroes.map((h) => h.cls),
-  heroes: Object.fromEntries(game.heroes.map((h) => [h.cls, { level: h.level, exp: h.exp, equipped: [...h.equipped], gear: { ...h.gear } }])),
+  heroes: Object.fromEntries(game.heroes.map((h) => [h.cls, { level: h.level, exp: h.exp, equipped: [...h.equipped], manual: [...h.manual], gear: { ...h.gear } }])),
 });
 
 function resetPositions(game) {
@@ -69,6 +71,7 @@ function resetPositions(game) {
   game.heroes.forEach((hero, i) => Object.assign(hero, {
     x: LEAD - i * GAP, dir: 1, hp: maxHp(hero), fallen: false, reviveIn: 0, returning: false,
     moving: false, attackIn: 0, castIn: 0, cooldowns: {}, guardFor: 0, guard: 0,
+    wanted: [], // skills the player tapped, first tap first
   }));
 }
 
@@ -96,6 +99,15 @@ export function changeLineup(game, lineup) {
   if (lineup.every((cls, i) => game.heroes[i].cls === cls)) return true;
   game.heroes = lineup.map((cls) => game.heroes.find((h) => h.cls === cls));
   restartStage(game);
+  return true;
+}
+
+// The player taps a skill: it goes off as soon as it can. A second tap before that takes it back.
+// A fall, a restart and the end of a stage forget it. Returns false if there is nothing to tap.
+export function tapSkill(game, cls, id) {
+  const hero = game.heroes.find((h) => h.cls === cls);
+  if (!hero || hero.fallen || !id || !hero.equipped.includes(id)) return false;
+  hero.wanted = hero.wanted.includes(id) ? hero.wanted.filter((one) => one !== id) : [...hero.wanted, id];
   return true;
 }
 
@@ -229,8 +241,10 @@ function heroActs(game, hero, dt) {
   if (target && target.x !== hero.x) hero.dir = Math.sign(target.x - hero.x);
 
   if (hero.castIn <= 0) {
-    const id = hero.equipped.find((s) => s && !(hero.cooldowns[s] > 0) && castSkill(game, hero, s, target));
+    const cast = (tapped) => (s) => s && !(hero.cooldowns[s] > 0) && castSkill(game, hero, s, target, tapped);
+    const id = hero.wanted.find(cast(true)) ?? hero.equipped.filter((s) => goesByItself(game, hero, s)).find(cast(false));
     if (id) {
+      hero.wanted = hero.wanted.filter((s) => s !== id);
       hero.cooldowns[id] = SKILLS[id].cd;
       hero.castIn = 0.6;
       hero.attackIn = Math.max(hero.attackIn, 0.35);
@@ -244,10 +258,11 @@ function heroActs(game, hero, dt) {
 }
 
 // Returns true if the skill was used. The event says who was aimed at, so the screen can show it.
-function castSkill(game, hero, id, target) {
+// A tapped heal does not wait until somebody is badly hurt. One missing HP is enough, as shown on the screen.
+function castSkill(game, hero, id, target, tapped) {
   const skill = SKILLS[id];
   const used = (at) => emit(game, { type: 'skill', hero: hero.cls, skill: id, x: hero.x, ...at });
-  const hurt = (h) => h.hp / maxHp(h) < skill.below;
+  const hurt = (h) => (tapped ? h.hp <= maxHp(h) - 1 : h.hp / maxHp(h) < skill.below);
   if (skill.kind === 'heal') {
     const friends = skill.self ? [hero] : standing(game);
     const worst = friends.reduce((a, b) => (b.hp / maxHp(b) < a.hp / maxHp(a) ? b : a));
@@ -423,6 +438,7 @@ function winFight(game) {
   if (newBest) game.best[stage] = time;
   game.cleared = Math.max(game.cleared, stage);
   game.wipes = 0;
+  for (const hero of game.heroes) hero.wanted = [];
   game.clock = game.began = 0;
   emit(game, { type: 'stageclear', stage, time, newBest });
   game.fight = 0;
@@ -434,7 +450,7 @@ function winFight(game) {
 function checkFalls(game) {
   for (const hero of standing(game)) {
     if (hero.hp > 0) continue;
-    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, moving: false, guardFor: 0 });
+    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, moving: false, guardFor: 0, wanted: [] });
     // Arrows already flying still land, but a fallen hero cannot let go of any more.
     game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0);
     emit(game, { type: 'fall', hero: hero.cls, x: hero.x });

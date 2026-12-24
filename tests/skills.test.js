@@ -1,0 +1,186 @@
+// Tapped skills, Auto and Manual, and the squad button.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SKILLS } from '../src/data/skills.js';
+import { changeLineup, enterStage, maxHp, newGame, progressOf, spawnFight, step, takeEvents, tapSkill } from '../src/rules/combat.js';
+import { equip, freshProgress, setManual, skillsOf, unequip } from '../src/rules/team.js';
+import { sanitise } from '../src/save.js';
+
+const DT = 1 / 60;
+const reload = (game) => newGame(sanitise(JSON.parse(JSON.stringify(progressOf(game)))));
+const run = (game, seconds) => {
+  const seen = [];
+  for (let t = 0; t < seconds; t += DT) { step(game, DT); seen.push(...takeEvents(game)); }
+  return seen;
+};
+const used = (events) => events.filter((e) => e.type === 'skill').map((e) => e.skill);
+// One hero at level 60 with these skills, and one harmless monster this far away. The others are out of the way.
+function alone(cls, equipped, { away = 40, manual = [] } = {}) {
+  const progress = freshProgress();
+  Object.assign(progress.heroes[cls], { level: 60, equipped: [...equipped, null, null, null, null].slice(0, 4), manual });
+  const game = newGame(progress, () => 0.99);
+  for (const h of game.heroes) if (h.cls !== cls) Object.assign(h, { fallen: true, hp: 0, reviveIn: 1e9 });
+  const hero = game.heroes.find((h) => h.cls === cls);
+  spawnFight(game);
+  game.waves = [];
+  game.monsters = [{ ...game.monsters[0], x: hero.x + away, hp: 1e9, maxHp: 1e9, atk: 0, stunFor: 1e9 }];
+  return { game, hero, monster: game.monsters[0], tap: (id) => tapSkill(game, cls, id) };
+}
+
+test('a Manual skill never goes off by itself, and once for each tap', () => {
+  const { game, hero, tap } = alone('fighter', ['heavySwing', 'wideSweep'], { manual: ['heavySwing'] });
+  const before = used(run(game, 20));
+  assert.ok(before.includes('wideSweep') && !before.includes('heavySwing'));
+  hero.cooldowns = {};
+  assert.equal(tap('heavySwing'), true);
+  const after = used(run(game, 20));
+  assert.equal(after[0], 'heavySwing');
+  assert.equal(after.filter((id) => id === 'heavySwing').length, 1);
+  assert.deepEqual(hero.wanted, []);
+});
+
+test('All auto uses every skill, and turning it off brings the single settings back', () => {
+  const { game, hero } = alone('fighter', ['heavySwing'], { manual: ['heavySwing'] });
+  assert.deepEqual(used(run(game, 5)), []);
+  game.autoAll = true;
+  assert.ok(used(run(game, 5)).length > 0);
+  game.autoAll = false;
+  assert.deepEqual([used(run(game, 10)), hero.manual], [[], ['heavySwing']]);
+});
+
+test('a tapped skill waits for a target in range and for its cooldown; a second tap takes it back', () => {
+  const far = alone('fighter', ['heavySwing'], { away: 400, manual: ['heavySwing'] });
+  far.tap('heavySwing');
+  assert.deepEqual([used(run(far.game, 1)), far.hero.wanted], [[], ['heavySwing']]);
+  assert.deepEqual(used(run(far.game, 5)), ['heavySwing'], 'as soon as the fighter is close enough');
+
+  const { game, hero, tap } = alone('fighter', ['heavySwing'], { manual: ['heavySwing'] });
+  hero.cooldowns.heavySwing = 2;
+  tap('heavySwing');
+  assert.deepEqual(used(run(game, 1.9)), []);
+  assert.deepEqual(used(run(game, 0.2)), ['heavySwing']);
+  tap('heavySwing');
+  tap('heavySwing');
+  assert.deepEqual([hero.wanted, used(run(game, 8))], [[], []]);
+});
+
+test('taps go before automatic skills, in the order of the taps', () => {
+  const { game, hero, tap } = alone('fighter', ['heavySwing', 'shieldBump', 'wideSweep', 'groundShaker']);
+  tap('groundShaker');
+  tap('wideSweep');
+  assert.deepEqual(hero.wanted, ['groundShaker', 'wideSweep']);
+  assert.deepEqual(used(run(game, 2.6)), ['groundShaker', 'wideSweep', 'heavySwing', 'shieldBump']);
+  // The first one is still recovering, so it does not hold up the others.
+  Object.assign(hero, { castIn: 0, cooldowns: { groundShaker: 9 } });
+  tap('groundShaker');
+  tap('wideSweep');
+  assert.equal(used(run(game, 0.1))[0], 'wideSweep');
+  assert.deepEqual(hero.wanted, ['groundShaker']);
+});
+
+test('a tapped heal is used for a small wound, but not at full HP', () => {
+  for (const [cls, id] of [['mage', 'warmGlow'], ['mage', 'lanternCircle'], ['fighter', 'secondWind']]) {
+    const { game, hero, tap } = alone(cls, [id]);
+    tap(id);
+    assert.deepEqual([used(run(game, 2)), hero.wanted], [[], [id]], `${id} waits at full HP`);
+    hero.hp = maxHp(hero) - 0.4; // still full on the screen
+    assert.deepEqual(used(run(game, 0.5)), []);
+    hero.hp = maxHp(hero) - 5;
+    assert.deepEqual(used(run(game, 0.1)), [id]);
+    assert.equal(hero.hp, maxHp(hero));
+    Object.assign(hero, { hp: maxHp(hero) - 5, castIn: 0, cooldowns: {} });
+    assert.deepEqual(used(run(game, 1)), [], `${id} without a tap still waits for a bad wound`);
+  }
+});
+
+test('a tapped guard is not wasted: it waits until there is somebody to guard against', () => {
+  const { game, hero, monster, tap } = alone('fighter', ['standFirm'], { away: 5000, manual: ['standFirm'] });
+  tap('standFirm');
+  assert.deepEqual(used(run(game, 2)), []);
+  monster.x = hero.x + 40;
+  assert.deepEqual(used(run(game, 0.1)), ['standFirm']);
+  assert.ok(hero.guardFor > 3.8);
+});
+
+test('taps are forgotten on a fall, a restart, another stage, a new line-up and when the skill is taken off', () => {
+  const ways = {
+    fall({ game, hero }) { hero.hp = 0; Object.assign(game.heroes[2], { fallen: false, hp: 1e6 }); step(game, DT); assert.ok(hero.fallen); },
+    wipe({ game, hero }) { hero.hp = 0; run(game, 2.5); assert.ok(!hero.fallen); },
+    enter({ game }) { enterStage(game, 1); },
+    lineup({ game }) { changeLineup(game, ['archer', 'mage', 'fighter']); },
+    'taken off': ({ hero }) => { unequip(hero, 0); equip(hero, 'heavySwing'); },
+    'next stage': ({ game }) => { game.fight = 9; game.monsters[0].hp = 0; step(game, DT); assert.equal(game.stage, 2); },
+  };
+  for (const [name, way] of Object.entries(ways)) {
+    const one = alone('fighter', ['heavySwing'], { away: 500, manual: ['heavySwing'] });
+    one.tap('heavySwing');
+    way(one);
+    assert.deepEqual(one.hero.wanted, [], name);
+  }
+});
+
+test('only an equipped skill of a standing hero can be tapped', () => {
+  const { game, hero, tap } = alone('fighter', ['heavySwing']);
+  for (const id of ['wideSweep', 'emberToss', null, undefined, '__proto__']) assert.equal(tap(id), false, String(id));
+  assert.equal(tapSkill(game, 'dragon', 'heavySwing'), false);
+  assert.equal(tapSkill(game, 'mage', 'warmGlow'), false, 'fallen');
+  assert.deepEqual(hero.wanted, []);
+});
+
+test('Auto or Manual stays with the skill through taking off, swapping places and reloading', () => {
+  const { game, hero } = alone('fighter', ['heavySwing', 'shieldBump', 'wideSweep', 'standFirm']);
+  setManual(hero, 'wideSweep', true);
+  setManual(hero, 'heavySwing', true);
+  assert.equal(setManual(hero, 'emberToss', true), false);
+  unequip(hero, 0);
+  unequip(hero, 2);
+  equip(hero, 'wideSweep');
+  equip(hero, 'groundShaker');
+  assert.deepEqual([hero.equipped, hero.manual], [['wideSweep', 'shieldBump', 'groundShaker', 'standFirm'], ['heavySwing', 'wideSweep']]);
+  const again = reload(game).heroes[0];
+  assert.deepEqual([again.equipped, again.manual], [hero.equipped, hero.manual]);
+  setManual(hero, 'wideSweep', false);
+  assert.deepEqual(hero.manual, ['heavySwing']);
+});
+
+test('odd settings in a save are cleaned, and the order never makes a difference', () => {
+  const clean = (manual, level = 60) => sanitise({ heroes: { fighter: { level, manual } } }).heroes.fighter.manual;
+  assert.deepEqual(clean(['wideSweep', 'heavySwing', 'heavySwing', 'emberToss', '__proto__', 7, null, {}]), ['heavySwing', 'wideSweep']);
+  assert.deepEqual(clean(['heavySwing', 'groundShaker'], 5), ['heavySwing'], 'locked');
+  for (const odd of [undefined, null, 'heavySwing', 5, {}]) assert.deepEqual(clean(odd), []);
+  for (const odd of [undefined, 1, 'true', null]) assert.equal(sanitise({ autoAll: odd }).autoAll, false);
+});
+
+test('a tap or a running fight is not something new to save', () => {
+  const { game, tap } = alone('fighter', ['heavySwing'], { manual: ['heavySwing'], away: 500 });
+  const before = JSON.stringify(sanitise(progressOf(game)));
+  tap('heavySwing');
+  run(game, 1);
+  assert.equal(JSON.stringify(sanitise(progressOf(game))), before);
+});
+
+// Every value here differs from a new game. If a field is added to a save, this fails until it is added here and in progressOf.
+test('no saved field gets lost between the game and the save', () => {
+  const item = (id, type) => ({ id, type, tier: 2, rank: 'epic' });
+  const hero = (cls, weapon, id) => ({
+    cls, level: 40, exp: 1234 + id, equipped: skillsOf(cls).slice(2, 6), manual: skillsOf(cls).slice(1, 3),
+    gear: { weapon: item(id, weapon), gloves: item(id + 1, 'gloves'), hat: item(id + 2, 'hat'), shoes: item(id + 3, 'shoes') },
+  });
+  const full = {
+    stage: 7, fight: 3, gold: 99, repeat: true, bag: [item(50, 'hat')], nextItem: 60, cleared: 12, best: { 3: 61.5 }, began: 42.5, autoAll: true,
+    lineup: ['archer', 'mage', 'fighter'], heroes: { fighter: hero('fighter', 'sword', 1), mage: hero('mage', 'staff', 5), archer: hero('archer', 'bow', 9) },
+  };
+  const compare = (value, fresh, path) => {
+    assert.deepEqual(Object.keys(value).sort(), Object.keys(fresh).sort(), path);
+    for (const key of Object.keys(fresh)) {
+      if (path === 'save' && key === 'heroes') for (const cls of Object.keys(fresh.heroes)) compare(value.heroes[cls], fresh.heroes[cls], cls);
+      else if (key !== 'cls') assert.notDeepEqual(value[key], fresh[key], `${path}.${key} is still as in a new game`);
+    }
+  };
+  compare(full, freshProgress(), 'save');
+  const saved = structuredClone(full);
+  for (const one of Object.values(saved.heroes)) delete one.cls; // the save knows it from the name in front
+  assert.deepEqual(progressOf(newGame(full)), saved);
+  assert.deepEqual(sanitise(JSON.parse(JSON.stringify(full))), full);
+  assert.ok(Object.values(full.heroes).flatMap((h) => h.equipped).every((id) => SKILLS[id]));
+});

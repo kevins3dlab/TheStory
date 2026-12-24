@@ -6,12 +6,13 @@ import { MAX_STAGE } from './data/monsters.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { isTime } from './rules/stages.js';
-import { SLOTS, canUse, freshHero, freshProgress, isValidLineup } from './rules/team.js';
+import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, skillsOf } from './rules/team.js';
 
 // Raise this when the shape of a save changes, and make sure sanitise can read the old ones.
 // 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. 3: also cleared, best and began.
+// 4: also autoAll, and manual for each hero.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -33,6 +34,7 @@ export function sanitise(raw) {
   out.fight = whole(raw.fight, 0, 9, 0);
   out.gold = whole(raw.gold, 0, Number.MAX_SAFE_INTEGER, 0);
   out.repeat = raw.repeat === true;
+  out.autoAll = raw.autoAll === true;
   if (isValidLineup(raw.lineup)) out.lineup = [...raw.lineup];
   for (const cls of Object.keys(out.heroes)) {
     const saved = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls] : null;
@@ -98,6 +100,8 @@ function cleanHero(cls, saved) {
       if (typeof id === 'string' && canUse(hero, id) && !hero.equipped.includes(id)) hero.equipped[slot] = id;
     }
   }
+  // Always in the same order, so the same settings are the same text.
+  if (Array.isArray(saved.manual)) hero.manual = skillsOf(cls).filter((id) => canUse(hero, id) && saved.manual.includes(id));
   return hero;
 }
 

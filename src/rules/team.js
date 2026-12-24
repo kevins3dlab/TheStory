@@ -33,10 +33,22 @@ export function equip(hero, id) {
 }
 
 export function unequip(hero, slot) {
-  if (!hero.equipped[slot]) return false;
+  const id = hero.equipped[slot];
+  if (!id) return false;
   hero.equipped[slot] = null;
+  if (hero.wanted) hero.wanted = hero.wanted.filter((one) => one !== id); // a tap does not wait for its return
   return true;
 }
+
+// Auto or Manual belongs to the skill, not to its slot, so taking it off and putting it back changes nothing.
+export function setManual(hero, id, manual) {
+  if (!canUse(hero, id)) return false;
+  hero.manual = skillsOf(hero.cls).filter((one) => (one === id ? manual : hero.manual.includes(one)));
+  return true;
+}
+
+// The squad button goes before the single settings.
+export const goesByItself = (game, hero, id) => game.autoAll || !hero.manual.includes(id);
 
 // Skills unlocked by going from one level to another. New ones fill free slots.
 export function unlockSkills(hero, fromLevel) {
@@ -46,7 +58,7 @@ export function unlockSkills(hero, fromLevel) {
 }
 
 export function freshHero(cls) {
-  const hero = { cls, level: 1, exp: 0, equipped: Array(SLOTS).fill(null), gear: noGear() };
+  const hero = { cls, level: 1, exp: 0, equipped: Array(SLOTS).fill(null), manual: [], gear: noGear() };
   unlockSkills(hero, 0);
   return hero;
 }
@@ -55,6 +67,7 @@ export function freshHero(cls) {
 export const freshProgress = () => ({
   stage: 1, fight: 0, gold: 0, repeat: false, bag: [], nextItem: 1,
   cleared: 0, best: {}, began: 0, // highest stage cleared, best time per stage, and the clock when this fight began
+  autoAll: false, // the squad button: every skill goes off by itself, whatever its own setting is
   lineup: [...STARTING_LINEUP],
   heroes: Object.fromEntries(Object.keys(CLASSES).map((cls) => [cls, freshHero(cls)])),
 });
