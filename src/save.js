@@ -12,7 +12,7 @@ import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, skillsOf } from
 
 // Raise this when the shape of a save changes, and make sure sanitise can read the old ones.
 // 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. 3: also cleared, best and began.
-// 4: also autoAll, and manual for each hero. 5: also chest.
+// 4: also manual for each hero, and autoAll, which is not used any more. 5: also chest and auto.
 // An older save simply has none of the newer parts yet.
 export const SAVE_VERSION = 5;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
@@ -36,7 +36,7 @@ export function sanitise(raw) {
   out.fight = whole(raw.fight, 0, 9, 0);
   out.gold = whole(raw.gold, 0, Number.MAX_SAFE_INTEGER, 0);
   out.repeat = raw.repeat === true;
-  out.autoAll = raw.autoAll === true;
+  out.auto = raw.auto !== false;
   if (isValidLineup(raw.lineup)) out.lineup = [...raw.lineup];
   for (const cls of Object.keys(out.heroes)) {
     const saved = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls] : null;

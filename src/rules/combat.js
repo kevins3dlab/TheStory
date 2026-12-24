@@ -39,7 +39,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     cleared: progress.cleared, best: { ...progress.best },
     // Seconds since fight 1 of this try, and what that was when the current fight began. null: not known.
     clock: progress.began, began: progress.began,
-    autoAll: progress.autoAll,
+    auto: progress.auto,
     chest: { ...progress.chest, called: false },
     wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => {
@@ -58,7 +58,7 @@ export const progressOf = (game) => ({
   stage: game.stage, fight: game.fight, gold: game.gold, repeat: game.repeat,
   bag: [...game.bag], nextItem: game.nextItem,
   cleared: game.cleared, best: { ...game.best }, began: game.began,
-  autoAll: game.autoAll, chest: savedChest(game.chest),
+  auto: game.auto, chest: savedChest(game.chest),
   lineup: game.heroes.map((h) => h.cls),
   heroes: Object.fromEntries(game.heroes.map((h) => [h.cls, { level: h.level, exp: h.exp, equipped: [...h.equipped], manual: [...h.manual], gear: { ...h.gear } }])),
 });

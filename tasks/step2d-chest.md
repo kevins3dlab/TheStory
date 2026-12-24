@@ -21,7 +21,7 @@ This replaces the numbers in Part 3 of step2-gear-map-chest.md. Those were writt
 - The number of hits to break it is fixed, so it takes the same time at level 1 and level 50.
 - The stage clock stands still while the chest is there, so best times stay fair.
 - A wipe or a change of stage never empties the gauge. If the player had already pressed the button, the chest comes after the next fight won.
-- The chest never opens by itself, also not with "Skills: all auto". A night without anybody there gives one chest.
+- The chest never opens by itself, also not with "Skills: Auto". A night without anybody there gives one chest.
 
 Why a share of the EXP earned, and not a fixed amount: otherwise the best trick is to fill the gauge on 1-1, where everything falls at once, and open it on a hard stage.
 
@@ -98,6 +98,13 @@ Misses:
 - Nothing was tuned again. That is a choice for the owner.
 
 Try it: `node tests/pace.js 120 1 0 30` takes about a minute and stops at level 30. Add `never` for the player who never opens a chest.
+
+## Also in this update: Auto or Manual
+The owner asked for plain words on the squad button (2026-12-23).
+- It said "all auto" or "my settings". Now it says "Skills: Auto" or "Skills: Manual".
+- Manual means every skill waits for a tap. Auto means they go off by themselves, except a skill kept on Manual in Characters.
+- Normal attacks are not skills. They have their own timer and always go on.
+- Saves have `auto` instead of `autoAll`. Everybody starts on Auto.
 
 ## Not here
 More than one waiting chest, different kinds of chests, combine, rerolls, upgrades, new classes.

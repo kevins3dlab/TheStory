@@ -8,7 +8,7 @@ Lantern Squad, a small side-scrolling auto-battle game that runs in the browser.
 - Saves: progress saves by itself to `users/<player-id>/save.json` on this computer, with one previous copy beside it. The browser keeps a spare copy, so the game carries on if the server stops and catches up when it returns.
 - Gear: monsters sometimes drop it and bosses always do. Open the bag under the fight to wear or dismantle it.
 - Map: the Map button under the fight shows 3 areas of 10 stages, named 1-1 to 3-10. Stuck? Enter any cleared stage again for gear and EXP.
-- Skills: tap one under the fight to use it as soon as it can go off. In Characters each skill can be Auto or Manual, and "Skills: all auto" beside Repeat lets the squad do everything.
+- Skills: tap one under the fight to use it as soon as it can go off. The button beside Repeat switches the squad between "Skills: Auto" and "Skills: Manual". On Auto, a single skill can still be kept on Manual in Characters.
 - Chest: the button under the fight fills with every monster that falls. Press it when it says "Open chest", and the squad breaks a chest for EXP and one item after the fight. It needs a free place in the bag.
 - Test the rules: `npm test`
 - See the balance numbers: `npm run simulate`. Days of play, for all line-ups: `npm run pace` (a few minutes)

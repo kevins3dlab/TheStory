@@ -32,11 +32,11 @@ const chestReply = (state, percent) => ({
   bagfull: 'The chest holds an item, but the bag is full. Make room first.',
 })[state];
 
-export function createHud({ onRepeat, onAutoAll, onTap, onChest }) {
+export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
   $('gauge').innerHTML = '<li></li>'.repeat(9) + '<li class="boss">Boss</li>';
   const pips = [...$('gauge').children];
   $('repeat').onclick = onRepeat;
-  $('auto-all').onclick = onAutoAll;
+  $('skill-mode').onclick = onSkillMode;
   // onChest tells what the button was when it was pressed.
   $('chest').onclick = () => { const reply = onChest(); if (reply) setText($('news'), chestReply(reply.state, reply.percent)); };
   $('plates').addEventListener('click', (event) => {
@@ -177,8 +177,8 @@ export function createHud({ onRepeat, onAutoAll, onTap, onChest }) {
     setText($('gold'), game.gold.toLocaleString('en'));
     setText($('repeat'), `Repeat: ${game.repeat ? 'on' : 'off'}`);
     $('repeat').setAttribute('aria-pressed', game.repeat);
-    setText($('auto-all'), `Skills: ${game.autoAll ? 'all auto' : 'my settings'}`);
-    $('auto-all').classList.toggle('on', game.autoAll);
+    setText($('skill-mode'), `Skills: ${game.auto ? 'Auto' : 'Manual'}`);
+    $('skill-mode').classList.toggle('on', !game.auto);
 
     const now = String(game.fight);
     if ($('gauge').dataset.now !== now) {

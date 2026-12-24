@@ -184,12 +184,12 @@ test('odd map values in a save are cleaned, and cleaning twice changes nothing',
 
 test('version 1 to 3 saves: every stage before the current one is cleared, without a time', () => {
   for (const [stage, fight, repeat, began] of [[1, 0, false, 0], [11, 4, true, null], [30, 0, false, 0], [30, 9, true, null]]) {
-    const { autoAll, ...v3 } = { ...freshProgress(), stage, fight, repeat, gold: 77, bag: [{ id: 4, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 5 };
+    const { auto, ...v3 } = { ...freshProgress(), stage, fight, repeat, gold: 77, bag: [{ id: 4, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 5 };
     v3.heroes = Object.fromEntries(Object.entries(v3.heroes).map(([cls, { manual, ...rest }]) => [cls, rest]));
     const { cleared, best, began: gone, ...v2 } = v3;
     const now = sanitise(v2);
     const heroes = Object.fromEntries(Object.entries(v2.heroes).map(([cls, hero]) => [cls, { ...hero, manual: [] }]));
-    assert.deepEqual(now, { ...v2, heroes, autoAll: false, cleared: stage - 1, best: {}, began });
+    assert.deepEqual(now, { ...v2, heroes, auto: true, cleared: stage - 1, best: {}, began });
     assert.deepEqual(sanitise({ ...v3, cleared: 30, best: { 2: 50 } }), { ...now, cleared: 30, best: { 2: 50 } });
     const { bag, nextItem, ...v1 } = v2;
     v1.heroes = Object.fromEntries(Object.entries(v2.heroes).map(([cls, { gear, ...rest }]) => [cls, rest]));

@@ -19,7 +19,7 @@ test('every level needs more EXP than the last, and more than before the update'
 test('the update changes no level and no EXP, at every level and with the most EXP the old game could hold', () => {
   for (let level = 1; level <= MAX_LEVEL; level++) {
     for (const exp of level === MAX_LEVEL ? [0] : [0, 7, before(level) - 1]) {
-      const { autoAll, chest, ...old } = freshProgress();
+      const { auto, chest, ...old } = freshProgress();
       for (const hero of Object.values(old.heroes)) { Object.assign(hero, { level, exp }); delete hero.manual; }
       const now = progressOf(newGame(sanitise(JSON.parse(JSON.stringify(old)))));
       for (const hero of Object.values(now.heroes)) assert.deepEqual([hero.level, hero.exp], [level, exp]);

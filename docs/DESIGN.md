@@ -6,7 +6,7 @@
 - Team page: pick class for slot 1st, 2nd, 3rd (starting line-up). Classes unlock, not bought.
 - Each class attacks from its own range: melee up close, mage mid, archer far.
 - Characters never move backwards. Monsters can walk into them; they keep attacking.
-- Each skill is on Auto or Manual. Tapping one in the fight window uses it as soon as it can. The button "Skills: all auto" puts the whole squad on Auto (step 2c).
+- The button in the fight window puts the squad's skills on Auto or Manual. On Manual every skill waits for a tap. On Auto they go off by themselves, except single skills kept on Manual in Characters. Tapping a skill uses it as soon as it can (step 2c, button changed in 2d).
 - Death: cute, sad fall sprite, countdown (start at 8s), then walk back in from the left. All down: stage restarts.
 - Auto mode now. Later: control the main character, others follow.
 

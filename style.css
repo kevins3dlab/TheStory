@@ -252,7 +252,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 @media (max-width: 520px) {
   .bar { flex-wrap: wrap; }
   #gauge { flex: 1 1 calc(100% - 9rem); }
-  #auto-all, #repeat { flex: 1; padding: 6px; }
+  #skill-mode, #repeat { flex: 1; padding: 6px; }
   #fight #chest { width: 5.2rem; min-height: 4rem; white-space: normal; padding-bottom: 10px; line-height: 1.3; }
   /* The bag button gets all the room that is left, so a longer count never starts a new row. */
   .foot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }

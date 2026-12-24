@@ -112,7 +112,7 @@ test('skill buttons: the same ones all the time, with a name and a state in word
   const { part } = fakePage(t);
   part('gauge').children = [];
   const taps = [];
-  const hud = createHud({ onRepeat() {}, onAutoAll: () => taps.push('all auto'), onTap: (...tap) => taps.push(tap) });
+  const hud = createHud({ onRepeat() {}, onSkillMode: () => taps.push('mode'), onTap: (...tap) => taps.push(tap) });
   const game = newGame();
   const [fighter] = game.heroes;
   fighter.manual = ['heavySwing'];
@@ -128,8 +128,10 @@ test('skill buttons: the same ones all the time, with a name and a state in word
   fighter.cooldowns.heavySwing = 3;
   const { button: same, ...waiting } = show();
   assert.deepEqual(waiting, { marks: 'manual wanted', order: 1, name: 'Heavy Swing, Manual', pressed: 'true', says: 'Waiting to go off. Recovering' });
-  game.autoAll = true;
-  assert.deepEqual([show().name, show().marks, part('auto-all').textContent], ['Heavy Swing, Auto', 'wanted', 'Skills: all auto']);
+  fighter.manual = [];
+  assert.deepEqual([show().name, show().marks, part('skill-mode').textContent], ['Heavy Swing, Auto', 'wanted', 'Skills: Auto']);
+  game.auto = false;
+  assert.deepEqual([show().name, show().marks, part('skill-mode').textContent], ['Heavy Swing, Manual', 'manual wanted', 'Skills: Manual']);
 
   // Nothing new: the words are left alone, so nothing is read out again and again.
   let writes = 0;
@@ -144,7 +146,7 @@ test('skill buttons: the same ones all the time, with a name and a state in word
   const click = new Event('click');
   Object.defineProperty(click, 'target', { value: { closest: () => button } });
   part('plates').dispatchEvent(click);
-  part('auto-all').onclick();
-  assert.deepEqual(taps, [['fighter', 'shieldBump'], 'all auto']);
-  assert.ok(part('auto-all').marks.has('on'));
+  part('skill-mode').onclick();
+  assert.deepEqual(taps, [['fighter', 'shieldBump'], 'mode']);
+  assert.ok(part('skill-mode').marks.has('on'));
 });

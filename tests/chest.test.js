@@ -103,8 +103,8 @@ test('260 monsters are 10 to 13 minutes for a squad on its way', () => {
 
 // ---------- asking for it ----------
 
-test('it never comes by itself, also not with all auto', () => {
-  const game = start({ chest: FULL, autoAll: true });
+test('it never comes by itself, also not on Auto', () => {
+  const game = start({ chest: FULL, auto: true });
   for (let i = 0; i < 25; i++) win(game);
   assert.deepEqual([game.chest.here, chestState(game)], [null, 'ready']);
 });
@@ -343,7 +343,7 @@ test('old and impossible saves', () => {
 function setUpHud(t, game) {
   const { part } = fakePage(t);
   part('gauge').children = [];
-  const hud = createHud({ onRepeat() {}, onAutoAll() {}, onTap() {}, onChest: () => ({ state: callChest(game), percent: chestPercent(game) }) });
+  const hud = createHud({ onRepeat() {}, onSkillMode() {}, onTap() {}, onChest: () => ({ state: callChest(game), percent: chestPercent(game) }) });
   const show = (events = []) => {
     hud.update(game, events);
     const { attributes, dataset } = part('chest');

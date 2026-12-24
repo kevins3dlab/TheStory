@@ -48,8 +48,8 @@ export function setManual(hero, id, manual) {
   return true;
 }
 
-// The squad button goes before the single settings.
-export const goesByItself = (game, hero, id) => game.autoAll || !hero.manual.includes(id);
+// On Manual the whole squad waits for a tap. On Auto only the skills kept on Manual in Characters do.
+export const goesByItself = (game, hero, id) => game.auto && !hero.manual.includes(id);
 
 // Skills unlocked by going from one level to another. New ones fill free slots.
 export function unlockSkills(hero, fromLevel) {
@@ -68,7 +68,7 @@ export function freshHero(cls) {
 export const freshProgress = () => ({
   stage: 1, fight: 0, gold: 0, repeat: false, bag: [], nextItem: 1,
   cleared: 0, best: {}, began: 0, // highest stage cleared, best time per stage, and the clock when this fight began
-  autoAll: false, // the squad button: every skill goes off by itself, whatever its own setting is
+  auto: true, // the squad button: Auto, or Manual when false
   chest: emptyChest(),
   lineup: [...STARTING_LINEUP],
   heroes: Object.fromEntries(Object.keys(CLASSES).map((cls) => [cls, freshHero(cls)])),

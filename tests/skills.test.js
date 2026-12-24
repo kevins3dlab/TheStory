@@ -39,13 +39,17 @@ test('a Manual skill never goes off by itself, and once for each tap', () => {
   assert.deepEqual(hero.wanted, []);
 });
 
-test('All auto uses every skill, and turning it off brings the single settings back', () => {
-  const { game, hero } = alone('fighter', ['heavySwing'], { manual: ['heavySwing'] });
-  assert.deepEqual(used(run(game, 5)), []);
-  game.autoAll = true;
-  assert.ok(used(run(game, 5)).length > 0);
-  game.autoAll = false;
-  assert.deepEqual([used(run(game, 10)), hero.manual], [[], ['heavySwing']]);
+test('squad on Manual: no skill goes off without a tap, but normal attacks go on. Back on Auto, only the kept ones wait', () => {
+  const { game, hero, monster, tap } = alone('fighter', ['heavySwing', 'wideSweep'], { manual: ['heavySwing'] });
+  game.auto = false;
+  assert.deepEqual(used(run(game, 10)), []);
+  assert.ok(monster.hp < monster.maxHp, 'normal attacks have their own timer');
+  tap('wideSweep');
+  assert.deepEqual(used(run(game, 10)), ['wideSweep']);
+  game.auto = true;
+  const after = used(run(game, 10));
+  assert.ok(after.includes('wideSweep') && !after.includes('heavySwing'));
+  assert.deepEqual(hero.manual, ['heavySwing']);
 });
 
 test('a tapped skill waits for a target in range and for its cooldown; a second tap takes it back', () => {
@@ -148,7 +152,7 @@ test('odd settings in a save are cleaned, and the order never makes a difference
   assert.deepEqual(clean(['wideSweep', 'heavySwing', 'heavySwing', 'emberToss', '__proto__', 7, null, {}]), ['heavySwing', 'wideSweep']);
   assert.deepEqual(clean(['heavySwing', 'groundShaker'], 5), ['heavySwing'], 'locked');
   for (const odd of [undefined, null, 'heavySwing', 5, {}]) assert.deepEqual(clean(odd), []);
-  for (const odd of [undefined, 1, 'true', null]) assert.equal(sanitise({ autoAll: odd }).autoAll, false);
+  for (const odd of [undefined, 1, 'true', null]) assert.equal(sanitise({ auto: odd }).auto, true);
 });
 
 test('a tap or a running fight is not something new to save', () => {
@@ -167,7 +171,7 @@ test('no saved field gets lost between the game and the save', () => {
     gear: { weapon: item(id, weapon), gloves: item(id + 1, 'gloves'), hat: item(id + 2, 'hat'), shoes: item(id + 3, 'shoes') },
   });
   const full = {
-    stage: 7, fight: 3, gold: 99, repeat: true, bag: [item(50, 'hat')], nextItem: 60, cleared: 12, best: { 3: 61.5 }, began: 42.5, autoAll: true, chest: { count: 260, exp: 900, stage: 5 },
+    stage: 7, fight: 3, gold: 99, repeat: true, bag: [item(50, 'hat')], nextItem: 60, cleared: 12, best: { 3: 61.5 }, began: 42.5, auto: false, chest: { count: 260, exp: 900, stage: 5 },
     lineup: ['archer', 'mage', 'fighter'], heroes: { fighter: hero('fighter', 'sword', 1), mage: hero('mage', 'staff', 5), archer: hero('archer', 'bow', 9) },
   };
   const compare = (value, fresh, path) => {

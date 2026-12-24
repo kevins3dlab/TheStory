@@ -43,7 +43,7 @@ const save = () => { if (game) saves.save(progressOf(game)); };
 const view = createFightView($('view'));
 const hud = createHud({
   onRepeat() { game.repeat = !game.repeat; save(); },
-  onAutoAll() { game.autoAll = !game.autoAll; save(); },
+  onSkillMode() { game.auto = !game.auto; save(); },
   onChest: () => game && { state: callChest(game), percent: chestPercent(game) },
   onTap(cls, id) { if (game) tapSkill(game, cls, id); },
 });

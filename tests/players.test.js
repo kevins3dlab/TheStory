@@ -196,7 +196,7 @@ for (const version of [1, 2, 3, 4]) test(`version ${version} saves and their pre
   const { players, main, previous } = setup();
   const ann = await players.create('Ann');
   const old = (gold) => {
-    const { bag, nextItem, cleared, best, began, autoAll, chest, ...rest } = progress(gold, 11);
+    const { bag, nextItem, cleared, best, began, auto, chest, ...rest } = progress(gold, 11);
     for (const hero of Object.values(rest.heroes)) { if (version === 1) delete hero.gear; if (version < 4) delete hero.manual; hero.level = 24; }
     if (version >= 2) Object.assign(rest, { bag, nextItem });
     if (version >= 3) Object.assign(rest, { cleared: 10, best, began });
@@ -207,7 +207,7 @@ for (const version of [1, 2, 3, 4]) test(`version ${version} saves and their pre
   await fs.writeFile(previous(ann.id), old(10));
   const now = await players.load(ann.id);
   assert.deepEqual([now.version, now.progress.stage, now.progress.gold, now.progress.heroes.mage.level, now.progress.bag, now.progress.cleared], [SAVE_VERSION, 11, 20, 24, [], 10]);
-  assert.deepEqual([now.progress.autoAll, now.progress.chest], [version === 4, { count: 0, exp: 0, stage: null }]);
+  assert.deepEqual([now.progress.auto, now.progress.chest], [true, { count: 0, exp: 0, stage: null }]);
 
   await assert.rejects(players.write(ann.id, { ...put(ann.revision, 99), version }), (e) => e.code === 'version' && /Reload the page/.test(e.message));
   assert.equal(await fs.readFile(main(ann.id), 'utf8'), old(20), 'nothing was written');
