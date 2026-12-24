@@ -115,7 +115,8 @@ export function createFightView(canvas) {
       case 'chestopen':
         delete motion.chest;
         add({ kind: 'chest', x: e.x, life: 1.1 });
-        for (const h of game.heroes) text(`chest ${h.cls}`, h.x, GROUND - 98, `+${e.exp.toLocaleString('en')} EXP`, '#ffd98a', 15, 1.6);
+        // Once for the whole squad. Three of them would run into each other on a phone.
+        text('chest', game.heroes[1].x, GROUND - 98, `+${e.exp.toLocaleString('en')} EXP each`, '#ffd98a', 16, 1.6);
         break;
       case 'chestaway': delete motion.chest; add({ kind: 'ring', x: e.x, radius: 40, color: '242,184,75', life: 0.7 }); break;
       case 'levelup': text(`level ${e.hero}`, e.x, GROUND - 112, 'Level up!', '#f2b84b', 17, 1.5); break;
