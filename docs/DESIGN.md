@@ -51,5 +51,13 @@
 3. Upgrades, map, saving
 4. Chaos mode, chests, coin shop
 
+## Builds (owner's direction, 2026-12-23, not planned in detail yet)
+- Heroes get passives, and later a passive tree each, so two players can have a very different rogue. Builds may get wild: lots of damage, lots of healing.
+- Dungeons to grind for gear and materials, which feed the builds.
+- Very strong bosses at the end of the game, as the test for a build.
+- The kingdom stays the main game later on (docs/KINGDOM.md). The heroes built here fight there.
+- Every kind of healing by damage has a limit for each second, or one good build ends all difficulty.
+- All names, trees and effects are our own.
+
 ## Later ideas
 Rogue (crit life steal with a cap), healer, summoner, more dungeons, endless tower, hosting for friends.
