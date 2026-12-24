@@ -10,8 +10,8 @@ Rules
 Accounts and saves, three areas with 30 stages, gear with ranks and tiers, bag, map, chest, bench, five heroes, Auto and Manual, menus with pages of their own, a skill bar with 4 real skills.
 
 ## Next, in this order
-1. **Small fixes from playing** (tasks/step5-small-fixes.md)
-2. **Passives**, one for each hero. The fighter heals a little with every blocked hit, so a squad without a healer has a real tank. Ideas for the others: Overflow for the mage, Piercing for the archer, bleeding for the rogue. The berserker has Blood Thirst.
+1. ~~Small fixes from playing~~ Done and live since 2026-12-24 (tasks/step5-small-fixes.md)
+2. **Passives**, one for each hero (tasks/step6-passives.md). The fighter heals a little with every blocked hit, so a squad without a healer has a real tank. Ideas for the others: Overflow for the mage, Piercing for the archer, bleeding for the rogue. The berserker has Blood Thirst.
 3. **More bag space** for gold, the first part of the Upgrades page.
 
 ## Backlog, in the order that seems best

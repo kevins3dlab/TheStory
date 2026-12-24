@@ -1,5 +1,5 @@
 # Step 5: Small fixes from playing
-Status: built and checked. Live after the next restart of the game.
+Status: done. Live since 2026-12-24.
 Goal: the things that felt wrong while playing feel right, before anything big is added.
 
 - **A fresh start after every boss.** When a stage is won, fallen heroes stand up, everybody has full HP and every skill is ready, as if the stage had just been entered. Also with Repeat on. Time to level 30 is measured again, and monsters adjusted if needed.
