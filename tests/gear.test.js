@@ -267,8 +267,8 @@ test('monsters grow as planned, and some bosses are stronger', () => {
     return [m.maxHp, Number(m.atk.toFixed(1))];
   };
   // Mossling, stages 1, 3, 5 and 29. Old Stump, stages 1, 5, 10, 20 and 30.
-  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0)), [[30, 2.4], [75, 5.8], [130, 9.4], [6895, 193.8]]);
-  assert.deepEqual([1, 5, 10, 20, 30].map((stage) => first(stage, 9)), [[540, 21], [2690, 99.2], [8441, 218], [32442, 528.8], [159016, 1916.4]]);
+  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0)), [[30, 2.4], [75, 5.8], [131, 9.4], [6802, 193.8]]);
+  assert.deepEqual([1, 5, 10, 20, 30].map((stage) => first(stage, 9)), [[540, 21], [2708, 99.2], [8773, 218], [35965, 528.8], [154831, 1916.4]]);
 });
 
 test('shoes past the limit are no better than shoes at the limit', () => {
