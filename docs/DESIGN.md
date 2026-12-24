@@ -6,12 +6,14 @@
 - Team page: pick class for slot 1st, 2nd, 3rd (starting line-up). Classes unlock, not bought.
 - Each class attacks from its own range: melee up close, mage mid, archer far.
 - Characters never move backwards. Monsters can walk into them; they keep attacking.
+- Each skill is on Auto or Manual. Tapping one in the fight window uses it as soon as it can. "All auto" puts the whole squad on Auto (step 2c).
 - Death: cute, sad fall sprite, countdown (start at 8s), then walk back in from the left. All down: stage restarts.
 - Auto mode now. Later: control the main character, others follow.
 
 ## Difficulty (owner, 2026-12-23)
 - Finishing a stage is never guaranteed. Monsters should outgrow the squad until gear, skills or levels improve.
 - Players should struggle, stall, replay earlier stages to get stronger, then break through. Stage 5 in step 1 felt like a good struggle.
+- Level 30 takes 48 to 72 hours of play, by EXP alone. Measured: 52 to 68 hours (step 2c). Late fights are long, not suddenly deadly: monster HP grows faster than attack.
 - Check stall points by simulation whenever gear, EXP or monster numbers change.
 
 ## Screens

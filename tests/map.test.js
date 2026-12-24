@@ -182,11 +182,15 @@ test('odd map values in a save are cleaned, and cleaning twice changes nothing',
   assert.deepEqual(sanitise(JSON.parse(JSON.stringify(once))), once);
 });
 
-test('version 1 and 2 saves: every stage before the current one is cleared, without a time', () => {
+test('version 1 to 3 saves: every stage before the current one is cleared, without a time', () => {
   for (const [stage, fight, repeat, began] of [[1, 0, false, 0], [11, 4, true, null], [30, 0, false, 0], [30, 9, true, null]]) {
-    const { cleared, best, began: gone, ...v2 } = { ...freshProgress(), stage, fight, repeat, gold: 77, bag: [{ id: 4, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 5 };
+    const { autoAll, ...v3 } = { ...freshProgress(), stage, fight, repeat, gold: 77, bag: [{ id: 4, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 5 };
+    v3.heroes = Object.fromEntries(Object.entries(v3.heroes).map(([cls, { manual, ...rest }]) => [cls, rest]));
+    const { cleared, best, began: gone, ...v2 } = v3;
     const now = sanitise(v2);
-    assert.deepEqual(now, { ...v2, cleared: stage - 1, best: {}, began });
+    const heroes = Object.fromEntries(Object.entries(v2.heroes).map(([cls, hero]) => [cls, { ...hero, manual: [] }]));
+    assert.deepEqual(now, { ...v2, heroes, autoAll: false, cleared: stage - 1, best: {}, began });
+    assert.deepEqual(sanitise({ ...v3, cleared: 30, best: { 2: 50 } }), { ...now, cleared: 30, best: { 2: 50 } });
     const { bag, nextItem, ...v1 } = v2;
     v1.heroes = Object.fromEntries(Object.entries(v2.heroes).map(([cls, { gear, ...rest }]) => [cls, rest]));
     assert.deepEqual(sanitise(v1), { ...now, bag: [], nextItem: 1 });
@@ -197,5 +201,5 @@ test('the simulated player who goes back really does, and ends up further on aga
   const { rows, game } = simulate({ minutes: 60, gear: true, seed: 1, back: 2 });
   assert.deepEqual(rows.map((r) => r.stage), rows.map((_, i) => i + 1), 'one row for each first clear');
   assert.equal(game.cleared, rows.length);
-  assert.ok(rows.some((r) => r.wipes >= 3) && rows.length >= 10);
+  assert.ok(rows.some((r) => r.wipes >= 3) && rows.length >= 7);
 });
