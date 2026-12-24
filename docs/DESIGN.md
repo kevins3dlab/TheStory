@@ -40,6 +40,7 @@
 - Chest: a gauge that fills while fighting, then becomes a button. Pressing it drops a chest in front of the squad, who break it for EXP and one item.
   - Built in step 2d: full after 260 monsters, a fifth of their EXP for every hero, an item with the odds of a boss. It never opens by itself.
 - Keep fight effects readable. Do not cover the heroes, HP bars or monsters.
+- No skill names over the heroes' heads (owner, 2026-12-24). The icons and effects show what went off.
 - Coin shop: two tabs, prices, limited stock. Proposed: outfits and small boosts (not yet agreed).
 
 ## Gear

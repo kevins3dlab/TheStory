@@ -1,7 +1,6 @@
 // Draws the fight window from the game state. It reads the game and never changes it.
 import { CHEST } from '../data/chest.js';
 import { CLASSES } from '../data/classes.js';
-import { SKILLS } from '../data/skills.js';
 import { MONSTERS } from '../data/monsters.js';
 import { maxHp, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { areaName, stageName } from '../rules/stages.js';
@@ -94,9 +93,7 @@ export function createFightView(canvas) {
       case 'bite': Object.assign(moving(e.monster), { swing: 1, away: e.away }); break;
       case 'skill':
         Object.assign(moving(e.hero), { swing: 0, cast: 1, skill: e.skill });
-        // One name per hero, and each place in the line-up has its own row, so names do not cover each other.
-        texts = texts.filter((t) => t.key !== `name ${e.hero}`);
-        text(`name ${e.hero}`, e.x, GROUND - 92 - game.heroes.findIndex((h) => h.cls === e.hero) * 17, SKILLS[e.skill].name, `rgb(${visualOf(e.skill).color})`, 14, 1);
+        // No name over the hero: the icon under the fight and the effect already show which skill it was.
         skillEffect(e.skill, 'cast', { x: e.x, dir: Math.sign(e.toX - e.x) || 1, far: Math.abs(e.toX - e.x) });
         break;
       case 'impact':

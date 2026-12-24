@@ -5,6 +5,8 @@ import { SKILLS } from '../src/data/skills.js';
 import { SKILL_VISUALS } from '../src/data/skill-visuals.js';
 import { SHAPES, drawPart } from '../src/ui/effects.js';
 import { ICONS } from '../src/ui/skill-icons.js';
+import { createFightView } from '../src/ui/fight.js';
+import { newGame, step, takeEvents } from '../src/rules/combat.js';
 import { fakeCanvas } from './fake-canvas.js';
 
 test('every skill has its own shape, icon and colour', () => {
@@ -70,4 +72,23 @@ test('Warm Glow shines on the healed friend, in front of the mage or behind', ()
     drawPart(ctx, 'warmGlow', 'cast', { t: 0.6, dir, far: 55 });
     assert.equal(beam, 55 * dir);
   }
+});
+
+test('a fight shows numbers, but no skill names over the heroes', () => {
+  globalThis.window = { devicePixelRatio: 1, matchMedia: () => ({ matches: false }) };
+  globalThis.ResizeObserver = class { observe() {} };
+  const { ctx } = fakeCanvas();
+  const words = new Set();
+  ctx.fillText = (text) => words.add(String(text));
+  const view = createFightView(Object.assign(new EventTarget(), { style: {}, parentElement: { clientWidth: 320 }, getContext: () => ctx }));
+  const game = newGame();
+  let used = 0;
+  for (let i = 0; i < 600; i++) {
+    step(game, 1 / 30);
+    const events = takeEvents(game);
+    used += events.filter((e) => e.type === 'skill').length;
+    view.draw(game, events, 1 / 30);
+  }
+  assert.ok(used > 0 && [...words].some((w) => /^\d+$/.test(w)));
+  assert.deepEqual(Object.values(SKILLS).map((s) => s.name).filter((name) => words.has(name)), []);
 });
