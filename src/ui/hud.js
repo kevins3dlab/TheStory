@@ -1,10 +1,8 @@
-// The page parts around the fight: stage, wave gauge, HP plates, gold, chest button and news.
+// The page parts around the fight: stage, wave gauge, HP plates, chest button and news. Also the gold in the bag.
 import { CLASSES } from '../data/classes.js';
-import { BAG_SIZE } from '../data/gear.js';
 import { SKILLS } from '../data/skills.js';
 import { maxHp } from '../rules/combat.js';
 import { chestPercent, chestState } from '../rules/chest.js';
-import { bagFull } from '../rules/gear.js';
 import { rageOf } from '../rules/levels.js';
 import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
@@ -117,7 +115,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     const name = e.hero && CLASSES[e.hero].name;
     if (e.type === 'unlock') {
       const worn = game.heroes.find((h) => h.cls === e.hero).equipped.includes(e.skill);
-      return `${name} learned ${SKILLS[e.skill].name}${worn ? '' : '. Equip it in Characters'}.`;
+      return `${name} learned ${SKILLS[e.skill].name}${worn ? '' : '. Put it on the bar in Heroes'}.`;
     }
     if (e.type === 'fall') return `${name} fell over. Back in 8 seconds.`;
     if (e.type === 'stageclear') return `Stage ${stageName(e.stage)} cleared${e.time === null ? '' : ` in ${timeText(e.time)}`}${e.newBest ? ', a new best time' : ''}.`;
@@ -140,12 +138,6 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
       setText($('drops'), found(drops));
     }
     $('drops').hidden = !drops.length || now - lastDrop > SHOW_DROPS;
-  }
-
-  function showBag(game) {
-    const full = bagFull(game);
-    setText($('bag-count'), `${game.bag.length}/${BAG_SIZE}${full ? ' full' : ''}`);
-    $('open-bag').classList.toggle('full', full);
   }
 
   // Only touched when something changed. The hidden line is read out when the state changes.
@@ -173,10 +165,16 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     setText($('chest-say'), '');
   }
 
-  function update(game, events) {
+  // seen: the fight is on the screen. If not, only the news and the gold are kept up to date.
+  function update(game, events, seen = true) {
+    setText($('gold'), game.gold.toLocaleString('en'));
+    if (seen) showFight(game);
+    showNews(game, events);
+  }
+
+  function showFight(game) {
     if (order !== game.heroes.map((h) => h.cls).join()) buildPlates(game);
     setText($('stage'), `Stage ${stageName(game.stage)}`);
-    setText($('gold'), game.gold.toLocaleString('en'));
     setText($('repeat'), `Repeat: ${game.repeat ? 'on' : 'off'}`);
     $('repeat').setAttribute('aria-pressed', game.repeat);
     setText($('skill-mode'), `Skills: ${game.auto ? 'Auto' : 'Manual'}`);
@@ -203,8 +201,10 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
       const rage = h.fallen ? 0 : Math.round(rageOf(h).anger * 20) / 20; // in steps, so the page is not touched on every frame
       if (rage !== plates[h.cls].rage) meter.style.setProperty('--rage', plates[h.cls].rage = rage);
     }
-    showBag(game);
     showChest(game);
+  }
+
+  function showNews(game, events) {
     const fresh = events.filter((e) => e.type === 'drop');
     showDrops(fresh);
     // A boss drops its item in the same moment as the stage ends, so both go in one line.
@@ -214,7 +214,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     if (chest) words.push(`Chest: ${chest.exp.toLocaleString('en')} EXP for each hero${game.bench.length ? ', half on the bench' : ''}. ${found([chest])}`);
     // The biggest news there is, and long enough to fill the line alone.
     const joined = events.filter((e) => e.type === 'join').map((e) => `the ${CLASSES[e.hero].name}`).join(' and ');
-    if (joined) words.splice(0, words.length, `${joined[0].toUpperCase()}${joined.slice(1)} joined${joined.includes(' and ') ? '' : ' and waits on the bench'}. Open Characters to bring them into the squad.`);
+    if (joined) words.splice(0, words.length, `${joined[0].toUpperCase()}${joined.slice(1)} joined${joined.includes(' and ') ? '' : ' and waits on the bench'}. Open Heroes to bring them into the squad.`);
     if (words.length) setText($('news'), words.join(' '));
   }
 

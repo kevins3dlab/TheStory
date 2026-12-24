@@ -25,7 +25,7 @@ const mark = (cls, d, id = '') => `<svg class="${cls}" viewBox="0 0 16 16" aria-
 const stateOf = (game, stage) => (stage <= game.cleared ? 'cleared' : isOpen(game.cleared, stage) ? 'next' : 'locked');
 
 export function createMapPage({ onEnter }) {
-  const root = $('map');
+  const root = $('map-page');
   let chosen = 1; // always in the area on the screen
   let game = null;
   let shown = '';

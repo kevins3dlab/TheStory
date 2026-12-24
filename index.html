@@ -55,39 +55,64 @@
 </main>
 
 <div id="app" hidden>
-  <header>
-    <h1 id="game-title" tabindex="-1">Lantern Squad</h1>
-    <p id="save-note" role="status"></p>
-    <div id="notice" role="status" hidden><p id="notice-text"></p><button id="notice-ok" type="button">OK</button></div>
-  </header>
+  <p id="save-note" role="status"></p>
+  <div id="notice" role="status" hidden><p id="notice-text"></p><button id="notice-ok" type="button">OK</button></div>
 
   <main>
-    <section id="fight" aria-label="Fight window">
-      <div class="bar">
-        <strong id="stage"></strong>
-        <ol id="gauge" role="img"></ol>
-        <button id="skill-mode" type="button" title="Auto: skills go off by themselves, except those you keep on Manual in Characters. Manual: every skill waits for your tap.">Skills: Auto</button>
-        <button id="repeat" type="button" aria-pressed="false">Repeat: off</button>
-      </div>
-      <div id="scene"><canvas id="view" role="img" aria-label="The squad walking through the night and fighting monsters"></canvas><p id="drops" aria-hidden="true" hidden></p></div>
-      <div id="plates"></div>
-      <div class="bar foot">
+    <section id="fight-page" aria-labelledby="fight-title">
+      <h1 id="fight-title" tabindex="-1">Lantern Squad</h1>
+      <div id="fight">
+        <div class="bar head">
+          <strong id="stage"></strong>
+          <ol id="gauge" role="img"></ol>
+        </div>
+        <div id="scene"><canvas id="view" role="img" aria-label="The squad walking through the night and fighting monsters"></canvas><p id="drops" aria-hidden="true" hidden></p></div>
+        <div id="plates"></div>
+        <div class="bar foot">
+          <button id="skill-mode" type="button">Skills: Auto</button>
+          <button id="repeat" type="button" aria-pressed="false">Repeat: off</button>
+          <button id="chest" type="button" aria-disabled="true"><span id="chest-words">Chest 0%</span><i id="chest-fill"></i></button>
+          <span id="chest-say" class="unseen" role="status"></span>
+        </div>
         <p id="news" role="status">The squad fights by itself. You choose the line-up and skills.</p>
-        <button id="chest" type="button" aria-disabled="true"><span id="chest-words">Chest 0%</span><i id="chest-fill"></i></button>
-        <span id="chest-say" class="unseen" role="status"></span>
-        <button id="open-bag" type="button" aria-expanded="false" aria-controls="bag">Bag <span id="bag-count"></span></button>
-        <button id="open-map" type="button" aria-expanded="false" aria-controls="map">Map</button>
       </div>
     </section>
 
-    <section id="bag" aria-labelledby="bag-title" hidden>
-      <div class="gear-head"><h2 id="bag-title" tabindex="-1">Bag</h2><p id="bag-full" class="warning"></p></div>
+    <div id="strip" role="group" aria-label="The fight goes on" hidden><strong id="strip-stage"></strong><ul id="strip-squad"></ul></div>
+
+    <section id="heroes-page" class="page" aria-labelledby="heroes-title" hidden>
+      <h2 id="heroes-title" tabindex="-1">Heroes</h2>
+      <h3>Squad</h3>
+      <ul id="squad" class="cards"></ul>
+      <div id="lineup" role="group" aria-label="Line-up"></div>
+      <p class="hint">1st place walks in front. Changing the line-up starts the stage again.</p>
+      <h3>Bench</h3>
+      <p class="hint">Heroes on the bench get half of the EXP.</p>
+      <ul id="bench" class="cards"></ul>
+    </section>
+
+    <section id="hero-page" class="page" aria-labelledby="hero-title" hidden>
+      <button type="button" id="hero-back" data-do="back">&lsaquo; All heroes</button>
+      <div id="hero-head">
+        <canvas id="hero-portrait" aria-hidden="true"></canvas>
+        <div><h2 id="hero-title" tabindex="-1"></h2><p id="hero-level"></p>
+          <span class="meter exp"><i id="hero-exp-fill"></i></span><span id="hero-exp" class="exp-text"></span></div>
+      </div>
+      <div id="hero-bring" role="group" aria-label="Bring into the squad"></div>
+      <p id="hero-about"></p>
+      <div id="hero-tabs" role="tablist" aria-label="About this hero"></div>
+      <div id="hero-tab" role="tabpanel" tabindex="-1"></div>
+    </section>
+
+    <section id="bag-page" class="page" aria-labelledby="bag-title" hidden>
+      <div class="gear-head"><h2 id="bag-title" tabindex="-1">Bag</h2><p id="gold-line">Gold <strong id="gold">0</strong></p></div>
+      <p id="bag-full" class="warning"></p>
       <p id="bag-note" role="status"></p>
       <div id="bag-top"></div>
       <ul id="bag-items" aria-label="Items in the bag"></ul>
     </section>
 
-    <section id="map" aria-labelledby="map-title" hidden>
+    <section id="map-page" class="page" aria-labelledby="map-title" hidden>
       <h2 id="map-title" tabindex="-1">Map</h2>
       <div id="map-areas" class="choose" role="group" aria-label="Area"></div>
       <div id="map-body">
@@ -105,38 +130,38 @@
       </div>
     </section>
 
-    <section id="characters" aria-labelledby="characters-title">
-      <h2 id="characters-title">Characters</h2>
-      <div id="lineup"></div>
-      <div id="cards"></div>
-      <div id="detail"></div>
+    <section id="more-page" class="page" aria-labelledby="more-title" hidden>
+      <h2 id="more-title" tabindex="-1">More</h2>
+      <h3>Account</h3>
+      <p id="playing">Playing as <strong id="player-name"></strong></p>
+      <details id="password-box">
+        <summary>Change password</summary>
+        <form id="change" class="account" method="post">
+          <input id="change-name" name="username" autocomplete="username" readonly hidden>
+          <label for="change-current">Current password</label>
+          <input id="change-current" name="password" type="password" autocomplete="current-password" required>
+          <label for="change-new">New password</label>
+          <input id="change-new" name="new-password" type="password" autocomplete="new-password" required>
+          <label for="change-again">New password again</label>
+          <input id="change-again" name="new-password-again" type="password" autocomplete="new-password" required>
+          <label class="check"><input type="checkbox" data-show> Show passwords</label>
+          <p class="error" role="alert"></p>
+          <button type="submit">Change password</button>
+        </form>
+      </details>
+      <button id="log-out" type="button">Log out</button>
+      <h3>New start</h3>
+      <p class="hint">Takes away the levels, gear, gold and stages of this account. The game asks first.</p>
+      <button id="reset" type="button">Start over</button>
     </section>
   </main>
 
-  <nav id="menu" aria-label="Side menu">
-    <p id="playing">Playing as <strong id="player-name"></strong></p>
-    <button id="log-out" type="button">Log out</button>
-    <p id="gold-line">Gold <strong id="gold">0</strong></p>
-    <button id="open-characters" type="button" aria-expanded="true" aria-controls="characters">Characters</button>
-    <button type="button" disabled>Cube Rerolls <small>coming soon</small></button>
-    <button type="button" disabled>Combine <small>coming soon</small></button>
-    <button type="button" disabled>Upgrades <small>coming soon</small></button>
-    <button id="reset" type="button">Start over</button>
-    <details id="password-box">
-      <summary>Change password</summary>
-      <form id="change" class="account" method="post">
-        <input id="change-name" name="username" autocomplete="username" readonly hidden>
-        <label for="change-current">Current password</label>
-        <input id="change-current" name="password" type="password" autocomplete="current-password" required>
-        <label for="change-new">New password</label>
-        <input id="change-new" name="new-password" type="password" autocomplete="new-password" required>
-        <label for="change-again">New password again</label>
-        <input id="change-again" name="new-password-again" type="password" autocomplete="new-password" required>
-        <label class="check"><input type="checkbox" data-show> Show passwords</label>
-        <p class="error" role="alert"></p>
-        <button type="submit">Change password</button>
-      </form>
-    </details>
+  <nav id="nav" aria-label="Pages">
+    <button id="open-fight" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 15 9m-3-3 6-2-2 6-7 7M4 15l5 5"/></svg><span>Fight</span></button>
+    <button id="open-heroes" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 .01 0M4 20c1-9 15-9 16 0"/></svg><span>Heroes</span><b id="mark-heroes" class="mark" aria-hidden="true" hidden>!</b><span id="why-heroes" class="unseen"></span></button>
+    <button id="open-bag" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12l1 11H5zM9 9V7a3 3 0 0 1 6 0v2"/></svg><span>Bag <small id="bag-count"></small></span><b id="mark-bag" class="mark" aria-hidden="true" hidden>!</b><span id="why-bag" class="unseen"></span></button>
+    <button id="open-map" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2zM9 5v12M15 7v12"/></svg><span>Map</span></button>
+    <button id="open-more" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>More</span></button>
   </nav>
 </div>
 <script type="module" src="src/main.js"></script>

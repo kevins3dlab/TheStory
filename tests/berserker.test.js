@@ -15,7 +15,8 @@ import { sanitise } from '../src/save.js';
 import { createBagPage } from '../src/ui/bag-page.js';
 import { createFightView } from '../src/ui/fight.js';
 import { createHud } from '../src/ui/hud.js';
-import { createTeamPage } from '../src/ui/team-page.js';
+import { createHeroPage } from '../src/ui/hero-page.js';
+import { createHeroesPage } from '../src/ui/heroes-page.js';
 import { seeded } from './simulate.js';
 
 const DT = 1 / 60;
@@ -327,7 +328,7 @@ test('the page: the news about two, and the light around the HP bar', (t) => {
   const game = squad(['berserker', 'mage', 'archer']);
   const set = [];
   hud.update(game, [{ type: 'join', hero: 'rogue' }, { type: 'join', hero: 'berserker' }]);
-  assert.equal(part('news').textContent, 'The Rogue and the Berserker joined. Open Characters to bring them into the squad.');
+  assert.equal(part('news').textContent, 'The Rogue and the Berserker joined. Open Heroes to bring them into the squad.');
   const meters = part('plates').children.map((plate) => plate.querySelector('.meter'));
   meters.forEach((meter, i) => { meter.style.setProperty = (name, value) => set.push([i, name, value]); });
   for (const h of game.heroes) h.hp = maxHp(h) / 2;
@@ -339,19 +340,19 @@ test('the page: the news about two, and the light around the HP bar', (t) => {
   assert.deepEqual(set.at(-1), [0, '--rage', 0], 'no light around the bar of a fallen hero');
 });
 
-test('the Characters page: the dark shape, the numbers, and the reach of whoever stands further back', (t) => {
+test('the pages of heroes: the dark shape, the numbers, and the reach of whoever stands further back', (t) => {
   const { part } = fakePage(t);
   let game = newGame(sanitise({ stage: 11, cleared: 10 }));
-  const page = createTeamPage({ onLineup: (change) => changeLineup(game, change(classes(game.heroes))) });
+  const onLineup = (change) => changeLineup(game, change(classes(game.heroes)));
+  const list = createHeroesPage({ onLineup });
+  const one = createHeroPage({ onLineup, onBack() {} });
   const choose = (cls) => {
-    const event = new Event('click');
-    Object.defineProperties(event, { detail: { value: 0 }, target: { value: { closest: () => ({ dataset: { do: 'choose', value: cls } }) } } });
-    part('characters').dispatchEvent(event);
-    page(game);
-    return part('detail').innerHTML;
+    list.update(game);
+    one.open(cls, game);
+    return part('hero-about').textContent;
   };
-  page(game);
-  assert.match(part('cards').innerHTML, /Clear 2-10 to meet the Berserker/);
+  list.update(game);
+  assert.match(part('bench').innerHTML, /Clear 2-10 to meet the Berserker/);
   game = squad(['fighter', 'rogue', 'berserker']);
   assert.match(choose('berserker'), /range 152\..*up to 80% more damage.*Blood Thirst: 5% .* up to 25% when badly hurt, but never more than 3\.5% of max HP in a second\./);
   assert.match(choose('rogue'), /range 106\./);

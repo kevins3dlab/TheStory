@@ -11,7 +11,7 @@ const goldText = (items) => `${goldFor(items).toLocaleString('en')} gold`;
 
 // The handlers get what the player chose. onDismantle returns { count, gold }.
 export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
-  const root = $('bag');
+  const root = $('bag-page');
   let chosen = Object.keys(CLASSES)[0];
   // Ids as shown. Nothing may move under a finger: new finds go last, and an item that left the bag
   // leaves an empty row until the next sort.

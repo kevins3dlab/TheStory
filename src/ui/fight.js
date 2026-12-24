@@ -438,7 +438,7 @@ export function createFightView(canvas) {
   return { draw, reset };
 }
 
-// One small still picture for a character card. Nothing draws it again by itself, so it has to come back after a graphics reset.
+// One small still picture for the card of a hero. Nothing draws it again by itself, so it has to come back after a graphics reset.
 // unknown: only a dark shape, for a hero who has not joined yet.
 export function drawPortrait(canvas, cls, unknown = false) {
   paintPortrait(canvas, cls, unknown);

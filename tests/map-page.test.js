@@ -16,7 +16,7 @@ function setup(t, progress) {
   const press = (action, value, detail = 1) => {
     const event = new Event('click');
     Object.defineProperties(event, { detail: { value: detail }, target: { value: { closest: () => ({ dataset: { do: action, value: String(value) } }) } } });
-    part('map').dispatchEvent(event);
+    part('map-page').dispatchEvent(event);
   };
   const states = () => Array.from({ length: 10 }, (_, i) => part(`map-${i + 1}`).className);
   const text = (id) => part(id).textContent;

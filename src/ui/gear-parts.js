@@ -1,4 +1,4 @@
-// Pieces of page about gear that the bag, the Characters page and the news line share.
+// Pieces of page about gear that the bag, the page of a hero and the news line share.
 // Every word comes from the data files. From an item only its numbers and known keys are used, never text.
 import { CLASSES } from '../data/classes.js';
 import { GEAR, GEAR_SLOTS, RANKS, TIERS } from '../data/gear.js';
@@ -28,7 +28,7 @@ export const wornGear = (hero, page, full) => `<ul class="worn" aria-label="Worn
   const item = hero.gear[slot];
   if (!item) return `<li class="slot empty">${name}: empty</li>`;
   return `<li class="slot">${iconOf(item)}<span class="words"><strong>${nameOf(item)}</strong><small>${effectOf(item)}</small></span>
-    <button type="button" id="${page}-off-${slot}" data-do="takeOff" data-value="${slot}" aria-label="Take off ${nameOf(item)}"${full ? ' disabled title="The bag is full"' : ''}>Take off</button></li>`;
+    <button type="button" id="${page}-off-${slot}" data-do="takeOff" data-value="${slot}" aria-label="Take off ${nameOf(item)}"${full ? ' disabled' : ''}>Take off</button></li>`;
 }).join('')}</ul>`;
 
 // The words for a few drops at once.

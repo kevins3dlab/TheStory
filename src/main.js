@@ -1,17 +1,21 @@
 // Joins everything up: log in, load the save, run the rules, draw, save again.
-import { newGame, step, takeEvents, changeLineup, enterStage, progressOf, tapSkill } from './rules/combat.js';
+import { newGame, changeLineup, enterStage, progressOf, tapSkill } from './rules/combat.js';
 import { callChest, chestPercent } from './rules/chest.js';
 import { everyone } from './rules/heroes.js';
 import { stageName } from './rules/stages.js';
 import { equip, setManual, unequip } from './rules/team.js';
 import { createGearActions } from './gear-actions.js';
+import { playFrame } from './frame.js';
 import { createSaves } from './save.js';
 import { createBagPage } from './ui/bag-page.js';
 import { createFightView } from './ui/fight.js';
+import { createHeroPage } from './ui/hero-page.js';
+import { createHeroesPage } from './ui/heroes-page.js';
 import { createHud } from './ui/hud.js';
 import { createLanding, setUpForm } from './ui/landing.js';
 import { createMapPage } from './ui/map-page.js';
-import { createTeamPage } from './ui/team-page.js';
+import { createNav } from './ui/nav.js';
+import { createPages } from './ui/pages.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTOSAVE = 3000;
@@ -39,7 +43,7 @@ const saves = createSaves({
 });
 const save = () => { if (game) saves.save(progressOf(game)); };
 
-// ---------- the game page ----------
+// ---------- the fight and the pages over it ----------
 
 const view = createFightView($('view'));
 const hud = createHud({
@@ -49,53 +53,44 @@ const hud = createHud({
   onTap(cls, id) { if (game) tapSkill(game, cls, id); },
 });
 const gearActions = createGearActions(() => game, save);
+const onLineup = (change) => { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); };
 const bagPage = createBagPage(gearActions);
 const mapPage = createMapPage({
   onEnter(stage) {
     if (!game || !enterStage(game, stage)) return;
     save();
-    togglePage('map');
-    $('open-map').focus({ preventScroll: true });
-    $('fight').scrollIntoView();
+    pages.close();
   },
 });
-const updateTeam = createTeamPage({
-  ...gearActions,
-  onLineup(change) { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); },
+const heroesPage = createHeroesPage({ onLineup, onHero: (cls) => pages.open('heroes', cls) });
+const heroPage = createHeroPage({
+  ...gearActions, onLineup,
+  onBack: () => pages.back(),
   onEquip(cls, id) { equip(heroOf(cls), id); save(); },
   onManual(cls, id, manual) { setManual(heroOf(cls), id, manual); save(); },
   onUnequip(cls, slot) { unequip(heroOf(cls), slot); save(); },
 });
 
-// One page at a time under the fight. The same button closes it again.
-function togglePage(id) {
-  for (const page of ['characters', 'bag', 'map']) {
-    $(page).hidden = page !== id || !$(page).hidden;
-    $(`open-${page}`).setAttribute('aria-expanded', !$(page).hidden);
-  }
-}
-$('open-characters').onclick = () => togglePage('characters');
-$('open-bag').onclick = () => {
-  togglePage('bag');
-  if ($('bag').hidden) return;
-  bagPage.open();
-  bagPage.update(game);
-  $('bag-title').focus();
-};
-$('open-map').onclick = () => {
-  togglePage('map');
-  if ($('map').hidden) return;
-  mapPage.open(game);
-  $('map-title').focus();
-};
+// What a page does when it is opened. The fight was not drawn for a while, so nothing old may be left in it.
+const pages = createPages({
+  isHero: (cls) => !!game && !!heroOf(cls),
+  onShow(name, step) {
+    if (!game) return;
+    if (name === 'fight') view.reset();
+    if (name === 'heroes') heroesPage.update(game);
+    if (name === 'hero') heroPage.open(step, game);
+    if (name === 'bag') { bagPage.open(); bagPage.update(game); }
+    if (name === 'map') mapPage.open(game);
+  },
+});
+const nav = createNav({ onGo: (name) => (name === 'fight' ? pages.close() : pages.open(name)) });
+
 $('reset').onclick = () => {
   if (!confirm(`Start over as ${playerName}? ${playerName}'s levels, gear, gold and stages will be lost.`)) return;
   if (!game) return; // another tab may have taken over while the question was open
   game = newGame();
-  view.reset();
-  hud.reset();
-  bagPage.open(); // item numbers start again, so forget the old rows
-  mapPage.open(game);
+  startScreen();
+  pages.close();
   save();
 };
 $('notice-ok').onclick = () => { $('notice').hidden = true; };
@@ -103,13 +98,7 @@ $('notice-ok').onclick = () => { $('notice').hidden = true; };
 function frame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
-  step(game, dt);
-  const events = takeEvents(game);
-  view.draw(game, events, dt);
-  hud.update(game, events);
-  updateTeam(game);
-  bagPage.update(game);
-  mapPage.update(game);
+  const events = playFrame(game, dt, { open: pages.now(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage] });
   nextFrame = requestAnimationFrame(frame);
   if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join'].includes(e.type))) save();
 }
@@ -121,10 +110,18 @@ function notice(words) {
   $('notice').hidden = !words;
 }
 
+// Another game than before: nothing of the last one may be left on the screen.
+function startScreen() {
+  view.reset();
+  hud.reset();
+  nav.reset();
+  bagPage.open(); // item numbers may start again, so forget the old rows
+}
+
 function showGame() {
   landing.hide();
   $('app').hidden = false;
-  $('game-title').focus();
+  pages.start();
   last = performance.now();
   cancelAnimationFrame(nextFrame);
   nextFrame = requestAnimationFrame(frame);
@@ -141,6 +138,7 @@ async function play() {
   if (!game || !saves.isOpen()) {
     game = null;
     const { name, progress, news } = await saves.open();
+    if (playerName && name !== playerName) pages.stop(); // somebody else starts at the fight
     playerName = name;
     $('player-name').textContent = name;
     $('change').reset();
@@ -150,10 +148,7 @@ async function play() {
     $('save-note').textContent = '';
     $('news').textContent = WELCOME;
     game = newGame(progress);
-    view.reset();
-    hud.reset();
-    bagPage.open();
-    mapPage.open(game);
+    startScreen();
   }
   showGame();
 }
@@ -167,6 +162,7 @@ $('log-out').onclick = async () => {
   try {
     const words = await saves.logOut(progressOf(game));
     if (words === null) return; // the reason is already on the screen
+    pages.stop();
     game = null;
     landing.forms(words);
   } catch (error) {

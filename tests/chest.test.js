@@ -408,7 +408,8 @@ test('the page has the button, without inline styles, and always one width and 4
   assert.doesNotMatch(button, /style=| disabled/);
   assert.match(html, /<span id="chest-say" class="unseen" role="status">/);
   assert.match(css, /#chest \{[^}]*width: 9\.5rem/);
-  assert.match(css, /#fight \.bar button \{ min-height: 44px/);
+  assert.match(css, /--touch: 44px/);
+  assert.match(css, /button, select, input \{[^}]*min-height: var\(--touch\)/);
 });
 
 // ---------- the art ----------

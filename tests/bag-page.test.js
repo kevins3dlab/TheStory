@@ -27,7 +27,7 @@ function setup(t, ...tiers) {
   const press = (action, value, detail = 1) => {
     const event = Object.assign(new Event('click'), { });
     Object.defineProperties(event, { detail: { value: detail }, target: { value: { closest: () => ({ dataset: { do: action, value: String(value) } }) } } });
-    part('bag').dispatchEvent(event);
+    part('bag-page').dispatchEvent(event);
   };
   const rows = () => [...part('bag-items').innerHTML.matchAll(/<li class="item( gone)?" id="item-(\d+)"/g)].map(([, gone, id]) => (gone ? `-${id}` : id)).join();
   return { clock, part, page, game, saved, actions, press, rows };
