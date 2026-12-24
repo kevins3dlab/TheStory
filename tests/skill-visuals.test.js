@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { CLASSES } from '../src/data/classes.js';
 import { SKILLS } from '../src/data/skills.js';
 import { SKILL_VISUALS } from '../src/data/skill-visuals.js';
 import { SHAPES, drawPart } from '../src/ui/effects.js';
@@ -22,7 +23,7 @@ test('every skill has its own shape, icon and colour', () => {
 test('each skill can be seen where it is used or where it lands', () => {
   for (const [id, skill] of Object.entries(SKILLS)) {
     const parts = SHAPES[SKILL_VISUALS[id].shape];
-    const flies = skill.cls !== 'fighter' && ['strike', 'area'].includes(skill.kind);
+    const flies = CLASSES[skill.cls].shot && ['strike', 'area'].includes(skill.kind);
     if (flies) assert.ok(parts.shot && parts.hit, `${id} flies and lands`);
     else assert.ok(parts.cast || parts.hit, id);
     if (skill.kind === 'guard') assert.ok(parts.aura, `${id} lasts`);

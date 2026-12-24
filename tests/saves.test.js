@@ -172,7 +172,7 @@ test('choosing between the server and the backup', () => {
   assert.deepEqual(pick({ baseRevision: 9, tab: 'tab-one', seq: 5 }), ['backup', false], 'follows its own save');
   assert.deepEqual(pick({ baseRevision: 9, tab: 'tab-one', seq: 3 }), ['server', true]);
   assert.deepEqual(pick({ version: SAVE_VERSION + 1 }), ['server', true]);
-  for (const version of [1, 2, 3, 4]) assert.deepEqual(pick({ version }), ['backup', false], 'an older backup is upgraded');
+  for (const version of [1, 2, 3, 4, 5]) assert.deepEqual(pick({ version }), ['backup', false], 'an older backup is upgraded');
   const { cleared, best, began, auto, ...before } = gold(1);
   assert.deepEqual(pick({ version: 2, baseRevision: 9, progress: before }), ['server', false], 'the same progress from before the map');
   assert.deepEqual(pick({ version: 'x' }), ['server', true]);

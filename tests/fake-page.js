@@ -11,8 +11,8 @@ export function fakePage(t) {
     const marks = new Set();
     return Object.assign(new EventTarget(), {
       id, top: 0, attributes, innerHTML: '', textContent: '', className: '', hidden: false, disabled: false, dataset: {}, children: [],
-      style: { setProperty() {} }, marks, classList: { toggle(name, on) { if (on) marks.add(name); else marks.delete(name); } }, replaceChildren(...list) { this.children = list; }, getContext: () => fakeCanvas().ctx,
-      querySelector: (what) => (inside[what] ??= blank(what)), querySelectorAll: (what) => (inside[`all ${what}`] ??= Array.from({ length: 4 }, () => blank(what))),
+      style: { setProperty() {} }, marks, classList: { toggle(name, on) { if (on) marks.add(name); else marks.delete(name); } }, contains: () => false, insertAdjacentHTML(_, html) { this.innerHTML += html; }, replaceChildren(...list) { this.children = list; }, getContext: () => fakeCanvas().ctx,
+      querySelector: (what) => (inside[what] ??= blank(what)), querySelectorAll: (what) => what.includes('data-gear') ? [] : (inside[`all ${what}`] ??= Array.from({ length: 4 }, () => blank(what))),
       setAttribute(name, value) { attributes[name] = String(value); }, getBoundingClientRect() { return { top: this.top }; },
     });
   };

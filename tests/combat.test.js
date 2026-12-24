@@ -6,6 +6,7 @@ import { SKILLS } from '../src/data/skills.js';
 import {
   newGame, step, takeEvents, changeLineup, spawnFight, maxHp, progressOf, REVIVE_TIME, MAX_EVENTS, MAX_DT, WALK, RETURN_SPEED,
 } from '../src/rules/combat.js';
+import { freshProgress } from '../src/rules/team.js';
 import { LINEUPS, enemyInReach, simulate } from './simulate.js';
 
 const DT = 1 / 60;
@@ -32,7 +33,8 @@ const only = (game, cls) => {
 test('each class walks up to its own range, stops there and attacks', () => {
   assert.ok(CLASSES.fighter.range < CLASSES.mage.range && CLASSES.mage.range < CLASSES.archer.range);
   for (const cls of Object.keys(CLASSES)) {
-    const game = newGame();
+    const game = newGame({ ...freshProgress(), stage: 11, cleared: 10 });
+    changeLineup(game, [cls, ...['fighter', 'mage', 'archer'].filter((one) => one !== cls)].slice(0, 3));
     const h = only(game, cls);
     const monster = dummy(game, 700, { stunFor: 1e9 });
     let firstHitAt = null;

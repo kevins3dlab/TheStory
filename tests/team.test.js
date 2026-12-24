@@ -15,14 +15,18 @@ test('data makes sense: 6 skills per class, 10 fights with a boss only at the en
   }
 });
 
-test('line-ups need three different known classes', () => {
-  assert.ok(isValidLineup(['archer', 'fighter', 'mage']));
+test('line-ups need three different heroes who have joined', () => {
+  const joined = ['fighter', 'mage', 'archer'];
+  assert.ok(isValidLineup(['archer', 'fighter', 'mage'], joined));
+  assert.equal(isValidLineup(['archer', 'fighter', 'rogue'], joined), false);
+  assert.ok(isValidLineup(['archer', 'fighter', 'rogue'], [...joined, 'rogue']));
   for (const bad of [null, 'abc', [], ['fighter', 'mage'], ['mage', 'mage', 'archer'], ['fighter', 'mage', 'toString'], [1, 2, 3]]) {
-    assert.equal(isValidLineup(bad), false);
+    assert.equal(isValidLineup(bad, joined), false);
   }
 });
 
-test('picking a class for a place swaps the two heroes', () => {
+test('picking a class for a place swaps the two heroes, or sends one to the bench', () => {
+  assert.deepEqual(placeInLineup(['fighter', 'mage', 'archer'], 1, 'rogue'), ['fighter', 'rogue', 'archer']);
   assert.deepEqual(placeInLineup(['fighter', 'mage', 'archer'], 0, 'archer'), ['archer', 'mage', 'fighter']);
   assert.deepEqual(placeInLineup(['fighter', 'mage', 'archer'], 0, 'wizard'), ['fighter', 'mage', 'archer']);
 });
