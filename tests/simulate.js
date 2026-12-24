@@ -66,6 +66,7 @@ function bestFarm(game, dt) {
 // bring: { lineup, level }. Changes to this line-up as soon as all three have joined and the squad has this level.
 // Then brought tells when, at which levels, and after how many more hours the newcomer was within 1 level of the best in the squad.
 // uneven: steps differ a little in length, as on a real screen. Without it every try with the same squad goes exactly the same.
+// fell: how often each hero fell.
 // levelAt: the hours after which the whole squad had each level.
 // inReach: % of the time with an enemy in reach. monsters and most: beaten in that last try, and at once on the field.
 export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed = 1, back = 0, train = false, farm = false, chests = true, until = Infinity, untilCleared = Infinity, bring = null, uneven = false, progress = freshProgress() } = {}) {
@@ -81,6 +82,7 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
   let row = newRow();
   const wobble = seeded(seed + 1000);
   const levelAt = {};
+  const fell = {};
   let wipes = 0;
   let trainUntil = 0;
   let tryAfter = 1; // the farmer tries the next stage above this level
@@ -126,7 +128,10 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
         chestsOpened++;
         if (gear) useGear(game);
       }
-      if (e.type === 'fall') row.falls++;
+      if (e.type === 'fall') {
+        row.falls++;
+        fell[e.hero] = (fell[e.hero] ?? 0) + 1;
+      }
       if (e.type === 'revive') row.revives++;
       if (e.type === 'wipe') {
         row.wipes++;
@@ -161,7 +166,7 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
       }
     }
   }
-  return { game, rows, unfinished: finish(row), topLevelAt, levelAt, wipes, chestsOpened, brought, hours: t / 3600 };
+  return { game, rows, unfinished: finish(row), topLevelAt, levelAt, fell, wipes, chestsOpened, brought, hours: t / 3600 };
 }
 
 const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
