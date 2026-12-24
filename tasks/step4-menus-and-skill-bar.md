@@ -1,5 +1,5 @@
 # Step 4: Menus of their own, and a skill bar worth pressing
-Status: plan, waiting for the owner's OK. Nothing is built yet.
+Status: approved by the owner, 2026-12-24. Being built.
 Goal: the fight has the screen to itself, and every button on the skill bar is a real choice.
 
 Comes after the berserker and before the passives, because passives need a page to live on.
