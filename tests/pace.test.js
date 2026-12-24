@@ -19,7 +19,7 @@ test('every level needs more EXP than the last, and more than before the update'
 test('the update changes no level and no EXP, at every level and with the most EXP the old game could hold', () => {
   for (let level = 1; level <= MAX_LEVEL; level++) {
     for (const exp of level === MAX_LEVEL ? [0] : [0, 7, before(level) - 1]) {
-      const { autoAll, ...old } = freshProgress();
+      const { autoAll, chest, ...old } = freshProgress();
       for (const hero of Object.values(old.heroes)) { Object.assign(hero, { level, exp }); delete hero.manual; }
       const now = progressOf(newGame(sanitise(JSON.parse(JSON.stringify(old)))));
       for (const hero of Object.values(now.heroes)) assert.deepEqual([hero.level, hero.exp], [level, exp]);
@@ -27,13 +27,21 @@ test('the update changes no level and no EXP, at every level and with the most E
   }
 });
 
-test('level 5 takes minutes, level 10 half an hour, and level 30 takes 48 to 72 hours', () => {
-  const { levelAt, wipes } = simulate({ minutes: 72 * 60, dt: 1 / 20, gear: true, uneven: true });
+test('level 5 takes minutes, level 10 half an hour, and level 30 takes 48 to 72 hours with every chest opened', () => {
+  const { levelAt, wipes, chestsOpened } = simulate({ minutes: 72 * 60, dt: 1 / 20, gear: true, uneven: true });
   assert.ok(levelAt[5] < 0.1 && levelAt[10] > 0.3 && levelAt[10] < 1, `${levelAt[5]}, ${levelAt[10]}`);
   assert.ok(levelAt[30] >= 48 && levelAt[30] <= 72, String(levelAt[30]));
   assert.ok(wipes / 72 < 30, `${wipes} wipes`);
+  assert.ok(chestsOpened / 72 > 4 && chestsOpened / 72 < 7, `a chest about every 12 minutes: ${chestsOpened}`);
+});
+
+test('the simulated farmer stays on a cleared stage with Repeat on and hardly ever wipes', () => {
+  const { game, wipes } = simulate({ minutes: 90, gear: true, farm: true, chests: false });
+  assert.ok(game.repeat && game.stage <= game.cleared && game.stage > game.cleared - 5, `${game.stage} of ${game.cleared}`);
+  assert.ok(wipes <= 6, `${wipes} wipes`);
+  assert.equal(game.chest.count, 260, 'and never opened a chest');
 });
 
 test('the EXP numbers are the agreed ones, also past level 30 where the steep part stops growing', () => {
-  assert.deepEqual([1, 10, 30, 45].map(expNeeded), [53, 4904, 353101, 524365]);
+  assert.deepEqual([1, 10, 30, 45].map(expNeeded), [61, 5640, 406066, 603020]);
 });

@@ -1,13 +1,18 @@
 // Levels, EXP and the stats that come from them.
 import { CLASSES } from '../data/classes.js';
 import { EXP_CURVE, MAX_LEVEL } from '../data/levels.js';
+import { LAST_GROWTH, MONSTERS, STAGE_GROWTH } from '../data/monsters.js';
 import { gearBonus } from './gear.js';
 
 export { MAX_LEVEL };
 
 // The first levels come quickly. Level 30 takes days of play, see tasks/step2c-pace-and-skills.md.
 export const expNeeded = (level) =>
-  Math.round((EXP_CURVE.first + EXP_CURVE.each * level) * (1 + (Math.min(level, EXP_CURVE.steepTo) / EXP_CURVE.bend) ** EXP_CURVE.power));
+  Math.round(EXP_CURVE.more * (EXP_CURVE.first + EXP_CURVE.each * level) * (1 + (Math.min(level, EXP_CURVE.steepTo) / EXP_CURVE.bend) ** EXP_CURVE.power));
+
+// What one monster gives a hero who is standing, before rounding.
+export const monsterExp = (kind, stage) =>
+  MONSTERS[kind].exp * (1 + (stage - 1) * STAGE_GROWTH.reward) * LAST_GROWTH.exp ** Math.max(0, stage - LAST_GROWTH.from);
 
 // The only place where hero numbers are worked out: level first, then gear.
 // block: the part of each hit that the shoes take away.

@@ -1,10 +1,12 @@
 // Combat rules. No page, canvas, storage or clock in here, so tests can run them.
 // Positions are world units. Heroes only ever add to x; the camera follows them.
+import { CHEST } from '../data/chest.js';
 import { CLASSES } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BIG_BOSSES } from '../data/monsters.js';
+import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { putInBag, rollDrop } from './gear.js';
-import { heroStats, gainExp } from './levels.js';
+import { heroStats, gainExp, monsterExp } from './levels.js';
 import { isOpen, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, unlockSkills, freshProgress } from './team.js';
 
@@ -38,6 +40,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     // Seconds since fight 1 of this try, and what that was when the current fight began. null: not known.
     clock: progress.began, began: progress.began,
     autoAll: progress.autoAll,
+    chest: { ...progress.chest, called: false },
     wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => {
       const { level, exp, equipped, manual, gear } = progress.heroes[cls];
@@ -55,7 +58,7 @@ export const progressOf = (game) => ({
   stage: game.stage, fight: game.fight, gold: game.gold, repeat: game.repeat,
   bag: [...game.bag], nextItem: game.nextItem,
   cleared: game.cleared, best: { ...game.best }, began: game.began,
-  autoAll: game.autoAll,
+  autoAll: game.autoAll, chest: savedChest(game.chest),
   lineup: game.heroes.map((h) => h.cls),
   heroes: Object.fromEntries(game.heroes.map((h) => [h.cls, { level: h.level, exp: h.exp, equipped: [...h.equipped], manual: [...h.manual], gear: { ...h.gear } }])),
 });
@@ -65,6 +68,7 @@ function resetPositions(game) {
   game.waves = [];
   game.waveIn = 0;
   game.shots = [];
+  game.chest.here = null; // nothing is paid and nothing is lost: a full gauge and the wish to open it stay
   game.camera = 0;
   game.wipeIn = 0;
   game.spawnIn = 0.25;
@@ -141,9 +145,13 @@ export function step(game, dt) {
     if (game.wipeIn <= 0) restartStage(game);
     return;
   }
-  if (game.clock !== null) game.clock += dt;
+  const { here } = game.chest;
+  if (here) here.dropIn = Math.max(0, here.dropIn - dt);
+  else if (game.clock !== null) game.clock += dt; // the clock stands still while the squad breaks a chest
 
-  if (game.waves.length) {
+  if (here) {
+    // No new monsters until the chest is gone.
+  } else if (game.waves.length) {
     game.waveIn -= dt;
     const early = game.monsters.length <= WAVE_AT && game.waveIn <= WAVE_EVERY - WAVE_GAP;
     if (game.waveIn <= 0 || early) spawnWave(game);
@@ -204,7 +212,7 @@ function waitToRevive(game, hero, dt) {
 const targetOf = (game, hero) => {
   // A returning hero steps fully onto the screen before stopping to fight.
   if (hero.returning && hero.x < game.camera + OFFSCREEN) return null;
-  const monster = nearest(game.monsters, hero.x);
+  const monster = game.chest.here ?? nearest(game.monsters, hero.x); // a chest and monsters are never there together
   return monster && Math.abs(monster.x - hero.x) <= CLASSES[hero.cls].range ? monster : null;
 };
 
@@ -240,8 +248,11 @@ function heroActs(game, hero, dt) {
   const target = targetOf(game, hero);
   if (target && target.x !== hero.x) hero.dir = Math.sign(target.x - hero.x);
 
+  const atChest = !!game.chest.here;
+  const ready = !(game.chest.here?.dropIn > 0); // nobody hits a chest that is still falling
   if (hero.castIn <= 0) {
-    const cast = (tapped) => (s) => s && !(hero.cooldowns[s] > 0) && castSkill(game, hero, s, target, tapped);
+    // A chest is no target for skills, only for normal attacks. Heals still go off.
+    const cast = (tapped) => (s) => s && !(hero.cooldowns[s] > 0) && castSkill(game, hero, s, atChest ? null : target, tapped);
     const id = hero.wanted.find(cast(true)) ?? hero.equipped.filter((s) => goesByItself(game, hero, s)).find(cast(false));
     if (id) {
       hero.wanted = hero.wanted.filter((s) => s !== id);
@@ -250,8 +261,9 @@ function heroActs(game, hero, dt) {
       hero.attackIn = Math.max(hero.attackIn, 0.35);
     }
   }
-  if (target && hero.attackIn <= 0) {
-    hero.attackIn = heroStats(hero).attackEvery;
+  if (target && ready && hero.attackIn <= 0) {
+    // Gloves do not count at a chest, so it takes as long at level 1 as at level 50.
+    hero.attackIn = atChest ? CLASSES[hero.cls].attackEvery : heroStats(hero).attackEvery;
     emit(game, { type: 'attack', hero: hero.cls });
     launch(game, hero, target, { power: 1 });
   }
@@ -334,6 +346,7 @@ function nextTarget(game, shot) {
 }
 
 function land(game, targetId, x, { skill, damage, radius, stun }) {
+  if (game.chest.here?.id === targetId) return hitChest(game);
   // With nobody left to hit, a single shot ends quietly.
   if (skill && (radius || game.monsters.some((m) => m.id === targetId && m.hp > 0))) emit(game, { type: 'impact', skill, x, radius, monster: targetId });
   for (const m of game.monsters) {
@@ -400,10 +413,11 @@ function clearDefeated(game) {
   for (const m of beaten) {
     const base = MONSTERS[m.kind];
     const grow = 1 + (game.stage - 1) * STAGE_GROWTH.reward;
-    const exp = base.exp * grow * late(LAST_GROWTH, 'exp', game.stage);
+    const exp = monsterExp(m.kind, game.stage);
     game.gold += Math.round(base.gold * grow);
     emit(game, { type: 'defeat', monster: m.id, kind: m.kind, x: m.x, dir: m.dir });
     dropFrom(game, m);
+    fillChest(game, Math.round(exp));
     // Fallen heroes still learn a little: half EXP.
     for (const hero of game.heroes) reward(game, hero, Math.round(exp * (hero.fallen ? 0.5 : 1)));
   }
@@ -424,14 +438,40 @@ function reward(game, hero, exp) {
   for (const skill of unlockSkills(hero, before)) emit(game, { type: 'unlock', hero: hero.cls, skill });
 }
 
+// ---------- the chest ----------
+
+// Between two fights, if the player asked for it and there is room for the item.
+// In front of everybody, also of heroes who lie on the road.
+function dropChest(game) {
+  if (chestState(game) !== 'coming') return;
+  const x = Math.max(...game.heroes.map((h) => h.x)) + CHEST.ahead;
+  game.chest.here = { id: game.nextId++, x, hits: 0, dropIn: CHEST.drop };
+  emit(game, { type: 'chestdrop', x });
+}
+
+// The last hit pays: the item, the empty gauge and the EXP for all three heroes come in the same step.
+function hitChest(game) {
+  const { here } = game.chest;
+  here.hits++;
+  emit(game, { type: 'chesthit', x: here.x });
+  if (here.hits < CHEST.hits) return;
+  const inside = openChest(game);
+  if (!inside) return emit(game, { type: 'chestaway', x: here.x });
+  for (const hero of game.heroes) reward(game, hero, inside.exp);
+  emit(game, { type: 'chestopen', x: here.x, ...inside });
+}
+
 function winFight(game) {
   for (const hero of standing(game)) heal(game, hero, maxHp(hero) * REST_HEAL);
   game.spawnIn = 0.25;
   if (game.fight < 9) {
     game.fight++;
     game.began = roundTime(game.clock);
-    return;
-  }
+  } else winStage(game);
+  dropChest(game);
+}
+
+function winStage(game) {
   const { stage } = game;
   const time = roundTime(game.clock);
   const newBest = time !== null && !(game.best[stage] <= time);

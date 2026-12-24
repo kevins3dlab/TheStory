@@ -1,8 +1,10 @@
 // Loading and saving. The game only talks to this file, so where saves live can change later.
 // 1. Checking: anything odd in a save is replaced with a safe value. The server uses this part too.
 // 2. createSaves: logs in, talks to the server and keeps a backup of each player in the browser.
+import { CHEST } from './data/chest.js';
 import { BAG_SIZE, GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
 import { MAX_STAGE } from './data/monsters.js';
+import { emptyChest, mostExp } from './rules/chest.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { isTime } from './rules/stages.js';
@@ -10,9 +12,9 @@ import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, skillsOf } from
 
 // Raise this when the shape of a save changes, and make sure sanitise can read the old ones.
 // 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. 3: also cleared, best and began.
-// 4: also autoAll, and manual for each hero.
+// 4: also autoAll, and manual for each hero. 5: also chest.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -42,7 +44,20 @@ export function sanitise(raw) {
   }
   cleanGear(raw, out);
   cleanTimes(raw, out);
+  out.chest = cleanChest(raw.chest, out);
   return out;
+}
+
+// The EXP can never be more than that many monsters give on the furthest open stage. Only a full gauge has a stage,
+// and it is an open one. A full gauge without a good stage gets the stage the squad is on.
+function cleanChest(saved, { stage, cleared }) {
+  if (!isObject(saved)) return emptyChest();
+  const count = whole(saved.count, 0, CHEST.full, 0);
+  const open = Math.min(MAX_STAGE, cleared + 1);
+  return {
+    count, exp: whole(saved.exp, 0, mostExp(count, open), 0),
+    stage: count < CHEST.full ? null : whole(saved.stage, 1, open, stage),
+  };
 }
 
 // Without a number of its own, every stage before the current one counts as cleared.

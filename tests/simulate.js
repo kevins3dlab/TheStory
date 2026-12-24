@@ -3,9 +3,10 @@
 // A third number adds a player who goes back that many stages after every 3 wipes in a row: node tests/simulate.js 10 20 2
 import { pathToFileURL } from 'node:url';
 import { CLASSES } from '../src/data/classes.js';
-import { changeGear, enterStage, newGame, step, takeEvents, maxHp } from '../src/rules/combat.js';
+import { changeGear, enterStage, newGame, progressOf, step, takeEvents, maxHp } from '../src/rules/combat.js';
+import { callChest } from '../src/rules/chest.js';
 import { dismantle, weakerItems, wearBest } from '../src/rules/gear.js';
-import { MAX_LEVEL } from '../src/rules/levels.js';
+import { MAX_LEVEL, expNeeded } from '../src/rules/levels.js';
 import { MAX_STAGE } from '../src/data/monsters.js';
 import { freshProgress } from '../src/rules/team.js';
 
@@ -35,14 +36,36 @@ function useGear(game) {
   if (game.bag.length > 35) dismantle(game, weakerItems(game).map((item) => item.id));
 }
 
+// EXP an hour for the squad on one stage with Repeat on: a trial copy of the game plays it for some minutes.
+const PROBE = 8 * 60;
+const allExp = (game) => game.heroes.reduce((sum, h) => sum + h.exp + Array.from({ length: h.level - 1 }, (_, i) => expNeeded(i + 1)).reduce((a, b) => a + b, 0), 0);
+function expPerHour(game, stage, dt) {
+  const copy = newGame(progressOf(game), seeded(stage));
+  copy.repeat = true;
+  enterStage(copy, stage);
+  const before = allExp(copy);
+  for (let t = 0; t < PROBE; t += dt) { step(copy, dt); copy.events.length = 0; }
+  return ((allExp(copy) - before) / PROBE) * 3600;
+}
+
+// The best of the 5 highest cleared stages for EXP. null: nothing is cleared yet.
+function bestFarm(game, dt) {
+  const stages = Array.from({ length: Math.min(5, game.cleared) }, (_, i) => game.cleared - i);
+  const rates = stages.map((stage) => expPerHour(game, stage, dt));
+  return stages[rates.indexOf(Math.max(...rates))] ?? null;
+}
+
 // Per stage. at: when it was cleared, in hours. drops: items found, wiped tries included. seconds: all time spent, tries that ended in a wipe included. clearTime: only the try that worked.
 // back: after every 3 wipes in a row, go back this many stages and play on from there. 0: only ever retry.
 // With back, a row still ends when its stage is cleared for the first time, so its seconds and drops hold the replays too.
 // train: after going back, repeat that stage until everybody has a new level, then return to the stage that was too hard.
+// farm: Repeat on for the best of the 5 highest cleared stages, and one try at the next stage for every new level.
+// chests: open every chest as soon as it is full. false: never open one.
+// until: stop when the whole squad has this level.
 // uneven: steps differ a little in length, as on a real screen. Without it every try with the same squad goes exactly the same.
 // levelAt: the hours after which the whole squad had each level.
 // inReach: % of the time with an enemy in reach. monsters and most: beaten in that last try, and at once on the field.
-export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed = 1, back = 0, train = false, uneven = false, progress = freshProgress() } = {}) {
+export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed = 1, back = 0, train = false, farm = false, chests = true, until = Infinity, uneven = false, progress = freshProgress() } = {}) {
   if (lineup) progress.lineup = lineup;
   const game = newGame(progress, seeded(seed));
   const rows = [];
@@ -57,13 +80,25 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
   const levelAt = {};
   let wipes = 0;
   let trainUntil = 0;
+  let tryAfter = 1; // the farmer tries the next stage above this level
+  let trying = true;
+  let chestsOpened = 0;
   let topLevelAt = null; // hours until everybody is level 60
   const frame = dt;
-  for (let t = 0; t < minutes * 60; t += dt) {
+  const goFarm = () => {
+    trying = false;
+    const stage = bestFarm(game, frame);
+    if (stage === null) return;
+    game.repeat = true;
+    enterStage(game, stage);
+  };
+  let t = 0;
+  for (; t < minutes * 60 && lowest() < until; t += dt) {
+    if (chests) callChest(game);
     if (uneven) dt = frame * (0.9 + 0.2 * wobble());
     step(game, dt);
     row.seconds += dt;
-    row.clearTime += dt;
+    if (!game.chest.here) row.clearTime += dt; // the stage clock stands still too
     if (enemyInReach(game)) row.inReach += dt;
     row.most = Math.max(row.most, game.monsters.length);
     // HP only goes down together with an event, so quiet steps can be skipped.
@@ -72,6 +107,10 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
       if (e.type === 'defeat') row.monsters++;
       if (e.type === 'drop') {
         row.drops++;
+        if (gear) useGear(game);
+      }
+      if (e.type === 'chestopen') {
+        chestsOpened++;
         if (gear) useGear(game);
       }
       if (e.type === 'fall') row.falls++;
@@ -100,9 +139,16 @@ export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed
         rows.push({ at: t / 3600, ...finish(row) });
         row = newRow();
       }
+      if (farm && trying && (e.type === 'wipe' || e.type === 'stageclear')) goFarm();
+      else if (farm && !trying && e.type === 'stageclear' && lowest() > tryAfter) {
+        tryAfter = lowest();
+        trying = true;
+        game.repeat = false;
+        enterStage(game, Math.min(MAX_STAGE, game.cleared + 1));
+      }
     }
   }
-  return { game, rows, unfinished: finish(row), topLevelAt, levelAt, wipes };
+  return { game, rows, unfinished: finish(row), topLevelAt, levelAt, wipes, chestsOpened, hours: t / 3600 };
 }
 
 const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
