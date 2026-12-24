@@ -77,7 +77,12 @@
 - Bosses resist freeze, more with every time it works, or the hardest fights are won standing still.
 - An effect must be easy to see on the monster without more text on the screen.
 - A higher rank rolls more bonus stats. Rerolls (see Screens) then have a purpose: change one bonus and keep the rest.
-- To solve in that step: one number no longer says which item is best. "Wear best" and "Dismantle weaker gear" need a goal the player picks, such as tank or damage, and must never throw away an item with rare bonuses unasked.
+- One number no longer says which item is best, so every hero gets a build with two drop-downs (owner's idea): a goal (damage, tank, support) and an effect (none, bleed, freeze, armor break, later poison and lightning).
+  - The build is saved for each hero. The bag shows items that fit it first, marked as a match.
+  - "Wear best" follows the build and shows what changes before it is done. A switch for wearing better gear by itself, for idle play, is off at first.
+  - Two drop-downs, not three: an item has only a few bonuses, so a third choice would hardly change the order, and it has to fit a phone.
+  - "Dismantle weaker gear" never takes an item with rare bonuses, or one that fits a hero's build, without asking.
+- Every effect needs a job of its own. Bleed: damage over time from heavy hits. Poison: weak at first, stacks up and spreads when a monster falls. Lightning: jumps to the next monster. Freeze: stops. Armor break: everybody hits harder.
 - Healing by damage keeps its limit for each second, whatever the gear says.
 - Gear that players already have is changed over, not lost.
 
