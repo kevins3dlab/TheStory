@@ -8,7 +8,9 @@ Rules
 - Each step gets a task file and an OK before it is built.
 
 ## In the game
-Accounts and saves, three areas with 30 stages, gear with ranks and tiers, bag, map, chest, bench, five heroes (four from the start), a passive for each, effects that work together, Auto and Manual, menus with pages of their own, a skill bar with 4 real skills.
+Accounts and saves, three areas with 30 stages, gear with ranks and tiers, bag, map, chest, bench, six heroes (four from the start, then the witch and the berserker), a passive for each, effects that work together, Auto and Manual, menus with pages of their own, a skill bar with 4 real skills, a small kingdom with resources and upgrades, and the first boss raid, the Drowned Bell.
+
+**Where we are (2026-12-25):** the plan for the hunter is written and waits for the owner's OK (tasks/step12-hunter.md). After that: the monk, then the Chanter, the Stormguard and the chain fighter (order of these three still open), then the fourth place in the squad, then the list below from 6 on.
 
 ## Next, in this order
 1. ~~Small fixes from playing~~ Done and live since 2026-12-24 (tasks/step5-small-fixes.md)
