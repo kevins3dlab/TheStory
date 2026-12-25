@@ -2,11 +2,12 @@
 // 1. Checking: anything odd in a save is replaced with a safe value. The server uses this part too.
 // 2. createSaves: logs in, talks to the server and keeps a backup of each player in the browser.
 import { CHEST } from './data/chest.js';
-import { BAG_SIZE, GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
+import { GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
 import { CLASSES } from './data/classes.js';
 import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
+import { GOODS, WORKING, bagSize, buildingOf, campHolds, freshKingdom, isLayout, nextOf, storeHolds } from './rules/kingdom.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { mayJoin } from './rules/heroes.js';
 import { isTime } from './rules/stages.js';
@@ -22,8 +23,9 @@ import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, replaceLostSkil
 // 10: Pinning Shot and Frost Nap are learned earlier. An older page would throw them off the skill bar.
 // 11: the rogue is there from the start. An older page would throw the rogue away before stage 1-10 is cleared.
 // 12: also the witch and branches. An older page would throw both away.
+// 13: also the kingdom, and up to 80 items in the bag. An older page would throw away the kingdom and half of a big bag.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -38,7 +40,8 @@ const whole = (v, min, max, fallback) =>
 
 export const looksLikeProgress = (v) => isObject(v) && Number.isFinite(v.stage) && isObject(v.heroes);
 
-export function sanitise(raw) {
+// now: the clock of the server in milliseconds. Leave it out where it is not known: then the time of an upgrade is not checked.
+export function sanitise(raw, now = NaN) {
   const out = freshProgress();
   if (!isObject(raw)) return out;
   out.stage = whole(raw.stage, 1, MAX_STAGE, 1);
@@ -55,9 +58,38 @@ export function sanitise(raw) {
   if (isValidLineup(raw.lineup, Object.keys(out.heroes))) out.lineup = [...raw.lineup];
   // Version 4 had "all auto", which went before the Manual marks. Whoever used it keeps a squad that does everything.
   if (raw.auto === undefined && raw.autoAll === true) for (const hero of Object.values(out.heroes)) hero.manual = [];
+  out.kingdom = cleanKingdom(raw.kingdom, now, Array.isArray(raw.bag) ? raw.bag.length : 0); // before the bag, because the Storehouse says how big that is
   cleanGear(raw, out);
   out.chest = cleanChest(raw.chest, out);
   return out;
+}
+
+// Somebody without a kingdom gets a new one. Every part is checked by itself, so one odd number does not cost the rest.
+// items: how many are in the bag. If the level of the Storehouse cannot be read, it is the lowest one with room for them, so nothing is lost.
+function cleanKingdom(saved, now, items) {
+  const out = freshKingdom();
+  const levels = isObject(saved?.levels) ? saved.levels : {};
+  for (const id of WORKING) out.levels[id] = whole(levels[id], 1, buildingOf(id).levels.length, 1);
+  if (!(Number.isInteger(levels.store) && levels.store >= 1)) while (bagSize({ kingdom: out }) < items && out.levels.store < buildingOf('store').levels.length) out.levels.store++;
+  // No building gets higher than the hall. If one is, the number of the hall is wrong: lowering the Storehouse could cost items.
+  out.levels.hall = Math.max(...Object.values(out.levels));
+  if (!isObject(saved)) return out;
+  for (const good of Object.keys(GOODS)) {
+    out.stock[good] = whole(saved.stock?.[good], 0, storeHolds(out), 0);
+    out.camps[good] = whole(saved.camps?.[good], 0, campHolds(out, good), 0);
+  }
+  out.work = cleanWork(saved.work, out, now);
+  if (isLayout(saved.layout)) for (const id of Object.keys(out.layout)) out.layout[id] = { x: saved.layout[id].x, y: saved.layout[id].y };
+  return out;
+}
+
+// An upgrade never takes longer than its full time from now. Without a good time it starts again, because it is paid already.
+function cleanWork(work, { levels }, now) {
+  if (!isObject(work) || !WORKING.includes(work.id)) return null;
+  const next = nextOf({ levels }, work.id);
+  if (!next || (work.id !== 'hall' && levels[work.id] >= levels.hall)) return null;
+  const latest = Number.isFinite(now) ? Math.round(now) + next.seconds * 1000 : Number.MAX_SAFE_INTEGER;
+  return { id: work.id, until: whole(work.until, 0, latest, latest) };
 }
 
 // The EXP can never be more than that many monsters give on the furthest open stage. Only a full gauge has a stage,
@@ -107,7 +139,7 @@ function cleanGear(raw, out) {
     }
   }
   const bag = (Array.isArray(raw.bag) ? raw.bag : []).map(cleanItem).filter(Boolean);
-  out.bag = [...bag, ...misplaced].slice(0, BAG_SIZE);
+  out.bag = [...bag, ...misplaced].slice(0, bagSize(out));
   const kept = [...out.bag, ...Object.values(out.heroes).flatMap((hero) => Object.values(hero.gear))].filter(Boolean);
   let next = kept.reduce((top, item) => Math.max(top, item.id), 0) + 1;
   if (next > RENUMBER) {
@@ -151,22 +183,22 @@ function store(getStorage, value, key) {
 
 // ---------- choosing a copy ----------
 
-const tidy = (progress) => JSON.stringify(sanitise(progress)); // same progress, same text
+const tidy = (progress, now) => JSON.stringify(sanitise(progress, now)); // same progress, same text
 
 // Chooses between the server's save and this browser's backup.
 // setAside: the backup lost, but holds something the server may not have.
-export function chooseCopy(server, backup) {
+export function chooseCopy(server, backup, now) {
   const useServer = (setAside) => ({ from: 'server', progress: server.progress, setAside });
   if (backup === null || backup === undefined) return useServer(false);
   if (!isObject(backup) || !(backup.version >= 1 && backup.version <= SAVE_VERSION) || !looksLikeProgress(backup.progress)) return useServer(true);
-  if (tidy(backup.progress) === tidy(server.progress)) return useServer(false);
+  if (tidy(backup.progress, now) === tidy(server.progress, now)) return useServer(false);
   // The server only ever counts up. If this browser has seen a later save, the server went back to an older copy.
   // That may be damage or somebody restoring a copy on purpose, so ask: the player has to pick.
-  if (backup.baseRevision > server.revision) return { from: 'backup', progress: sanitise(backup.progress), setAside: false, ask: true };
+  if (backup.baseRevision > server.revision) return { from: 'backup', progress: sanitise(backup.progress, now), setAside: false, ask: true };
   if (!backup.synced) {
     // If the same tab wrote the server's save, the backup follows on from it. The reply just got lost.
     const follows = isObject(server.writer) && server.writer.tab === backup.tab && backup.seq > server.writer.seq;
-    if (follows || backup.baseRevision === server.revision) return { from: 'backup', progress: sanitise(backup.progress), setAside: false };
+    if (follows || backup.baseRevision === server.revision) return { from: 'backup', progress: sanitise(backup.progress, now), setAside: false };
   }
   return useServer(!backup.synced);
 }
@@ -179,11 +211,13 @@ export class SaveError extends Error {
 }
 
 // onNote(text): something the player should know about saving; '' means all is well.
+// clock: milliseconds that only ever go forward, so changing the clock of the device does nothing.
 // pickBrowser({ name, server, browser }): the server went back to an older copy. True means use the browser's progress.
 // onStopped(text): someone else is playing this player now. Stop the game, nothing more will be saved.
 // onExpired(backedUp): the log in has ended. Pause and ask to log in again. Until then only the browser backup is written.
-export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = () => {}, onExpired = () => {}, pickBrowser = () => true }) {
+export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = () => {}, onExpired = () => {}, pickBrowser = () => true, clock = () => performance.now() }) {
   let session = null;
+  let ahead = NaN; // the clock of the server minus our own. Known from the first save that was loaded
 
   const readText = (key) => {
     try { return getStorage().getItem(key); } catch { return null; }
@@ -210,8 +244,12 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
       throw new SaveError('offline', 'The game server is not answering.');
     }
     if (!response.ok || !isObject(data)) throw new SaveError(data?.code ?? 'server', data?.message ?? 'The game server had a problem.');
+    if (Number.isFinite(data.now)) ahead = data.now - clock(); // every answer about a save sets it again
     return data;
   }
+
+  // What time it is on the server.
+  const now = () => ahead + clock();
 
   // ---------- logging in and out ----------
 
@@ -288,7 +326,7 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
     if (server.version < SAVE_VERSION) throw new SaveError('version', 'The game was updated, but the game server still runs the older version. The owner has to stop and start it once. Your progress is safe: try again after that.');
     if (server.version !== SAVE_VERSION) throw new SaveError('version', 'This page is from a different version of the game. Reload the page.');
     const backup = read(backupKey(id));
-    let choice = chooseCopy(server, backup);
+    let choice = chooseCopy(server, backup, now());
     const news = [];
     if (choice.ask) {
       if (await pickBrowser({ name: server.name, server: server.progress, browser: choice.progress })) {
@@ -306,7 +344,7 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
     else if (server.recovered) news.push('The newest save file could not be read, so the copy before it was used.');
     // seq counts this tab's versions of the progress; savedSeq is the last one the server has.
     session = {
-      id, name: server.name, tab: crypto.randomUUID(), base: server.revision, text: tidy(choice.progress),
+      id, name: server.name, tab: crypto.randomUUID(), base: server.revision, text: tidy(choice.progress, now()),
       seq: choice.from === 'backup' ? 1 : 0, savedSeq: 0, sendingSeq: 0, sending: null, stopped: '', expired: false, held: false, closing: false, trouble: false,
       found: readText(backupKey(id)), // the backup as it was before this tab
       keepFound: !kept, // it is the only copy of something, so never write over it
@@ -344,7 +382,7 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
   function save(progress) {
     const s = session;
     if (!s || s.stopped) return Promise.resolve();
-    const text = tidy(progress);
+    const text = tidy(progress, now());
     const changed = text !== s.text;
     if (changed) {
       s.text = text;
@@ -401,5 +439,5 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
   // Whether the game on the screen may carry on as it is, without loading it again.
   const isOpen = () => session !== null && !session.stopped && !session.expired;
 
-  return { me, logIn, signUp, logOut, changePassword, open, save, isOpen };
+  return { me, logIn, signUp, logOut, changePassword, open, save, isOpen, now };
 }

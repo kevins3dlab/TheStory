@@ -248,7 +248,7 @@ test('the news: a new game names the rogue once, and clearing a stage that bring
   takeEvents(game);
   step(game, DT);
   hud.update(game, takeEvents(game));
-  assert.match(part('news').textContent, /^Stage 1-9 cleared[^.]*\. Found (Rare|Epic|Unique|Legendary) \w+ \w+\.$/);
+  assert.match(part('news').textContent, /^Stage 1-9 cleared[^.]*\. \+15 wood, \+15 stone\. Found (Rare|Epic|Unique|Legendary) \w+ \w+\.$/);
 });
 
 // The list of heroes and the page of one hero, both on the stand-in page, so one test can look at both.

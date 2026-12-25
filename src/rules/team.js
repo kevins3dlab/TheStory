@@ -3,6 +3,7 @@ import { CLASSES, STARTING_LINEUP } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
 import { emptyChest } from './chest.js';
 import { noGear } from './gear.js';
+import { freshKingdom } from './kingdom.js';
 
 export const SLOTS = 4;
 
@@ -82,6 +83,7 @@ export const freshProgress = () => ({
   cleared: 0, best: {}, began: 0, // highest stage cleared, best time per stage, and the clock when this fight began
   auto: true, // the squad button: Auto, or Manual when false
   chest: emptyChest(),
+  kingdom: freshKingdom(),
   lineup: [...STARTING_LINEUP],
   heroes: Object.fromEntries(STARTING_LINEUP.map((cls) => [cls, freshHero(cls)])),
 });

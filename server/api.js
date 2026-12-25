@@ -3,7 +3,7 @@
 //   POST /api/login     { name, password }
 //   POST /api/logout    {}
 //   GET  /api/me        { id, name }
-//   GET  /api/save      load
+//   GET  /api/save      load. Both answers about a save also tell the time here, as now, in milliseconds
 //   PUT  /api/save      { player, version, tab, seq, baseRevision, progress }   save
 //   POST /api/password  { current, password }        change it, and log out everywhere else
 import { isIP } from 'node:net';
@@ -111,8 +111,8 @@ async function readBody(req) {
 }
 
 // hashing and now are only changed by tests.
-export async function createApi(dir, { clientIpHeader = '', hashing, now } = {}) {
-  const players = createPlayers(dir);
+export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.now } = {}) {
+  const players = createPlayers(dir, { now });
   const accounts = createAccounts(dir, players, { hashing });
   const sessions = createSessions(dir, { now });
   const limits = createLimits(now);
@@ -183,14 +183,14 @@ export async function createApi(dir, { clientIpHeader = '', hashing, now } = {})
     const mine = { id: account.playerId, name: account.name };
     switch (`${reading ? 'GET' : req.method} ${path}`) {
       case 'GET /api/me': return [200, mine];
-      case 'GET /api/save': return [200, { ...(await players.load(mine.id)), ...mine }];
+      case 'GET /api/save': return [200, { ...(await players.load(mine.id)), ...mine, now: now() }];
       case 'PUT /api/save': {
         const body = await readBody(req);
         await whoIs(cookies); // again: the body may have taken a while, and the session may have ended
         // The page says whose progress this is. That never chooses the player, it only stops a mix-up
         // when a second tab in the same browser has logged in to another account.
         if (body.player !== mine.id) throw new PlayerError('switched', 'Another account was logged in on this browser, so this game stopped.');
-        return [200, await players.write(mine.id, body)];
+        return [200, { ...(await players.write(mine.id, body)), now: now() }];
       }
       case 'POST /api/password': {
         const { current, password } = await readBody(req);

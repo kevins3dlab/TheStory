@@ -1,8 +1,9 @@
 // The Bag page: everything found, compared with what one hero wears.
 import { CLASSES } from '../data/classes.js';
-import { BAG_SIZE, GEAR, RANKS, TIERS } from '../data/gear.js';
+import { GEAR, RANKS, TIERS } from '../data/gear.js';
 import { bagFull, betterFor, bonusOf, byBest, canWear, compare, goldFor, isWeaker, slotOf, weakerItems } from '../rules/gear.js';
 import { everyone } from '../rules/heroes.js';
+import { bagSize, nextOf } from '../rules/kingdom.js';
 import { SETTLE, createSteady } from './steady.js';
 import { drawGearIcons, effectOf, iconOf, nameOf, percent, wornGear } from './gear-parts.js';
 
@@ -88,8 +89,8 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     const weaker = weakerItems(game);
     const better = betterFor(game, chosen).length;
     const full = bagFull(game);
-    $('bag-full').textContent = full ? 'Full: new finds are left behind.' : '';
-    $('bag-title').textContent = `Bag ${game.bag.length}/${BAG_SIZE}`;
+    $('bag-full').textContent = full ? `Full: new finds are left behind.${nextOf(game.kingdom, 'store') ? ' A better Storehouse in the Kingdom gives more places.' : ''}` : '';
+    $('bag-title').textContent = `Bag ${game.bag.length}/${bagSize(game)}`;
     $('bag-top').innerHTML = `
       <ul class="counts" aria-label="Items of each kind">${kinds.map(([type, { many }]) =>
         `<li><canvas data-gear="${type}" aria-hidden="true"></canvas> ${many} <b>${game.bag.filter((item) => item.type === type).length}</b></li>`).join('')}</ul>
@@ -115,7 +116,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     game = now;
     if (root.hidden) return steady.reset();
     if (!everyone(game).some((h) => h.cls === chosen)) chosen = game.heroes[0].cls; // another player, or a new start
-    const state = JSON.stringify([chosen, game.bag.map((item) => item.id), everyone(game).map((h) => Object.values(h.gear).map((item) => item?.id))]);
+    const state = JSON.stringify([chosen, bagSize(game), game.bag.map((item) => item.id), everyone(game).map((h) => Object.values(h.gear).map((item) => item?.id))]);
     if (state !== shown) {
       shown = state;
       rebuild();

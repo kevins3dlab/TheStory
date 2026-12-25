@@ -44,4 +44,4 @@ export const RANKS = {
 };
 
 export const DROP_CHANCE = 0.036; // for each normal monster. A boss always drops something.
-export const BAG_SIZE = 40;
+export const BAG_SIZE = 40; // at the start. The Storehouse adds more, see bagSize in rules/kingdom.js

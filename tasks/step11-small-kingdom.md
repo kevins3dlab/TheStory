@@ -1,5 +1,5 @@
 # Step 11: A small real kingdom
-Status: plan, waiting for OK.
+Status: OK by the owner. Part 1 (collect, upgrade, bag space, saved layout) is built and checked. Part 2 (Boss Gate and the first boss raid) is next.
 Goal: the preview becomes real. You collect, upgrade buildings, and every upgrade opens something in the game. The first boss raid is the big reward.
 
 The numbers are a first guess. Measuring decides them.
@@ -46,3 +46,16 @@ The numbers are a first guess. Measuring decides them.
 Army, towers, attacking friends, the forge, more passives. They follow in KINGDOM.md.
 
 Done when: a new player understands the first upgrade without help, there is always something to do next, level 30 still takes 48 to 72 hours, the raid can be won without a fall by at least three different teams, everything fits at 320 px, old saves lose nothing, all tests pass, and the checker passes it.
+
+## Results of part 1
+- Costs and times are in src/data/kingdom.js: 30 s, 5 min, 45 min and 3 h for levels 2 to 5. One upgrade at a time.
+- Measured (4 kinds of player, 3 seeds each): the first upgrade starts after about 2 minutes, all buildings are at level 2 or being upgraded to it after 11 to 15 minutes, and all are at level 5 after about 18 to 23 hours of play.
+- Bag places by Storehouse level: 40, 50, 60, 70, 80.
+- Level 30 still takes 49 to 55 hours of play.
+- The time comes from the server, so changing the clock of a phone does not help.
+- Fixed after the check: the page said "You can upgrade" while the button was off, and a damaged save could lose items.
+
+## To remember for part 2
+- A saved layout without the new Boss Gate counts as odd and would go back to the start. Put the new building on a free spot instead.
+- The server believes the levels and resources the browser sends, as it does with gold. This has to change before players raid each other.
+- Late on there can be about 2 hours in which nothing can be started. The boss raid should fill that gap.

@@ -1,9 +1,10 @@
 // The bar with the six places, its small marks, and the strip at the top of every page: the stage and the HP of the squad.
-import { BAG_SIZE } from '../data/gear.js';
 import { CLASSES } from '../data/classes.js';
 import { maxHp } from '../rules/combat.js';
 import { bagFull, isWeaker } from '../rules/gear.js';
+import { bagSize, readyToUpgrade } from '../rules/kingdom.js';
 import { stageName } from '../rules/stages.js';
+import { builtWords, namesOf } from './kingdom-words.js';
 import { PAGES } from './pages.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +12,7 @@ const setText = (el, words) => { if (el.textContent !== words) el.textContent = 
 
 export function createNav({ onGo }) {
   let fresh = []; // heroes who joined and were not looked at yet
+  let built = []; // buildings that got ready and were not looked at yet
   let squad = '';
   let bars = {};
   for (const name of ['fight', ...PAGES]) $(`open-${name}`).onclick = () => onGo(name);
@@ -50,13 +52,16 @@ export function createNav({ onGo }) {
     const better = game.bag.some((item) => !isWeaker(game, item));
     mark('heroes', [fresh.length && `New: ${fresh.join(' and ')}.`, better && 'Better gear in the bag.'].filter(Boolean).join(' '));
     const full = bagFull(game);
-    setText($('bag-count'), `${game.bag.length}/${BAG_SIZE}`);
+    setText($('bag-count'), `${game.bag.length}/${bagSize(game)}`);
     mark('bag', full ? 'Full: new finds are left behind.' : '');
+    built = open === 'kingdom' ? [] : [...built, ...events.filter((e) => e.type === 'built').map(builtWords)];
+    const ready = readyToUpgrade(game);
+    mark('kingdom', [...built, ready.length && `You can upgrade: ${namesOf(ready)}.`].filter(Boolean).join(' '));
     if (open !== 'fight') showStrip(game);
   }
 
   // A different player's game starts.
-  const reset = () => { fresh = []; };
+  const reset = () => { fresh = []; built = []; };
 
   return { update, reset };
 }

@@ -227,4 +227,23 @@ test('marks on the bar: a new hero until the list is opened, better gear, and a 
   game.bag = Array.from({ length: BAG_SIZE }, (_, i) => ({ id: 100 + i, type: 'hat', tier: 1, rank: 'rare' }));
   nav.update(game, [], 'fight');
   assert.deepEqual([marks(), part('bag-count').textContent], [['Better gear in the bag.', 'Full: new finds are left behind.'], '40/40']);
+  game.kingdom.levels.store = 5;
+  nav.update(game, [], 'fight');
+  assert.deepEqual([marks()[1], part('bag-count').textContent], ['', '40/80']);
+});
+
+test('the mark for the kingdom: an upgrade can start, also with what waits at the camps, or one has just finished', (t) => {
+  const { part } = fakePage(t);
+  const nav = createNav({});
+  const game = newGame();
+  const mark = (events = [], open = 'fight') => { nav.update(game, events, open); return part('mark-kingdom').hidden ? '' : part('why-kingdom').textContent; };
+  assert.equal(mark(), '');
+  game.gold = 200;
+  Object.assign(game.kingdom, { stock: { wood: 10, stone: 30 }, camps: { wood: 20.5, stone: 0 } });
+  assert.equal(mark(), 'You can upgrade: Lantern Hall.');
+  game.gold = 0;
+  assert.equal(mark([{ type: 'built', building: 'store', level: 2 }]), 'Storehouse is now level 2: 50 places in the bag.');
+  assert.notEqual(mark(), '', 'until it was looked at');
+  assert.equal(mark([], 'kingdom'), '');
+  assert.equal(mark(), '');
 });

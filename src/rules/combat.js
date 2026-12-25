@@ -12,6 +12,7 @@ import { crack, fadeEffects, forceOf, freeze, getsThrough, hex, mark, noEffects,
 import { joinedOf, putInBag, rollDrop } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { helperActs, makeRoom, newHelper } from './helpers.js';
+import { copyKingdom, takeBundle } from './kingdom.js';
 import { heroStats, monsterExp, rageOf } from './levels.js';
 import { addShield, bleed, fadeShield, holdBack, openWound, passive } from './passives.js';
 import { addPoison, boil, jumping, poisonWorks } from './poison.js';
@@ -56,6 +57,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     clock: progress.began, began: progress.began,
     auto: progress.auto,
     chest: { ...progress.chest, called: false },
+    kingdom: copyKingdom(progress.kingdom), // the fight only adds the bundles of bosses. The rest happens in rules/kingdom.js
     wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => lasting({ ...progress.heroes[cls], cls })),
     bench: Object.keys(progress.heroes).filter((cls) => !progress.lineup.includes(cls)).map((cls) => lasting({ ...progress.heroes[cls], cls })),
@@ -76,7 +78,7 @@ export const progressOf = (game) => ({
   stage: game.stage, fight: game.fight, gold: game.gold, repeat: game.repeat,
   bag: [...game.bag], nextItem: game.nextItem,
   cleared: game.cleared, best: { ...game.best }, began: game.began,
-  auto: game.auto, chest: savedChest(game.chest),
+  auto: game.auto, chest: savedChest(game.chest), kingdom: copyKingdom(game.kingdom),
   lineup: game.heroes.map((h) => h.cls),
   heroes: Object.fromEntries(everyone(game).map((h) => {
     const { cls, ...rest } = lasting(h);
@@ -787,6 +789,7 @@ function winStage(game) {
   sendAway(game, () => true, 'time');
   game.clock = game.began = 0;
   emit(game, { type: 'stageclear', stage, time, newBest });
+  emit(game, { type: 'bundle', ...takeBundle(game.kingdom, stage), x: Math.max(...game.heroes.map((h) => h.x)) });
   game.fight = 0;
   if (!game.repeat) game.stage = Math.min(MAX_STAGE, game.stage + 1);
   welcome(game);

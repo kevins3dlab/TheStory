@@ -1,10 +1,12 @@
-// The kingdom preview: the rules for placing buildings, and the page with stand-ins for the parts of the browser it needs.
+// The kingdom on the screen: placing buildings, and the page with stand-ins for the parts of the browser it needs.
+// Collecting, upgrading and saving: kingdom-rules.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakePage } from './fake-page.js';
 import { fakeCanvas } from './fake-canvas.js';
 import { BUILDINGS, GROUPS, LAND } from '../src/data/kingdom.js';
-import { backToFront, buildingAt, inTheWay, isFree, keepOnLand, move, onLand, startLayout } from '../src/rules/kingdom.js';
+import { backToFront, buildingAt, collect, freshKingdom, inTheWay, isFree, keepOnLand, move, onLand, runKingdom, startLayout, startUpgrade } from '../src/rules/kingdom.js';
+import { tallOf } from '../src/ui/kingdom-art.js';
 import { buildingUnder, createKingdomPage, placeLabels, toLand, toScreen, viewOf } from '../src/ui/kingdom-page.js';
 
 // Every building on the land, and no place used twice.
@@ -25,7 +27,9 @@ test('the start is sound, and every building has its texts', () => {
   assert.equal(new Set(BUILDINGS.map((b) => b.id)).size, BUILDINGS.length);
   assert.equal(new Set(BUILDINGS.map((b) => b.name)).size, BUILDINGS.length);
   for (const b of BUILDINGS) {
-    assert.ok(GROUPS[b.group] && b.short && b.about.length > 20 && b.tall > 0, b.id);
+    assert.ok(GROUPS[b.group] && b.short && b.about.length > 20, b.id);
+    assert.notEqual(!!b.levels, !!b.later, `${b.id} works or comes later`);
+    assert.equal(/\bwill\b/i.test(b.about), !!b.later, b.id);
     assert.ok([1, 2, 3].includes(b.size), b.id);
   }
 });
@@ -86,7 +90,7 @@ test('the picture: a place goes to the screen and back, a finger finds the block
     }
     for (const b of BUILDINGS.filter((one) => !one.wall)) { // the gate hides the roof of one wall piece
       const { x, y } = layout[b.id];
-      const roof = toScreen(view, x + b.size / 2, y + b.size / 2, b.tall);
+      const roof = toScreen(view, x + b.size / 2, y + b.size / 2, tallOf(b));
       assert.equal(buildingUnder(view, layout, ...roof), b.id);
       assert.ok(roof[1] > 0);
     }
@@ -113,12 +117,19 @@ function setup(t) {
   ctx.measureText = (words) => ({ width: words.length * 7 });
   Object.assign(canvas, { clientWidth: 340, getContext: () => ctx });
   part('kingdom-land').scrollIntoView = () => {};
-  const page = createKingdomPage();
-  page.open();
+  const game = { gold: 0, kingdom: freshKingdom() };
+  const clock = { now: 1e12 };
+  const page = createKingdomPage({
+    now: () => clock.now,
+    onLayout(layout) { game.kingdom.layout = layout; },
+    onCollect: () => collect(game.kingdom),
+    onUpgrade: (id) => startUpgrade(game, id, clock.now),
+  });
+  page.open(game);
   const send = (to, type, more) => {
     const event = Object.defineProperties(new Event(type, { cancelable: true }), Object.fromEntries(Object.entries(more).map(([key, value]) => [key, { value }])));
     part(to).dispatchEvent(event);
-    page.update();
+    page.update(game);
     return event;
   };
   const view = viewOf(340);
@@ -127,12 +138,14 @@ function setup(t) {
   const pick = (id) => send('kingdom-list', 'click', { target: { closest: () => ({ dataset: { id } }) } });
   const key = (name, more = {}) => send('kingdom-page', 'keydown', { key: name, ...more });
   const text = (id) => part(`kingdom-${id}`).textContent;
-  return { part, page, count, tap, hover, pick, key, text };
+  // Time goes by: seconds of play.
+  const play = (seconds) => { clock.now += seconds * 1000; page.update(game, runKingdom(game.kingdom, seconds, clock.now)); };
+  return { part, page, game, clock, count, tap, hover, pick, key, text, play, layout: () => game.kingdom.layout };
 }
 
 test('a tap on a block says what it will do, and a tap on a free place moves it', (t) => {
-  const { part, page, tap, text } = setup(t);
-  tap(9.5, 9.5, 3);
+  const { part, layout, tap, text } = setup(t);
+  tap(9.5, 9.5, 2.5);
   assert.deepEqual([text('name'), text('group')], ['Watchtower', 'Defense']);
   assert.match(text('about'), /arrows/);
   assert.equal(part('kingdom-pick-watchtower').attributes['aria-pressed'], 'true');
@@ -140,17 +153,17 @@ test('a tap on a block says what it will do, and a tap on a free place moves it'
   assert.deepEqual([part('kingdom-move').hidden, part('kingdom-moving').hidden], [true, false]);
   tap(6.5, 6.5);
   assert.match(text('say'), /Lantern Hall is here/);
-  assert.deepEqual([page.layout().watchtower, part('kingdom-moving').hidden], [{ x: 9, y: 9 }, false], 'still moving');
+  assert.deepEqual([layout().watchtower, part('kingdom-moving').hidden], [{ x: 9, y: 9 }, false], 'still moving');
   tap(-1, 5);
   assert.match(text('say'), /not on the land/);
   tap(11.5, 0.5);
-  assert.deepEqual([page.layout().watchtower, part('kingdom-moving').hidden, text('say')], [{ x: 11, y: 0 }, true, 'Watchtower now stands on row 1, column 12.']);
+  assert.deepEqual([layout().watchtower, part('kingdom-moving').hidden, text('say')], [{ x: 11, y: 0 }, true, 'Watchtower now stands on row 1, column 12.']);
   part('kingdom-back').onclick();
-  assert.deepEqual(page.layout(), startLayout());
+  assert.deepEqual(layout(), startLayout());
 });
 
 test('moving with the keyboard: arrows, Put here, and Escape that keeps the page open', (t) => {
-  const { part, page, pick, key, text } = setup(t);
+  const { part, layout, pick, key, text } = setup(t);
   assert.ok(!key('ArrowUp').defaultPrevented, 'not moving: the arrows scroll the page');
   pick('forge');
   assert.equal(document.activeElement, part('kingdom-name'));
@@ -162,30 +175,89 @@ test('moving with the keyboard: arrows, Put here, and Escape that keeps the page
   for (let i = 0; i < 4; i++) key('ArrowDown');
   assert.match(text('say'), /^Not free, Wall 1 is here/);
   part('kingdom-put').onclick();
-  assert.deepEqual(page.layout().forge, { x: 10, y: 1 });
+  assert.deepEqual(layout().forge, { x: 10, y: 1 });
   assert.ok(key('Escape').defaultPrevented);
   assert.deepEqual([part('kingdom-moving').hidden, document.activeElement], [true, part('kingdom-move')]);
   assert.ok(!key('Escape').defaultPrevented, 'now it closes the page');
   part('kingdom-move').onclick();
   part('kingdom-ArrowUp').onclick();
   part('kingdom-put').onclick();
-  assert.deepEqual(page.layout().forge, { x: 10, y: 0 });
+  assert.deepEqual(layout().forge, { x: 10, y: 0 });
 });
 
 test('the mouse shows the place first, and nothing is drawn while nothing changes', (t) => {
-  const { part, page, count, hover, text } = setup(t);
+  const { part, page, game, layout, count, hover, text } = setup(t);
   hover(1, 1);
   part('kingdom-move').onclick();
   hover(1.5, 1.5);
   assert.match(text('say'), /^Not free, Storehouse is here: row 1, column 1/);
-  assert.deepEqual(page.layout(), startLayout());
+  assert.deepEqual(layout(), startLayout());
   const before = count.drawn;
-  for (let i = 0; i < 50; i++) page.update();
+  for (let i = 0; i < 50; i++) page.update(game);
   assert.equal(count.drawn, before);
   part('kingdom-view').clientWidth = 500;
-  page.update();
+  page.update(game);
   assert.ok(count.drawn > before, 'another width');
   assert.equal(count.open, 0);
-  page.open();
+  page.open(game);
   assert.equal(part('kingdom-moving').hidden, true, 'a new visit does not start in the middle of a move');
+});
+
+test('the first upgrade: what is missing, collecting, the work, and the news when it is ready', (t) => {
+  const { part, game, count, text, play } = setup(t);
+  assert.deepEqual([text('level'), text('upgrade'), part('kingdom-upgrade').disabled, text('why')], ['Level 1 of 5', 'Upgrade to level 2', true, 'Needs 30 more wood, 30 more stone and 200 more gold.']);
+  assert.match(text('next'), /^Next: Lantern Hall, level 2/);
+  assert.match(part('kingdom-costs').innerHTML, /✗|&#10007;.*Wood 0\/30 \(not enough\)/);
+  game.gold = 1000;
+  play(200);
+  assert.deepEqual([text('collect'), text('next'), text('tag-hall')], ['Collect 33 wood and 33 stone', 'Collect first, then you can upgrade: Lantern Hall.', 'Level 1, ready ▲']);
+  assert.deepEqual([part('kingdom-upgrade').disabled, text('why')], [true, 'Collect first. Enough is waiting at the camps.']);
+  part('kingdom-collect').onclick();
+  assert.equal(text('news'), 'Came in: 33 wood and 33 stone.');
+  play(0);
+  assert.deepEqual([text('wood'), part('kingdom-upgrade').disabled, text('why')], ['33/200', false, '']);
+  part('kingdom-upgrade').onclick();
+  play(0);
+  assert.equal(document.activeElement, part('kingdom-name'), 'the button cannot keep the focus');
+  assert.deepEqual([game.gold, text('wood'), part('kingdom-work').hidden, part('kingdom-price').hidden, text('left')], [800, '3/200', false, true, 'Level 2 is ready in 30 s.']);
+  const before = count.drawn;
+  play(0);
+  assert.equal(count.drawn, before);
+  play(1);
+  assert.ok(count.drawn > before, 'once a second while something is being built');
+  part('kingdom-upgrade').onclick();
+  assert.equal(game.gold, 800, 'nothing is paid twice');
+  play(29);
+  assert.deepEqual([text('level'), part('kingdom-work').hidden, text('news')], ['Level 2 of 5', true, 'Lantern Hall is now level 2: the other buildings can go up to level 2.']);
+});
+
+test('the reasons are exact, and a building of later has none', (t) => {
+  const { part, game, pick, text, play } = setup(t);
+  Object.assign(game, { gold: 1e6 });
+  pick('store');
+  assert.equal(text('why'), 'Needs Lantern Hall level 2.');
+  game.kingdom.levels.hall = 2;
+  pick('hall');
+  assert.equal(text('why'), 'Needs Storehouse level 2, to hold that much.');
+  Object.assign(game.kingdom.stock, { wood: 200, stone: 200 });
+  play(0);
+  assert.match(text('full'), /^Storehouse full of wood and stone/);
+  play(60);
+  part('kingdom-collect').onclick();
+  assert.equal(text('news'), 'No room for 10 wood and 10 stone, which stays at the camps.');
+  pick('quarry');
+  part('kingdom-upgrade').onclick();
+  pick('store');
+  assert.equal(text('why'), 'The Stone Quarry is being upgraded: 30 s left.');
+  pick('forge');
+  assert.deepEqual([text('level'), part('kingdom-upgrade').hidden, part('kingdom-now').hidden, part('kingdom-price').hidden, text('why')], ['Later', true, true, true, '']);
+});
+
+test('opening the page collects by itself, and the layout is the one of the game', (t) => {
+  const { page, game, text } = setup(t);
+  runKingdom(game.kingdom, 60, 0);
+  game.kingdom.layout = move(game.kingdom.layout, 'watchtower', 11, 11);
+  page.open(game);
+  assert.deepEqual([text('news'), game.kingdom.stock], ['Came in: 10 wood and 10 stone.', { wood: 10, stone: 10 }]);
+  assert.deepEqual(game.kingdom.layout.watchtower, { x: 11, y: 11 });
 });

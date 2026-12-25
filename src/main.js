@@ -2,6 +2,7 @@
 import { newGame, changeLineup, enterStage, progressOf, tapSkill } from './rules/combat.js';
 import { callChest, chestPercent } from './rules/chest.js';
 import { everyone } from './rules/heroes.js';
+import { collect, startUpgrade } from './rules/kingdom.js';
 import { stageName } from './rules/stages.js';
 import { equip, setManual, unequip } from './rules/team.js';
 import { createGearActions } from './gear-actions.js';
@@ -63,7 +64,12 @@ const mapPage = createMapPage({
     pages.close();
   },
 });
-const kingdomPage = createKingdomPage(); // a preview, so it knows nothing of the game
+const kingdomPage = createKingdomPage({
+  now: saves.now,
+  onLayout(layout) { game.kingdom.layout = layout; save(); },
+  onCollect() { const what = collect(game.kingdom); save(); return what; },
+  onUpgrade(id) { const started = startUpgrade(game, id, saves.now()); save(); return started; },
+});
 const heroesPage = createHeroesPage({ onLineup, onHero: (cls) => pages.open('heroes', cls) });
 const heroPage = createHeroPage({
   ...gearActions, onLineup,
@@ -83,13 +89,13 @@ const pages = createPages({
     if (name === 'hero') heroPage.open(step, game);
     if (name === 'bag') { bagPage.open(); bagPage.update(game); }
     if (name === 'map') mapPage.open(game);
-    if (name === 'kingdom') kingdomPage.open();
+    if (name === 'kingdom') kingdomPage.open(game);
   },
 });
 const nav = createNav({ onGo: (name) => (name === 'fight' ? pages.close() : pages.open(name)) });
 
 $('reset').onclick = () => {
-  if (!confirm(`Start over as ${playerName}? ${playerName}'s levels, gear, gold and stages will be lost.`)) return;
+  if (!confirm(`Start over as ${playerName}? ${playerName}'s levels, gear, gold, stages and kingdom will be lost.`)) return;
   if (!game) return; // another tab may have taken over while the question was open
   game = newGame();
   startScreen();
@@ -101,9 +107,9 @@ $('notice-ok').onclick = () => { $('notice').hidden = true; };
 function frame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
-  const events = playFrame(game, dt, { open: pages.now(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage] });
+  const events = playFrame(game, dt, { now: saves.now(), open: pages.now(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage] });
   nextFrame = requestAnimationFrame(frame);
-  if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join'].includes(e.type))) save();
+  if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join', 'built'].includes(e.type))) save();
 }
 
 // ---------- starting, pausing and logging out ----------

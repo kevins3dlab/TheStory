@@ -9,6 +9,7 @@ import { hasPassive, passiveOf } from '../rules/passives.js';
 import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
 import { found } from './gear-parts.js';
+import { builtWords, bundleWords } from './kingdom-words.js';
 import { expOf } from './heroes-page.js';
 import { drawPassiveIcon, drawSkillIcon, keepDrawn } from './skill-icons.js';
 
@@ -254,9 +255,13 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     // Heroes with the same EXP learn theirs in the same moment, so all of them go in one line. It only comes once.
     const learned = events.filter((e) => e.type === 'passive').map((e) => PASSIVES[e.passive].name);
     if (learned.length) words.splice(0, words.length, `New ${learned.length > 1 ? 'passives' : 'passive'}: ${learned.join(', ')}. See Heroes.`);
+    const bundle = events.find((e) => e.type === 'bundle');
+    if (bundle) words.push(bundleWords(bundle));
     if (fresh.length) words.push(found(drops));
     const chest = events.find((e) => e.type === 'chestopen');
     if (chest) words.push(`Chest: ${chest.exp.toLocaleString('en')} EXP for each hero${game.bench.length ? ', half on the bench' : ''}. ${found([chest])}`);
+    const built = events.find((e) => e.type === 'built');
+    if (built) words.push(builtWords(built));
     // The biggest news there is, and long enough to fill the line alone.
     const joined = events.filter((e) => e.type === 'join').map((e) => `the ${CLASSES[e.hero].name}`).join(' and ');
     if (joined) words.splice(0, words.length, `${joined[0].toUpperCase()}${joined.slice(1)} joined. Open Heroes to bring them into the squad.`);

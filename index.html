@@ -132,14 +132,32 @@
 
     <section id="kingdom-page" class="page" aria-labelledby="kingdom-title" hidden>
       <h2 id="kingdom-title" tabindex="-1">Kingdom</h2>
-      <p id="kingdom-sign"><strong>Preview. You cannot play this yet.</strong> Working buildings, warriors and raids on friends come later.</p>
+      <div id="kingdom-stock">
+        <dl>
+          <div><dt>Wood</dt><dd id="kingdom-wood"></dd></div>
+          <div><dt>Stone</dt><dd id="kingdom-stone"></dd></div>
+          <div><dt>Gold</dt><dd id="kingdom-gold"></dd></div>
+        </dl>
+        <button id="kingdom-collect" type="button"></button>
+        <p id="kingdom-news" role="status"></p>
+        <p id="kingdom-full" class="warning"></p>
+        <p id="kingdom-next"></p>
+      </div>
       <div id="kingdom-body">
         <div id="kingdom-land"><canvas id="kingdom-view" role="img" aria-label="The land with its buildings, seen from above at an angle. All buildings are in the list on this page."></canvas></div>
         <div id="kingdom-info">
           <h3 id="kingdom-name" tabindex="-1"></h3>
-          <p class="hint"><i id="kingdom-spot"></i><span id="kingdom-group"></span></p>
+          <p class="hint"><i id="kingdom-spot"></i><span id="kingdom-group"></span> <b id="kingdom-level"></b></p>
           <p id="kingdom-about"></p>
-          <button id="kingdom-move" type="button" class="primary">Move</button>
+          <div id="kingdom-upgrading">
+            <p id="kingdom-now"></p>
+            <p id="kingdom-gives"></p>
+            <div id="kingdom-work"><span class="meter exp"><i id="kingdom-part"></i></span><p id="kingdom-left"></p></div>
+            <div id="kingdom-price"><ul id="kingdom-costs" aria-label="Cost: what you have, and what it takes"></ul><p id="kingdom-time"></p></div>
+            <button id="kingdom-upgrade" type="button" class="primary" aria-describedby="kingdom-why"></button>
+            <p id="kingdom-why" class="hint"></p>
+          </div>
+          <button id="kingdom-move" type="button">Move</button>
           <div id="kingdom-moving" role="group" aria-label="Move the building" hidden>
             <div id="kingdom-arrows">
               <button id="kingdom-ArrowLeft" type="button" aria-label="Up left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 17 7 7m0 8V7h8"/></svg></button>
@@ -155,6 +173,7 @@
         </div>
         <div id="kingdom-list"></div>
       </div>
+      <p class="hint">Armies, towers and raids on friends come later.</p>
     </section>
 
     <section id="more-page" class="page" aria-labelledby="more-title" hidden>
@@ -178,7 +197,7 @@
       </details>
       <button id="log-out" type="button">Log out</button>
       <h3>New start</h3>
-      <p class="hint">Takes away the levels, gear, gold and stages of this account. The game asks first.</p>
+      <p class="hint">Takes away the levels, gear, gold, stages and kingdom of this account. The game asks first.</p>
       <button id="reset" type="button">Start over</button>
     </section>
   </main>
@@ -188,7 +207,7 @@
     <button id="open-heroes" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 .01 0M4 20c1-9 15-9 16 0"/></svg><span>Heroes</span><b id="mark-heroes" class="mark" aria-hidden="true" hidden>!</b><span id="why-heroes" class="unseen"></span></button>
     <button id="open-bag" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12l1 11H5zM9 9V7a3 3 0 0 1 6 0v2"/></svg><span>Bag <small id="bag-count"></small></span><b id="mark-bag" class="mark" aria-hidden="true" hidden>!</b><span id="why-bag" class="unseen"></span></button>
     <button id="open-map" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2zM9 5v12M15 7v12"/></svg><span>Map</span></button>
-    <button id="open-kingdom" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8h3v3h3V8h4v3h3V8h3v12zM10 20v-4a2 2 0 0 1 4 0v4"/></svg><span>Kingdom</span></button>
+    <button id="open-kingdom" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8h3v3h3V8h4v3h3V8h3v12zM10 20v-4a2 2 0 0 1 4 0v4"/></svg><span>Kingdom</span><b id="mark-kingdom" class="mark" aria-hidden="true" hidden>!</b><span id="why-kingdom" class="unseen"></span></button>
     <button id="open-more" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>More</span></button>
   </nav>
 </div>

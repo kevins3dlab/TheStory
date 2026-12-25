@@ -1,8 +1,9 @@
 // Gear rules: what drops, who may wear it, and what happens in the bag.
-// An item is { id, type, tier, rank }. A "state" here only needs heroes, bench, bag, nextItem and gold, so a running game fits.
-import { BAG_SIZE, DROP_CHANCE, GEAR, GEAR_SLOTS, RANKS, STAGES_PER_TIER, TIERS } from '../data/gear.js';
+// An item is { id, type, tier, rank }. A "state" here only needs heroes, bench, bag, nextItem, gold and kingdom, so a running game fits.
+import { DROP_CHANCE, GEAR, GEAR_SLOTS, RANKS, STAGES_PER_TIER, TIERS } from '../data/gear.js';
 import { STARTING_LINEUP } from '../data/classes.js';
 import { everyone } from './everyone.js';
+import { bagSize } from './kingdom.js';
 
 export const noGear = () => Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot) => [slot, null]));
 
@@ -39,7 +40,7 @@ export function rollDrop(stage, boss, random, joined = STARTING_LINEUP) {
 
 // ---------- the bag. Worn items are not in it ----------
 
-export const bagFull = (state) => state.bag.length >= BAG_SIZE;
+export const bagFull = (state) => state.bag.length >= bagSize(state);
 
 // Every item gets a number of its own, and numbers are never used again. Returns the item, or null if the bag is full.
 export function putInBag(state, drop) {

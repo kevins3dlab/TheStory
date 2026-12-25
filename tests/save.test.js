@@ -55,7 +55,8 @@ test('a version 1 save keeps everything and starts with an empty bag', () => {
     stage: 11, fight: 4, gold: 4321, repeat: true, lineup: ['mage', 'fighter', 'archer'],
     heroes: Object.fromEntries(['fighter', 'mage', 'archer'].map((cls) => [cls, { cls, level: 25, exp: 600, equipped: [null, null, null, null] }])),
   };
-  const { bag, nextItem, cleared, best, began, auto, chest, ...rest } = sanitise(old);
+  const { bag, nextItem, cleared, best, began, auto, chest, kingdom, ...rest } = sanitise(old);
+  assert.deepEqual(kingdom, freshProgress().kingdom);
   assert.deepEqual([bag, nextItem, cleared, best, began, auto, chest], [[], 1, 10, {}, null, true, { count: 0, exp: 0, stage: null }]);
   for (const hero of Object.values(rest.heroes)) {
     assert.deepEqual([hero.gear, hero.manual], [noGear(), []]);
@@ -84,7 +85,7 @@ test('bad items are dropped, misplaced ones go to the bag, and cleaning twice ch
   assert.deepEqual([clean.heroes.fighter.gear.weapon.id, clean.heroes.fighter.gear.hat, clean.heroes.mage.gear.weapon], [20, null, null]);
   assert.equal(clean.nextItem, 24, 'above every number in use');
   assert.deepEqual(sanitise(clean), clean);
-  assert.equal(sanitise({ bag: Array.from({ length: 5000 }, (_, i) => item(i + 1)) }).bag.length, 40);
+  assert.equal(sanitise({ bag: Array.from({ length: 5000 }, (_, i) => item(i + 1)) }).bag.length, 80, 'never more than the biggest bag');
   for (const bag of [null, 'x', {}, 5]) assert.deepEqual(sanitise({ bag, heroes: { mage: { gear: bag } } }).bag, []);
 });
 
@@ -100,5 +101,5 @@ test('item numbers stay unique whatever the save says, and a huge bag never thro
     assert.deepEqual(sanitise(again), again);
   }
   const huge = sanitise({ bag: Array.from({ length: 300_000 }, (_, i) => hat(i + 1)) });
-  assert.deepEqual([huge.bag.length, huge.nextItem], [40, 41]);
+  assert.deepEqual([huge.bag.length, huge.nextItem], [80, 81]);
 });

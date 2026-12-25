@@ -52,7 +52,10 @@
   - A winding path of numbered stages, one area at a time. Shows cleared, next and locked stages, and each first-clear reward.
   - Side panel: selected stage, best clear time, highest stage cleared, and an Enter button that is disabled for locked stages.
   - Any cleared stage can be replayed.
-- Kingdom: a preview (step 8). Simple blocks on a grid that can be chosen and moved. Nothing is saved or sent. Texts and places: src/data/kingdom.js, rules: src/rules/kingdom.js.
+- Kingdom: small and real (step 11, part 1). Four buildings work, with levels 1 to 5: Lantern Hall, Lumber Camp, Stone Quarry and Storehouse. The others can be moved and are marked "Later". Costs, times and texts: src/data/kingdom.js, rules: src/rules/kingdom.js.
+  - The hall limits the others and needs only wood, stone and gold itself. The size of the Storehouse slows down whoever only upgrades the hall.
+  - Camps work only while the game is played, one upgrade at a time goes on while away. Finish times use the clock of the server.
+  - Measured: first upgrade after about 2 minutes, level 2 everywhere after 15, level 3 after 1 to 2 hours, everything at level 5 after 18 to 23 hours of play (up to 25 for somebody who looks once an hour).
 - Fight window extras: a short message for each drop, bag button showing used and total space, bag shows how many drops of each gear type.
 - Chest: a gauge that fills while fighting, then becomes a button. Pressing it drops a chest in front of the squad, who break it for EXP and one item.
   - Built in step 2d: full after 260 monsters, a fifth of their EXP for every hero, an item with the odds of a boss. It never opens by itself.

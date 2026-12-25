@@ -425,6 +425,17 @@ test('one visitor with many unfinished requests cannot take everybody\'s place',
   }
 });
 
+test('both answers about a save tell the time of the server, and an upgrade never ends later than it can', async () => {
+  const kim = newClient(world);
+  const { id } = (await kim.signUp('KimClock')).data;
+  const loaded = (await kim.call('GET', '/api/save')).data;
+  assert.equal(loaded.now, world.time);
+  const body = save(id, loaded.revision, 5);
+  body.progress.kingdom.work = { id: 'hall', until: world.time + 1e12 };
+  assert.equal((await kim.call('PUT', '/api/save', body)).data.now, world.time);
+  assert.deepEqual((await kim.call('GET', '/api/save')).data.progress.kingdom.work, { id: 'hall', until: world.time + 30_000 });
+});
+
 test('a full bag and full gear fit in a save with plenty of room', async () => {
   const zoe = newClient(world);
   const { id } = (await zoe.signUp('ZoeFullBag')).data;
@@ -432,7 +443,8 @@ test('a full bag and full gear fit in a save with plenty of room', async () => {
   const body = save(id, revision, Number.MAX_SAFE_INTEGER);
   let next = 1e12 - 100; // the longest ids there can be
   const item = (type) => ({ id: next++, type, tier: 8, rank: 'legendary' });
-  body.progress.bag = Array.from({ length: BAG_SIZE }, () => item('gloves'));
+  body.progress.kingdom.levels = { hall: 5, lumber: 5, quarry: 5, store: 5 };
+  body.progress.bag = Array.from({ length: BAG_SIZE * 2 }, () => item('gloves'));
   const weapons = { fighter: 'sword', mage: 'staff', archer: 'bow' };
   for (const [cls, hero] of Object.entries(body.progress.heroes)) {
     for (const slot of Object.keys(GEAR_SLOTS)) hero.gear[slot] = item(slot === 'weapon' ? weapons[cls] : slot);

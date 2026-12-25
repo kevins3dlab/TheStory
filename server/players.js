@@ -37,7 +37,7 @@ const nameOrNull = (raw) => {
 };
 
 // Works out whether the text of a save file can be used.
-function parseSave(text) {
+function parseSave(text, now) {
   let raw;
   try { raw = JSON.parse(text); } catch { return { problem: 'damaged' }; }
   if (!isObject(raw)) return { problem: 'damaged' };
@@ -48,11 +48,11 @@ function parseSave(text) {
     ? { tab: raw.writer.tab, seq: raw.writer.seq } : null;
   const movedFrom = typeof raw.movedFrom === 'string' ? raw.movedFrom : undefined;
   const savedAt = typeof raw.savedAt === 'string' ? raw.savedAt : null;
-  return { text, save: { version: SAVE_VERSION, name, revision: raw.revision, savedAt, writer, movedFrom, progress: sanitise(raw.progress) } };
+  return { text, save: { version: SAVE_VERSION, name, revision: raw.revision, savedAt, writer, movedFrom, progress: sanitise(raw.progress, now) } };
 }
 
-// rename can be swapped by tests to act like a busy disk.
-export function createPlayers(dir, { rename } = {}) {
+// rename can be swapped by tests to act like a busy disk, and now to act like another time.
+export function createPlayers(dir, { rename, now = Date.now } = {}) {
   const { inTurn, readText, replaceFile } = createFiles({ rename });
   const mainFile = (id) => join(dir, id, 'save.json');
   const previousFile = (id) => join(dir, id, 'save.previous.json');
@@ -63,7 +63,7 @@ export function createPlayers(dir, { rename } = {}) {
 
   async function readCopy(file) {
     const text = await readText(file);
-    return text === null ? { problem: 'missing' } : parseSave(text);
+    return text === null ? { problem: 'missing' } : parseSave(text, now());
   }
 
   async function readPlayer(id) {
@@ -83,7 +83,7 @@ export function createPlayers(dir, { rename } = {}) {
   const nextRevision = (last) => Math.max(last + 1, Date.now());
   // movedFrom: some step 1b players have it. Nothing uses it any more, but it is kept as it was.
   const envelope = (name, last, writer, movedFrom, progress) => ({
-    version: SAVE_VERSION, name, revision: nextRevision(last), savedAt: new Date().toISOString(), writer, movedFrom, progress: sanitise(progress),
+    version: SAVE_VERSION, name, revision: nextRevision(last), savedAt: new Date().toISOString(), writer, movedFrom, progress: sanitise(progress, now()),
   });
   const toText = (save) => `${JSON.stringify(save, null, 2)}\n`;
 
