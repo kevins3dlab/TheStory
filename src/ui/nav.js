@@ -1,4 +1,4 @@
-// The bar with the five places, its small marks, and the strip at the top of every page: the stage and the HP of the squad.
+// The bar with the six places, its small marks, and the strip at the top of every page: the stage and the HP of the squad.
 import { BAG_SIZE } from '../data/gear.js';
 import { CLASSES } from '../data/classes.js';
 import { maxHp } from '../rules/combat.js';

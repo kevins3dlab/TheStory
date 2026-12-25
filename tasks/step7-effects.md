@@ -1,5 +1,5 @@
 # Step 7: Effects that work together
-Status: OK from the owner (2026-12-24), being built.
+Status: done. Live since 2026-12-24.
 Goal: skills leave something behind on a monster that other skills can use. Every hero fits into any team and finds something to play with there.
 
 These are the measured numbers. They are in src/data/effects.js and src/data/skills.js.

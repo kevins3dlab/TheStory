@@ -1,5 +1,5 @@
 # Step 8: A first look at the kingdom
-Status: OK from the owner (2026-12-24). Built right after step 7, before the witch.
+Status: done. Live since 2026-12-24.
 Goal: testers see where the game is going. A page to look at and play around with, nothing more.
 
 ## What it is

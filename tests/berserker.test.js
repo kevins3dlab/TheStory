@@ -138,7 +138,11 @@ test('an area hit that finds nobody any more heals nothing', () => {
   } finally { delete CLASSES.archer.luck; }
 });
 
-test('with the best gear at level 60, the berserker still falls on the last stage', () => {
+// The last stand is left out here: healing by damage alone may not make anybody immortal.
+test('with the best gear at level 60, the berserker still falls on the last stage without the last stand', (t) => {
+  const { stand } = CLASSES.berserker;
+  delete CLASSES.berserker.stand;
+  t.after(() => { CLASSES.berserker.stand = stand; });
   const best = (weapon, id) => ({ weapon: item(id, weapon, 8, 'legendary'), gloves: item(id + 1, 'gloves', 8, 'legendary'), hat: item(id + 2, 'hat', 8, 'legendary'), shoes: item(id + 3, 'shoes', 8, 'legendary') });
   const start = { berserker: freshHero('berserker'), mage: freshHero('mage'), archer: freshHero('archer') };
   Object.entries(start).forEach(([cls, hero], i) => { hero.level = 60; unlockSkills(hero, 1); hero.gear = best({ berserker: 'axe', mage: 'staff', archer: 'bow' }[cls], i * 4 + 1); });
@@ -454,4 +458,20 @@ test('Roar dazes everything nearby and nothing far away', () => {
 test('every berserker skill is in the plan, and the biggest one fits beside the others of level 30', () => {
   assert.deepEqual(skillsOf('berserker').map((id) => SKILLS[id].level), [1, 8, 12, 20, 30]);
   assert.ok(SKILLS.redStorm.power >= SKILLS.groundShaker.power && SKILLS.redStorm.power <= SKILLS.fallingStar.power);
+});
+
+test('the last stand: the last hit does not count, then nothing can for a while, then it works again only later', () => {
+  const { stand } = CLASSES.berserker;
+  const { game, hero } = alone([], { part: 1 });
+  game.monsters = [still(game, hero.x + 3000)];
+  const hurt = () => { hero.hp = -5; return once(game); };
+  assert.deepEqual(hurt().filter((e) => ['stand', 'fall'].includes(e.type)).map((e) => e.type), ['stand']);
+  near(hero.hp, maxHp(hero) * stand.heal);
+  hurt();
+  assert.deepEqual([hero.hp, hero.fallen], [1, false], 'nothing beats this hero now');
+  run(game, stand.time + 0.1);
+  assert.ok(hurt().some((e) => e.type === 'fall'), 'only once every while');
+  const fresh = alone([], { cls: 'fighter' });
+  fresh.hero.hp = 0;
+  assert.ok(once(fresh.game).some((e) => e.type === 'fall'), 'nobody else has it');
 });

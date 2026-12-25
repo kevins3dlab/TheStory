@@ -136,6 +136,11 @@ export function createFightView(canvas) {
         }
         break;
       case 'cost': text(`cost ${e.hero}`, e.x, GROUND - 74, `-${e.amount} HP`, '#ff7a6b', 15); break;
+      case 'stand':
+        text(`stand ${e.hero}`, e.x, GROUND - 96, 'Not yet!', '#ff8a5c', 21, 1.2);
+        add({ kind: 'stand', x: e.x, up: 30, life: 0.6 });
+        if (!lessMotion.matches) shake = Math.max(shake, 0.7);
+        break;
       case 'dodge': moving(e.hero).slip = 1; text(`dodge ${e.hero}`, e.x, GROUND - 84, 'Dodge!', '#e9f7c4', 16, 0.7); break;
       case 'block': add({ kind: 'block', hero: e.hero, x: e.x, life: 0.4 }); break;
       case 'crack': add({ kind: 'crack', x: e.x, up: heartOf(monster), size: monster?.boss ? 1.6 : 1, life: 0.6 }); break;
@@ -293,6 +298,7 @@ export function createFightView(canvas) {
     ctx.translate(hero.x, 0);
     glow(ctx, 0, -28, 62, 0.22);
     drawRage(rageOf(hero).anger);
+    if (hero.standFor > 0) drawStand();
     shadow(20);
     ctx.save();
     ctx.scale(hero.dir, 1);
@@ -311,6 +317,15 @@ export function createFightView(canvas) {
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
     if (hero.shield) drawLight(hero.shield);
     ctx.restore();
+  }
+
+  // Red light behind a hero who refuses to fall. The body stays clear.
+  function drawStand() {
+    const beat = lessMotion.matches ? 0 : Math.sin(time * 18) * 0.1;
+    glow(ctx, 0, -32, 78, 0.9 + beat, RAGE);
+    ctx.strokeStyle = `rgba(255,150,80,${0.85 + beat})`;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.ellipse(0, -32, 36, 44, 0, 0, 7); ctx.stroke();
   }
 
   // A bubble of light around the hero. Thin in the middle, so the hero stays clear.
@@ -460,6 +475,15 @@ export function createFightView(canvas) {
       crack(); ctx.lineWidth = 2; ctx.strokeStyle = '#fffbe6'; ctx.stroke();
       ctx.restore();
       splinters(10, 46 * e.size, t, [STEEL, '#eef6ff', '#8b9fb4'], 7);
+    }),
+    // The last stand: two red rings burst out of the hero.
+    stand: (e, t) => at(e, t, () => {
+      const far = lessMotion.matches ? 0.6 : Math.sqrt(t);
+      glow(ctx, 0, 0, 80, 0.4 * (1 - t), RAGE);
+      for (const [r, wide, color] of [[72, 7, '#c22840'], [50, 4, '#ffc37a']]) {
+        ctx.beginPath(); ctx.arc(0, 0, r * far, 0, 7);
+        ctx.lineWidth = wide * (1 - t) + 1; ctx.strokeStyle = color; ctx.stroke();
+      }
     }),
     // A sight closes on the monster.
     mark: (e, t) => at(e, t, () => {

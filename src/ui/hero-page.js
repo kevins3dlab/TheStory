@@ -86,7 +86,7 @@ export const TABS = {
 };
 
 function aboutText(game, hero) {
-  const { about, strong, dodge } = CLASSES[hero.cls];
+  const { about, strong, dodge, stand } = CLASSES[hero.cls];
   const stats = heroStats(hero);
   return [
     `${about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, one attack every ${stats.attackEvery.toFixed(2)}s, ${percent(stats.block)} less damage taken, range ${rangeIn(game.heroes, hero)}.`,
@@ -94,6 +94,7 @@ function aboutText(game, hero) {
     dodge && `Dodges ${percent(dodge)} of all hits.`,
     stats.critChance && `${percent(stats.critChance)} of hits are critical. They do ${stats.critPower} times the damage${stats.critHeal ? ' and heal a little' : ''}.`,
     stats.rage && `Rage: up to ${percent(stats.rage)} more damage, the less HP is left.`,
+    stand && `Last stand: a hit that would be the last gives ${percent(stand.heal)} of max HP back instead, and nothing can beat this hero for ${stand.time} seconds. At most every ${stand.every} seconds.`,
   ].filter(Boolean).join(' ');
 }
 

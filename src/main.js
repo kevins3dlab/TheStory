@@ -12,6 +12,7 @@ import { createFightView } from './ui/fight.js';
 import { createHeroPage } from './ui/hero-page.js';
 import { createHeroesPage } from './ui/heroes-page.js';
 import { createHud } from './ui/hud.js';
+import { createKingdomPage } from './ui/kingdom-page.js';
 import { createLanding, setUpForm } from './ui/landing.js';
 import { createMapPage } from './ui/map-page.js';
 import { createNav } from './ui/nav.js';
@@ -62,6 +63,7 @@ const mapPage = createMapPage({
     pages.close();
   },
 });
+const kingdomPage = createKingdomPage(); // a preview, so it knows nothing of the game
 const heroesPage = createHeroesPage({ onLineup, onHero: (cls) => pages.open('heroes', cls) });
 const heroPage = createHeroPage({
   ...gearActions, onLineup,
@@ -81,6 +83,7 @@ const pages = createPages({
     if (name === 'hero') heroPage.open(step, game);
     if (name === 'bag') { bagPage.open(); bagPage.update(game); }
     if (name === 'map') mapPage.open(game);
+    if (name === 'kingdom') kingdomPage.open();
   },
 });
 const nav = createNav({ onGo: (name) => (name === 'fight' ? pages.close() : pages.open(name)) });
@@ -98,7 +101,7 @@ $('notice-ok').onclick = () => { $('notice').hidden = true; };
 function frame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
-  const events = playFrame(game, dt, { open: pages.now(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage] });
+  const events = playFrame(game, dt, { open: pages.now(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage] });
   nextFrame = requestAnimationFrame(frame);
   if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join'].includes(e.type))) save();
 }
@@ -116,6 +119,7 @@ function startScreen() {
   hud.reset();
   nav.reset();
   bagPage.open(); // item numbers may start again, so forget the old rows
+  kingdomPage.reset();
 }
 
 function showGame() {

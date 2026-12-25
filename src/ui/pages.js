@@ -3,7 +3,7 @@
 // Every step is one entry in the browser's history, so going back closes one page at a time.
 const $ = (id) => document.getElementById(id);
 
-export const PAGES = ['heroes', 'bag', 'map', 'more'];
+export const PAGES = ['heroes', 'bag', 'map', 'kingdom', 'more'];
 export const nameOf = (place) => (place.length > 1 ? 'hero' : place[0] ?? 'fight');
 const same = (a, b) => a.join() === b.join();
 

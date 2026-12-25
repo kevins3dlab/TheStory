@@ -18,6 +18,16 @@ Status: idea from the owner, their friends and family, 2026-12-23. Not started a
 - Our own art, in the same style as the heroes and monsters now.
 - Raids are worked out on the owner's PC, not in the players' browsers. Claude helps to set that up.
 
+## How a raid plays (owner, 2026-12-24)
+This is what the kingdom is for. Every building, wall and warrior has to matter here.
+- You pick the kingdom of another player and see it from above, just as its owner built it.
+- You send in your army from the edge, group by group, where and when you want, together with your heroes.
+- You see the whole fight happen: the warriors walk in, choose their targets and hit walls and buildings. Buildings lose HP, crack and fall. Towers and cannons shoot back.
+- Your heroes fight along, and you set off their skills by hand.
+- At the end there is a clear result: how much was destroyed, whether the Lantern Hall fell, and what you take home.
+- The owner of the kingdom can watch the fight again later, and improve the defence.
+- So the places on the grid, the way around walls, the range of towers and the HP of buildings are part of the rules from the first version on, not only a picture.
+
 ## First buildings (proposal, names are drafts)
 | Building | What it does |
 |---|---|
@@ -56,6 +66,7 @@ Each kind is good at one thing, so the mix matters.
 | Raids: resources | the next building or troop |
 
 ## First version, as small as possible (proposal)
+0. A preview without rules (tasks/step8-kingdom-preview.md): the buildings on the grid, to look at and move.
 1. A kingdom page with a grid, a town hall and 5 or 6 buildings to place and upgrade.
 2. Defences and walls, and a practice raid against a kingdom made by the game.
 3. Raids on friends' kingdoms: 3 heroes, 3 kinds of warriors, and the player's own use of skills.

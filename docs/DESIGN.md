@@ -28,7 +28,7 @@
 - Check stall points by simulation whenever gear, EXP or monster numbers change.
 
 ## Screens
-- One bar with five places: Fight, Heroes, Bag, Map, More. At the bottom on a phone, at the side on a wide screen. Built in step 4.
+- One bar with six places: Fight, Heroes, Bag, Map, Kingdom, More. At the bottom on a phone, at the side on a wide screen. Built in step 4, Kingdom added in step 8.
   - Every page covers the fight, which goes on at full speed but is not drawn. A strip at the top shows the stage and the squad's HP.
   - Fight, Escape and the back button close a page. Small marks show what needs attention.
   - A button for something new only comes when there is something behind it.
@@ -49,6 +49,7 @@
   - A winding path of numbered stages, one area at a time. Shows cleared, next and locked stages, and each first-clear reward.
   - Side panel: selected stage, best clear time, highest stage cleared, and an Enter button that is disabled for locked stages.
   - Any cleared stage can be replayed.
+- Kingdom: a preview (step 8). Simple blocks on a grid that can be chosen and moved. Nothing is saved or sent. Texts and places: src/data/kingdom.js, rules: src/rules/kingdom.js.
 - Fight window extras: a short message for each drop, bag button showing used and total space, bag shows how many drops of each gear type.
 - Chest: a gauge that fills while fighting, then becomes a button. Pressing it drops a chest in front of the squad, who break it for EXP and one item.
   - Built in step 2d: full after 260 monsters, a fifth of their EXP for every hero, an item with the odds of a boss. It never opens by itself.

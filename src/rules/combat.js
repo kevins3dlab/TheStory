@@ -80,6 +80,7 @@ export const progressOf = (game) => ({
 
 // How a hero starts a stage: every skill and the strong hit are ready, and nothing is left from the fight before.
 const rested = () => ({
+  standFor: 0, standIn: 0, // the last stand: how long it still lasts, and when the next one can come
   strongIn: 0, cooldowns: {}, guardFor: 0, guard: 0, guardBy: null,
   healed: [], // healing by damage in the last second: { left, amount }
   walled: [], // the same for the hits on the shield, see Shield Wall
@@ -286,6 +287,8 @@ function heroActs(game, hero, dt) {
   hero.castIn -= dt;
   hero.strongIn = Math.max(0, hero.strongIn - dt);
   hero.guardFor = Math.max(0, hero.guardFor - dt);
+  hero.standFor = Math.max(0, hero.standFor - dt);
+  hero.standIn = Math.max(0, hero.standIn - dt);
   hero.healed = lastSecond(hero.healed, dt);
   hero.walled = lastSecond(hero.walled, dt);
   fadeShield(hero, dt);
@@ -689,9 +692,21 @@ function winStage(game) {
 
 // ---------- falling and camera ----------
 
+// The last stand, see classes.js. While it lasts, HP never goes under 1.
+function refusesToFall(game, hero) {
+  const { stand } = CLASSES[hero.cls];
+  if (!stand) return false;
+  if (hero.standFor > 0) hero.hp = 1;
+  else if (hero.standIn <= 0) {
+    Object.assign(hero, { hp: Math.max(1, maxHp(hero) * stand.heal), standFor: stand.time, standIn: stand.every });
+    emit(game, { type: 'stand', hero: hero.cls, x: hero.x });
+  } else return false;
+  return true;
+}
+
 function checkFalls(game) {
   for (const hero of standing(game)) {
-    if (hero.hp > 0) continue;
+    if (hero.hp > 0 || refusesToFall(game, hero)) continue;
     Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, moving: false, guardFor: 0, shield: null, wanted: [] });
     // Arrows already flying still land, but a fallen hero cannot let go of any more.
     game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0);
