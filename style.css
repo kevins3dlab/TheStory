@@ -514,3 +514,11 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 #gauge li.done { background: linear-gradient(#e0b060 0 40%, #a8803a 40%); }
 #gauge li.now { background: linear-gradient(#fff0a8 0 40%, #ffc64e 40%); }
 #gauge li.boss { border-radius: 10px; }
+#landing { max-width: 30rem; padding-top: min(5vh, 40px); }
+#landing-view { display: block; width: calc(100% - 12px); margin: 6px; aspect-ratio: 470 / 216; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 0 0 4px var(--wood), 0 0 0 6px var(--ink); }
+#landing h1, #stage { color: #ffd76a; text-shadow: 0 2px var(--ink), 0 0 3px var(--ink); }
+@media (min-width: 900px) and (min-height: 501px) { #fight { border: 3px solid var(--ink); box-shadow: 0 0 0 5px var(--wood), 0 0 0 7px var(--ink); } }
+#fight { background: #24364a; }
+.plate { background: #24364a; box-shadow: inset 0 2px #3f5a76; }
+#plates { background: var(--ink); }
+.icons .empty { border: 2px dashed #46607c; }

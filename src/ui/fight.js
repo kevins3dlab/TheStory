@@ -1021,3 +1021,24 @@ function paintPortrait(canvas, cls, look, unknown) {
   ctx.globalCompositeOperation = 'destination-over';
   glow(ctx, 42, 46, 42, 0.45, '120,150,190');
 }
+
+// The picture on the landing page: the four who start, on the first road.
+export function drawWelcome(canvas) {
+  const paint = () => {
+    const [width, height, top] = [470, 216, 64]; // top: how much of the sky is left out
+    const dots = 2;
+    Object.assign(canvas, { width: width * dots, height: height * dots });
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dots, 0, 0, dots, 0, -top * dots);
+    drawForest(ctx, width, HEIGHT, GROUND, 130);
+    [['archer', 82], ['mage', 168], ['rogue', 262], ['fighter', 352]].forEach(([cls, x], i) => {
+      ctx.save();
+      ctx.translate(x, GROUND + 8);
+      ctx.scale(1.12, 1.12);
+      drawHero(ctx, cls, { time: 0.4 + i * 0.7, look: 'lantern' });
+      ctx.restore();
+    });
+  };
+  paint();
+  canvas.addEventListener('contextrestored', () => { forgetPictures(); paint(); });
+}
