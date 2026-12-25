@@ -150,7 +150,8 @@ test('with the best gear at level 60, the berserker still falls on the last stag
   const game = newGame(sanitise({ stage: 30, cleared: 30, repeat: true, lineup: ['berserker', 'mage', 'archer'], heroes: start }), seeded(1));
   let falls = 0;
   const wobble = seeded(2); // steps differ a little, as on a real screen. Without it one lucky rhythm can repeat for the whole hour
-  for (let t = 0; t < 3600; t += 1 / 20) { for (const m of game.monsters) if (m.boss) m.level = 60; step(game, (0.9 + 0.2 * wobble()) / 20); falls += takeEvents(game).filter((e) => e.type === 'fall' && e.hero === 'berserker').length; }
+  // 3 hours: 10 runs of one hour had 0 to 4 falls, 1.4 on average, before and after the skills got their big numbers back.
+  for (let t = 0; t < 3 * 3600; t += 1 / 20) { for (const m of game.monsters) if (m.boss) m.level = 60; step(game, (0.9 + 0.2 * wobble()) / 20); falls += takeEvents(game).filter((e) => e.type === 'fall' && e.hero === 'berserker').length; }
   assert.ok(falls >= 2 && falls < 60, String(falls));
 });
 

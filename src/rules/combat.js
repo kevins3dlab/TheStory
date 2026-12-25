@@ -9,7 +9,7 @@ import { PASSIVES } from '../data/passives.js';
 import { RAIDS, RING } from '../data/raids.js';
 import { SKILLS } from '../data/skills.js';
 import { STAGGER } from '../data/stagger.js';
-import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
+import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, MORE_HP, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { breaksShell, crack, fadeEffects, follow, forceOf, freeze, getsThrough, hex, iceTakes, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter } from './effects.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
@@ -379,6 +379,8 @@ export function spawnFight(game) {
 
 const late = (growth, key, stage) => growth[key] ** Math.max(0, stage - growth.from);
 
+const moreHp = (m, stage) => (stage > MORE_HP.after ? MORE_HP[m.boss ? 'boss' : 'small'] : 1);
+
 // These kinds come from the right, with the numbers of the stage.
 function bring(game, kinds, more) {
   const { stage } = game;
@@ -386,7 +388,7 @@ function bring(game, kinds, more) {
   for (const kind of kinds) {
     const m = MONSTERS[kind];
     const grow = (key) => FOUR * (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage);
-    const hp = m.hp * grow('hp') * (m.boss ? BOSS_HP[stage] ?? 1 : 1);
+    const hp = m.hp * grow('hp') * (m.boss ? BOSS_HP[stage] ?? 1 : 1) * moreHp(m, stage);
     const atk = m.atk * (m.boss ? BOSS_ATK[stage - 1] : grow('atk')); // every boss stage has its own number
     addMonster(game, kind, x, Math.round(hp), atk, { ...more, level: m.boss ? BOSS_LEVELS[stage - 1] : null });
     x += m.room;

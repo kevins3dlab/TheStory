@@ -21,11 +21,11 @@ export const RAIDS = {
     name: 'The Drowned Bell', building: 'bossGate', boss: 'drownedBell',
     helpers: { kind: 'puddlekin', at: [0.75, 0.5, 0.25], count: [2, 2, 3], hp: 0.02, atk: 0.3 },
     levels: [
-      { heroes: 20, hp: 230000, atk: 280, wood: 300, stone: 300, gold: 20000, tier: 6, odds: { epic: 70, unique: 25, legendary: 5 } },
-      { heroes: 25, hp: 315000, atk: 405, wood: 500, stone: 500, gold: 40000, tier: 7, odds: { epic: 70, unique: 25, legendary: 5 } },
-      { heroes: 30, hp: 472000, atk: 600, wood: 900, stone: 900, gold: 80000, tier: 8, odds: { epic: 65, unique: 28, legendary: 7 } },
-      { heroes: 35, hp: 709000, atk: 815, wood: 1400, stone: 1400, gold: 150000, tier: 8, odds: { epic: 40, unique: 45, legendary: 15 } },
-      { heroes: 40, hp: 945000, atk: 1075, wood: 2000, stone: 2000, gold: 250000, tier: 8, odds: { epic: 15, unique: 55, legendary: 30 } },
+      { heroes: 20, hp: 237000, atk: 280, wood: 300, stone: 300, gold: 20000, tier: 6, odds: { epic: 70, unique: 25, legendary: 5 } },
+      { heroes: 25, hp: 324000, atk: 405, wood: 500, stone: 500, gold: 40000, tier: 7, odds: { epic: 70, unique: 25, legendary: 5 } },
+      { heroes: 30, hp: 486000, atk: 600, wood: 900, stone: 900, gold: 80000, tier: 8, odds: { epic: 65, unique: 28, legendary: 7 } },
+      { heroes: 35, hp: 730000, atk: 815, wood: 1400, stone: 1400, gold: 150000, tier: 8, odds: { epic: 40, unique: 45, legendary: 15 } },
+      { heroes: 40, hp: 973000, atk: 1075, wood: 2000, stone: 2000, gold: 250000, tier: 8, odds: { epic: 15, unique: 55, legendary: 30 } },
     ],
   },
 };

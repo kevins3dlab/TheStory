@@ -57,8 +57,8 @@ function blow(game, hero) {
 
 test('armor, cracks and mark together, as planned', () => {
   const boss = (cracks, markedFor) => getsThrough({ kind: 'oldStump', cracks, cracksFor: 1, markedFor }, 100);
-  [[0, 0, 75], [0, 1, 86.25], [2, 0, 85], [5, 0, 100], [5, 1, 115], [9, 0, 100]].forEach(([cracks, marked, left]) => close(boss(cracks, marked), left));
-  assert.deepEqual([BOSS, HOG, CRACKS, MARK], [0.25, 0.15, { each: 0.05, most: 5, time: 10 }, { more: 0.15, time: 8, least: 2 }]);
+  [[0, 0, 75], [0, 1, 90], [2, 0, 85], [5, 0, 100], [5, 1, 120], [9, 0, 100]].forEach(([cracks, marked, left]) => close(boss(cracks, marked), left));
+  assert.deepEqual([BOSS, HOG, CRACKS, MARK], [0.25, 0.15, { each: 0.05, most: 5, time: 10 }, { more: 0.2, time: 8, least: 2 }]);
   close(armorOf({ kind: 'bramblehog', cracks: 5 }), 0); // never below zero
   for (const kind of ['mossling', 'puddlekin', 'cinderBat']) assert.equal(getsThrough({ kind, ...noEffects() }, 100), 100, kind);
 });

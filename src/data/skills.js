@@ -50,16 +50,16 @@ export const SKILLS = {
   fallingStar: { cls: 'mage', name: 'Falling Star', level: 30, cd: 16, kind: 'area', power: 4.5, radius: 130, speed: 260, shatters: true, about: 'Drops a star on a group. Bursts ice: 100% of the hit again for everything close by.' },
 
   longShot: { cls: 'archer', name: 'Long Shot', level: 1, cd: 7, kind: 'strike', power: 2.6, shatters: true, about: 'One careful, strong arrow. Bursts ice: 100% of the hit again for everything close by.' },
-  pinningShot: { cls: 'archer', name: 'Pinning Shot', level: 8, cd: 10, kind: 'strike', power: 1.2, stun: 1.5, mark: true, about: 'Dazes for 1.5s and marks the monster: it takes 15% more damage from everybody for 8s. When it falls, the mark jumps on.' },
-  arrowRain: { cls: 'archer', name: 'Arrow Rain', level: 14, cd: 9, kind: 'area', power: 1.4, radius: 100, speed: 420, about: 'Arrows fall on a group.' },
-  fireflyVolley: { cls: 'archer', name: 'Firefly Volley', level: 22, cd: 11, kind: 'strike', power: 0.65, hits: 5, seeks: true, about: 'Five glowing arrows. They fly to a marked monster first, see Pinning Shot.' },
+  pinningShot: { cls: 'archer', name: 'Pinning Shot', level: 8, cd: 10, kind: 'strike', power: 1.4, stun: 1.5, mark: true, about: 'Dazes for 1.5s and marks the monster: it takes 20% more damage from everybody for 8s. When it falls, the mark jumps on.' },
+  arrowRain: { cls: 'archer', name: 'Arrow Rain', level: 14, cd: 9, kind: 'area', power: 1.5, radius: 100, speed: 420, about: 'Arrows fall on a group.' },
+  fireflyVolley: { cls: 'archer', name: 'Firefly Volley', level: 22, cd: 11, kind: 'strike', power: 0.8, hits: 5, seeks: true, about: 'Five glowing arrows. They fly to a marked monster first, see Pinning Shot.' },
   moonArrow: { cls: 'archer', name: 'Moon Arrow', level: 32, cd: 16, kind: 'strike', power: 6, speed: 460, about: 'An arrow of moonlight.' },
 
   weakSpot: { cls: 'rogue', name: 'Weak Spot', level: 1, cd: 8, kind: 'strike', power: 1.6, crit: true, cracks: 1, shatters: true, about: 'Always critical. Makes 1 crack: 5% armor gone for 10s, up to 5 cracks. Bursts ice for 100% of the hit.' },
   smokeCloak: { cls: 'rogue', name: 'Smoke Cloak', level: 6, cd: 12, kind: 'guard', amount: 0.6, time: 3, ambush: 2, solid: 4, about: 'Take 60% less damage for 3s. The next hit is critical and opens 2 wounds. Makes Shadow Twin solid for 4s.' },
-  bladeSpin: { cls: 'rogue', name: 'Blade Spin', level: 12, cd: 8, kind: 'area', power: 1.2, radius: 80, about: 'Hits everything nearby.' },
-  flurry: { cls: 'rogue', name: 'Flurry', level: 20, cd: 12, kind: 'strike', power: 0.65, hits: 5, about: 'Five cuts in a row, each can be critical.' },
-  lightsOut: { cls: 'rogue', name: 'Lights Out', level: 30, cd: 16, kind: 'strike', power: 3.2, crit: true, about: 'One huge hit, always critical.' },
+  bladeSpin: { cls: 'rogue', name: 'Blade Spin', level: 12, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits everything nearby.' },
+  flurry: { cls: 'rogue', name: 'Flurry', level: 20, cd: 12, kind: 'strike', power: 0.8, hits: 5, about: 'Five cuts in a row, each can be critical.' },
+  lightsOut: { cls: 'rogue', name: 'Lights Out', level: 30, cd: 16, kind: 'strike', power: 3.5, crit: true, about: 'One huge hit, always critical.' },
 
   wildSwing: { cls: 'berserker', name: 'Wild Swing', level: 1, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits a small group.' },
   bloodFeast: { cls: 'berserker', name: 'Blood Feast', level: 8, cd: 14, kind: 'strike', power: 1.8, feast: 0.25, below: 0.4, about: 'A heavy hit that gives back 25% of max HP. By itself only when badly hurt.' },

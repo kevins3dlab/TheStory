@@ -10,7 +10,7 @@
 // SHATTER: a skill with shatters bursts the ice. share: part of that hit which hurts everything within reach, the frozen monster too.
 //   boss: part of the hit that a chilled boss takes on top, once for each chill. It hurts nobody else.
 export const CRACKS = { each: 0.05, most: 5, time: 10 };
-export const MARK = { more: 0.15, time: 8, least: 2 };
+export const MARK = { more: 0.2, time: 8, least: 2 };
 export const FREEZE = { time: 3, rest: 3 };
 export const CHILL = { slower: 0.4, time: 8, rest: 3 };
 export const SHATTER = { share: 1, boss: 1, reach: 80 };
