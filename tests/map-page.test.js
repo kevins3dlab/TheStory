@@ -150,3 +150,33 @@ test('skill buttons: the same ones all the time, with a name and a state in word
   assert.deepEqual(taps, [['fighter', 'standFirm'], 'mode']);
   assert.ok(part('skill-mode').marks.has('on'));
 });
+
+test('the button of the ultimate: locked, filling, ready, waiting and going off, each in words', (t) => {
+  const { part } = fakePage(t);
+  part('gauge').children = [];
+  const taps = [];
+  const hud = createHud({ onRepeat() {}, onSkillMode() {}, onTap() {}, onUltimate: (cls) => taps.push(cls) });
+  const game = newGame();
+  const [fighter] = game.heroes;
+  const show = () => {
+    hud.update(game, []);
+    const plate = part('plates').children[3];
+    const button = plate.querySelector('.ult');
+    return { time: button.querySelector('.time').textContent, says: plate.querySelector('.ult-say').textContent, marks: ['locked', 'goes', 'ready', 'wanted'].filter((m) => button.marks.has(m)).join(' '), off: button.attributes['aria-disabled'] };
+  };
+  assert.deepEqual(show(), { time: 'Lv 15', says: 'Learned at level 15', marks: 'locked', off: 'true' });
+  fighter.level = 15;
+  fighter.ult.charge = 0.5;
+  assert.deepEqual(show(), { time: '25s', says: 'Filling up while the squad fights', marks: '', off: 'true' });
+  fighter.ult.charge = 1;
+  assert.deepEqual(show(), { time: 'Ready!', says: 'Ready', marks: 'ready', off: 'false' });
+  fighter.ult.wanted = 4;
+  assert.deepEqual(show(), { time: 'Next!', says: 'Waiting to go off', marks: 'ready wanted', off: 'false' });
+  Object.assign(fighter.ult, { charge: 0, wanted: 0 });
+  game.ulting = { id: 'skyfallSlam', hero: 'fighter', at: 0, all: 1.3, n: 0, x: 0, toX: 1, hits: {} };
+  assert.deepEqual(show(), { time: '', says: 'Going off now', marks: 'goes', off: 'true' });
+  const click = new Event('click');
+  Object.defineProperty(click, 'target', { value: { closest: (what) => (what.includes('ult') ? { dataset: { ult: 'fighter' } } : null) } });
+  part('plates').dispatchEvent(click);
+  assert.deepEqual(taps, ['fighter']);
+});

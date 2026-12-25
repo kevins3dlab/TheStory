@@ -30,24 +30,13 @@ const skillIcon = (id) => `<canvas class="skill-icon" data-skill="${id}" aria-hi
 
 const exact = (part) => `${Math.round(part * 1000) / 10}%`; // 3.5%
 
-// What each ultimate does, with its real numbers. times: power as a multiple of the attack.
-const times = (power) => `${Number(power.toFixed(1))} times your attack`;
-const ULTIMATE_WORDS = {
-  skyfallSlam: (u) => `The fighter leaps into the sky and comes down on a sword of light. Everybody around takes ${times(u.power)}, is dazed for ${u.stun} seconds and gets ${u.cracks} cracks. What Stand Firm has stored goes off too.`,
-  thousandShadows: (u) => `The rogue is everywhere at once: ${u.count} cuts, each for ${times(u.power)}. Marked and cracked monsters get more of them. At the end every cut lights up once more.`,
-  greatLantern: (u) => `A lantern as big as a tower falls from the sky for ${times(u.power)} and bursts all ice. Its light goes on healing the squad for ${u.light.time} seconds.`,
-  moonfall: (u) => `The moon opens and marks everybody. Then ${u.count} arrows of light fall, each for ${times(u.power)}.`,
-  bloodMoon: (u) => `A red moon rises. For ${u.last.at} seconds the berserker attacks faster, hits harder the more HP are missing, and cannot fall. The last blow hits everybody around for ${times(u.last.power)}.`,
-  frogRain: (u) => `It rains ${u.count} frogs, each for ${times(u.power)} and poison. The last one is a giant and hits everybody around it for ${times(u.last.power)}. ${u.calls.count} toadlings stay and help.`,
-  greatBadger: (u) => `Burr grows as big as a house. The hunter rides through all monsters ${u.count} times, each for ${times(u.power)}, and leaves ice behind.`,
-};
 function ultimateCard(hero) {
   const id = ultimateOfClass(hero.cls);
   if (!id) return '';
-  const { name, level } = ULTIMATES[id];
+  const { name, level, about } = ULTIMATES[id];
   const learned = !!ultimateOf(hero);
   return `<h4>Ultimate</h4><ul class="passives"><li class="skill${learned ? '' : ' locked'}"><canvas class="skill-icon" data-ultimate="${id}" aria-hidden="true"></canvas>
-    <div class="grow"><strong>${name}</strong><p>${ULTIMATE_WORDS[id](ULTIMATES[id])}</p><p class="when">${learned ? `Ready after every ${ULTIMATE.charge} seconds of fighting. It has its own button.` : `Learned at level ${level}.`}</p></div></li></ul><h4>Passives</h4>`;
+    <div class="grow"><strong>${name}</strong><p>${about}</p><p class="when">${learned ? `Ready after every ${ULTIMATE.charge} seconds of fighting. It has its own button.` : `Learned at level ${level}.`}</p></div></li></ul><h4>Passives</h4>`;
 }
 
 // What each passive does, with its real numbers.

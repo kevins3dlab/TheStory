@@ -55,7 +55,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
   $('chest').onclick = () => { const reply = onChest(); if (reply) setText($('news'), chestReply(reply.state, reply.percent)); };
   $('plates').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-skill]');
-    if (button) onTap(button.dataset.cls, button.dataset.skill);
+    if (button) return onTap(button.dataset.cls, button.dataset.skill);
     const big = event.target.closest('button[data-ult]');
     if (big) onUltimate(big.dataset.ult);
   });
