@@ -1,5 +1,5 @@
 # Step 19: The whole game hand-drawn
-Status: the owner chose the style on 2026-12-25 (sample A, hand-drawn, not pixels) and gave the OK to start part 1. Parts 1 and 2 are drawn.
+Status: the owner chose the style on 2026-12-25 (sample A, hand-drawn, not pixels) and gave the OK to start part 1. Parts 1, 2 and 3 are drawn.
 Why: friends of the owner said the look of today is too computer made, and that they cannot unsee it.
 Goal: heroes, monsters, bosses, helpers, shots, skills, backgrounds, the town, menus and icons look as if one person drew them all.
 
@@ -40,6 +40,9 @@ The owner saw the leg of the rogue grow long at the end of the attack. The reaso
    - [x] Drawn (2026-12-25): the three heroes in both looks (berserker.js, witch.js, hunter.js in src/ui/hand), their 18 skills and strong hits with icons (skills-more.js, icons.js), Burr, the toadlings and Old Croaker (helpers.js), bolts, spores, the trap and poison bubbles
    - [x] The old drawings of all seven heroes, their skills and helpers are gone from sprites.js and effects.js, about 1,800 lines
 3. **Sunken Meadow:** three new kinds of monsters, 10 bosses, the background.
+   - [x] Drawn (2026-12-25): Mud Crab, Marsh Heron, Bog Snail and the 10 bosses (beasts-meadow.js, shared parts in beast-kit.js), each boss with something of its own: Pinch under a boat, Lady Longleg with a fan tail and a hat, Slow Hilda with her cottage, The Deep Puddle with a light to lure you, Two-Claw Tom with an eye patch, The Grey Fisher with rod and straw hat, Rain Baron with a cloud for a wig, The Moving Hill with a tower on its back, Storm Heron on a thunder cloud, Bogmaw with a swallowed lantern post
+   - [x] The meadow at sunrise (meadow.js): drowned houses, windmills that turn, willows, a path of planks. What all painted backgrounds share is in scenery.js
+   - [x] The old drawings of these monsters are gone
 4. **Ember Wood:** three new kinds of monsters, 10 bosses, the background.
 5. **The town and the raid:** all buildings with their levels, ground, walls and paths, the Drowned Bell and its hall.
 6. **Menus:** login, fight screen, Heroes, Bag, Map, Upgrades, Kingdom. Frames, buttons, bars, and icons for gear, passives and the menu. Text stays large and easy to read.

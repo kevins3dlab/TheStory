@@ -6,13 +6,14 @@ import { MONSTERS } from '../data/monsters.js';
 import { maxHp, RAID_CHOICE, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { rageOf } from '../rules/levels.js';
 import { areaName, areaOf, stageName } from '../rules/stages.js';
-import { drawEmberWood, drawEmberWoodFront, drawMeadow, drawMeadowFront } from './area-scenes.js';
+import { drawEmberWood, drawEmberWoodFront } from './area-scenes.js';
 import { drawHall } from './backdrop.js';
 import { drawIceBlock, drawJaws, drawShelterArc, drawSpark, drawSplinter, drawStar } from './hand/props.js';
 import { hoop, spike } from './hand/brushes.js';
 import { RAMPS } from './hand/skills.js';
 import { bubble, drop, MORE_RAMPS } from './hand/skills-more.js';
 import { drawForest, drawForestFront, forgetForest } from './hand/forest.js';
+import { drawMeadow, drawMeadowFront, forgetMeadow } from './hand/meadow.js';
 import './monster-sprites.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
 import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, forgetPictures, glow, tidyPictures } from './sprites.js';
@@ -69,6 +70,7 @@ const SCENES = [[drawForest, drawForestFront], [drawMeadow, drawMeadowFront], [d
 function tidy(game) {
   tidyPictures();
   if (areaOf(game.stage) !== 1) forgetForest();
+  if (areaOf(game.stage) !== 2) forgetMeadow();
 }
 
 export function createFightView(canvas) {

@@ -8,6 +8,7 @@ import { BEAST_POSES, beastPoseAt, BEASTS, paintBeast } from '../src/ui/hand/bea
 import { HELPER_POSES, helperPoseAt, paintHelper } from '../src/ui/hand/helpers.js';
 import { HELPERS } from '../src/data/helpers.js';
 import { drawForest, drawForestFront } from '../src/ui/hand/forest.js';
+import { drawMeadow, drawMeadowFront } from '../src/ui/hand/meadow.js';
 import { LOOKS, lookAt } from '../src/data/looks.js';
 import { lengths } from '../src/ui/hand/body.js';
 import { paintPose, POSES, poseAt, SETS, trailAt } from '../src/ui/hand/poses.js';
@@ -51,7 +52,7 @@ test('the Lantern gear comes with the last stage of the first area', () => {
   assert.equal(lookAt(30).id, 'lantern');
 });
 
-test('the monsters and bosses of the first area are drawn by hand, in every pose', () => {
+test('the monsters and bosses of the first two areas are drawn by hand, in every pose', () => {
   for (const kind of Object.keys(BEASTS)) {
     assert.ok(MONSTERS[kind], `${kind} is a monster of the game`);
     for (const pose of Object.keys(BEAST_POSES)) {
@@ -61,7 +62,7 @@ test('the monsters and bosses of the first area are drawn by hand, in every pose
       assert.equal(count.open, 0, `${kind} ${pose} puts the canvas back`);
     }
   }
-  for (let stage = 1; stage <= 10; stage++) assert.ok(BEASTS[kindAt('boss', stage)], `the boss of 1-${stage}`);
+  for (let stage = 1; stage <= 20; stage++) for (const job of ['small', 'thick', 'fast', 'armored', 'boss']) assert.ok(BEASTS[kindAt(job, stage)], `${job} of stage ${stage}`);
   for (let time = 0; time < 2; time += 0.07) for (const swing of [0, 0.3, 0.6, 0.95]) assert.ok(BEAST_POSES[beastPoseAt({ time, swing })]);
   assert.equal(beastPoseAt({ swing: 0.7 }), 'strike');
   assert.equal(beastPoseAt({ swing: 0.7, dazed: true }), 'dazed');
@@ -78,11 +79,11 @@ test('everybody who fights along is drawn by hand, in every pose', () => {
   assert.equal(helperPoseAt({ swing: 0.7 }), 'strike');
 });
 
-test('the forest goes on for ever and is painted only once', () => {
+for (const [name, back, front] of [['forest', drawForest, drawForestFront], ['meadow', drawMeadow, drawMeadowFront]]) test(`the ${name} goes on for ever and is painted only once`, () => {
   const { ctx, count } = fakeCanvas();
-  drawForest(ctx, 760, 300, 246, 0);
+  back(ctx, 760, 300, 246, 0, 0);
   const painted = made.length;
-  for (const camera of [1, 959, 960, 5000, 123456]) { drawForest(ctx, 760, 300, 246, camera); drawForestFront(ctx, 760, 300, camera, camera / 30); }
-  assert.equal(made.length, painted + 1, 'only the leaves in front were new');
+  for (const camera of [1, 959, 960, 5000, 123456]) { back(ctx, 760, 300, 246, camera, camera / 30); front(ctx, 760, 300, camera, camera / 30); }
+  assert.equal(made.length, painted + 1, 'only the layer in front was new');
   assert.equal(count.open, 0);
 });

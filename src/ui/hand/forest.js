@@ -1,40 +1,9 @@
 // The Lantern Road by day, painted by hand: a forest in layers. Far layers move slower than near ones.
-// Each layer is painted once as a strip that fits onto its own end, and then only moved.
-import { pen } from './pen.js';
+import { around, G, HEIGHT, leaves, LOOP, random, scenery } from './scenery.js';
 
-const LOOP = 960; // how long a strip is
-const HEIGHT = 300;
-const G = 246; // where the ground begins
 const BARK = ['#2c1c30', '#4a2e3c', '#6e4844', '#96684e', '#c4926a'];
 const LEAVES = ['#123a34', '#1f6048', '#3a8c4c', '#77bd4c', '#cbe573'];
 const LAMP = ['#5e2c1c', '#a0522a', '#f0a030', '#ffd45e', '#fff6c0'];
-
-// The same start always gives the same "random" numbers, so a tree looks the same every time.
-const random = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-
-// Near the end of the strip a thing is painted at both ends, so nobody sees where it begins again.
-function around(x, wide, paint) {
-  for (const by of [-LOOP, 0, LOOP]) if (x + by > -wide && x + by < LOOP + wide) paint(x + by);
-}
-
-// A cloud of leaves: many small dabs from dark to light. The light comes from the upper left.
-function leaves(p, mid, y, r, cols, seed, many = 1) {
-  around(mid, r * 1.5, (x) => {
-    const q = random(seed);
-    cols.forEach((color, i) => {
-      const wide = r * (1 - i * 0.17);
-      const cx = x - r * 0.13 * i;
-      const cy = y - r * 0.15 * i;
-      if (i === 0) p.fill(`M${cx - wide * 0.95} ${cy} a${wide * 0.95} ${wide * 0.74} 0 1 0 ${wide * 1.9} 0 a${wide * 0.95} ${wide * 0.74} 0 1 0 ${-wide * 1.9} 0 Z`, color);
-      for (let j = 0; j < r * (1.5 - i * 0.2) * many; j++) {
-        const a = q() * 6.283;
-        const d = Math.sqrt(q()) * wide * (i ? 1 : 1.05);
-        const s = (i ? 3.4 : 5) * (0.7 + q() * 0.6) * Math.min(1.3, r / 26);
-        p.at(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.78, a * 0.4 + 0.6 + q() * 0.7, () => p.fill(`M${-s} 0 Q${-s * 0.2} ${-s * 0.8} ${s} 0 Q${-s * 0.2} ${s * 0.8} ${-s} 0 Z`, color));
-      }
-    });
-  });
-}
 
 function trunk(p, mid, w, lean, seed) {
   around(mid, w * 2 + 20, (x) => {
@@ -143,39 +112,10 @@ const LAYERS = {
     }, s));
   },
 };
-const TOP = { sky: 0, far: 90, woods: 130, trees: 0, road: 140, front: 245 }; // where a strip begins, so no memory is spent on air
-const SPEED = { sky: 0.02, far: 0.1, woods: 0.25, trees: 0.6, road: 1, front: 1.3 };
-
-let strips = {};
-let sharp = 0; // how fine the strips are
-let wanted = 0; // how fine they should be, and since when
-let since = 0;
-export function forgetForest() {
-  for (const old of Object.values(strips)) old.width = old.height = 0; // some phones only give the memory back this way
-  strips = {};
-}
-function strip(name, scale) {
-  if (wanted !== scale) [wanted, since] = [scale, performance.now()];
-  // While somebody pulls at the window, the old strips are stretched. They are painted again when it stays the same.
-  if (sharp !== wanted && (!strips[name] || performance.now() - since > 300)) {
-    forgetForest();
-    sharp = wanted;
-  }
-  if (strips[name]) return strips[name];
-  const detail = name === 'sky' || name === 'far' ? sharp * 0.6 : sharp; // soft and far away
-  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(LOOP * detail), height: Math.ceil((HEIGHT - TOP[name]) * detail) });
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(canvas.width / LOOP, 0, 0, detail, 0, -TOP[name] * detail);
-  LAYERS[name](pen(ctx));
-  canvas.addEventListener('contextrestored', () => { if (strips[name] === canvas) delete strips[name]; });
-  return (strips[name] = canvas);
-}
-function lay(ctx, name, width, camera) {
-  const m = ctx.getTransform();
-  const picture = strip(name, Math.min(2.5, Math.max(1, Math.ceil(m.a * 4) / 4)));
-  const by = Math.round(((camera * SPEED[name]) % LOOP) * m.a) / m.a; // whole dots, so nothing trembles
-  for (let x = -by; x < width; x += LOOP) if (x + LOOP > 0) ctx.drawImage(picture, x, TOP[name], LOOP + 0.5, HEIGHT - TOP[name]);
-}
+const { lay, forget } = scenery({
+  sky: [LAYERS.sky, 0, 0.02, 0.6], far: [LAYERS.far, 90, 0.1, 0.6], woods: [LAYERS.woods, 130, 0.25], trees: [LAYERS.trees, 0, 0.6], road: [LAYERS.road, 140, 1], front: [LAYERS.front, 245, 1.3],
+});
+export const forgetForest = forget;
 
 export function drawForest(ctx, width, height, ground, camera) {
   for (const name of ['sky', 'far', 'woods', 'trees', 'road']) lay(ctx, name, width, camera);

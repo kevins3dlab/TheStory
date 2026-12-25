@@ -408,44 +408,6 @@ export function hanging(clumps, y, mound = false) {
 }
 export const faces = (name, paint) => { beast(name, (b) => paint(b, false)); beast(`${name} dazed`, (b) => paint(b, true)); };
 
-// ---------- Puddlekin: a small wave with a lily pad for a helmet ----------
-const WATER = '#3fa6bd';
-const wet = { rimColor: '#e6fffb', light: '#c9fbf6', shade: '#1f5f8a', line: '#0e3148' };
-beast('water fist', (b) => { // a wave that comes out of the body at (18, 0)
-  b.solid('M22 9 Q8 8 2 7.500 Q-1 7 -4 6 L-10 11 L-8.500 4 L-15 5 L-10 -1 L-14 -6 L-6 -5.500 Q4 -10 22 -9 Z', '#45aabf', { ...wet, sh: 2.4, li: 1.4, deep: 0.3, glint: 0.1, inside: () => b.line('M20 -3 Q8 -5 -3 -1 M20 3 Q8 2 -4 3', '#c9fbf6', 0.5, 0.6) });
-  b.oval(-2, -3.5, 3, 1.1, '#ffffff', 0.7, -0.15);
-  b.melt(20, 0, 5, 16);
-});
-beast('water foot', (b) => {
-  b.solid('M-27 0 L-23 -5 L-21 -2.500 L-16 -9 L-12 -3 L12 -3 L17 -9 L20 -3 L24 -6 L27 0 Q0 5 -27 0 Z', '#5cc0cf', { ...wet, sh: 2 });
-});
-faces('puddlekin', (b, dazed) => {
-  b.solid('M-20 0 Q-25 -12 -20 -24 Q-14 -38 1 -39 Q17 -39 21 -24 Q25 -11 20 0 Q0 4 -20 0 Z', WATER, {
-    ...wet, sh: 5, li: 2, rim: 1.6, paint: b.fade(-40, 2, '#6fd4d8', '#3aa0bb', '#23679a'),
-    inside: () => {
-      b.oval(3, -8, 15, 9, '#1b5583', 0.45);
-      b.line('M9 -7 L17 -10 M11 -9.500 L12 -5 M14 -11 L15 -6 M17 -10 L20 -13 M17 -10 L20 -7', '#bdeef0', 1, 0.65); // a swallowed fish
-      for (const [x, y, r] of [[13, -20, 2.2], [16, -26, 1.3], [-16, -8, 1.5], [9, -16, 1]]) b.line(`M${x + r} ${y} a${r} ${r} 0 1 0 0 0.010`, '#d8fff8', 0.8);
-      b.fill('M-18 -13 Q-20 -25 -13 -31 Q-15 -22 -14 -13 Z', '#ffffff', 0.45); b.line('M-19 -5 Q-10 -2 -2 -4 T17 -4 M-16 -1 Q-6 1 4 -1 T18 -1', '#a8f0ee', 0.5, 0.6); b.line('M18 -24 Q21 -14 18 -4', '#8fe4ea', 0.7, 0.6); b.fill('M-20 0 Q-16 -6 -10 -1 Q-4 -5 2 0 Q10 -5 18 0 V4 H-20 Z', '#123f66', 0.35);
-    },
-  });
-  const look = { dazed, color: '#fff08a', core: '#ffffff', dark: '#0e2c44' };
-  evilEye(b, -11.5, -18.5, 4.3, -1, look);
-  evilEye(b, 3.5, -18.5, 4.7, 1, look);
-  b.solid('M-15 -11 Q-4 -7.500 8 -11.500 Q6 -2.500 -4 -2.500 Q-13 -3 -15 -11 Z', '#0d2a47', { sh: 0, li: 0, rim: 0, lw: 1 });
-  teeth(b, [[-12, -9.5, -1], [-8, -8.8, -1], [-3.5, -8.4, -1], [1, -8.8, -1], [5, -9.8, -1]], 3, '#e6fffb');
-  teeth(b, [[-9.5, -3.6], [-1, -3], [3, -4]], 2.6, '#e6fffb');
-  // Lily pad, pulled down over the brow
-  b.solid('M-25 -25 Q-22 -38 2 -42 Q24 -42 25 -31 Q24 -26 14 -25 L9 -31 L6 -24 Q-10 -20 -25 -25 Z', '#5f9f3f', {
-    sh: 3.4, li: 1.6, rim: 1.1,
-    inside: () => { b.line('M6 -34 L-22 -27 M6 -34 L-12 -38 M6 -34 L23 -31 M6 -34 L-5 -24 M6 -34 L8 -41 M-8 -30.500 L-13 -26 M-10 -29.800 L-17 -30.500', '#2f6a2f', 0.7); b.line('M-21 -28.500 Q-8 -40 4 -40.500', '#c8ec8a', 0.45, 0.7); b.fill('M16 -36 L20 -34 L17 -32 Z M-18 -27 L-15 -25 L-19 -24.500 Z', '#7a5a34', 0.8); b.oval(-9, -35, 5, 1.6, '#e2f7a0', 0.7, -0.25); },
-  });
-});
-beast('water lily', (b) => {
-  b.solid('M-7 -3 Q-6 -10 0 -13 Q6 -10 7 -3 Q0 2 -7 -3 Z', '#d8558c', { sh: 2, li: 1, rim: 0.7 });
-  b.solid('M-10 -4 Q-9 -8 -6 -9 Q-3 -5 0 1 Q-7 1 -10 -4 Z M10 -4 Q9 -8 6 -9 Q3 -5 0 1 Q7 1 10 -4 Z', '#f585ad', { sh: 1.4, li: 0.9, rim: 0.6, lw: 1.1 });
-});
-
 // ---------- Cinder Bat: coal fur, burning from the inside ----------
 const COAL = '#6f4a98';
 beast('bat wing', (b) => { // the root is at (0, 0), the wing points left
@@ -582,17 +544,6 @@ beast('bell arm', (b) => { // reaches out from under the rim, one stream of cold
 
 // ---------- Moving the monsters ----------
 export const MONSTER_MOVES = {
-  puddlekin({ k, time, reach, dazed, d, wear }) {
-    const wave = dazed ? 0 : Math.sin(time * 6);
-    k.at(0, 0, 0, () => k.put('water foot'), 0.92 + wave * 0.04, 1 + wave * 0.12);
-    k.at(-20 - reach * 14, -7 - wave * 0.6 - reach * 6, -0.15 + reach * 0.45, () => k.put('water fist'), 0.75 + reach * 0.65, 0.75 + reach * 0.45);
-    k.at(19, -11 + wave, 0, () => k.put('water fist'), -0.68, 0.75);
-    k.at(0, -1, -reach * 0.14 + (dazed ? 0.07 : 0), () => {
-      k.put(`puddlekin${d}`);
-      k.at(12, -40, 0.25 + wave * 0.06, () => k.put('water lily'), 0.85, 0.85);
-      wear(-3, -38, -0.1, 0.95);
-    }, 1 - wave * 0.035 + reach * 0.05, 1 + wave * 0.035 - reach * 0.05);
-  },
   cinderBat({ k, ctx, time, reach, dazed, d, wear }) {
     const flap = dazed ? 0.75 : Math.sin(time * 14);
     const y = -36 + (dazed ? 3 : Math.sin(time * 4) * 4);
