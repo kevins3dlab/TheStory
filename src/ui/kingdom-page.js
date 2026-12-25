@@ -159,6 +159,9 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   let view = null;
   let labels = [];
   let drawn = ''; // what was drawn last: the size, the levels and the work. Empty: draw again
+  const ground = document.createElement('canvas'); // the painted land without buildings
+  ground.addEventListener('contextrestored', () => { landLooks = drawn = ''; });
+  let landLooks = '';
   let shown = null; // the second that the sign shows
 
   // What can be used now comes first. The rest is folded away, and all walls share one button, because there will be many of them.
@@ -314,7 +317,15 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     ctx.setTransform(dots, 0, 0, dots, 0, 0);
     ctx.font = `bold ${width < 420 ? 12 : 13}px "Trebuchet MS", "Segoe UI", sans-serif`;
     ctx.lineJoin = 'round';
-    drawLand(ctx, { ...land, width, height: view.height }, layout, !!ghost);
+    const wanted = `${canvas.width} ${!!ghost} ${JSON.stringify(layout)}`;
+    if (landLooks !== wanted) { // the land takes the longest and changes the least, so its picture is kept
+      Object.assign(ground, { width: canvas.width, height: canvas.height });
+      const paper = ground.getContext('2d');
+      paper.setTransform(dots, 0, 0, dots, 0, 0);
+      drawLand(paper, { ...land, width, height: view.height }, layout, !!ghost);
+      landLooks = wanted;
+    }
+    ctx.drawImage(ground, 0, 0, width, view.height);
     for (const id of backToFront(layout)) {
       if (ghost && id === chosen) ctx.globalAlpha = 0.4; // it has not left yet
       const b = buildingOf(id);

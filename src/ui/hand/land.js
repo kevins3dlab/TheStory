@@ -1,4 +1,5 @@
-// The land of the kingdom, painted by hand: an island in a lake, with grass, flowers and paths from the Lantern Hall to every building.
+// The land of the kingdom, painted by hand: a clearing between woods and fields, with flowers and paths from the Lantern Hall to every building.
+// A road leads from the gate out into the world, so whoever attacks can march up to the walls.
 // The paths find their own way, so they always fit to where the player has put the buildings.
 import { LAND } from '../../data/kingdom.js';
 import { buildingAt, buildingOf } from '../../rules/kingdom.js';
@@ -10,7 +11,40 @@ const PETALS = [['#ff9cc0', '#ffd8e4'], ['#ffd65a', '#fff2b0'], ['#ffffff', '#ff
 const key = (x, y) => `${x},${y}`;
 const NEXT = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
-// Gives { at: Set of places with a path, steps: [[from, to]] between the middles of places, in places of the land }.
+// From all of these places over free ones, as few steps as possible.
+function search(starts, free) {
+  const cost = new Map(starts.map((k) => [k, 0])), from = new Map(), open = [...starts];
+  for (const k of open) { // grows while it runs: the near places come first
+    const [x, y] = k.split(',').map(Number);
+    for (const [dx, dy] of NEXT) {
+      const to = key(x + dx, y + dy);
+      if (cost.has(to) || !free(x + dx, y + dy)) continue;
+      cost.set(to, cost.get(k) + 1); from.set(to, k); open.push(to);
+    }
+  }
+  return { cost, from };
+}
+
+// From the outer sides of the gate to the nearest edge in front, and on from there.
+function roadOf({ gate: { x, y } }, free) {
+  const FAR = LAND + 16;
+  if (x === LAND - 1) return [[[LAND, y + 0.5], [FAR, y + 0.5]]];
+  if (y === LAND - 1) return [[[x + 0.5, LAND], [x + 0.5, FAR]]];
+  const [first, edge] = free(x + 1, y) ? [key(x + 1, y), [x + 1, y + 0.5]] : [key(x, y + 1), [x + 0.5, y + 1]];
+  if (!free(...first.split(',').map(Number))) return [];
+  const { cost, from } = search([first], free);
+  const end = [...cost.keys()].find((k) => k.split(',').some((v) => Number(v) === LAND - 1)); // the first one found is the nearest
+  if (!end) return [];
+  const middle = (k) => k.split(',').map((v) => Number(v) + 0.5);
+  const [ex, ey] = middle(end);
+  const road = [[[ex, ey], ex > LAND - 1 ? [FAR, ey] : [ex, FAR]]];
+  for (let k = end; k !== first; k = from.get(k)) road.push([middle(k), middle(from.get(k))]);
+  road.push([edge, middle(first)]);
+  return road;
+}
+
+// Gives { at: Set of places with a path, steps: [[from, to]] between the middles of places, in places of the land,
+// road: the same kind of steps, from the gate out of the land }.
 export function pathsOf(layout) {
   const free = (x, y) => x >= 0 && y >= 0 && x < LAND && y < LAND && !buildingAt(layout, x, y);
   const beside = (id) => { // the free places along its front sides first, then the others. Each with the point where the building starts
@@ -22,10 +56,11 @@ export function pathsOf(layout) {
     }
     return all.filter(([a, b]) => free(a, b)).sort((a, b) => a[4] - b[4]).map(([a, b, dx, dy, cost]) => ({ x: a, y: b, cost, edge: [a + 0.5 - dx * 0.5, b + 0.5 - dy * 0.5] }));
   };
-  const at = new Set(), steps = [];
+  const at = new Set(), steps = [], road = roadOf(layout, free);
+  for (const [a, b] of road) for (const [x, y] of [a, b]) if (x % 1 && y % 1 && free(x - 0.5, y - 0.5)) at.add(key(x - 0.5, y - 0.5)); // nothing grows on the road
   const start = beside('hall')[0];
-  if (!start) return { at, steps };
-  at.add(key(start.x, start.y));
+  if (!start) return { at, steps, road };
+  const town = new Set([key(start.x, start.y)]); // the road is no way between two buildings of the town: it may lie outside the walls
   steps.push([start.edge, [start.x + 0.5, start.y + 0.5]]);
   const { x: hx, y: hy } = layout.hall;
   const others = Object.keys(layout).filter((id) => id !== 'hall' && !buildingOf(id).wall)
@@ -33,30 +68,17 @@ export function pathsOf(layout) {
   for (const id of others) {
     const goals = beside(id);
     if (!goals.length) continue;
-    // From every path there is to this building, over as few new places as possible.
-    const cost = new Map([...at].map((k) => [k, 0])), from = new Map(), open = [...at], done = new Set();
-    while (open.length) {
-      let best = 0;
-      for (let i = 1; i < open.length; i++) if (cost.get(open[i]) < cost.get(open[best])) best = i;
-      const [k] = open.splice(best, 1);
-      if (done.has(k)) continue;
-      done.add(k);
-      const [x, y] = k.split(',').map(Number);
-      for (const [dx, dy] of NEXT) {
-        if (!free(x + dx, y + dy)) continue;
-        const to = key(x + dx, y + dy), sum = cost.get(k) + 1;
-        if (sum < (cost.get(to) ?? Infinity)) { cost.set(to, sum); from.set(to, k); open.push(to); }
-      }
-    }
+    const { cost, from } = search([...town], free);
     const goal = goals.filter((g) => cost.has(key(g.x, g.y))).sort((a, b) => cost.get(key(a.x, a.y)) + a.cost - cost.get(key(b.x, b.y)) - b.cost)[0];
     if (!goal) continue; // walled in
     steps.push([goal.edge, [goal.x + 0.5, goal.y + 0.5]]);
-    for (let k = key(goal.x, goal.y); !at.has(k); k = from.get(k)) {
-      at.add(k);
+    for (let k = key(goal.x, goal.y); !town.has(k); k = from.get(k)) {
+      town.add(k);
       steps.push([k, from.get(k)].map((one) => one.split(',').map((v) => Number(v) + 0.5)));
     }
   }
-  return { at, steps };
+  for (const k of town) at.add(k);
+  return { at, steps, road };
 }
 
 // view: { half, at(x, y, z), width, height } from kingdom-page.js. moving: a building is being moved, so the places can be seen and nothing stands around.
@@ -73,58 +95,23 @@ export function drawLand(ctx, view, layout, moving = false) {
   const flat = (draw) => { ctx.save(); ctx.transform(U, U / 2, -U, U / 2, 0, 0); draw(); ctx.restore(); }; // here one place is 1 long
   const q = random(41);
 
-  // ---------- the lake ----------
-  const water = ctx.createLinearGradient(0, box[1], 0, box[1] + box[3]);
-  water.addColorStop(0, '#8fd0dc'); water.addColorStop(0.5, '#4aa6bc'); water.addColorStop(1, '#2c7c9c');
-  ctx.fillStyle = water;
+  // ---------- the world around ----------
+  const spots = (many, place, light, dark) => {
+    for (let i = 0; i < many; i++) { // the grass has lighter and darker spots
+      const [x, y] = place(), w = 26 + q() * 44;
+      p.fill(`M${(x - w).toFixed(1)} ${y.toFixed(1)} q${w * 0.3} ${-w * 0.42} ${w} ${-w * 0.36} t${w} ${w * 0.3} q${-w * 0.3} ${w * 0.44} ${-w} ${w * 0.38} t${-w} ${-w * 0.32} Z`, i % 2 ? light : dark);
+    }
+  };
+  ctx.fillStyle = '#5fa552';
   ctx.fillRect(...box);
-  for (let i = 0; i < 70; i++) {
-    const [x, y, w] = [box[0] + q() * box[2], box[1] + q() * box[3], 14 + q() * 26];
-    p.fill(`M${x.toFixed(1)} ${y.toFixed(1)} q${w / 2} -3 ${w} 0 q${-w / 2} 2.4 ${-w} 0 Z`, i % 3 ? 'rgba(255,255,255,.28)' : 'rgba(24,84,120,.25)');
-  }
-
-  for (const [u, v, s1] of [[0.05, 0.16, 1.2], [0.11, 0.21, 0.8], [0.93, 0.3, 1.1], [0.88, 0.24, 0.7], [0.07, 0.86, 1.3], [0.14, 0.93, 0.9], [0.92, 0.88, 1.2], [0.85, 0.95, 0.8]]) p.at(box[0] + u * box[2], box[1] + v * box[3], 0, () => { // water lilies
-    p.cel('M0 0 L13 -2 C11 -7 -11 -8 -14 -1 C-13 6 10 7 13 1 Z', MOSS, { w: 1, sh: 'M-15 1 H14 V8 H-15 Z' });
-    if (s1 > 1) for (const a of [-1, 1, -0.5, 0.5, 0]) p.at(-3, -1, a, () => p.cel('M0 0 C-3.600 -3 -3 -7 0 -10 C3 -7 3.600 -3 0 0 Z', ['#8a2c62', '#d05a90', '#ff9cc0', '#ffd0e0', '#ffffff'], { w: 0.7 }));
-  }, s1);
-
-  // ---------- the island ----------
-  const [back, right, front, left] = [P(0, 0), P(LAND, 0), P(LAND, LAND), P(0, LAND)];
-  const rough = (a, b, down, by, seed) => { const r = random(seed), out = []; for (let i = 0; i <= 24; i++) out.push([a[0] + ((b[0] - a[0]) * i) / 24, a[1] + ((b[1] - a[1]) * i) / 24 + down + (i % 24 ? r() * by : 0)]); return out; };
-  const deep = U * 0.62;
-  p.line(line([...rough(left, front, deep, 3, 5), ...rough(front, right, deep, 3, 6)]), 'rgba(255,255,255,.5)', 7); // foam
-  p.fill(`${line([left, ...rough(left, front, deep, 3, 5), front])} Z`, '#a87a5c');
-  p.fill(`${line([front, ...rough(front, right, deep, 3, 6), right])} Z`, '#7c5450');
-  for (let i = 0; i < 70; i++) { // stones in the earth
-    const t = q(), low = 6 + q() * 4, onLeft = i % 2, [a, b] = onLeft ? [left, front] : [front, right];
-    const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t + low, turn = onLeft ? 1.4 : -1.4;
-    p.fill(`M${(x - 3).toFixed(1)} ${(y - turn).toFixed(1)} l6 ${turn} v2 l-6 ${-turn} Z`, onLeft ? '#c89a74' : '#94685c');
-  }
-  p.line(line([...rough(left, front, deep, 3, 5), ...rough(front, right, deep, 3, 6)]), '#4a2c3c', 1.6);
-  const grass = `${line([back, right, front, left])} Z`;
-  p.fill(grass, '#7cc05a');
-  ctx.save();
-  ctx.clip(new Path2D(grass));
-  for (let i = 0; i < 46; i++) { // the grass has lighter and darker spots
-    const [x, y] = P(q() * LAND, q() * LAND), w = 26 + q() * 44;
-    p.fill(`M${(x - w).toFixed(1)} ${y.toFixed(1)} q${w * 0.3} ${-w * 0.42} ${w} ${-w * 0.36} t${w} ${w * 0.3} q${-w * 0.3} ${w * 0.44} ${-w} ${w * 0.38} t${-w} ${-w * 0.32} Z`, i % 2 ? 'rgba(164,218,104,.5)' : 'rgba(74,158,84,.32)');
-  }
-  const { x: hx, y: hy } = layout.hall; // warm light around the hall
-  flat(() => {
-    const glow = ctx.createRadialGradient(hx + 1.5, hy + 1.5, 1, hx + 1.5, hy + 1.5, 5.5);
-    glow.addColorStop(0, 'rgba(255,226,120,.6)'); glow.addColorStop(1, 'rgba(255,226,120,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, LAND, LAND);
-  });
-
-  // ---------- the paths ----------
-  const { at, steps } = pathsOf(layout);
-  if (!moving) {
+  spots(70, () => [box[0] + q() * box[2], box[1] + q() * box[3]], 'rgba(126,190,92,.4)', 'rgba(50,124,78,.35)');
+  const { at, steps, road } = pathsOf(layout);
+  const pave = (ways) => {
     flat(() => {
-      const way = new Path2D(steps.map(([a, b]) => `M${a.join(' ')} L${b.join(' ')}`).join(' '));
+      const way = new Path2D(ways.map(([a, b]) => `M${a.join(' ')} L${b.join(' ')}`).join(' '));
       for (const [color, w] of [['#4c8a4c', 0.68], ['#8a6048', 0.6], ['#dcb27c', 0.52]]) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(way); }
     });
-    for (const [a, b] of steps) { // flat stones on it
+    for (const [a, b] of ways) { // flat stones on it
       const long = Math.hypot(b[0] - a[0], b[1] - a[1]), many = Math.max(1, Math.round(long * 3));
       for (let i = 0; i < many; i++) {
         const t = (i + 0.5) / many, off = (i % 2 ? 1 : -1) * 0.12;
@@ -135,15 +122,40 @@ export function drawLand(ctx, view, layout, moving = false) {
         p.fill(`M${(x - w).toFixed(1)} ${y.toFixed(1)} a${w.toFixed(1)} ${(w * 0.5).toFixed(1)} 0 1 0 ${(w * 2).toFixed(1)} 0 a${w.toFixed(1)} ${(w * 0.5).toFixed(1)} 0 1 0 ${(-w * 2).toFixed(1)} 0 Z`, i % 3 ? '#efd6a8' : '#d8c4b0');
       }
     }
-  }
+  };
+
+  woods(ctx, box, road);
+  const haze = ctx.createLinearGradient(0, box[1], 0, box[1] + box[3]); // softens the woods, so the town stands out
+  haze.addColorStop(0, 'rgba(150,206,190,.72)'); haze.addColorStop(0.45, 'rgba(104,172,134,.5)'); haze.addColorStop(1, 'rgba(96,166,84,.25)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(...box);
+
+  // ---------- the clearing ----------
+  const [back, right, front, left] = [P(0, 0), P(LAND, 0), P(LAND, LAND), P(0, LAND)];
+  const grass = `${line([back, right, front, left])} Z`;
+  p.line(grass, 'rgba(38,96,62,.45)', 9);
+  p.fill(grass, '#7cc05a');
+  ctx.save();
+  ctx.clip(new Path2D(grass));
+  spots(46, () => P(q() * LAND, q() * LAND), 'rgba(164,218,104,.5)', 'rgba(74,158,84,.32)');
+  const { x: hx, y: hy } = layout.hall; // warm light around the hall
+  flat(() => {
+    const glow = ctx.createRadialGradient(hx + 1.5, hy + 1.5, 1, hx + 1.5, hy + 1.5, 5.5);
+    glow.addColorStop(0, 'rgba(255,226,120,.6)'); glow.addColorStop(1, 'rgba(255,226,120,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, LAND, LAND);
+  });
+
   ctx.restore();
-  p.line(line([left, back, right]), '#3a7a48', 2.4);
-  p.line(line([left, front, right]), '#2c6440', 3.4); p.line(line([left, front, right]), '#a8dc6c', 1.6);
-  for (let i = 0; i < 60; i++) { // grass hangs over the edge
+  p.line(grass, '#a8dc6c', 1.8);
+  for (let i = 0; i < 60; i++) { // tufts along the edge in front
     const t = (i + q() * 0.6) / 60, [a, b, u] = t < 0.5 ? [left, front, t * 2] : [front, right, t * 2 - 1];
     const x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u;
     p.fill(`M${(x - 3).toFixed(1)} ${(y - 0.5).toFixed(1)} h6 l-1.600 4.400 l-1.400 -2.400 l-1.600 3.200 Z`, i % 2 ? '#5aa84e' : '#8ace5c');
   }
+
+  // ---------- the paths ----------
+  pave(moving ? road.slice(0, 1) : [...road, ...steps]);
 
   if (moving) { // every place can be seen
     let grid = '';
@@ -170,7 +182,22 @@ export function drawLand(ctx, view, layout, moving = false) {
   ctx.restore();
 }
 
-// Trees only grow along the two sides at the back, so they never hide anything.
+// Dense behind the clearing, and only here and there in front, where the road comes in.
+function woods(ctx, box, road) {
+  const [[, [rx, ry]] = [0, [0, 0]]] = road; // where the road goes to
+  const r = random(97);
+  for (let sum = -26; sum < LAND * 2 + 22; sum++) for (let x = sum - 34; x <= 34; x++) {
+    const y = sum - x, [grows, size, kind] = [r(), 0.85 + r() * 0.35, r()];
+    if (x >= -2 && y >= -2 && x <= LAND + 3 && y <= LAND + 3) continue; // no tree reaches over the clearing
+    const sx = (x - y) * U, sy = ((x + y) / 2 + 0.5) * U;
+    if (sx < box[0] - 15 || sx > box[0] + box[2] + 15 || sy < box[1] || sy > box[1] + box[3] + 8) continue;
+    const off = rx > ry ? y + 0.5 - ry : x + 0.5 - rx;
+    if (off > -1.6 && off < 3.6 && Math.max(x, y) >= LAND) continue; // the road stays free
+    if (grows < (x < 0 || y < 0 ? 0.5 : 0.2)) tree(ctx, x, y, kind < 0.5, size);
+  }
+}
+
+// Inside, trees only grow along the two sides at the back, so they never hide anything.
 function tree(ctx, x, y, pointed, size) {
   const { on, cel } = tools(ctx);
   const LEAF = ['#123c34', '#1e6448', '#33904e', '#66b84e', '#bce474'];
