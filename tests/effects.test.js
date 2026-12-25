@@ -24,13 +24,14 @@ const run = (game, seconds) => {
 };
 // One hero who only does what a test asks for, in front of harmless monsters of these kinds.
 function alone(cls, { equipped = [], kinds = ['oldStump'], at = [40, 100], level = 60, random = () => 0.99 } = {}) {
-  const progress = sanitise({ cleared: 20, stage: 11, heroes: { rogue: { level }, berserker: { level } } });
+  const progress = sanitise({ cleared: 20, stage: 11, heroes: { rogue: { level }, berserker: { level }, hunter: { level } } });
   progress.lineup = [cls, ...['fighter', 'mage', 'archer'].filter((one) => one !== cls)].slice(0, 3);
   Object.assign(progress.heroes[cls], { level, equipped: [...equipped, null, null, null, null].slice(0, 4) });
   const game = newGame(progress, random);
   const [hero, ...others] = game.heroes;
   for (const h of others) Object.assign(h, { fallen: true, hp: 0, reviveIn: 1e9 });
   Object.assign(hero, { attackIn: 1e9, strongIn: 1e9 });
+  game.helpers = []; // the pet of the hunter has its own tests
   spawnFight(game);
   game.waves = [];
   game.monsters = kinds.map((kind, i) => ({ ...game.monsters[0], id: 500 + i, kind, boss: !!MONSTERS[kind].boss, x: hero.x + at[i], hp: 1e12, maxHp: 1e12, atk: 0, stunFor: 1e9 }));
@@ -203,7 +204,7 @@ test('the chest has no armor and takes no effects, and new monsters start withou
 // ---------- ice ----------
 
 // Everybody who can burst ice with one blow, and how hard that hit is before armor and mark.
-const bursters = [['mage', 'sparkRing'], ['mage', 'fallingStar'], ['archer', 'longShot'], ['rogue', 'weakSpot'], ['berserker', 'recklessBlow']];
+const bursters = [['mage', 'sparkRing'], ['mage', 'fallingStar'], ['archer', 'longShot'], ['rogue', 'weakSpot'], ['berserker', 'recklessBlow'], ['hunter', 'powderFlask']];
 const power = (hero, id) => heroStats(hero).atk * SKILLS[id].power * (SKILLS[id].crit ? 2 : 1);
 const bursts = (events) => of(events, 'damage').filter((e) => e.burst);
 
@@ -213,12 +214,13 @@ test('Frost Nap freezes normal monsters and only slows a boss, and never bursts 
   const events = cast(game, hero, 0.4);
   assert.ok(moss.frozenFor > FREEZE.time - 0.5 && moss.stunFor > FREEZE.time - 0.5 && moss.chilledFor === 0);
   assert.ok(boss.chilledFor > CHILL.time - 0.5 && boss.stunFor <= 0 && boss.frozenFor === 0);
+  tapSkill(game, 'mage', 'frostNap'); // by itself it waits until the ice is gone
   const again = cast(game, hero, 0.4);
   assert.equal(of([...events, ...again], 'shatter').length, 0);
   assert.ok(moss.frozenFor > FREEZE.time - 0.5, 'freezing again renews the ice');
   run(game, FREEZE.time);
   assert.deepEqual([moss.frozenFor, moss.stunFor <= 0], [0, true]);
-  assert.deepEqual([FREEZE, CHILL, SHATTER], [{ time: 3 }, { slower: 0.4, time: 8 }, { share: 1, boss: 1, reach: 80 }]);
+  assert.deepEqual([FREEZE, CHILL, SHATTER], [{ time: 3, rest: 3 }, { slower: 0.4, time: 8, rest: 3 }, { share: 1, boss: 1, reach: 80 }]);
 });
 
 test('a chilled boss walks and attacks slower, for its time only', () => {
@@ -240,9 +242,9 @@ test('a chilled boss walks and attacks slower, for its time only', () => {
   assert.equal(paceOf(monster), 1);
 });
 
-test('five skills burst ice: the whole hit again for everything close by, once, and the daze stays', () => {
+test('six skills burst ice: the whole hit again for everything close by, once, and the daze stays', () => {
   assert.deepEqual(Object.keys(SKILLS).filter((id) => SKILLS[id].shatters).sort(), bursters.map(([, id]) => id).sort());
-  assert.deepEqual(Object.keys(SKILLS).filter((id) => SKILLS[id].freeze), ['frostNap']);
+  assert.deepEqual(Object.keys(SKILLS).filter((id) => SKILLS[id].freeze), ['frostNap', 'frostTrap', 'winterGround']);
   for (const [cls, id] of bursters) {
     // The third one is out of reach of the ice, and the skill hits nobody but the first or everybody around it.
     const { game, hero, monsters } = alone(cls, { equipped: [id], kinds: ['mossling', 'mossling', 'mossling'], at: [40, 40 + SHATTER.reach, 41 + 2 * SHATTER.reach], level: 9 });
@@ -374,7 +376,7 @@ test('an old bar with a skill that is learned later now: another one takes its p
   assert.deepEqual(old('mage', 15, ['warmGlow', 'lanternCircle', null, 'sparkRing']).equipped, ['warmGlow', 'frostNap', null, 'sparkRing']);
   assert.deepEqual(old('archer', 14, ['arrowRain', 'longShot', 'pinningShot', null]).equipped, ['arrowRain', 'longShot', 'pinningShot', null], 'nothing changes');
   assert.deepEqual(old('archer', 7, ['longShot', 'arrowRain', null, null]).equipped, ['longShot', null, null, null], 'nothing left to put there');
-  assert.equal(SAVE_VERSION, 14, 'an older page must not save over the new skill levels, or throw the witch away');
+  assert.equal(SAVE_VERSION, 15, 'an older page must not save over the new skill levels, or throw the hunter away');
 });
 
 test('the Manual mark of a skill that is gone goes with it, and the result reads the same again', () => {

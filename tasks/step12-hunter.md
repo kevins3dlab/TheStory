@@ -1,8 +1,8 @@
 # Step 12: The hunter
-Status: plan, waiting for the owner's OK. Nothing is built yet.
+Status: done. Built, measured and checked.
 Goal: a hero with a crossbow, a pet that is always there, and ice laid out before the monsters arrive. The second hero with freeze.
 
-All numbers are first guesses. Measuring decides.
+The numbers that measuring decided are at the end.
 
 ## Who this is
 - Joins after stage 2-5, between the witch (1-10) and the berserker (2-10), so there is somebody new halfway through the second area. Whoever is past it already gets the hunter right away.
@@ -54,3 +54,18 @@ Strong hit: **Heavy Bolt**, which pushes a normal monster back a little.
 Not here: pets for every hero (backlog 20). Burr belongs to the hunter, but the rules for a pet that stays are the start of it.
 
 Done when: every squad with the hunter can use at least one thing together with the others, witch, mage and archer have a better answer by swapping one hero, no squad is more than about 20% faster at bosses than the next, bosses are still where a squad gets stuck, level 30 still takes 48 to 72 hours, everything fits at 320 px, all tests pass, and the checker passes it.
+
+## Goes live together with it: a countdown after raids (owner and testers, 2026-12-24)
+Today the squad goes back to its stage about 2 seconds after a raid, while the panel still asks what to do. That feels as if the game chose for the player.
+- After a win or a loss the squad waits 10 seconds. The button counts down: "Back to the stage (10)".
+- "Again" and "Back to the stage" work at once. Without a choice it goes back by itself, so nobody stands around for ever.
+
+## How it turned out
+- **Hunter:** 95 HP (+10 a level), 10.5 attack (+2.05), a bolt every 1.5 seconds, range 170. Heavy Bolt: 2x every 5 seconds, pushes 40, never past a hero and never a boss.
+- **Burr:** 85% of the hunter's HP, 40% of the attack, a bite every 1.4 seconds. Back 10 seconds after a fall, but that only counts while the hunter stands. Full HP after every fight won.
+- **Skills:** Frost Trap 0.8x every 14 s, Powder Flask 1.5x every 8 s, Get Them, Burr! 2.2x every 12 s, Barbed Bolts 3 times 1.1x every 11 s, Winter Ground 3x every 20 s (chills a boss for 3 s).
+- **Too much ice** was real, so a monster cannot be frozen or chilled again for 3 seconds after it thaws. With mage and hunter, normal monsters stand frozen 14 to 22% of the time. On Auto, ice waits until it does something.
+- **Measured** (Auto, Rare gear): no squad is more than 20% faster at bosses than the next one. Level 30 takes 52 to 66 hours. Mage, witch and hunter win nearly always at 2-10, where mage, witch and archer do not. At 3-10 they still get stuck: that needs better gear or playing by hand.
+- **Found by the check and fixed:** on Auto, ready ice could let the Drowned Bell ring when a Puddlekin that had just thawed stood in front of it, Winter Ground cut the longer chill of the mage short, and Heavy Bolt could very rarely push a monster past a hero.
+- **After a raid** the heroes stand still for the 10 seconds. If nobody chooses, the panel stays and its button says "Close".
+- Winter Ground is not on the bar by itself at level 30, because all four places are full by then.

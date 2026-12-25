@@ -2,14 +2,16 @@
 // CRACKS: each takes this much armor away, as a part of every hit. most: how many one monster can have.
 //   time: seconds until they are gone. Every new crack starts the time again for all of them.
 // MARK: more: how much more damage a marked monster takes, from everybody. It does not add up. time: seconds.
-// FREEZE: time: seconds a normal monster stands still in a block of ice.
+// FREEZE: time: seconds a normal monster stands still in a block of ice. rest: seconds after that in which it cannot be frozen again,
+//   so two heroes with ice cannot hold it for ever.
 // CHILL: a boss is never frozen, only slower. slower: how much slower it walks and attacks. time: seconds.
+//   rest: seconds after that in which it cannot be chilled again. A mage alone never notices either of the two rests.
 // SHATTER: a skill with shatters bursts the ice. share: part of that hit which hurts everything within reach, the frozen monster too.
 //   boss: part of the hit that a chilled boss takes on top, once for each chill. It hurts nobody else.
 export const CRACKS = { each: 0.05, most: 5, time: 10 };
 export const MARK = { more: 0.2, time: 8 };
-export const FREEZE = { time: 3 };
-export const CHILL = { slower: 0.4, time: 8 };
+export const FREEZE = { time: 3, rest: 3 };
+export const CHILL = { slower: 0.4, time: 8, rest: 3 };
 export const SHATTER = { share: 1, boss: 1, reach: 80 };
 // HEX: less: how much less damage a hexed monster does, a boss too. It does not add up. time: seconds.
 export const HEX = { less: 0.25, time: 6 };

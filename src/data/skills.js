@@ -7,6 +7,10 @@
 //         call    - helpers come (helper: which one in helpers.js, count: how many). With radius it lands on a group and hits it with power
 //         boil    - the poison of the target goes off at once: as much as in this many seconds. stays: the part that stays, rounded down.
 //                   from: by itself only with this many poisons. A tap does not mind
+//         trap    - lies on the ground for time seconds, up to before in front of the closest monster. The first monster that comes
+//                   within step of it sets it off, for everything within radius. One at a time
+//         pet     - the pet of the caster jumps on the strongest monster within reach and hits it with power. For lures seconds
+//                   monsters that can reach the pet go for it. A pet that is away comes back instead
 // power:  damage, as a multiple of the hero's attack
 // amount: part of max HP healed, or part of damage blocked
 // below:  only heal when somebody is under this part of their HP
@@ -18,7 +22,9 @@
 //         A tap does not mind
 // speed:  how fast it flies, for skills that should be slower than a normal shot
 // cracks: how many cracks it makes in the armor of a monster. mark: the monster takes more damage for a while.
-// freeze: turns monsters to ice, and a boss gets slower. shatters: bursts that ice. For all four see effects.js
+// freeze: turns monsters to ice, and a boss gets slower. By itself such a skill waits until ice does something, see worthIce in combat.js.
+//         chill: seconds a boss is chilled, if not as long as usual. shatters: bursts that ice. For all four see effects.js
+// onIce:  how much more damage it does to a frozen or chilled monster
 // hex:    the monster does less damage for a while, see effects.js
 // poison: how many poisons each hit adds. Every other hit of the witch adds one, see Slow Venom in passives.js
 export const SKILLS = {
@@ -51,6 +57,12 @@ export const SKILLS = {
   roar: { cls: 'berserker', name: 'Roar', level: 12, cd: 12, kind: 'area', power: 1, radius: 100, stun: 1.2, about: 'Hurts and dazes everything nearby.' },
   recklessBlow: { cls: 'berserker', name: 'Reckless Blow', level: 20, cd: 12, kind: 'strike', power: 4, cost: 0.12, above: 0.3, cracks: 2, shatters: true, about: 'A giant hit. Costs 12% of max HP, but never the last of it. 2 cracks: 10% armor gone for 10s. Bursts ice for 100% of the hit.' },
   redStorm: { cls: 'berserker', name: 'Red Storm', level: 30, cd: 16, kind: 'area', power: 3.6, radius: 120, about: 'Spins through a whole group.' },
+
+  frostTrap: { cls: 'hunter', name: 'Frost Trap', level: 1, cd: 14, kind: 'trap', power: 0.8, radius: 90, time: 10, before: 40, step: 22, freeze: true, about: 'Waits on the ground for up to 10s. The first monster on it freezes for 3s, with everything close by. A boss is chilled.' },
+  powderFlask: { cls: 'hunter', name: 'Powder Flask', level: 6, cd: 8, kind: 'area', power: 1.5, radius: 85, speed: 420, shatters: true, about: 'A small bomb hits a group. Bursts ice: 100% of the hit again for everything close by.' },
+  getThemBurr: { cls: 'hunter', name: 'Get Them, Burr!', level: 12, cd: 12, kind: 'pet', power: 2.2, reach: 230, lures: 4, about: 'Burr jumps on the strongest monster and bites hard. Monsters nearby go for Burr for 4s. Calls Burr back if away.' },
+  barbedBolts: { cls: 'hunter', name: 'Barbed Bolts', level: 20, cd: 11, kind: 'strike', power: 1.1, hits: 3, onIce: 0.3, about: 'Three heavy bolts. They do 30% more damage to a frozen or chilled monster.' },
+  winterGround: { cls: 'hunter', name: 'Winter Ground', level: 30, cd: 20, kind: 'area', power: 3, radius: 130, freeze: true, chill: 3, about: 'Ice breaks out under a whole group: damage, and it freezes for 3s. A boss is chilled: 40% slower for 3s.' },
 
   callToadlings: { cls: 'witch', name: 'Call Toadlings', level: 1, cd: 12, kind: 'call', helper: 'toadling', count: 2, about: 'Two toadlings fight along for 12s, with 70% of her HP and 40% of her attack. Monsters attack them too.' },
   bubblingBrew: { cls: 'witch', name: 'Bubbling Brew', level: 6, cd: 8, kind: 'area', power: 1.3, radius: 90, speed: 420, poison: 2, about: 'A flask bursts over a group: damage and 2 poison each.' },

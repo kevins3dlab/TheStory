@@ -33,6 +33,14 @@ export const SKILL_VISUALS = {
   flurry: { shape: 'flurry', color: '255,158,120', accent: '255,244,230', life: 0.65, about: 'Five cuts from every side, one after the other.' },
   lightsOut: { shape: 'dark', color: '140,84,220', accent: '255,214,230', life: 0.9, about: 'A disc of night swallows the light, and one bright cut splits it.' },
 
+  // Hunter: cold steel, brass, gunpowder and snow
+  heavyBolt: { shape: 'bolt', color: '178,204,232', accent: '255,214,140', life: 0.45, about: 'One short, thick bolt lands like a hammer.' },
+  frostTrap: { shape: 'trap', color: '104,190,240', accent: '232,250,255', life: 0.6, about: 'A steel trap slides over the ground and waits, glowing blue.' },
+  powderFlask: { shape: 'powder', color: '246,142,58', accent: '255,238,176', life: 0.75, shake: 0.7, about: 'A flask with a burning fuse, then a fat cloud of fire and smoke.' },
+  getThemBurr: { shape: 'sic', color: '220,150,86', accent: '255,240,214', life: 0.7, about: 'A sharp whistle, and Burr shoots forward.' },
+  barbedBolts: { shape: 'barbs', color: '206,104,72', accent: '236,240,248', life: 0.45, about: 'Three rust-red bolts with hooks, one after the other.' },
+  winterGround: { shape: 'winter', color: '132,168,255', accent: '240,248,255', life: 1.2, about: 'Tall spikes of ice break out of the ground.' },
+
   // Berserker: cold iron at first, then red
   bigChop: { shape: 'cleave', color: '150,190,225', accent: '240,248,255', life: 0.5, about: 'The axe comes down like a gate, splinters fly.' },
   wildSwing: { shape: 'swing', color: '95,175,215', accent: '225,245,255', life: 0.5, about: 'A ragged, rising arc with torn edges.' },

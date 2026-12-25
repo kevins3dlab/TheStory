@@ -25,6 +25,7 @@ function alone(cls, equipped = []) {
   spawnFight(game);
   game.waves = [];
   game.monsters = [{ ...game.monsters[0], x: game.heroes[0].x + 40, hp: 1e9, maxHp: 1e9, atk: 0, stunFor: 1e9 }];
+  game.helpers = []; // no bites, so no scent that makes a bolt stronger
   takeEvents(game);
   return { game, hero: game.heroes[0] };
 }
@@ -49,7 +50,7 @@ test('every class has one: by itself, on its own timer, with its own numbers, on
 
 test('the numbers are the ones these hits had as skills, so nobody got weaker or stronger by the change', () => {
   const numbers = Object.values(CLASSES).map(({ strong: { id, cd, power, hits = 1 } }) => [id, cd, power, hits]);
-  assert.deepEqual(numbers, [['heavySwing', 4, 2, 1], ['emberToss', 5, 2.2, 1], ['twinArrows', 4, 1.1, 2], ['quickCuts', 4, 0.9, 2], ['thornSpit', 5, 2, 1], ['bigChop', 5, 2.4, 1]]);
+  assert.deepEqual(numbers, [['heavySwing', 4, 2, 1], ['emberToss', 5, 2.2, 1], ['twinArrows', 4, 1.1, 2], ['quickCuts', 4, 0.9, 2], ['thornSpit', 5, 2, 1], ['heavyBolt', 5, 2, 1], ['bigChop', 5, 2.4, 1]]);
 });
 
 test('it cannot be tapped or put on Manual, and is on nobody\'s bar', () => {

@@ -14,6 +14,7 @@
 //         time: seconds until all of it is gone. Every new one starts the time again
 // spread: the part of the poison that jumps on when the monster falls, rounded down. to: to how many monsters. reach: how far away they may be
 // faster: how many times as fast it works on a chilled or frozen monster
+// Hunting Together: more: how much more damage the next bolt does to a monster with the scent of the pet on it. time: seconds until the scent is gone.
 export const PASSIVES = {
   shieldWall: { cls: 'fighter', name: 'Shield Wall', level: 10, chance: 0.35, block: 0.2, heal: 0.2, healPerSecond: 0.12, about: 'Some hits land on the shield. They hurt less and give HP back.' },
   overflow: { cls: 'mage', name: 'Overflow', level: 10, gift: 0.25, most: 0.15, time: 6, about: 'Healing above full HP becomes a shield of light.' },
@@ -21,5 +22,6 @@ export const PASSIVES = {
   openWounds: { cls: 'rogue', name: 'Open Wounds', level: 10, perSecond: 0.15, time: 10, wounds: 5, about: 'Critical hits make a monster bleed.' },
   // Its numbers are the drain and healPerSecond of the berserker in classes.js.
   bloodThirst: { cls: 'berserker', name: 'Blood Thirst', level: 1, about: 'Dealing damage gives HP back.' },
+  huntingTogether: { cls: 'hunter', name: 'Hunting Together', level: 1, more: 0.4, time: 6, about: 'Burr the badger is always there. A bolt on a monster that Burr has bitten does more damage.' },
   slowVenom: { cls: 'witch', name: 'Slow Venom', level: 1, perSecond: 0.1, most: 10, time: 10, spread: 0.5, to: 2, reach: 150, faster: 1.5, about: 'Hits by the witch and her helpers add poison. It jumps on when a monster falls.' },
 };

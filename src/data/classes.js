@@ -7,9 +7,10 @@
 // luck: what differs from LUCK below.
 // stand: the last stand. A hit that would fell this hero does not: for time seconds nothing can, and part heal of max HP comes back.
 //   Again after every seconds, and at the start of a stage.
+// pet: a helper from helpers.js that is always there, see Hunting Together in passives.js.
 // strong: the strong hit, a part of the automatic attacks. It goes off every cd seconds, whenever a monster is in reach.
 //   It is not a skill: it is never on the skill bar or in the skill list, and it also goes off on Manual.
-//   power, hits and speed work as in skills.js. Its look is in skill-visuals.js, under its id.
+//   power, hits and speed work as in skills.js. push: how far it pushes a normal monster back. A boss stands firm. Its look is in skill-visuals.js, under its id.
 export const CLASSES = {
   fighter: {
     name: 'Fighter', about: 'Stands up close and soaks up hits.',
@@ -35,6 +36,11 @@ export const CLASSES = {
     name: 'Witch', about: 'Calls toadlings to stand in front, and poisons whole groups.', unlock: 10,
     hp: 85, hpUp: 9, atk: 9, atkUp: 1.9, range: 185, attackEvery: 1.2, shot: 'spore',
     strong: { id: 'thornSpit', name: 'Thorn Spit', cd: 5, power: 2, speed: 560, about: 'one sharp shot' },
+  },
+  hunter: {
+    name: 'Hunter', about: 'Shoots slowly and hard, with traps and a badger that fights along.', unlock: 15, pet: 'badger',
+    hp: 95, hpUp: 10, atk: 10.5, atkUp: 2.05, range: 170, attackEvery: 1.5, shot: 'bolt',
+    strong: { id: 'heavyBolt', name: 'Heavy Bolt', cd: 5, power: 2, push: 40, about: 'one heavy bolt that pushes a normal monster back' },
   },
   berserker: {
     name: 'Berserker', about: 'Slow and heavy. Most dangerous when badly hurt.', unlock: 20,

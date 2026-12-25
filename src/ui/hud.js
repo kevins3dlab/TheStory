@@ -2,7 +2,7 @@
 import { CLASSES } from '../data/classes.js';
 import { PASSIVES } from '../data/passives.js';
 import { SKILLS } from '../data/skills.js';
-import { maxHp } from '../rules/combat.js';
+import { maxHp, raidOver } from '../rules/combat.js';
 import { chestPercent, chestState } from '../rules/chest.js';
 import { rageOf } from '../rules/levels.js';
 import { hasPassive, passiveOf } from '../rules/passives.js';
@@ -262,7 +262,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAg
       showPassive(plates[h.cls], h);
       showLight(plates[h.cls], h);
       const part = h.hp / maxHp(h);
-      setText(state, h.fallen ? `Back in ${Math.ceil(h.reviveIn)}s` : `Lv ${h.level}, ${Math.ceil(h.hp)}/${maxHp(h)}`);
+      setText(state, h.fallen ? (raidOver(game) ? 'Down' : `Back in ${Math.ceil(h.reviveIn)}s`) : `Lv ${h.level}, ${Math.ceil(h.hp)}/${maxHp(h)}`);
       el.classList.toggle('down', h.fallen);
       meter.classList.toggle('low', part < 0.3);
       fill.style.transform = `scaleX(${part})`;

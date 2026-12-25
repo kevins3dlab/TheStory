@@ -8,9 +8,9 @@ Rules
 - Each step gets a task file and an OK before it is built.
 
 ## In the game
-Accounts and saves, three areas with 30 stages, gear with ranks and tiers, bag, map, chest, bench, six heroes (four from the start, then the witch and the berserker), a passive for each, effects that work together, Auto and Manual, menus with pages of their own, a skill bar with 4 real skills, a small kingdom with resources and upgrades, and the first boss raid, the Drowned Bell.
+Accounts and saves, three areas with 30 stages, gear with ranks and tiers, bag, map, chest, bench, seven heroes (four from the start, then the witch, the hunter and the berserker), a passive for each, effects that work together, Auto and Manual, menus with pages of their own, a skill bar with 4 real skills, a small kingdom with resources and upgrades, and the first boss raid, the Drowned Bell.
 
-**Where we are (2026-12-25):** the plan for the hunter is written and waits for the owner's OK (tasks/step12-hunter.md). After that: the monk, then the Chanter, the Stormguard and the chain fighter (order of these three still open), then the fourth place in the squad, then the list below from 6 on.
+**Where we are (2026-12-25):** the hunter and the countdown after raids are done (tasks/step12-hunter.md). Next: the plan for the monk, then the Chanter, the Stormguard and the chain fighter (order of these three still open), then the fourth place in the squad, then the list below from 6 on.
 
 ## Next, in this order
 1. ~~Small fixes from playing~~ Done and live since 2026-12-24 (tasks/step5-small-fixes.md)
@@ -22,8 +22,8 @@ Accounts and saves, three areas with 30 stages, gear with ranks and tiers, bag, 
    - ~~Witch~~ Done and live since 2026-12-25 (tasks/step10-witch.md): calls small helpers, and her passive is poison. Comes first, because poison is still missing and helpers are the base for the pet of the hunter. Poison spreads when a monster falls, and ticks faster on a chilled one. Could join after 1-10, where the rogue used to come.
    - Right after the witch, **a small real kingdom** (done, with the first boss raid; plan: tasks/step11-small-kingdom.md; owner, 2026-12-25), then the other heroes: collect resources, upgrade buildings, and open content with them, first more bag space and the first boss raid. Attacking friends comes later, because the server has to work those fights out. See KINGDOM.md. Gets a task file first.
    - ~~Three wishes from testers~~ Done 2026-12-25: a short building list (all walls in one button), arrows over buildings that can be upgraded, and portraits to go from hero to hero.
-   - **Next: Hunter** (plan: tasks/step12-hunter.md): crossbow, a pet that fights along, freezing traps or grenades. The second hero with freeze.
-   - **Monk:** testers asked for one (2026-12-24). Close up, with fists or a staff. What makes this hero special is still open, best something for filling the stagger bar.
+   - ~~Hunter~~ Done 2026-12-25 (tasks/step12-hunter.md): crossbow, Burr the badger, freezing traps. The second hero with freeze.
+   - **Next: Monk:** testers asked for one (2026-12-24). Close up, with fists or a staff. What makes this hero special is still open, best something for filling the stagger bar.
    - **Chain fighter:** mid range, a curved blade on a long chain, bleeding like the rogue. The second hero with bleed. Passive still open. Ideas: every hit in a row makes the next one stronger, or pulling monsters together.
    - **Two more after those** (owner, 2026-12-25: more to choose from, so nobody plays the same four for ever; a buffer, and a type that is still missing). Proposed, names and order still open:
      - **Chanter**, the buffer (owner, 2026-12-25: a chanter, or a graceful desert dancer, with a staff or fans; our own look). Proposed: two big war fans, because mage and witch have staffs and the monk may get one. Flowing cloth, gold, small bells, glowing signs in the air. Always one chant going: Wind (the squad attacks faster), Ember (hits harder) or Stone (takes less damage). Skills: change the chant, a fan wave that hurts and pushes, a short dance that lets a friend use a skill again at once. Passive: every skill of the squad adds a beat, and a full rhythm makes the chant twice as strong for a moment. No healing. Must not become a hero every team needs: only one chant at a time, and it helps fast attackers and skill users most.

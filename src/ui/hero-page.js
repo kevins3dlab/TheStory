@@ -1,5 +1,6 @@
 // The page of one hero: who they are, a way into the squad, and tabs. Only the open tab is built.
 import { CLASSES } from '../data/classes.js';
+import { HELPERS } from '../data/helpers.js';
 import { PASSIVES } from '../data/passives.js';
 import { SKILLS } from '../data/skills.js';
 import { rangeIn } from '../rules/combat.js';
@@ -27,12 +28,14 @@ const skillIcon = (id) => `<canvas class="skill-icon" data-skill="${id}" aria-hi
 const exact = (part) => `${Math.round(part * 1000) / 10}%`; // 3.5%
 
 // What each passive does, with its real numbers.
+const BURR = HELPERS.badger;
 const PASSIVE_WORDS = {
   shieldWall: (p) => `${exact(p.chance)} of all hits land on the shield. Such a hit does ${exact(p.block)} less damage, on top of what the shoes take off, and gives ${exact(p.heal)} of the missing HP back, so it helps most when badly hurt, but never more than ${exact(p.healPerSecond)} of max HP in a second. During Stand Firm every hit lands on the shield.`,
   overflow: (p) => `Every heal by the mage's skills also gives a shield of light worth ${exact(p.gift)} of the heal, and all healing above full HP goes into it too. The shield takes damage before the HP does. It holds up to ${exact(p.most)} of max HP and fades after ${p.time} seconds. A tap on a healing skill also works at full HP.`,
   piercing: (p) => `An arrow that hits a monster flies on to the next one behind it and does ${exact(p.share)} of the damage there. Arrows that hit a whole group do not fly on.`,
   openWounds: (p) => `A critical hit makes the monster bleed: ${exact(p.perSecond)} of that damage again every second, for ${p.time} seconds. Up to ${p.wounds} wounds add up, and every new critical hit starts the time again for all.`,
   slowVenom: (p) => `Every hit by the witch and her helpers leaves poison on the monster. One poison does ${exact(p.perSecond)} of her attack every second. Up to ${p.most} add up, for ${p.time} seconds, and every new one starts the time again. When the monster falls, half of its poison jumps to the ${p.to} closest ones. On a chilled or frozen monster it works ${exact(p.faster - 1)} faster.`,
+  huntingTogether: (p) => `Burr the badger is always there, with ${exact(BURR.hp)} of the hunter's HP and ${exact(BURR.atk)} of the attack. Every bite leaves a scent on the monster for ${p.time} seconds. The next bolt of a normal attack, Heavy Bolt or Barbed Bolts does ${exact(p.more)} more damage and uses it up. When Burr falls, it comes back after ${BURR.back} seconds, but not while the hunter is down.`,
   bloodThirst(p, { drain, drainRage, healPerSecond }) { return `${exact(drain)} of all damage comes back as HP, and up to ${exact(drain + drainRage)} when badly hurt, but never more than ${exact(healPerSecond)} of max HP in a second.`; },
 };
 

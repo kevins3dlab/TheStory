@@ -27,8 +27,9 @@ import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, replaceLostSkil
 // 12: also the witch and branches. An older page would throw both away.
 // 13: also the kingdom, and up to 80 items in the bag. An older page would throw away the kingdom and half of a big bag.
 // 14: also the Boss Gate and raids. An older page would throw both away, and put every building back to its first place.
+// 15: also the hunter and crossbows. An older page would throw both away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;

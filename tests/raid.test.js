@@ -7,7 +7,7 @@ import { CRACKS, HEX, MARK } from '../src/data/effects.js';
 import { BUILDINGS } from '../src/data/kingdom.js';
 import { MONSTERS } from '../src/data/monsters.js';
 import { HURRY, RAIDS, REWARD, RING, SHELL } from '../src/data/raids.js';
-import { changeLineup, enterStage, leaveRaid, maxHp, newGame, progressOf, startRaid, step, takeEvents, tapSkill, WIPE_PAUSE } from '../src/rules/combat.js';
+import { changeLineup, enterStage, leaveRaid, maxHp, newGame, progressOf, startRaid, step, takeEvents, tapSkill, choiceLeft, RAID_CHOICE } from '../src/rules/combat.js';
 import { armorOf, crack, getsThrough, noEffects, putOnShell } from '../src/rules/effects.js';
 import { hurdle, isFree, isLayout, mendLayout, move, runKingdom, startLayout, startUpgrade } from '../src/rules/kingdom.js';
 import { heroStats } from '../src/rules/levels.js';
@@ -276,7 +276,11 @@ test('a win: the full reward with an item, then back to the fight the squad was 
   assert.deepEqual([game.raids[ID].wins, game.raids[ID].best], [{ 3: 1 }, { 3: won.time }]);
   const after = progressOf(game);
   for (const same of ['stage', 'fight', 'cleared', 'best', 'chest', 'heroes', 'lineup']) assert.deepEqual(after[same], before[same], same);
-  const later = run(game, 4);
+  const spots = game.heroes.map((h) => h.x);
+  run(game, RAID_CHOICE - 1);
+  assert.ok(game.raid, 'the squad waits for the player');
+  assert.deepEqual(game.heroes.map((h) => h.x), spots, 'and stands still');
+  const later = run(game, 1.1);
   assert.deepEqual([game.raid, game.fight, game.stage, game.wipes, game.began], [null, 4, 15, 0, null]);
   assert.equal(of(later, 'raidleft').length, 0);
 });
@@ -292,7 +296,9 @@ test('a loss tells what happened, counts no wipe, and the squad goes back', () =
   assert.ok(Math.abs(part - 0.25) < 0.01);
   assert.deepEqual(of(events, 'raidlost'), [{ type: 'raidlost', id: ID, level: 1, part, rings: 6, stopped: 1, shells: 6, broken: 2 }]);
   assert.equal(of(events, 'wipe').length, 0);
-  const back = run(game, WIPE_PAUSE + 0.1);
+  run(game, RAID_CHOICE - 1);
+  assert.ok(game.raid && Math.abs(choiceLeft(game) - 1) < 0.1, 'the squad waits for the player');
+  const back = run(game, 1.1);
   assert.equal(of(back, 'raidleft').length, 0, 'or the panel with Again would go away');
   assert.deepEqual([game.raid, game.wipes, game.fight], [null, 2, 4]);
   assert.ok(game.heroes.every((h) => !h.fallen));
@@ -498,10 +504,18 @@ test('the Fight page: title, the way out, the result and its two buttons', (t) =
   assert.equal(part('raid-result').hidden, true);
   hud.update(game, [{ type: 'raidwin', id: ID, level: 2, time: 131.4, newBest: true, reward: { full: true, wood: 500, stone: 500, gold: 40000, waits: 0, left: 20, item: null, kept: true } }]);
   assert.equal(part('raid-result-more').textContent, 'You got 500 wood, 500 stone and 40,000 gold. Storehouse and camps are full: 20 left behind. The bag is full: the item waits until you make room.');
+  game.raid.won = true;
+  for (const [endIn, words] of [[10, 'Back to the stage (10)'], [6.2, 'Back to the stage (7)'], [0.01, 'Back to the stage (1)']]) {
+    game.raid.endIn = endIn;
+    hud.update(game, []);
+    assert.deepEqual([part('raid-back').textContent, part('raid-back').attributes['aria-label']], [words, 'Back to the stage']);
+  }
   part('raid-back').onclick();
   assert.deepEqual(calls, ['leave', [ID, 2], 'back']);
   leaveRaid(game);
+  part('raid-result').hidden = false;
   hud.update(game, []);
+  assert.equal(part('raid-back').textContent, 'Close', 'too late to choose, but the panel can still be read');
   assert.deepEqual([part('stage').textContent, part('raid-leave').hidden, part('repeat').hidden, part('gauge').hidden], ['Stage 2-5', true, false, false]);
 });
 

@@ -1,16 +1,18 @@
 # Design notes
 
 ## Squad and combat
-- Classes: melee fighter, archer, mage (healer and damage), the rogue (all four from the start, three of them fight), the witch, who joins after 1-10, and the berserker, who joins after 2-10. Levels to 60; skills unlock by level.
+- Classes: melee fighter, archer, mage (healer and damage), the rogue (all four from the start, three of them fight), the witch, who joins after 1-10, the hunter, who joins after 2-5, and the berserker, who joins after 2-10. Levels to 60; skills unlock by level.
 - Three fight, the others wait on the bench with half of the EXP. A squad hero 3 or more levels behind the best one there gets double EXP (step 3).
 - Critical hits do double damage. The rogue's also heal, with a limit for each hit and for each second.
 - Rage: the less HP the berserker has, the harder the hits, up to 80% more. Blood Thirst gives a part of all damage back as HP, also with a limit for each second.
-- Every class has one passive, a talent that is always on (step 6): Shield Wall, Overflow, Piercing, Open Wounds, Slow Venom and Blood Thirst. Four are learned at level 10, Slow Venom and Blood Thirst are there from the start. The level decides, so nothing is saved. Numbers: src/data/passives.js.
+- Every class has one passive, a talent that is always on (step 6): Shield Wall, Overflow, Piercing, Open Wounds, Slow Venom, Hunting Together and Blood Thirst. Four are learned at level 10, Slow Venom, Hunting Together and Blood Thirst are there from the start. The level decides, so nothing is saved. Numbers: src/data/passives.js.
   - A small round picture beside the name on the plate shows it. It cannot be pressed. The words are on the Passives tab.
   - Shield Wall is not the "less damage" of the shoes: shoes take a part of every hit, the shield only takes some hits. In the game the word block is not used for either.
   - Shield Wall gives back a part of the missing HP. So a fighter without a healer gets a lot from it, and one with a healer stays mortal.
 - Close-up heroes stand behind each other and strike past the ones in front, so nobody is hidden for long. After a fall two can stand close together for a few seconds.
 - Helpers (step 10): the witch calls toads who fight along for a while, at most three at once. They have a part of her HP and attack. Monsters attack whoever is closest, helpers too. They are not heroes: no EXP, gear or healing, and a try is lost when all heroes are down. Numbers: src/data/helpers.js, rules: src/rules/helpers.js, also meant for later helpers.
+- Pet (step 12): Burr the badger belongs to the hunter. A helper that stays, does not count towards the three, and comes back 10 seconds after a fall. Its bites leave a scent, and the next bolt there does 40% more.
+- Ice for two (step 12): a normal monster cannot be frozen again for 3 seconds after it thaws, so mage and hunter together cannot hold it for ever. By itself the hunter only freezes what is not in ice already.
 - Poison (step 10): every hit by the witch and her helpers adds one, up to 10. When the monster falls, half of it jumps to the two closest. It works faster on ice. Rules: src/rules/poison.js.
 - 4 places on the skill bar of each hero, and 5 skills to choose from, one of them from level 1.
 - Every class also has a strong hit, such as Heavy Swing. It is a part of the automatic attacks, also on Manual, and never on the skill bar: nothing there may feel like the normal attack (step 4).

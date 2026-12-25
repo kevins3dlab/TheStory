@@ -1,10 +1,11 @@
-// Armor, cracks in it, the mark of the archer, and ice. rules/combat.js decides when they happen.
+// Armor, cracks in it, the mark of the archer, the scent of a pet, and ice. rules/combat.js decides when they happen.
 import { CHILL, CRACKS, FREEZE, HEX, MARK, SHATTER } from '../data/effects.js';
+import { PASSIVES } from '../data/passives.js';
 import { MONSTERS } from '../data/monsters.js';
 import { SHELL } from '../data/raids.js';
 
 // How a monster starts a fight.
-export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false, hexFor: 0, poison: null, shell: null, openFor: 0 });
+export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false, hexFor: 0, freezeRest: 0, scentFor: 0, poison: null, shell: null, openFor: 0 });
 
 const fullArmor = (monster) => MONSTERS[monster.kind].armor ?? 0;
 // The part of every hit that the armor takes away right now, with the shell of a raid boss if it wears one.
@@ -49,10 +50,30 @@ export function hex(monster) {
 // The part of its damage that a monster does right now.
 export const forceOf = (monster) => (monster.hexFor > 0 ? 1 - HEX.less : 1);
 
+export function scent(monster) {
+  monster.scentFor = PASSIVES.huntingTogether.time;
+}
+// Uses the scent up. Gives back how many times as hard the hit is.
+export function follow(monster) {
+  if (!(monster.scentFor > 0)) return 1;
+  monster.scentFor = 0;
+  return 1 + PASSIVES.huntingTogether.more;
+}
+
+export const onIce = (monster) => monster.frozenFor > 0 || monster.chilledFor > 0;
+// Whether ice does something to it that it does not have already.
+export const iceTakes = (monster) => !onIce(monster) && !(monster.freezeRest > 0);
+
 // Whole ice around a normal monster, which also dazes it. A boss only gets slower. Doing it again renews both.
-export function freeze(monster) {
-  if (monster.boss) return Object.assign(monster, { chilledFor: CHILL.time, chillBurst: false });
-  return Object.assign(monster, { frozenFor: FREEZE.time, stunFor: Math.max(monster.stunFor, FREEZE.time) });
+// Whoever has thawed cannot be frozen or chilled again for a short time. That is counted from the end of the full time, also if the ice burst earlier.
+// chill: how long a boss is slower.
+export function freeze(monster, chill = CHILL.time) {
+  if (monster.freezeRest > 0 && !onIce(monster)) return monster;
+  if (monster.boss) { // a short chill never cuts a longer one
+    const left = Math.max(monster.chilledFor, chill);
+    return Object.assign(monster, { chilledFor: left, chillBurst: false, freezeRest: left + CHILL.rest });
+  }
+  return Object.assign(monster, { frozenFor: FREEZE.time, freezeRest: FREEZE.time + FREEZE.rest, stunFor: Math.max(monster.stunFor, FREEZE.time) });
 }
 
 export const paceOf = (monster) => (monster.chilledFor > 0 ? 1 - CHILL.slower : 1);
@@ -77,6 +98,8 @@ export function fadeEffects(monster, dt) {
   monster.chilledFor = Math.max(0, monster.chilledFor - dt);
   monster.markedFor = Math.max(0, monster.markedFor - dt);
   monster.hexFor = Math.max(0, monster.hexFor - dt);
+  monster.freezeRest = Math.max(0, monster.freezeRest - dt);
+  monster.scentFor = Math.max(0, monster.scentFor - dt);
   monster.cracksFor = Math.max(0, monster.cracksFor - dt);
   monster.openFor = Math.max(0, monster.openFor - dt);
   if (monster.shell && (monster.shell.left -= dt) <= 0) monster.shell = null;

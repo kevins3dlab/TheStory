@@ -184,7 +184,7 @@ test('no saved field gets lost between the game and the save', () => {
     stage: 7, fight: 3, gold: 99, repeat: true, bag: [item(50, 'hat')], nextItem: 60, cleared: 20, best: { 3: 61.5 }, began: 42.5, auto: false, chest: { count: 260, exp: 900, stage: 5 },
     kingdom: { stock: { wood: 5, stone: 6 }, camps: { wood: 7, stone: 8 }, levels: { hall: 3, lumber: 2, quarry: 2, store: 2, bossGate: 2 }, work: { id: 'store', until: 1e12 }, layout: { ...startLayout(), gate: { x: 11, y: 11 } } },
     raids: { drownedBell: { wait: 120, owed: 2, best: { 1: 99.5 }, wins: { 1: 4 } } },
-    lineup: ['archer', 'mage', 'fighter'], heroes: { fighter: hero('fighter', 'sword', 1), mage: hero('mage', 'staff', 5), archer: hero('archer', 'bow', 9), rogue: hero('rogue', 'dagger', 13), witch: hero('witch', 'branch', 21), berserker: hero('berserker', 'axe', 17) },
+    lineup: ['archer', 'mage', 'fighter'], heroes: { fighter: hero('fighter', 'sword', 1), mage: hero('mage', 'staff', 5), archer: hero('archer', 'bow', 9), rogue: hero('rogue', 'dagger', 13), witch: hero('witch', 'branch', 21), hunter: hero('hunter', 'crossbow', 25), berserker: hero('berserker', 'axe', 17) },
   };
   const compare = (value, fresh, path) => {
     assert.deepEqual(Object.keys(value).sort(), Object.keys(fresh).sort(), path);

@@ -38,6 +38,7 @@ test('each class walks up to its own range, stops there and attacks', () => {
     const game = newGame({ ...freshProgress(), stage: 21, cleared: 20 });
     changeLineup(game, [cls, ...['fighter', 'mage', 'archer'].filter((one) => one !== cls)].slice(0, 3));
     const h = only(game, cls);
+    h.strongIn = 1e9; // the hunter's would push the monster away
     const monster = dummy(game, 700, { stunFor: 1e9 });
     let firstHitAt = null;
     run(game, 12, () => {

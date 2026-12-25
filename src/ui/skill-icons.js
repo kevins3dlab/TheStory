@@ -13,7 +13,7 @@ const WOOD = '#a5683c';
 const GRIP = '#6b4028';
 
 // The corner and the frame, one colour for each class.
-const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8', witch: '#5f8f3a' };
+const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8', witch: '#5f8f3a', hunter: '#4a7fb0' };
 const ownerOf = (id) => SKILLS[id]?.cls ?? Object.keys(CLASSES).find((cls) => CLASSES[cls].strong.id === id);
 
 // Pens. s: filled shape with a dark outline. n: the same without the outline, for details. l: a line with a dark outline. t: a line without it.
@@ -37,6 +37,17 @@ const arrow = (p, x, y, turn, size = 1, head = STEEL, feathers = 1) => p.at(x, y
   p.l('M0 -6 V9', '#e6cf9f', 1.5);
   p.s('M0 -11.5 L4 -3.8 L0 -5.5 L-4 -3.8 Z', head);
   p.s('M0 5 L3.3 7.5 V11.5 L0 9.5 L-3.3 11.5 V7.5 Z', feathers);
+});
+const crossbow = (p, x, y, turn, size = 1) => p.at(x, y, turn, size, () => { // points up
+  p.l('M-9.5 -1 Q-8 -7.5 0 -7.5 Q8 -7.5 9.5 -1', STEEL, 2.2); p.t('M-9.5 -1 L0 3 L9.5 -1', '#ffffff', 1);
+  p.l('M0 -6 V10', WOOD, 3); p.s('M0 -12.5 L2.8 -7 H-2.8 Z', '#ffffff'); p.l('M0 -7 V2', '#e6cf9f', 1.2);
+});
+const paw = (p, x, y, size, color) => p.at(x, y, 0, size, () => { p.s('M0 -1 Q5 0 5 4.5 Q4 7.5 0 6.3 Q-4 7.5 -5 4.5 Q-5 0 0 -1 Z', color); for (const [a, b] of [[-6, -1.5], [-2.3, -5], [2.3, -5], [6, -1.5]]) p.d(a, b, 1.7, color); });
+// The head of Burr, from the front.
+const badger = (p, x, y, size) => p.at(x, y, 0, size, () => {
+  p.s('M-8.5 -5 Q-10 -9.5 -6.5 -9.5 Q-4.5 -9.5 -4 -7.5 Q0 -9 4 -7.5 Q4.5 -9.5 6.5 -9.5 Q10 -9.5 8.5 -5 Q9.5 1 5 5 L2.5 9.5 H-2.5 L-5 5 Q-9.5 1 -8.5 -5 Z', '#f1ece2');
+  p.n('M-3 -7.5 Q-8 -5.5 -8 -0.5 Q-7 3.5 -4.5 4.5 Q-2 0 -2 -7.5 Z M3 -7.5 Q8 -5.5 8 -0.5 Q7 3.5 4.5 4.5 Q2 0 2 -7.5 Z', '#2c2f42');
+  p.n('M-7 -2.5 L-2.8 -0.8 L-4 1 Q-6.5 0.5 -7 -2.5 Z M7 -2.5 L2.8 -0.8 L4 1 Q6.5 0.5 7 -2.5 Z', '#7fd4ff'); p.d(0, 7.8, 1.5, INK);
 });
 const bubble = (p, x, y, r, color) => { p.d(x, y, r, color); p.n(`M${x - r * 0.6} ${y - r * 0.1} Q${x - r * 0.5} ${y - r * 0.7} ${x + r * 0.1} ${y - r * 0.7} Q${x - r * 0.3} ${y - r * 0.4} ${x - r * 0.6} ${y - r * 0.1} Z`, '#ffffff'); };
 // The head of a toad, from the front.
@@ -102,6 +113,13 @@ export const ICONS = {
   spin: (p) => { p.l('M4 14.5 Q3 5 12 3.5 M20 9.5 Q21 19 12 20.5', 1, 2.2); dagger(p, 16.5, 7, 1.95, 0.8); dagger(p, 7.5, 17, 5.1, 0.8); },
   flurry: (p) => { for (const [y, long] of [[4, 11], [8.5, 8], [13, 6], [17.5, 8], [21.5, 11]]) p.l(`M1.8 ${y} H${long}`, y % 2 ? 2 : 1, 1.5); dagger(p, 15, 7.5, 1.35, 0.8); dagger(p, 15.5, 16.5, 1.8, 0.8); },
   dark: (p) => { p.s('M12 2 Q22 2 22 12 Q22 22 12 22 Q2 22 2 12 Q2 2 12 2 Z', 1); p.n('M13 4 Q20 6 20 12 Q20 18 13 20 Q7 17 7 12 Q7 7 13 4 Z', '#2a1550'); dagger(p, 13, 11.5, Math.PI, 1.15); },
+  // Hunter
+  bolt: (p) => { p.s('M1.5 17.5 L5 21.5 L15.5 11 L18 13.5 L22.5 1.5 L10.5 6 L13 8.5 Z', 1); p.n('M4.8 19.5 L14.5 9.8 L17.300 12 L21 3 L15.500 8.700 L4 18.500 Z', '#7f97b4'); p.l('M3 8 L6.5 9.5 M8.500 2.500 L9 5 M21 18 L18.500 16.500', 2, 1.5); },
+  trap: (p) => { p.l('M2 19 Q12 23.500 22 19', DARK_STEEL, 2.4); p.s('M2 18.500 Q1.500 7 6.500 5.500 L8.500 10 L10 6.500 L11 13 L12 9 L13 13 L14 6.500 L15.500 10 L17.500 5.500 Q22.500 7 22 18.500 L18.500 18.500 Q18.500 14 17 12.500 L14.500 18.500 H9.500 L7 12.500 Q5.500 14 5.500 18.500 Z', STEEL); p.d(12, 18, 2.6, 1); p.l('M12 1 V5 M10.200 2 L13.800 4 M13.800 2 L10.200 4', 1, 1.2); },
+  powder: (p) => { p.s('M9.500 8 H15 V10 Q20.500 12.500 19.500 17.500 Q17.500 22.500 12 22.500 Q6.500 22.500 4.800 17.500 Q4 12.500 9.500 10 Z', '#7d4c32'); p.n('M5.500 15 Q12 17.500 19 15 L18.800 18 Q12 20.500 5.500 18 Z', 1); p.l('M12.500 7 Q13 3.500 16.500 4', '#e6cf9f', 1.5); spark(p, 18.500, 4.500, 1, 2); p.n('M8 12.500 Q6.300 14 6.800 16 L8.300 14.300 Z', '#ffffff'); },
+  sic: (p) => { badger(p, 12, 12.5, 1.05); p.l('M1.500 4 L4 6 M12 0.800 V2.300 M22.500 4 L20 6', 2, 1.4); },
+  barbs: (p) => { for (const [x, y] of [[8, 16], [12, 12], [16, 8]]) p.at(x, y, 0.785, 0.95, () => { p.l('M0 -4 V9', '#c79a6a', 1.7); p.s('M0 -11 L4.500 -1.500 L1.500 -3.500 L0 -2 L-1.500 -3.500 L-4.500 -1.500 Z', 1); p.n('M0 -9.500 L3 -3.500 L0 -4.500 Z', 2); }); },
+  winter: (p) => { p.s('M1.500 21.500 L4 11 L7 16 L11.500 1.500 L15.500 14 L19 7.500 L22.500 21.500 Z', 1); p.n('M4 13 L5 20.500 H2.800 Z M11.500 4 L12.500 20.500 H8 Z M19 10 L19.700 20.500 H16.500 Z', 2); p.t('M1.500 22 H22.500', '#ffffff', 1.4); },
   // Berserker
   cleave: (p) => { p.t('M2.5 13 Q3.5 4.5 10 2', 1, 1.8); axe(p, 10.5, 12.5, 0.4, 0.92); p.s('M2 21.5 L4.5 17 L7 21.5 Z M17.5 21.5 L19.5 18 L22 21.5 Z', 2); },
   swing: (p) => { for (const [y, x] of [[0, 2], [4, 3], [8, 5.5]]) p.l(`M${x} ${9.5 + y} Q${9 + y * 0.3} ${12 + y} ${14 + y * 0.4} ${7 + y * 1.3}`, y === 4 ? 2 : 1, 1.9); axe(p, 12.5, 9.5, 1.05, 0.82); },
@@ -136,6 +154,7 @@ const PASSIVE_ICONS = {
     for (const x of [6.5, 11, 15.5]) p.l(`M${x + 2.5} 4 L${x - 1} 13`, 1, 1.6);
     for (const [x, y, size] of [[7, 17, 0.8], [12.5, 18.5, 1], [17, 15.5, 0.7]]) p.at(x, y, 0, size, () => { p.s('M0 -4 Q3.4 0 2.4 2 Q0 4 -2.4 2 Q-3.4 0 0 -4 Z', 1); p.n('M-1.2 0 Q-1.6 1.4 -0.4 2 Q-0.8 1 -1.2 0 Z', 2); });
   } },
+  huntingTogether: { cls: 'hunter', color: '224,156,90', accent: '232,246,255', draw: (p) => { crossbow(p, 9.5, 9, -0.6, 0.72); paw(p, 15.5, 15.5, 0.95, 1); } },
   bloodThirst: { cls: 'berserker', color: '205,34,58', accent: '255,200,190', draw: (p) => {
     p.s('M12 2.5 Q20 11 18.5 16 Q16.5 21 12 21 Q7.5 21 5.5 16 Q4 11 12 2.5 Z', 1); p.n('M8 13 Q7.5 17 10.5 18.8 Q9 16 8 13 Z', 2); axe(p, 12.5, 13.5, 0.4, 0.55);
   } },

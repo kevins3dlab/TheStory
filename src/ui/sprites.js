@@ -194,6 +194,7 @@ const LOOKS = {
   archer: { tip: -6.4, root: -0.9, low: 3.2, lash: 2, gaze: 0.62 }, // sly: slanted like a cat
   rogue: { tip: -4.8, root: -2.2, low: 4.6, lash: 2.3, gaze: 0.72 }, // wide awake, up to something
   berserker: { tip: -4.6, root: -0.4, low: 3.9, lash: 2.7, gaze: 0.5 }, // glaring: small irises under a hard lid
+  hunter: { tip: -2.4, root: -1.7, low: 3.6, lash: 2.4, gaze: 0.6 }, // patient: narrow and level, used to snow light
   witch: { tip: -4.2, root: -1.1, low: 4.2, lash: 2.9, gaze: 0.7 }, // knowing: heavy lids, slanted outwards
 };
 const SAD = { tip: -1.4, root: -4.4, low: 4.6, lash: 1.9, gaze: 0.76 };
@@ -236,6 +237,10 @@ const MOUTHS = {
     else b.line('M5 -1.400 Q8.400 0.800 12.800 -3.200', '#5a2233', 1.5);
     b.fill(mood === 'shout' ? 'M9.600 -2.700 L12.200 -3.500 L11.400 -0.200 Z' : 'M9.400 -1 L12 -2.700 L11.600 0.700 Z', '#fff6ec');
   },
+  hunter(b, mood) { // hardly seen in the beard
+    if (mood === 'shout') b.solid('M4.600 -2.600 Q8.600 -3.800 12.800 -3 Q12.200 1.400 8.600 1.500 Q5.400 1.400 4.600 -2.600 Z', '#4a1524', { sh: 0, li: 0, rim: 0, lw: 1.1, line: '#3a1420' });
+    else b.line('M5.400 -0.800 L11.800 -1.200', '#4a2433', 1.700);
+  },
   witch(b, mood) { // dark lips, one corner up
     if (mood === 'shout') b.solid('M5 -2.800 Q9 -3.800 12.600 -3.600 Q12.400 1.600 8.800 1.800 Q5.600 1.600 5 -2.800 Z', '#3a1030', { sh: 0, li: 0, rim: 0, lw: 1.3, line: '#6a2458' });
     else b.line('M5.200 -0.800 Q8.600 0.600 12.600 -2.800', '#6a2458', 1.9);
@@ -267,6 +272,7 @@ function brows(b, cls, color, mood) {
   if (cls === 'fighter') return b.line('M-4.200 -15.600 L5.400 -11.800 M10.200 -11.800 L17.200 -15.200', color, 3.3); // low, thick, almost touching
   if (cls === 'mage') return b.line('M-3.200 -15.400 Q0.500 -18 4.600 -16.200 M10.600 -16.200 Q14 -17.800 17 -15.400', color, 1.5); // high and at ease
   if (cls === 'berserker') return b.line('M-5 -17.400 L5 -11.800 M9.800 -11.800 L18 -16.800', color, 3.6); // steep and heavy
+  if (cls === 'hunter') return b.line('M-4.600 -14.800 L4.600 -13.200 M10.200 -13.200 L17.400 -14.800', color, 3.200); // bushy and level
   if (cls === 'witch') return b.line('M-4.400 -17 Q0 -16.800 4.800 -13.200 M10.200 -13.600 Q13.600 -17.400 18 -17.200', color, 2.1); // sharp and suspicious
   if (cls === 'rogue') return b.line('M-4 -15.200 L4.600 -14 M10.200 -14.400 Q14 -18 17.600 -17', color, 2); // one flat, one raised
   return b.line('M-4 -17.600 L4.800 -12.400 M10 -15.600 Q13 -20.500 18 -18.400', color, 2.3); // one down, one up
@@ -749,6 +755,91 @@ hero('branch light', (b) => {
   b.solid('M0 -6 Q6 -5.500 6 0 Q6 5.500 0 6 Q-6 5.500 -6 0 Q-6 -5.500 0 -6 Z', VENOM, { sh: 1.800, li: 1, rim: 0, lw: 1, shade: '#5aa83a', light: '#ffffff', line: '#2a4a1c', inside: () => { b.oval(1, 0.500, 2.300, 2.500, '#fbffd8'); b.oval(-2.800, 2.500, 1, 1, '#e8ffb0'); } });
 });
 
+// ---------- Hunter ----------
+// Weathered and patient: a trapper's hat of rust-red fur with brass snow goggles, a grey beard, a thick fur collar on a slate coat,
+// and a belt full of traps and flasks. The crossbow is as long as the hunter is tall.
+const SLATE = '#4d6a8a';
+const RUST = '#b5633a';
+const DEEP_RUST = '#6e3126';
+const BRASS = '#d9a44a';
+const FROSTY = '#9aa3b2'; // the beard
+const DEEP_FROSTY = '#565c76';
+const RIME = '#bfeaff';
+
+for (const mood of MOODS) hero(`hunter ${mood}`, (b) => {
+  const fur = { shade: DEEP_RUST, light: '#e8a672' };
+  b.solid('M-9 -18 Q-21 -16 -20 -4 L-24 2 L-18 3 L-19 9 L-13 6 L-9 9 L-6 2 L-4 -12 Z', RUST, { ...fur, sh: 3.400, li: 1.300, rim: 1.300, inside: () => b.line('M-15 -11 L-17 -3 M-11 -7 L-13 3', DEEP_RUST, 1.300) }); // ear flap
+  face(b, { cls: 'hunter', skin: '#e0ab80', iris: ['#2c5a86', '#a8e2ff'], mood });
+  // The beard leaves the mouth free
+  b.solid('M-9.500 -12 L-6.500 -11 Q-5 -4 1 -3.200 Q4 -5.400 8.600 -4 Q12.600 -5.400 15 -3.600 Q18 -5 18.600 -10 L20 -5 Q20 2 16.500 5 L15.500 9 L11.500 7.500 L8.500 11.500 L5 8 L0.500 10 L-1 6.500 L-6 6 Q-10.500 -2 -9.500 -12 Z M4 -2.400 Q8.600 -3.600 13.400 -2.600 Q12.800 2.300 8.600 2.300 Q4.800 2.200 4 -2.400 Z', FROSTY, {
+    sh: 2.200, li: 1, rim: 0, lw: 1, shade: DEEP_FROSTY, light: '#dfe6ee', inside: () => b.line('M-5 -3 L-2 4 M1 0 L2.500 6.500 M8.600 4.500 V8.500 M14.500 0.500 L13 5.500', DEEP_FROSTY, 1),
+  });
+  if (mood !== 'blink') { b.clip('M4 -2.400 Q8.600 -3.600 13.400 -2.600 Q12.800 2.300 8.600 2.300 Q4.800 2.200 4 -2.400 Z', () => { b.fill('M0 -6 H18 V5 H0 Z', mix('#e0ab80', '#8c3a62', 0.300)); if (mood === 'sad') b.line('M5.500 0.600 Q8.400 -1.600 11.500 0.200', '#4a2433', 1.500); else MOUTHS.hunter(b, mood); }); }
+  brows(b, 'hunter', '#5d6076', mood);
+  if (mood !== 'sad') b.line('M14.500 -17 L18 -4.500', '#b06a58', 1.300, 0.850); // an old scar over the far eye
+  // The hat: a slate crown with a wide, shaggy brim
+  b.solid('M-15 -19 Q-18 -38 2 -40 Q22 -39 21.500 -19 Z', SLATE, { sh: 4, li: 1.400, rim: 1.400, inside: () => b.line('M2 -41 V-28 M-8 -38 Q-11 -31 -10 -24 M13 -37 Q16 -31 15 -24', '#2a3a58', 1.200) });
+  b.solid('M-17 -14 L-21 -18 L-18 -21 L-21.500 -26 L-15.500 -26.500 L-14 -31 L-8 -28.500 L-3 -32.500 L1.500 -29 L8 -32.500 L11.500 -28.500 L18 -30.500 L18.500 -26 L25 -25 L22.500 -20 L25.500 -16 L20 -13.500 Q14 -17.500 8 -17.500 Q-3 -18 -9 -13.500 Z', RUST, {
+    ...fur, sh: 3, li: 1.500, rim: 1.300, inside: () => b.line('M-14 -22 L-16 -18 M-7 -25 L-8.500 -20 M15 -24 L16.500 -19 M20 -22 L20.500 -18', DEEP_RUST, 1.300),
+  });
+  // Snow goggles, pushed up
+  b.line('M-15.500 -23 Q3 -29 22 -23', '#3a2630', 3.200);
+  for (const [x, r] of [[1.500, 5.600], [13.800, 5]]) {
+    b.solid(new Path2D(`M${x - r} -26 a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0 Z`), BRASS, { sh: 1.500, li: 0.900, rim: 0, lw: 1.100 });
+    b.oval(x, -26, r * 0.660, r * 0.660, '#1f4a70'); b.oval(x + 0.400, -25.200, r * 0.500, r * 0.480, '#5fb8ea'); b.line(`M${x - 1.600} -27 L${x + 0.900} -28.600`, '#ffffff', 1.300);
+  }
+});
+
+hero('hunter cape', (b) => { // the split end of the long coat
+  b.solid('M-7 -1 L7 -1 Q8 8 9 17 L3.500 15 L2 21 L-3 17 L-8 23 L-11 16.500 L-19 19 Q-13 8 -7 -1 Z', '#3a4f70', { sh: 3.600, li: 0.900, rim: 1.300, inside: () => { b.line('M1 1 Q0 9 -2 17 M-3 1 Q-7 9 -10 16', '#22304e', 1.400); b.fill('M-20 17 L-11 13.500 L-8 20 L-3 14 L2 18 L3.500 12 L10 14 V26 H-22 Z', RUST, 0.900); } });
+});
+hero('hunter leg', (b) => {
+  b.solid('M-4.200 -3 L4.500 -3 L4.500 5 L-4.200 5 Z', '#4a4048', { sh: 1.500, li: 0, rim: 0, lw: 1 });
+  b.solid('M-5 4 L5 4 L5 6.500 Q11 7 12 11 L-5.400 11 Z', '#6f4a35', { sh: 2, rim: 0.900, inside: () => { b.fill('M-7 9.500 H14 V12 H-7 Z', '#33222a'); b.line('M3 7.500 L6.500 8.500', BRASS, 1.200); } });
+  b.solid('M-6.200 1 L-2 0 L1 1 L5 0 L6.600 4.200 L4 6.800 L1.500 5 L-1 7.200 L-3.500 5 L-5.600 6.800 Z', RUST, { sh: 1.700, li: 0.800, rim: 0.700, lw: 1.100, shade: DEEP_RUST });
+});
+hero('hunter body', (b) => {
+  b.solid('M-9.500 -4 L12 -4 L14.500 5.500 L8 4.500 L5.500 7 L1.500 4 L-5 7.500 L-13 5.500 Z', '#3f587a', { sh: 2.800, rim: 1.200 }); // coat
+  b.solid('M-9 -16.500 Q1 -19.500 11.500 -16.500 L13 -7 L11.500 0 Q1 2.500 -10 0 L-12 -7 Z', SLATE, {
+    sh: 3.500, li: 1.200, rim: 1.200, inside: () => { b.fill('M-14 -20 H16 V-13 Q1 -8 -14 -13 Z', '#24324e', 0.600); b.line('M5 -13 V-2', '#2a3a58', 1.200); for (const y of [-9, -5.500]) b.oval(7.200, y, 1.100, 1.100, BRASS); },
+  });
+  b.line('M-9.500 -13 L9 -1.500', lineOf('#6f4a35'), 4.400); b.line('M-9.500 -13 L9 -1.500', '#8d5f40', 2.800);
+  b.solid('M-11.500 -3.500 Q1 -1 13 -3.500 V1.200 Q1 3.800 -11.500 1.200 Z', '#6f4a35', { sh: 1.300, li: 0.700, rim: 0, lw: 1.100 });
+  b.solid('M0 -4.200 H6.500 V2.400 H0 Z', BRASS, { sh: 1.300, li: 0.800, rim: 0, lw: 1 });
+  // On the belt: a cold flask and the teeth of a trap
+  b.shine(11, 4, 8, GLOW.ice, 0.800);
+  b.solid('M9 -1 H13 V1.500 Q16 3.500 15 7 Q13.500 9 11 9 Q8.500 9 7 7 Q6 3.500 9 1.500 Z', '#8fdcff', { sh: 1.400, li: 0.900, rim: 0, lw: 1.100, shade: '#3f86c0', light: '#ffffff', line: '#1d3a5a' });
+  b.solid('M-13 1 A5.500 5.500 0 1 0 -2.500 3 L-4.500 3.400 L-5.500 1 L-7 4 L-8.800 0.800 L-10 3.600 Z', '#8a93a4', { sh: 1.300, li: 0.700, rim: 0, lw: 1.100 });
+});
+hero('hunter collar', (b) => { // thick fur around the neck
+  b.solid('M-13 -1 L-17.500 -4 L-13.500 -7 L-14 -11.500 L-7 -10.500 Q1 -13 9 -10.500 L16 -11.500 L15 -7 L19 -3.500 L14 -1 L14.500 4 L9 2.500 L6 6 L2.500 2.500 L-2 6 L-5 2.500 L-10.500 4.500 Z', RUST, {
+    sh: 2.900, li: 1.300, rim: 1.200, shade: DEEP_RUST, light: '#e8a672', inside: () => b.line('M-10 -5 L-11.500 0 M-4 -4 L-5 1 M3 -4 L3 1 M10 -5 L11.500 0', DEEP_RUST, 1.300),
+  });
+});
+hero('hunter arm', (b) => {
+  b.solid('M-3.600 -2.500 L3.800 -2.500 L4 5 L-4 5 Z', SLATE, { sh: 1.600, li: 0.800, rim: 0.900, lw: 1.100 });
+  b.solid('M-4 6.500 L4.200 6.500 L4 11.500 Q0 14 -3.800 11.500 Z', '#6f4a35', { sh: 1.500, rim: 0.600, lw: 1.100 });
+  b.solid('M-5 3.500 L-1.500 2.800 L1.500 3.600 L5.200 2.800 L4.800 7 L1.800 6.200 L-1.500 7.500 L-4.800 6.600 Z', RUST, { sh: 1.200, li: 0.600, rim: 0.500, lw: 1, shade: DEEP_RUST });
+});
+// Points to the front, the trigger hand at (0, 0). The string is drawn by the pose, because it moves.
+hero('crossbow', (b) => {
+  b.shine(22, 0, 17, GLOW.ice, 0.400);
+  for (const s of [-1, 1]) {
+    b.solid(`M19 ${s * 1.500} Q26 ${s * 8} 19.500 ${s * 16} Q16.500 ${s * 20} 10.500 ${s * 22.500} L10 ${s * 19.500} Q14.500 ${s * 17} 16.500 ${s * 13} Q19.500 ${s * 7.500} 15.500 ${s * 2.500} Z`, '#8a99ae', { sh: 1.500, li: 1.100, rim: 0.800 });
+    b.line(`M20.500 ${s * 6} L17.500 ${s * 7} M19.600 ${s * 11} L16.600 ${s * 11.200}`, BRASS, 1.700);
+  }
+  b.solid('M-17 -2.500 Q-19.500 4 -15 8.500 L-10 6.500 Q-7 3.200 -2 3 L20 2.800 L24.500 0 L20 -2.600 L-4 -3 Z', '#7d4c32', { sh: 1.900, li: 1, rim: 0.900, lw: 1.200, inside: () => b.line('M-14 2 Q-9 0.500 -3 0.600 M4 1 H17', '#4a2a24', 1) });
+  b.solid('M12 -4.200 H20.500 V4.200 H12 Z', BRASS, { sh: 1.500, li: 0.900, rim: 0.400, lw: 1.100 });
+  b.solid('M-3 -5.500 H2.500 V-2.300 H-3 Z', BRASS, { sh: 1, li: 0.600, rim: 0, lw: 1 }); // the nut
+  b.line('M-1 3 Q0 7 3.500 6.500', '#4a2a24', 1.700);
+  b.oval(16.300, 0, 1.900, 1.900, RIME);
+});
+hero('bolt', (b) => { // short and heavy, its head at the front
+  b.line('M-13 0 H6', '#33222a', 4.200); b.line('M-13 0 H6', '#c79a6a', 2.400);
+  b.solid('M4 -4.800 L15 0 L4 4.800 L6.500 0 Z', '#d3e4f2', { sh: 0, rim: 0, lw: 1.200, line: '#223a5c', inside: () => b.fill('M2 0 H16 V6 H2 Z', '#8aa4c4') });
+  b.solid('M-9 0 L-12 -4.600 H-17.500 L-14.500 0 L-17.500 4.600 H-12 Z', RUST, { sh: 0, li: 0.700, rim: 0, lw: 1 });
+});
+
 // ---------- Moving the heroes ----------
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const between = (a, b, t) => a + (b - a) * t;
@@ -922,6 +1013,41 @@ const HEROES = {
       k.at(13, -20.5, -1.1 - hit * 0.25 - power * 0.8, () => k.put('witch arm'), 1, 1.15);
     },
   },
+  hunter: {
+    behind({ k, wind }) {
+      k.at(-1, -23, 0.08 + wind * 0.07, () => k.put('hunter cape'), 1.05, 1, -wind * 0.09);
+    },
+    front({ k, ctx, p, hit, power, wind, breath, mood, swing, step }) {
+      // Attack: a heavy, level shot that kicks the whole body back, then the string is pulled again. Skill: one hand high, the other holds the bow.
+      const shot = swing > 0 ? smooth(0, 0.1, p) * (1 - smooth(0.62, 0.95, p)) : 0; // the string is loose
+      const kick = swing > 0 ? smooth(0, 0.1, p) * (1 - smooth(0.12, 0.5, p)) : 0;
+      const lean = 0.04 - kick * 0.16 - power * 0.1;
+      const x = 13 - kick * 8 - power * 2;
+      const y = -14 + breath * 0.4 - step * 0.6 + power * 2;
+      const turn = -0.05 - kick * 0.24 + power * 0.28 + step * 0.02;
+      const arm = (sx, sy, d) => { // from the shoulder to a place on the stock
+        const dx = x + Math.cos(turn) * d - sx;
+        const dy = y + Math.sin(turn) * d - sy;
+        k.at(sx, sy, Math.atan2(-dx, dy), () => k.put('hunter arm'), 1, Math.max(0.8, Math.hypot(dx, dy) / 11));
+      };
+      arm(14 - kick * 3, -21.5, 9); // the far hand carries the front
+      k.at(1, -12.5, lean * 0.6, () => k.put('hunter body'), 1.02, 0.95 + breath * 0.012, wind * 0.02);
+      k.at(1 - kick * 2, -21.5, lean + wind * 0.015, () => k.put('hunter collar'), 1.05, 0.95 + breath * 0.02);
+      k.at(3 - kick * 3, -27.5 + breath * 0.2, lean * 0.8 + breath * 0.008, () => k.put(`hunter ${mood}`));
+      k.at(x, y, turn, () => {
+        const pull = between(-1, 11, shot);
+        if (hit || power) glow(ctx, 22, 0, 22 + power * 8, Math.max(kick * 0.9, power * 0.6), GLOW.ice);
+        k.put('crossbow');
+        ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(10.5, -21.5); ctx.lineTo(pull, -3.5); ctx.lineTo(10.5, 21.5); ctx.stroke();
+        if (shot < 0.3) k.at(12, -3.8, 0, () => k.put('bolt'), 0.9, 0.9);
+      });
+      if (power) { // the near hand goes up, with a cold light in it
+        k.at(-8, -21.5, 0.6 + power * 2, () => k.put('hunter arm'), 1, 1 + power * 0.35);
+        glow(ctx, -8 - Math.sin(0.6 + power * 2) * 17, -21.5 + Math.cos(0.6 + power * 2) * 17, 16 + power * 6, power * 0.9, GLOW.ice);
+      } else arm(-8 - kick * 2, -21.5, -4);
+    },
+  },
   berserker: {
     behind({ k, wind }) {
       k.at(-3, -23, 0.1 + wind * 0.07, () => k.put('berserker cape'), 1.05, 1, -wind * 0.09);
@@ -1014,6 +1140,7 @@ export function drawFallen(ctx, cls, since, time) {
     k.at(4, -1, 1.5, () => { k.at(2.5, -37, 0, () => k.put('branch light')); k.put('branch'); }, 0.85, 0.85);
   }
   if (cls === 'rogue') { k.at(33, -3, 1.4, () => k.put('dagger')); k.at(-27, -2, -1.75, () => k.put('dagger')); }
+  if (cls === 'hunter') k.at(30, -5, 0.08, () => k.put('crossbow'), 0.85, 0.6);
   if (cls === 'berserker') k.at(-19, -4, -1.5, () => k.put('axe'), 0.9, 0.9);
   if (cls === 'archer') { k.at(29, -4, 1.45, () => k.put('bow'), 0.85, 0.85); k.at(-24, -2, 0.1, () => k.put('arrow')); }
   k.at(0, 0, 0, () => {
@@ -1022,6 +1149,7 @@ export function drawFallen(ctx, cls, since, time) {
     k.at(-3, -4, -0.1, () => k.put(`${cls} body`), 1, 0.92 + sob * 0.01);
     k.at(11, -4.5, -1.3, () => k.put(`${cls} leg`), 1.05, 1.2);
     if (cls === 'berserker') k.at(-2, -13.5, 0, () => k.put('berserker fur'), 0.95, 0.9);
+    if (cls === 'hunter') k.at(-1, -13, 0, () => k.put('hunter collar'), 0.95, 0.85);
     k.at(1, -15.5 + sob * 0.35, 0.2 + sob * 0.012, () => {
       if (cls === 'fighter') k.at(-3, -31, -0.55, () => k.put('plume'), 0.9, 0.8);
       if (cls === 'rogue') k.at(-11, -22, -0.75, () => k.put('rogue ribbons'), 0.85, 0.75);
@@ -1543,9 +1671,63 @@ for (const [name, color, old] of [['toadling', TOAD, false], ['croaker', OLD_TOA
   hero(`${name} foot`, (b) => b.solid('M-3 -9 L3 -9 L3.500 -2 L9 -1 Q9.500 1.200 7 1.500 H-3 Q-4.500 -3 -3 -9 Z', mix(color, '#2c3a2c', 0.100), { sh: 1.500, li: 0.800, rim: 0 }));
 }
 
-// Helpers hop. swing: 1 just attacked, 0 finished.
+// Burr, the frost badger of the hunter: low, wide and grumpy, with ice crystals on its back.
+const COAT = '#6d7488';
+const NIGHT_FUR = '#2c2f42';
+const SNOW = '#f1ece2';
+const crystal = (b, x, y, size, turn) => b.at(x, y, turn, () => {
+  b.ctx.scale(size, size);
+  b.shine(0, -8, 12, GLOW.ice, 0.600);
+  b.solid('M-4 2 L-4.500 -9 L0 -17 L4.500 -10 L4 2 Z', '#8fdcff', { sh: 0, li: 0.900, rim: 0, lw: 1.100, light: '#ffffff', line: '#1d4468', inside: () => { b.fill('M-6 3 V-10 L0 -18 L-0.500 3 Z', '#4a9fd6'); b.fill('M-0.500 -13 L1.800 -9.500 L1.500 -3 L-0.300 -4 Z', '#f0fbff'); } });
+});
+hero('badger body', (b) => {
+  for (const [x, y, size, turn] of [[-17, -22, 0.850, -0.550], [-1, -26.500, 0.950, 0.120], [-9, -26, 1.250, -0.180]]) crystal(b, x, y, size, turn);
+  b.solid('M-25 -10 L-31 -12 L-28 -16 L-32 -20 L-25 -21 Q-20 -28 -8 -28 Q8 -29 17 -22 L20 -8 Q17 -3 12 -5 L8 -1 L4 -5 L-1 -1 L-5 -5 L-10 -1 L-14 -5 L-19 -2 L-21 -7 Z', COAT, {
+    sh: 4.500, li: 1.500, rim: 1.400, rimColor: '#ffe39a', shade: '#3a3f58', light: '#a9b2c4',
+    inside: () => { b.line('M-19 -18 L-22 -12 M-12 -21 L-14 -14 M-4 -21 L-5 -14 M4 -21 L4 -15 M-14 -11 L-16 -7 M-5 -11 L-6 -7 M5 -11 L5 -7', '#3a3f58', 1.500); b.fill('M-24 -27 Q-8 -32 14 -26 L12 -23.500 Q-8 -28 -22 -22 Z', '#cfe9f8', 0.800); }, // frost along the back
+  });
+});
+for (const open of [false, true]) hero(`badger head${open ? ' open' : ''}`, (b) => { // the neck at (0, 0)
+  b.solid('M-6 -13 Q-9 -20 -4 -21 Q1 -20 1 -14 Z', NIGHT_FUR, { sh: 1.200, li: 0.800, rim: 0.900, inside: () => b.oval(-3.300, -16.500, 1.500, 2.200, '#b07a86') }); // ear
+  if (open) b.solid('M6 1 L21 0 Q20 7 12 7.500 Q6 7 6 1 Z', '#5a1c34', { sh: 0, li: 0, rim: 0, lw: 1.200, inside: () => { b.oval(13, 6, 5, 2.200, '#f08a96'); b.fill('M9 8 L10.500 3 L12.500 8 Z M16 7 L17.500 2.500 L19 6 Z', '#ffffff'); } });
+  b.solid('M-9 -7 L-12 -2 L-8 -1 L-9 5 L-3 3 L1 7 L5 3 Q14 4.500 22 1 Q26 -1.500 24.500 -5 Q19 -9 13 -12 Q6 -18 -3 -15.500 Q-9 -13 -9 -7 Z', SNOW, {
+    sh: 2.800, li: 1, rim: 1.100, shade: '#a9a4b4',
+    inside: () => { b.fill('M-11 -12 Q2 -14 9 -7.500 Q15 -4.500 24 -4 L23 -1.500 Q13 -0.500 7 -3 Q0 -4.500 -6 1 L-12 -1 Z', NIGHT_FUR); }, // the stripe through the eye
+  });
+  if (open) b.fill('M12 2.200 L13.600 6.500 L15.200 2 Z M19 1.500 L20.300 5 L21.600 0.800 Z', '#ffffff');
+  else b.line('M10 1.800 Q15 0.200 21 0.800', '#4a3a4c', 1.300);
+  b.oval(24, -4.800, 2.500, 2, '#1c1726'); b.oval(24.300, -5.500, 0.900, 0.600, '#8f93a8');
+  b.oval(8.500, -6.600, 3, 2.700, '#e8f8ff'); b.oval(9.200, -6.200, 2.100, 2, '#4ab4ee'); b.oval(9.600, -6.100, 0.900, 1.400, '#101626'); b.oval(10.300, -7, 0.600, 0.600, '#ffffff');
+  b.line('M4.500 -10.500 L12.500 -7.600', '#ffffff', 2.300); // a frown of white fur
+  b.line('M4.700 -9.300 L12.300 -6.700', '#101626', 1);
+});
+hero('badger leg', (b) => b.solid('M-5 -9 L5 -9 L5.500 -2 L9 -1 L8.500 1.800 H-5 Q-7 -3 -5 -9 Z', NIGHT_FUR, { sh: 1.700, li: 0.900, rim: 0.700, inside: () => {}, }));
+hero('badger claws', (b) => b.solid('M-0.500 -1 L4 1.200 L-0.500 1.800 Z M-5 -0.500 L-0.500 1.700 L-5 2 Z', '#e8eef6', { sh: 0, li: 0, rim: 0, lw: 0.900 }));
+hero('badger tail', (b) => b.solid('M3 -4 Q-4 -10 -11 -8 L-8 -5 L-13 -3 L-8 -1 L-10 3 Q-2 4 3 1 Z', COAT, { sh: 1.800, li: 0.900, rim: 1, shade: '#3a3f58' }));
+
+function drawBadger(ctx, k, { time, walking, swing }) {
+  const trot = walking ? Math.sin(time * 13) : 0;
+  const bite = Math.sin(swing * Math.PI);
+  const breath = Math.sin(time * 2.8);
+  const bob = walking ? Math.abs(Math.cos(time * 13)) * 2 : breath * 0.4;
+  ctx.save();
+  ctx.translate(bite * 11, 0);
+  ctx.scale(0.8, 0.86);
+  const leg = (x, turn, lift, size = 1) => k.at(x, -1 - lift, turn, () => { k.at(8, 0, 0, () => k.put('badger claws')); k.put('badger leg'); }, size, size);
+  leg(-13, trot * 0.35, Math.max(0, trot) * 2, 0.92);
+  leg(11 + bite * 4, -trot * 0.35 - bite * 0.3, Math.max(0, -trot) * 2 + bite * 4, 0.92);
+  k.at(-26, -15 - bob, -breath * 0.1 - bite * 0.4, () => k.put('badger tail'));
+  k.at(0, -2 - bob, -bite * 0.1, () => k.put('badger body'), 1, 1 + breath * 0.012);
+  k.at(17 + bite * 4, -14 - bob - bite * 2, -bite * 0.16 + breath * 0.02, () => k.put(bite > 0.25 ? 'badger head open' : 'badger head'));
+  leg(-19, -trot * 0.35, Math.max(0, -trot) * 2);
+  leg(6 + bite * 5, trot * 0.35 - bite * 0.35, Math.max(0, trot) * 2 + bite * 3);
+  ctx.restore();
+}
+
+// Helpers hop, Burr trots. swing: 1 just attacked, 0 finished.
 export function drawHelper(ctx, kind, { time = 0, walking = false, swing = 0, flash = 0 }) {
   const k = puppet(ctx, flash);
+  if (kind === 'badger') return drawBadger(ctx, k, { time, walking, swing });
   const size = kind === 'croaker' ? 1.6 : 0.82;
   const beat = kind === 'croaker' ? 5.5 : 9;
   const hop = walking ? Math.abs(Math.sin(time * beat)) : 0;
@@ -1570,6 +1752,10 @@ export function drawShot(ctx, shot, time) {
     ctx.fillStyle = 'rgba(132,240,236,.35)';
     ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(-16, -2); ctx.lineTo(-16, 2); ctx.fill();
     puppet(ctx).put('arrow');
+  } else if (shot.kind === 'bolt') {
+    ctx.fillStyle = 'rgba(214,232,246,.5)';
+    ctx.beginPath(); ctx.moveTo(-46, 0); ctx.lineTo(-12, -2.6); ctx.lineTo(-12, 2.6); ctx.fill();
+    puppet(ctx).put('bolt');
   } else if (shot.kind === 'spore') {
     const r = 5 + Math.sin(time * 24) * 0.8;
     for (const [x, y, size] of [[-12, 2, 2.6], [-19, -2, 1.9], [-26, 1.5, 1.2]]) { ctx.fillStyle = 'rgba(150,235,70,.6)'; ctx.beginPath(); ctx.arc(x, y + Math.sin(time * 20 + x) * 1.5, size, 0, 7); ctx.fill(); }

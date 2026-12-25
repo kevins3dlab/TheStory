@@ -2,7 +2,7 @@
 import { CHEST } from '../data/chest.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
-import { maxHp, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
+import { maxHp, RAID_CHOICE, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { rageOf } from '../rules/levels.js';
 import { areaName, stageName } from '../rules/stages.js';
 import { drawBackdrop, drawForeground, drawHall } from './backdrop.js';
@@ -30,13 +30,17 @@ const TARGET = '#ffa53d';
 const VENOM = '#b4f25a';
 const HEX = '#c98be6';
 const BUBBLES = 7; // poison, from the first bubble on a monster to the most of them
-const HELPERS = { toadling: { shadow: 17, bar: 21 }, croaker: { shadow: 40, bar: 56 } };
+const HELPERS = { toadling: { shadow: 17, bar: 21 }, croaker: { shadow: 40, bar: 56 }, badger: { shadow: 26, bar: 34 } };
+const COLD = '#9fdcff'; // Burr and the traps
+const SCENT = '#ffbe7a';
+const LEAP_TIME = 0.32; // Burr in the air
+const SHOVE_TIME = 0.22; // pushed back by a heavy bolt
 const ICE = '#8fdcff';
 const LIGHT = '190,232,255'; // the shield of light, see Overflow in data/passives.js
 const ROW = 18; // room for the row of effects above an HP bar, so numbers do not cover it
 const SHIELD_FADES = 1.5; // seconds
 const STILL = 0.4; // the moment at which dazed and beaten monsters are drawn
-const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [36, -50] }; // where shots leave the bow and the staff
+const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [36, -50], hunter: [36, -16] }; // where shots leave the bow and the staff
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
 
 export function createFightView(canvas) {
@@ -127,6 +131,10 @@ export function createFightView(canvas) {
           break;
         }
         moving(e.hero ?? e.monster).flash = 1;
+        if (e.scent) { // the bolt found the scent of Burr's bite
+          text(`scent ${e.monster}`, e.x + 6, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 : 0, 88), e.amount, SCENT, 22, 0.9);
+          break;
+        }
         if (e.held) text(`held ${e.hero}`, e.x, GROUND - 90, e.held, '#bfe6ff', 17);
         if (e.hero) { if (e.amount || !e.held) text(`hurt ${e.hero}`, e.x, GROUND - 74, e.amount, '#ff9d8a', 15); }
         else if (e.crit) {
@@ -162,7 +170,14 @@ export function createFightView(canvas) {
         if (!lessMotion.matches) shake = Math.max(shake, 0.8);
         break;
       case 'dodge': moving(e.hero).slip = 1; text(`dodge ${e.hero}`, e.x, GROUND - 84, 'Dodge!', '#e9f7c4', 16, 0.7); break;
-      case 'call': add({ kind: 'sprout', x: e.x, up: 18, size: e.kind === 'croaker' ? 2 : 1, life: 0.5 }); break;
+      case 'leap': Object.assign(moving(`helper ${e.helper}`), { leap: 1, from: e.x - e.toX }); break;
+      case 'snap':
+        add({ kind: 'snap', x: e.x, up: 0, radius: e.radius, life: 0.7 });
+        if (!lessMotion.matches) shake = Math.max(shake, 0.4);
+        break;
+      case 'scent': add({ kind: 'scent', x: e.x, up: heartOf(monster), life: 0.4 }); break;
+      case 'push': if (monster) Object.assign(moving(e.monster), { shove: 1, by: e.x - e.toX }); break;
+      case 'call': add({ kind: 'sprout', cold: e.kind === 'badger', x: e.x, up: 18, size: e.kind === 'croaker' ? 2 : 1, life: 0.5 }); break;
       case 'helperattack': moving(`helper ${e.helper}`).swing = 1; break;
       case 'helperhurt': moving(`helper ${e.helper}`).flash = 1; break;
       case 'helpergone': delete motion[`helper ${e.helper}`]; add({ kind: 'gone', x: e.x, helper: e.kind, life: 0.5 }); break;
@@ -220,6 +235,8 @@ export function createFightView(canvas) {
       motion[key].swing = Math.max(0, motion[key].swing - dt / swingTime(key));
       motion[key].flash = Math.max(0, motion[key].flash - dt / FLASH_TIME);
       motion[key].slip = Math.max(0, (motion[key].slip ?? 0) - dt / SLIP_TIME);
+      if (motion[key].leap) motion[key].leap = Math.max(0, motion[key].leap - dt / LEAP_TIME);
+      if (motion[key].shove) motion[key].shove = Math.max(0, motion[key].shove - dt / SHOVE_TIME);
       motion[key].cast = Math.max(0, motion[key].cast - dt / CAST_TIME);
     }
     for (const e of effects) e.age += dt;
@@ -242,6 +259,7 @@ export function createFightView(canvas) {
     // Behind the squad, so it never covers anybody.
     for (const e of effects) if (e.kind === 'chest') drawBroken(e);
     if (game.chest.here) drawStandingChest(game.chest.here);
+    for (const trap of game.traps ?? []) drawTrap(trap);
     // Furthest away first. A boss stands behind its helpers.
     const crowd = [...game.monsters].sort((a, b) => lane(a) - lane(b));
     for (const monster of crowd) drawOneMonster(monster);
@@ -263,9 +281,9 @@ export function createFightView(canvas) {
     ctx.translate(0, GROUND + 8);
     for (const monster of crowd) drawMonsterBar(monster);
     drawAllAilments(crowd, dt);
-    for (const helper of helpers) hpBar(helper.x, 19, HELPERS[helper.kind].bar, helper.hp / helper.maxHp, VENOM);
+    for (const helper of helpers) hpBar(helper.x, 19, HELPERS[helper.kind].bar, helper.hp / helper.maxHp, helper.kind === 'badger' ? COLD : VENOM);
     for (const hero of game.heroes) if (!hero.fallen) drawHeroBar(hero);
-    for (const hero of game.heroes) if (hero.fallen) drawDown(hero, game.wipeIn > 0 ? WIPE_PAUSE - game.wipeIn : 0);
+    for (const hero of game.heroes) if (hero.fallen) drawDown(hero, game.wipeIn > 0 ? (game.raid ? RAID_CHOICE : WIPE_PAUSE) - game.wipeIn : 0, !(game.raid && game.wipeIn > 0));
     ctx.translate(0, -GROUND - 8);
     for (const e of effects) if (e.kind === 'ring') drawRing(e);
     for (const t of texts) if (!isName(t)) drawText(t, game.camera);
@@ -388,10 +406,18 @@ export function createFightView(canvas) {
   }
 
   function drawOneHelper(helper) {
-    const { swing, flash } = moving(`helper ${helper.id}`);
+    const { swing, flash, leap = 0, from = 0 } = moving(`helper ${helper.id}`);
+    const calm = lessMotion.matches;
     ctx.save();
-    ctx.translate(helper.x, helper.kind === 'croaker' ? 0 : 5); // the small ones a little nearer than the heroes
+    ctx.translate(helper.x + (calm ? 0 : from * leap), helper.kind === 'croaker' ? 0 : 5); // the small ones a little nearer than the heroes
     shadow(HELPERS[helper.kind].shadow);
+    if (helper.luresFor > 0) { // everybody goes for Burr now
+      const beat = calm ? 0 : Math.sin(time * 9) * 0.15;
+      glow(ctx, 0, -14, 52, 0.55 + beat, '255,150,80');
+      ctx.strokeStyle = `rgba(255,190,122,${0.8 + beat})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 2, 36, 8, 0, 0, 7); ctx.stroke();
+    }
+    if (leap && !calm) ctx.translate(0, -Math.sin(leap * Math.PI) * 34);
     if (helper.left < 2 && !lessMotion.matches) ctx.globalAlpha = 0.72 + Math.sin(time * 14) * 0.2; // soon gone
     ctx.scale(helper.dir || 1, 1);
     drawHelper(ctx, helper.kind, { time: (lessMotion.matches ? 0 : time) + helper.id * 0.4, walking: helper.moving && !lessMotion.matches, swing: lessMotion.matches ? 0 : swing, flash: flash * 0.6 });
@@ -408,8 +434,29 @@ export function createFightView(canvas) {
     ctx.scale(1 + t * 0.3, 1 - t * 0.85);
     drawHelper(ctx, e.helper, { flash: 0.3 });
     ctx.restore();
-    ctx.fillStyle = VENOM;
+    ctx.fillStyle = e.helper === 'badger' ? COLD : VENOM;
     for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc((i - 2.5) * 9, -8 - t * (18 + (i % 3) * 13), 3.5 * (1 - t) + 0.8, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+
+  // An open trap on the ground: two jaws and a cold light. It blinks before it is gone.
+  function drawTrap({ x, left, radius }) {
+    const calm = lessMotion.matches;
+    ctx.save();
+    ctx.translate(x, 5);
+    if (left < 2 && !calm) ctx.globalAlpha = 0.7 + Math.sin(time * 14) * 0.3;
+    glow(ctx, 0, -2, 46, 0.6 + (calm ? 0 : Math.sin(time * 4) * 0.15), '104,190,240');
+    ctx.strokeStyle = 'rgba(159,220,255,.55)'; ctx.lineWidth = 2; ctx.setLineDash([7, 7]);
+    ctx.beginPath(); ctx.ellipse(0, 0, radius, 11, 0, 0, 7); ctx.stroke();
+    ctx.setLineDash([]);
+    for (const side of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(side * 3, 3);
+      for (let i = 0; i < 5; i++) { const a = i / 4; const [px, py] = [side * (6 + 19 * a), 3 - 11 * Math.sin(a * 1.9)]; ctx.lineTo(px, py - 8); ctx.lineTo(px + side * 2.4, py); }
+      ctx.lineTo(side * 22, 5); ctx.closePath();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#16202b'; ctx.stroke();
+      ctx.fillStyle = side < 0 ? '#93a5ba' : '#dbe7f2'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(0, 1, 5, 0, 7); ctx.fillStyle = '#d9f5ff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#2a6ea8'; ctx.stroke();
     ctx.restore();
   }
 
@@ -485,11 +532,13 @@ export function createFightView(canvas) {
   }
 
   // paused: the countdown stands still while everyone is down, but the last hero still has to finish falling.
-  function drawDown(hero, paused) {
+  // counts: false after a lost raid, where nobody gets up again and the panel has a countdown of its own.
+  function drawDown(hero, paused, counts) {
     ctx.save();
     ctx.translate(hero.x, 14);
     shadow(34);
     drawFallen(ctx, hero.cls, REVIVE_TIME - hero.reviveIn + paused, time);
+    if (!counts) return ctx.restore();
     // Countdown in a paper lantern
     ctx.translate(0, -74 + Math.sin(time * 2) * 2);
     glow(ctx, 0, 0, 34, 0.45);
@@ -503,12 +552,12 @@ export function createFightView(canvas) {
 
   function drawOneMonster(monster) {
     const dazed = monster.stunFor > 0;
-    const { flash, away = 0, swing: started } = moving(monster.id);
+    const { flash, away = 0, swing: started, shove = 0, by = 0 } = moving(monster.id);
     const swing = dazed ? 0 : started;
     const { size } = MONSTERS[monster.kind];
     const lunge = lessMotion.matches ? 0 : Math.sin(swing * Math.PI); // from the second row it jumps at the hero and back
     ctx.save();
-    ctx.translate(monster.x + monster.dir * lunge * Math.max(0, away - 34), lane(monster));
+    ctx.translate(monster.x + monster.dir * lunge * Math.max(0, away - 34) + (lessMotion.matches ? 0 : by * shove * shove), lane(monster));
     shadow(monster.boss ? 70 : 22);
     ctx.save();
     ctx.translate(0, -lunge * Math.min(16, away * 0.2));
@@ -601,9 +650,34 @@ export function createFightView(canvas) {
     // A helper pops out of the ground.
     sprout: (e, t) => at(e, t, () => {
       const far = lessMotion.matches ? 0.6 : Math.sqrt(t);
-      glow(ctx, 0, 0, 46 * e.size, 0.8 * (1 - t), '150,235,70');
-      ctx.fillStyle = VENOM;
+      glow(ctx, 0, 0, 46 * e.size, 0.8 * (1 - t), e.cold ? '120,200,255' : '150,235,70');
+      ctx.fillStyle = e.cold ? COLD : VENOM;
       for (let i = 0; i < 9; i++) { const a = Math.PI * (i / 8); ctx.beginPath(); ctx.arc(-Math.cos(a) * 34 * e.size * far, 16 - Math.sin(a) * 40 * e.size * far, 4.5 * (1 - t) + 0.8, 0, 7); ctx.fill(); }
+    }),
+    // The trap closes: a burst of ice out of the ground.
+    snap: (e, t) => at(e, t, () => {
+      const p = lessMotion.matches ? 0.8 : 1 - (1 - Math.min(1, t * 2.6)) ** 3;
+      glow(ctx, 0, -16, e.radius * 1.2, 0.9 * (1 - t), '104,190,240');
+      ctx.beginPath(); ctx.ellipse(0, 5, e.radius * p, 14 * p, 0, 0, 7);
+      ctx.lineWidth = 6 * (1 - t) + 1; ctx.strokeStyle = '#e4f8ff'; ctx.stroke();
+      for (let i = 0; i < 9; i++) {
+        const x = (i / 8 - 0.5) * 1.8 * e.radius * p;
+        const h = (24 + (i % 3) * 13 + (4 - Math.abs(i - 4)) * 5) * p;
+        ctx.beginPath(); ctx.moveTo(x - 7, 6); ctx.lineTo(x + (i - 4) * 4, 6 - h); ctx.lineTo(x + 7, 6); ctx.closePath();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#1d4468'; ctx.stroke();
+        ctx.fillStyle = i % 2 ? '#f2fcff' : '#7ccdf5'; ctx.fill();
+      }
+    }),
+    // The bite of Burr: two rows of teeth.
+    scent: (e, t) => at(e, t, () => {
+      const gap = lessMotion.matches ? 8 : 22 * (1 - Math.min(1, t * 3)) + 4;
+      for (const side of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(-19, side * (gap + 11));
+        for (let i = 0; i < 4; i++) { ctx.lineTo(-14 + i * 9.5, side * gap); ctx.lineTo(-9.5 + i * 9.5, side * (gap + 9)); }
+        ctx.quadraticCurveTo(0, side * (gap + 19), -19, side * (gap + 11)); ctx.closePath();
+        ctx.lineWidth = 3; ctx.strokeStyle = '#16202b'; ctx.stroke();
+        ctx.fillStyle = '#fff6e6'; ctx.fill();
+      }
     }),
     // The poison of a fallen monster jumps to the next one: a trail of green puffs.
     spread: (e, t) => at(e, t * 0.6, () => {
@@ -671,6 +745,10 @@ export function createFightView(canvas) {
   ];
   AILMENTS.push({ // an eye
     count: (monster) => (monster.hexFor > 0 ? 1 : 0), once: true, color: HEX, draw: () => { ctx.moveTo(-7.5, 0); ctx.quadraticCurveTo(0, -8.5, 7.5, 0); ctx.quadraticCurveTo(0, 8.5, -7.5, 0); }, over: () => { ctx.moveTo(0, -2.6); ctx.lineTo(0, 2.6); ctx.moveTo(1.2, -1.5); ctx.lineTo(1.2, 1.5); },
+  });
+  AILMENTS.push({ // a paw: the next bolt of the hunter hits harder
+    count: (monster) => (monster.scentFor > 0 ? 1 : 0), once: true, color: SCENT,
+    draw: () => { ctx.ellipse(0, 3, 5, 3.8, 0, 0, 7); for (const [x, y] of [[-5.5, -1.5], [-2, -4.8], [2, -4.8], [5.5, -1.5]]) { ctx.moveTo(x + 1.9, y); ctx.arc(x, y, 1.9, 0, 7); } },
   });
   const suffers = (monster) => !!monster && AILMENTS.some((one) => one.count(monster));
   const AILMENT_WIDTH = { counted: 34, once: 18 };
