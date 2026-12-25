@@ -185,9 +185,9 @@ export const NEW_SHAPES = {
     },
     hit({ ctx, t, radius }) {
       const p = out(clamp(held(t, 12) * 4)) * (1 - clamp(t * 2.6 - 1.5));
-      for (let i = 0; i < 6; i++) spike(ctx, (i / 5 - 0.5) * 1.7 * radius, 7, (16 + pick(i + 4) * 18) * p, 8, (i - 2.5) * 9, ['#2a1c14', '#5c4230', '#8a6644', '#bc9468', '#e8cca0']);
-      dust(ctx, 0, t, radius, 8);
-      scatter(9, t, radius, 74, (x, y, a, i, s) => shard(ctx, x, y - 10, a, 9 * s, 3.4 * s, i % 3 ? WOOD : COLD));
+      for (let i = 0; i < 4; i++) spike(ctx, (i / 3 - 0.5) * 1.7 * radius, 7, (20 + pick(i + 4) * 16) * p, 9, (i - 1.5) * 13, ['#2a1c14', '#5c4230', '#8a6644', '#bc9468', '#e8cca0']);
+      dust(ctx, 0, t, radius, 6);
+      scatter(6, t, radius, 74, (x, y, a, i, s) => shard(ctx, x, y - 10, a, 9 * s, 3.4 * s, i % 3 ? WOOD : COLD));
     },
   },
   smallAndGreen: {

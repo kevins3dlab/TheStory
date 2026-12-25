@@ -1,5 +1,5 @@
 # Step 14: Cooler skills, and two more for every hero
-Status: part 1 and the ultimates (step 23) are done. The rules of part 2 are built (2026-12-25), its drawings are next. Then part 3.
+Status: part 1 and the ultimates (step 23) are done. Part 2, the skills at level 16, is built and drawn too (2026-12-25). Next is part 3, the skills at level 26.
 Goal: every hero gets what makes the hunter so much fun: parts that work together, and a moment that feels powerful.
 
 All names and numbers are first guesses. Measuring decides.
