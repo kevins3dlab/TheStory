@@ -78,7 +78,7 @@ export function createMapPage({ onEnter }) {
     const best = game.best[chosen];
     setText($('map-stage'), `Stage ${stageName(chosen)}, ${areaName(chosen)}`);
     setText($('map-state'), `${about}${chosen === game.stage ? ' The squad is here. Enter starts it again.' : ''}`);
-    setText($('map-boss'), bossWords(chosen));
+    for (const [part, words] of Object.entries(bossWords(chosen))) setText($(`map-boss-${part}`), words);
     $('map-enter').disabled = state === 'locked';
     setText($('map-best'), best === undefined ? 'None yet' : timeText(best));
     setText($('map-gear'), `Tier ${tier}, ${TIERS[tier - 1].name}`);

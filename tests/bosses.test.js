@@ -360,20 +360,22 @@ test('the Map page names the boss of the chosen stage and says in one short line
   const { part } = fakePage(t);
   const page = createMapPage({ onEnter() {} });
   page.open(newGame(sanitise({ stage: 6 })));
-  assert.equal(part('map-boss').textContent, 'Boss: The Overflow. Winds up and hits everybody. A daze or ice stops it.');
+  const shown = () => ['name', 'trick', 'counter'].map((one) => part(`map-boss-${one}`).textContent);
+  assert.deepEqual(shown(), ['The Overflow', 'Winds up and hits everybody.', 'A daze or ice stops it.']);
   const click = new Event('click');
   Object.defineProperties(click, { detail: { value: 1 }, target: { value: { closest: () => ({ dataset: { do: 'choose', value: '9' } }) } } });
   part('map-page').dispatchEvent(click);
-  assert.equal(part('map-boss').textContent, `Boss: Stone Jaw. Hides and takes much less damage. ${TRICKS.hide.cracks} cracks bring it out.`);
+  assert.deepEqual(shown(), ['Stone Jaw', 'Hides and takes much less damage.', `${TRICKS.hide.cracks} cracks bring it out.`]);
 });
 
 test('the words fit on a phone, and no other numbers are in them than the real ones', () => {
   for (let stage = 1; stage <= MAX_STAGE; stage++) {
     const words = bossWords(stage);
-    assert.ok(words.length <= 100, words); // at most 3 lines at 320 px
+    assert.deepEqual(Object.keys(words), ['name', 'trick', 'counter']);
+    for (const one of Object.values(words)) assert.ok(one.length > 0 && one.length <= 60, one); // at most 2 lines at 320 px
     const { name, trick } = BOSSES[STAGE_BOSSES[stage - 1]];
-    assert.ok(words.startsWith(`Boss: ${name}. `));
-    assert.deepEqual(words.match(/\d+/g) ?? [], TRICKS[trick]?.cracks ? [String(TRICKS[trick].cracks)] : [], words);
+    assert.equal(words.name, name);
+    assert.deepEqual(`${words.trick} ${words.counter}`.match(/\d+/g) ?? [], TRICKS[trick]?.cracks ? [String(TRICKS[trick].cracks)] : [], name);
   }
   for (const [skill, does] of [['frostNap', 'freeze'], ['shieldBump', 'stun'], ['heavyHex', 'hex'], ['shieldBump', 'cracks']]) assert.ok(SKILLS[skill][does], 'what helps exists');
 });

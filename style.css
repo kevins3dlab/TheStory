@@ -273,6 +273,10 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 #map-info dl { display: grid; gap: 6px; margin: 0; }
 #map-info dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; border-top: 1px solid var(--dusk); padding-top: 6px; }
 #map-info dt { color: var(--soft); }
+#map-info #map-boss { gap: 3px; padding: 8px 10px; border-left: 3px solid var(--red); border-radius: 6px; background: var(--deep); }
+#map-info #map-boss div { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 0 8px; border: 0; padding: 0; }
+#map-boss dt { font-weight: bold; }
+#map-info #map-boss-name { color: var(--amber); font-weight: bold; }
 #map-info dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 /* Kingdom */
