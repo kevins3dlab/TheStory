@@ -6,11 +6,11 @@ import { seeded } from './simulate.js';
 import { STAGE_BOSSES } from '../src/data/bosses.js';
 import { CLASSES } from '../src/data/classes.js';
 import { MAX_STAGE } from '../src/data/monsters.js';
-import { ULTIMATE, ULTIMATES } from '../src/data/ultimates.js';
+import { CHARGE, ULTIMATE, ULTIMATES } from '../src/data/ultimates.js';
 import { changeLineup, enterStage, maxHp, newGame, progressOf, startRaid, step, takeEvents, tapUltimate, REVIVE_TIME, WIPE_PAUSE } from '../src/rules/combat.js';
 import { heroStats } from '../src/rules/levels.js';
 import { freshHero, freshProgress, unlockSkills } from '../src/rules/team.js';
-import { ultimateOf, ultimateOfClass } from '../src/rules/ultimates.js';
+import { chargeUp, earn, restUlt, ultimateOf, ultimateOfClass } from '../src/rules/ultimates.js';
 import { sanitise } from '../src/save.js';
 import { createFightView } from '../src/ui/fight.js';
 
@@ -62,7 +62,6 @@ const lost = (m) => m.maxHp - m.hp;
 
 test('every class has exactly one, from level 15, and the words have the real numbers', () => {
   assert.deepEqual(Object.values(ULTIMATES).map((u) => u.cls).sort(), Object.keys(CLASSES).sort());
-  assert.equal(ULTIMATE.charge, 50);
   for (const [id, u] of Object.entries(ULTIMATES)) {
     assert.deepEqual([u.level, ultimateOfClass(u.cls), ultimateOf({ cls: u.cls, level: 14 }), ultimateOf({ cls: u.cls, level: 15 })], [15, id, null, id]);
     assert.ok(u.about.length > 60 && u.about.length <= 150, `${id}: ${u.about.length}`);
@@ -81,20 +80,53 @@ test('every class has exactly one, from level 15, and the words have the real nu
 
 // ---------- the charge ----------
 
-test('it is ready after 50 seconds of fighting, and only then can it be used', () => {
+test('just standing in the fight fills it in 80 seconds, and only when it is full can it be used', () => {
   const { game, hero } = facing('fighter');
   assert.equal(hero.ult.charge, 0);
-  run(game, 25, quiet);
+  assert.equal(CHARGE.slow, 80);
+  run(game, 40, quiet);
   assert.ok(Math.abs(hero.ult.charge - 0.5) < 0.02, String(hero.ult.charge));
   assert.equal(tapUltimate(game, 'fighter'), false);
-  assert.equal(of(run(game, 24, quiet), 'ultimate').length, 0);
-  run(game, 1.5, quiet);
+  assert.equal(of(run(game, 38, quiet), 'ultimate').length, 0);
+  run(game, 2.5, quiet);
   assert.equal(hero.ult.charge, 1);
   assert.equal(of(run(game, 5, quiet), 'ultimate').length, 0, 'on Manual it waits for the tap');
   assert.ok(tapUltimate(game, 'fighter'));
   assert.deepEqual(of(run(game, 0.1, quiet), 'ultimate').map(({ hero: cls, id }) => [cls, id]), [['fighter', 'skyfallSlam']]);
   assert.ok(hero.ult.charge < 0.02);
   assert.equal(tapUltimate(game, 'fighter'), false);
+});
+
+test('every class fills it faster with its own job, never faster than the limit, and more damage changes nothing', () => {
+  const hero = (cls) => ({ cls, level: 20, ult: restUlt() });
+  for (const [cls, jobs] of Object.entries(CHARGE.jobs)) for (const what in jobs) {
+    const h = hero(cls);
+    earn(h, what);
+    assert.ok(Math.abs(h.ult.charge - jobs[what]) < 1e-9, `${cls} ${what}`);
+    const other = hero(cls === 'mage' ? 'archer' : 'mage');
+    earn(other, what);
+    assert.equal(other.ult.charge, 0, 'only for the class whose job it is');
+  }
+  assert.deepEqual(Object.keys(CHARGE.jobs).sort(), Object.values(ULTIMATES).map((u) => u.cls).sort());
+  const h = hero('rogue');
+  for (let i = 0; i < 1000; i++) earn(h, 'crit');
+  assert.ok(Math.abs(h.ult.charge - CHARGE.most * CHARGE.saved) < 1e-9);
+  for (let i = 0; i < 200; i++) { chargeUp(h, 0.05); earn(h, 'crit', 50); }
+  assert.ok(Math.abs(h.ult.charge - (CHARGE.most * (CHARGE.saved + 10) + 10 / CHARGE.slow)) < 0.001, String(h.ult.charge));
+});
+
+test('a knocked down boss fills the bar of everybody who stands, but not while the own ultimate goes on', () => {
+  const { game, hero, boss } = facing('fighter');
+  Object.assign(find(game, 'archer'), { fallen: true, hp: 0, reviveIn: 1e9 });
+  const mage = find(game, 'mage');
+  hero.ult.charge = 1;
+  assert.ok(tapUltimate(game, 'fighter'));
+  run(game, 0.1, quiet);
+  boss.stagger.fill = 1;
+  const before = mage.ult.charge;
+  assert.equal(of(run(game, 0.1, quiet), 'stagger').length, 1);
+  assert.ok(mage.ult.charge >= before + CHARGE.big);
+  assert.deepEqual([hero.ult.charge, find(game, 'archer').ult.charge], [0, 0]);
 });
 
 test('nothing to fight, a chest, too low a level or lying on the road: no charge', () => {
@@ -104,7 +136,7 @@ test('nothing to fight, a chest, too low a level or lying on the road: no charge
   Object.assign(find(game, 'archer'), { fallen: true, hp: 0, reviveIn: 1e9 });
   find(game, 'archer').ult.charge = 0.4;
   run(game, 10, quiet);
-  assert.ok(hero.ult.charge > 0.19);
+  assert.ok(hero.ult.charge > 0.12);
   assert.deepEqual([mage.ult.charge, find(game, 'archer').ult.charge], [0, 0.4]);
   mage.ult.charge = 1;
   assert.equal(tapUltimate(game, 'mage'), false);
@@ -409,7 +441,7 @@ test('The Great Badger: back and forth, freezes at first, more damage on ice, an
 
 // ---------- in the game ----------
 
-test('Auto plays with every squad on stages and in a raid: everybody uses it, one at a time, about every 50 seconds', () => {
+test('Auto plays with every squad on stages and in a raid: everybody uses it, one at a time, and never sooner than CHARGE allows', () => {
   for (const [i, lineup] of [START, ['berserker', 'fighter', 'witch', 'hunter'], ['berserker', 'mage', 'hunter', 'archer']].entries()) for (const raid of [false, true]) {
     const progress = Object.assign(freshProgress(), { stage: 20, cleared: 20, repeat: true, lineup, heroes: everybody(30) });
     progress.kingdom.levels.bossGate = 1;
@@ -424,7 +456,7 @@ test('Auto plays with every squad on stages and in a raid: everybody uses it, on
         if (e.type === 'ultimate') {
           assert.equal(going, null);
           going = e.hero;
-          assert.ok(at[e.hero] === undefined || time - at[e.hero] >= ULTIMATE.charge - 0.1);
+          assert.ok(at[e.hero] === undefined || time - at[e.hero] >= 25, `${e.hero} ${time - at[e.hero]}`);
           at[e.hero] = time;
         }
         if (e.type === 'ultend') { assert.equal(e.hero, going); going = null; }

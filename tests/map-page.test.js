@@ -167,7 +167,7 @@ test('the button of the ultimate: locked, filling, ready, waiting and going off,
   assert.deepEqual(show(), { time: 'Lv 15', says: 'Learned at level 15', marks: 'locked', off: 'true' });
   fighter.level = 15;
   fighter.ult.charge = 0.5;
-  assert.deepEqual(show(), { time: '25s', says: 'Filling up while the squad fights', marks: '', off: 'true' });
+  assert.deepEqual(show(), { time: '50%', says: 'Filling up while the squad fights', marks: '', off: 'true' });
   fighter.ult.charge = 1;
   assert.deepEqual(show(), { time: 'Ready!', says: 'Ready', marks: 'ready', off: 'false' });
   fighter.ult.wanted = 4;

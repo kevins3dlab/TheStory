@@ -380,7 +380,7 @@ test('the Powers tab: real numbers, and when it is learned', () => {
   const words = (cls, level) => TABS.passives.html(null, { cls, level, gear: {} }).replace(/<[^>]*>/g, ' ');
   assert.match(words('fighter', 9), /Shield Wall.*Learned at level 10\./s);
   assert.match(words('fighter', 14), /Skyfall Slam.*Learned at level 15\./s);
-  assert.match(words('fighter', 15), /Ready after every 50 seconds of fighting/);
+  assert.match(words('fighter', 15), /Fills up while you fight.*Faster for the fighter: taking hits/s);
   assert.doesNotMatch(words('fighter', 15), /Learned at/);
   assert.match(words('fighter', 10), new RegExp(`${shieldWall.chance * 100}% of all hits land on the shield.*${shieldWall.heal * 100}% of the missing HP back`, 's'));
   assert.match(words('mage', 10), new RegExp(`up to ${overflow.most * 100}% of max HP and fades after ${overflow.time} seconds`));

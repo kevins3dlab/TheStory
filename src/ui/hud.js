@@ -2,14 +2,14 @@
 import { CLASSES } from '../data/classes.js';
 import { PASSIVES } from '../data/passives.js';
 import { SKILLS } from '../data/skills.js';
-import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
+import { ULTIMATES } from '../data/ultimates.js';
 import { maxHp, raidOver } from '../rules/combat.js';
 import { chestPercent, chestState } from '../rules/chest.js';
 import { rageOf } from '../rules/levels.js';
 import { hasPassive, passivesOf } from '../rules/passives.js';
 import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
-import { inUltimate, isReady, ultimateOf, ultimateOfClass } from '../rules/ultimates.js';
+import { inUltimate, isBig, isReady, ultimateOf, ultimateOfClass } from '../rules/ultimates.js';
 import { found, nameOf } from './gear-parts.js';
 import { builtWords, bundleWords } from './kingdom-words.js';
 import { expOf } from './heroes-page.js';
@@ -23,6 +23,7 @@ const setText = (el, words) => { if (el.textContent !== words) el.textContent = 
 const SHOW_DROPS = 4000;
 const STUCK = 3; // after every so many wipes in a row, point at the map
 const LEVEL_GLOW = 1200;
+const BIG_GLOW = 700; // the ultimates after a big moment
 const GROUP_DROPS = 2000; // drops this close together share one message
 
 // words: on the button. name: for screen readers, without the number, so it is not read out with every monster.
@@ -81,7 +82,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
       });
       const big = el.querySelector('.ult');
       if (big) keepDrawn(big.querySelector('canvas'), (c) => drawUltIcon(c, ultimateOfClass(h.cls)));
-      plates[h.cls] = { ult: big && { button: big, time: big.querySelector('.time'), say: el.querySelector('.ult-say'), part: -1, state: '' }, slots, el, state: el.querySelector('.state'), meter: el.querySelector('.meter'), fill: el.querySelector('i'), light: el.querySelector('.meter b'), lit: '', passive: el.querySelector('.passive'), learned: null, exp: el.querySelector('.exp'), expFill: el.querySelector('.exp i'), expSay: el.querySelector('.exp-say'), glowUntil: 0, glows: false };
+      plates[h.cls] = { ult: big && { button: big, time: big.querySelector('.time'), say: el.querySelector('.ult-say'), part: -1, state: '', litUntil: 0 }, slots, el, state: el.querySelector('.state'), meter: el.querySelector('.meter'), fill: el.querySelector('i'), light: el.querySelector('.meter b'), lit: '', passive: el.querySelector('.passive'), learned: null, exp: el.querySelector('.exp'), expFill: el.querySelector('.exp i'), expSay: el.querySelector('.exp-say'), glowUntil: 0, glows: false };
       return el;
     }));
   }
@@ -96,7 +97,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     return `<button type="button" class="ult" data-ult="${cls}" aria-label="${ULTIMATES[id].name}, ultimate" title="${ULTIMATES[id].name}" aria-describedby="ult-${cls}"><i></i><canvas aria-hidden="true"></canvas><span class="name" aria-hidden="true">${ULTIMATES[id].name}</span><b class="time" aria-hidden="true"></b></button><span id="ult-${cls}" class="ult-say" hidden></span>`;
   }
 
-  // The gauge fills in the 50 seconds of fighting that it takes. In steps, so it is not touched on every frame.
+  // The gauge fills by fighting, see CHARGE in data/ultimates.js. In steps, so it is not touched on every frame. A big moment lights it up.
   function showUltimate({ ult }, h, game) {
     if (!ult) return;
     const { button, time, say } = ult;
@@ -106,11 +107,13 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     const part = !learned || goes ? 0 : Math.floor(h.ult.charge * 100) / 100;
     if (part !== ult.part) button.style.setProperty('--full', ult.part = part);
     const at = ULTIMATES[ultimateOfClass(h.cls)].level;
-    setText(time, !learned ? `Lv ${at}` : goes ? '' : ready ? (h.ult.wanted ? 'Next!' : 'Ready!') : `${Math.ceil((1 - h.ult.charge) * ULTIMATE.charge)}s`);
-    const state = [learned, goes, ready, h.ult.wanted > 0].join();
+    setText(time, !learned ? `Lv ${at}` : goes ? '' : ready ? (h.ult.wanted ? 'Next!' : 'Ready!') : `${Math.floor(h.ult.charge * 100)}%`);
+    const lit = learned && !goes && !h.fallen && ult.litUntil > performance.now();
+    const state = [learned, goes, ready, h.ult.wanted > 0, lit].join();
     if (state === ult.state) return;
     ult.state = state;
     button.classList.toggle('locked', !learned);
+    button.classList.toggle('lit', lit);
     button.classList.toggle('goes', goes);
     button.classList.toggle('ready', ready);
     button.classList.toggle('wanted', h.ult.wanted > 0);
@@ -296,6 +299,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     }
 
     for (const e of events) if (e.type === 'levelup' && plates[e.hero]) plates[e.hero].glowUntil = performance.now() + LEVEL_GLOW;
+    if (events.some(isBig)) for (const { ult } of Object.values(plates)) if (ult) ult.litUntil = performance.now() + BIG_GLOW;
     for (const h of game.heroes) {
       const { el, state, meter, fill } = plates[h.cls];
       showSkills(plates[h.cls], h, game);

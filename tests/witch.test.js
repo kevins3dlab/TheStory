@@ -452,9 +452,10 @@ test('the words have the real numbers and fit a phone', (t) => {
 // All made again for the stagger bar and the new numbers of step 17. With a bar that never fills and the numbers from before, the old ones still came out.
 // And when the skills of step 14 got their big numbers back. With the smaller ones, the old ones still came out.
 // And for the ultimates (step 23). Without them, the old ones still came out.
+// And when their bar began to fill by fighting instead of in 50 seconds.
 const BEFORE = {
-  'fighter,rogue,mage,archer': '1aa741c5889e69a9', 'fighter,berserker,rogue,mage': '0be6a3a896a20f47', 'berserker,rogue,mage,archer': 'f38fed5629aadba0',
-  'fighter,archer,rogue,berserker': '5d80e6f94e8fad0a', 'mage,archer,fighter,berserker': '9d7210b614a1f221',
+  'fighter,rogue,mage,archer': 'ee35798bc7bcaaf6', 'fighter,berserker,rogue,mage': '082a1940f5033eac', 'berserker,rogue,mage,archer': '43082e4d577892fb',
+  'fighter,archer,rogue,berserker': '44820f3076875f16', 'mage,archer,fighter,berserker': 'cc985cdbd16b8c10',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {

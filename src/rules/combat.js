@@ -26,7 +26,7 @@ import { fillByDamage, fillByHit, getsUp, goesDown, isDown, noStagger } from './
 import { isOpen, kindAt, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, freshProgress } from './team.js';
 import { noTricks, stopSlam, temperOf, trickActs, trickBreaks, trickFalls, trickGoesOn } from './tricks.js';
-import { blowDue, blowsOf, chargeUp, counts, furyOf, goodMoment, inUltimate, isOver, isReady, isUntouchable, newRun, restUlt, ultimateOf } from './ultimates.js';
+import { bigMoment, blowDue, blowsOf, chargeUp, counts, earn, furyOf, goodMoment, inUltimate, isBig, isOver, isReady, isUntouchable, newRun, restUlt, ultimateOf } from './ultimates.js';
 import { windsUp } from './windup.js';
 
 export const REVIVE_TIME = 8;
@@ -332,6 +332,14 @@ export const takeEvents = (game) => game.events.splice(0);
 function emit(game, event) {
   game.events.push(event);
   if (game.events.length > MAX_EVENTS) game.events.shift();
+  if (isBig(event)) for (const hero of fillers(game)) bigMoment(hero);
+}
+
+// Whose bar of the ultimate can fill now. Not while the own one goes on.
+const fillers = (game) => standing(game).filter((h) => !inUltimate(game, h));
+function earns(game, cls, what, times) {
+  const hero = fillers(game).find((h) => h.cls === cls);
+  if (hero) earn(hero, what, times);
 }
 
 export const maxHp = (hero) => heroStats(hero).maxHp;
@@ -557,7 +565,10 @@ function strike(game, hero, target, skill, id) {
 // With Overflow a tap also works at full HP, because it gives a shield.
 function castSkill(game, hero, id, target, tapped) {
   const skill = SKILLS[id];
-  const used = (at) => emit(game, { type: 'skill', hero: hero.cls, skill: id, x: hero.x, ...at });
+  const used = (at) => {
+    emit(game, { type: 'skill', hero: hero.cls, skill: id, x: hero.x, ...at });
+    earns(game, hero.cls, 'skill');
+  };
   const hurt = (h) => (tapped ? !!passive(hero, 'overflow') || h.hp <= maxHp(h) - 1 : h.hp / maxHp(h) < skill.below);
   if (skill.kind === 'heal') {
     const friends = skill.self ? [hero] : standing(game);
@@ -638,6 +649,7 @@ function healBySkill(game, healer, hero, skill) {
   const amount = maxHp(hero) * skill.amount;
   const above = Math.max(0, amount - (maxHp(hero) - hero.hp));
   heal(game, hero, amount);
+  earns(game, healer.cls, 'mend');
   const overflow = passive(healer, 'overflow');
   if (!overflow) return;
   const gained = addShield(hero, above + amount * overflow.gift, maxHp(hero), heroStats(healer).atk * overflow.burst);
@@ -782,6 +794,10 @@ function land(game, targetId, x, hit) {
     for (let i = 0; i < wounds; i++) openWound(m, getsThrough(m, damage, true));
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }), ...(hit.pair && { pair: hit.pair }), ...(hit.ult && { ult: hit.ult }) });
   }
+  if (by && !hit.ult && reached.length) {
+    if (crit) earns(game, by, 'crit');
+    if (reached.some((m) => m.markedFor > 0)) earns(game, by, 'marked');
+  }
   if (hit.shatters) burstIce(game, reached, damage, hit.ult);
   for (const m of reached) if (m.hp > 0 && windsUp(m) && (stun || hit.freezes)) silence(game, m);
   for (const m of reached) if (m.hp > 0) leaveBehind(game, m, hit);
@@ -810,6 +826,7 @@ function feedsBoth(game, cls) {
 // damage: of the hit that broke the ice, before armor and mark. A burst only hurts: it leaves nothing behind and heals nobody.
 function burstIce(game, reached, damage, ult) {
   const { burst, hurt } = shatter(reached, game.monsters);
+  if (burst.length && !ult) earns(game, 'mage', 'burst');
   for (const { id, x } of burst) emit(game, { type: 'shatter', monster: id, x, radius: SHATTER.reach });
   for (const [m, share] of hurt) {
     if (m.hp <= 0) continue;
@@ -831,6 +848,7 @@ function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, ven
   if (scents) {
     scent(monster);
     emit(game, { type: 'scent', monster: id, x });
+    earns(game, 'hunter', 'bite');
   }
   if (poison) givePoison(game, monster, Array(poison).fill(venom));
   if (hexes) {
@@ -963,7 +981,7 @@ const inReach = (game, hero) => game.monsters.filter((m) => m.hp > 0 && Math.abs
 
 function ultimates(game, dt) {
   const heroes = standing(game);
-  if (heroes.some((h) => targetOf(game, h)) && !game.chest.here) for (const hero of heroes) chargeUp(hero, dt);
+  if (heroes.some((h) => targetOf(game, h)) && !game.chest.here) for (const hero of fillers(game)) chargeUp(hero, dt, rageOf(hero).anger);
   if (game.light) lightHeals(game, dt);
   if (game.ulting) return ultimateGoes(game, dt);
   const next = heroes.filter((h) => h.ult.wanted).sort((a, b) => a.ult.wanted - b.ult.wanted);
@@ -981,7 +999,7 @@ const bossComes = (game) => game.monsters.some((m) => m.boss) || game.waves.some
 
 function ultimateStarts(game, hero, near) {
   const id = ultimateOf(hero);
-  hero.ult = { charge: 0, wanted: 0, held: 0 };
+  hero.ult = restUlt();
   game.ulting = newRun(hero, id, near[0]);
   emit(game, { type: 'ultimate', hero: hero.cls, id, x: hero.x, toX: near[0].x });
   if (ULTIMATES[id].rides) petReturns(game, hero);
@@ -1142,6 +1160,7 @@ function trapsWait(game, dt) {
     trap.left = first ? 0 : trap.left - dt;
     if (!first) continue;
     emit(game, { type: 'snap', x: trap.x, radius: trap.radius });
+    earns(game, 'hunter', 'trap');
     land(game, first.id, trap.x, trap.hit);
   }
   game.traps = game.traps.filter((trap) => trap.left > 0);
@@ -1156,6 +1175,7 @@ function bleeds(game, monster, dt) {
   if (!lost) return;
   loses(monster, lost);
   emit(game, { type: 'damage', monster: monster.id, amount: Math.round(lost), x: monster.x, bleed: true });
+  earns(game, 'rogue', 'bleed');
 }
 
 // Like bleeding: also when the witch has fallen, and nobody is healed by it.
@@ -1165,6 +1185,7 @@ function poisoned(game, monster, dt) {
   if (!lost) return;
   loses(monster, lost);
   emit(game, { type: 'poisontick', monster: monster.id, x: monster.x, amount: Math.round(lost) });
+  earns(game, 'witch', 'poison');
 }
 
 // Only to monsters that still stand, and they can only fall in a later step. So this never runs in circles.
@@ -1256,8 +1277,10 @@ function hurt(game, close, force) {
   if (shield && !close.shield) shieldGone(game, close, shield);
   close.hp -= damage - held;
   emit(game, { type: 'damage', hero: close.cls, amount: Math.round(damage - held), x: close.x, ...(held && { held: Math.round(held) }) });
+  earns(game, close.cls, 'hurt');
   if (!onShield) return;
   emit(game, { type: 'block', hero: close.cls, x: close.x });
+  earns(game, close.cls, 'block');
   healWithin(game, close, (maxHp(close) - close.hp) * wall.heal, close.walled, wall.healPerSecond);
 }
 
@@ -1282,6 +1305,7 @@ function clearDefeated(game) {
 
   for (const m of beaten) {
     emit(game, { type: 'defeat', monster: m.id, kind: m.kind, x: m.x, dir: m.dir });
+    for (const hero of fillers(game)) earn(hero, 'kill');
     poisonJumps(game, m);
     if (!raidWon) jumpsOn(game, m); // or everybody left goes with the boss
     if (game.raid || m.calledBy) continue; // no gold, EXP or finds, and nothing for the chest

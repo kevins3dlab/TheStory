@@ -1,12 +1,12 @@
 // The ultimates: when one is ready, when Auto uses it, and who gets which blow. No drawing. Numbers: data/ultimates.js.
 // rules/combat.js runs the fight and does the hits. A new class needs its numbers there, and a line in BLOWS here if none of the ways fits.
 // For the screen:
-// hero.ult:  { charge, wanted, held }. charge: from 0 to 1. wanted: 0, or a number after a tap that still waits, the smallest goes first.
+// hero.ult:  { charge, wanted, held, room }. room: what the hero can still earn right now, see most in CHARGE. charge: from 0 to 1. wanted: 0, or a number after a tap that still waits, the smallest goes first.
 // game.ulting: null, or the one that goes on, never two at once: { id, hero, at, all, n, x, toX, hits }. at, all: seconds so far and altogether.
 //   n: blows so far. x, toX: from where to where the hero, or the next blow, is on the way. The hero itself keeps its place on the road.
 //   hits: how many blows each monster has had, by id.
 // game.light: null, or { left, all, next, part, by } while the light of the mage heals.
-import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
+import { CHARGE, ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { isDown } from './stagger.js';
 
 const NEARLY = 1e-9; // adding up many small steps is never exact
@@ -20,11 +20,26 @@ export function ultimateOf(hero) {
 }
 
 // How a hero starts a stage: the charge stays, a tap is forgotten.
-export const restUlt = (ult) => ({ charge: ult?.charge ?? 0, wanted: 0, held: 0 });
+export const restUlt = (ult) => ({ charge: ult?.charge ?? 0, wanted: 0, held: 0, room: CHARGE.most * CHARGE.saved });
 
-export function chargeUp(hero, dt) {
-  if (ultimateOf(hero)) hero.ult.charge = Math.min(1, hero.ult.charge + dt / ULTIMATE.charge);
+const fill = (hero, amount) => { if (ultimateOf(hero)) hero.ult.charge = Math.min(1, hero.ult.charge + amount); };
+// For every moment in the fight. anger: from 0 to 1, how badly a hero with rage is hurt.
+export function chargeUp(hero, dt, anger = 0) {
+  fill(hero, dt / CHARGE.slow);
+  hero.ult.room = Math.min(CHARGE.most * CHARGE.saved, hero.ult.room + CHARGE.most * dt);
+  if (anger) earn(hero, 'rage', anger * dt);
 }
+// The hero did something that fills the bar: skill, kill, or a part of the job of the class. times: how often.
+export function earn(hero, what, times = 1) {
+  const worth = (CHARGE.jobs[hero.cls]?.[what] ?? (what === 'skill' || what === 'kill' ? CHARGE[what] : 0)) * times;
+  const amount = Math.min(worth, hero.ult.room);
+  hero.ult.room -= amount;
+  fill(hero, amount);
+}
+// A big moment of the whole squad.
+const BIG = ['stagger', 'slamstop', 'ringstop', 'shellbreak', 'cooled'];
+export const isBig = (event) => BIG.includes(event.type) || (event.type === 'hideout' && !!event.broken);
+export const bigMoment = (hero) => fill(hero, CHARGE.big);
 export const isReady = (hero) => !!ultimateOf(hero) && hero.ult.charge >= 1 - NEARLY;
 
 // near: the monsters in reach. coming: a boss is on its way but not in reach yet. atk: of the hero.

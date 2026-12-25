@@ -142,6 +142,8 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 .ult canvas { position: relative; flex: none; display: block; height: 100%; aspect-ratio: 1; filter: saturate(.45) brightness(.75); }
 .ult .name { position: relative; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-shadow: 0 1px 2px var(--deep); }
 .ult .time { position: relative; flex: none; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px var(--deep); }
+.ult.lit { border-color: #fff3d6; box-shadow: 0 0 14px 3px #fff3d6; }
+.ult.lit i { filter: brightness(1.7); }
 .ult.ready { border-color: #ffe08a; box-shadow: 0 0 12px 2px var(--amber); animation: ult-ready 1.1s ease-in-out infinite alternate; }
 .ult.ready i { background: linear-gradient(#ffd765, #f09a2c); }
 .ult.ready .name, .ult.ready .time { color: #2a1405; text-shadow: none; font-weight: bold; }

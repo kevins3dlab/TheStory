@@ -1,6 +1,6 @@
 // The ultimate of each class: one huge moment that everybody waits for. Numbers and names only. The rules are in rules/ultimates.js.
 // It is not a skill: it has its own button and never takes a place on the skill bar. Nothing of it is saved.
-// ULTIMATE is for all of them. charge: seconds of fighting until it is ready. reach: how far from the hero it finds monsters.
+// ULTIMATE is for all of them. How it fills is in CHARGE. reach: how far from the hero it finds monsters.
 //   group: on Auto it goes off for this many monsters, or for a boss. worth: and only while the HP of all of them together are at least
 //   this many times the hero's attack, so none is spent on a nearly beaten rest.
 //   almost: with the stagger bar of the boss this full, or while the boss hides, Auto waits for a better moment, but never longer than hold seconds.
@@ -18,7 +18,26 @@
 // marks:  marks everything in reach at the start. calls: helpers that come at the end.
 // rides:  the pet is a part of it, so it does nothing else and cannot be hurt. past: how far it runs past the last monster on each side.
 // fury:   the hero goes on fighting meanwhile, can be hurt, but never falls. faster: attacks. rage: extra damage with all HP missing, evenly less with more HP.
-export const ULTIMATE = { charge: 50, reach: 320, group: 3, worth: 8, almost: 0.8, hold: 4 };
+export const ULTIMATE = { reach: 320, group: 3, worth: 8, almost: 0.8, hold: 4 };
+
+// The bar of the ultimate fills by fighting. 1 is a full bar. It counts what a hero does and never how much damage it was, so better gear does not fill it faster.
+// slow: seconds that it takes without doing anything but standing in the fight. skill: for each skill used. kill: for each beaten monster, for everybody.
+// big: for everybody who stands, when a boss is knocked down or its big moment is stopped, see isBig in rules/ultimates.js.
+// most: what a hero can earn in a second with everything but the big moments, and saved: for how many seconds of that there is room at once.
+//   So a crowd never fills it in a moment.
+// jobs: what a class earns for doing its own job.
+export const CHARGE = {
+  slow: 80, skill: 0.008, kill: 0.004, big: 0.08, most: 0.016, saved: 3,
+  jobs: {
+    fighter: { hurt: 0.004, block: 0.008 }, // is hit, and the hit lands on the shield
+    rogue: { crit: 0.003, bleed: 0.001 }, // a critical hit, and every second that a monster bleeds
+    mage: { mend: 0.01, burst: 0.02 }, // a hero healed by a skill, and ice that bursts
+    archer: { marked: 0.0025 }, // hits a marked monster
+    berserker: { rage: 0.018 }, // in a second with all HP missing, evenly less with more HP
+    witch: { poison: 0.0015 }, // every second that a monster is poisoned
+    hunter: { trap: 0.03, bite: 0.008 }, // a trap closes, and Burr bites
+  },
+};
 
 export const ULTIMATES = {
   skyfallSlam: { cls: 'fighter', name: 'Skyfall Slam', level: 15, time: 1.3, first: 0.8, every: 1, count: 1, power: 23, radius: 200, stagger: 0.25, stun: 2, cracks: 3, letsOut: 200, about: 'Leaps into the sky and lands on a sword of light: 23x damage, a 2s daze and 3 cracks for everything close by. Lets out what Stand Firm has stored.' },

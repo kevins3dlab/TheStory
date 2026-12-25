@@ -3,7 +3,7 @@ import { lookAt } from '../data/looks.js';
 import { CLASSES } from '../data/classes.js';
 import { HELPERS } from '../data/helpers.js';
 import { PASSIVES } from '../data/passives.js';
-import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
+import { ULTIMATES } from '../data/ultimates.js';
 import { SKILLS } from '../data/skills.js';
 import { rangeIn } from '../rules/combat.js';
 import { bagFull, betterFor } from '../rules/gear.js';
@@ -30,13 +30,23 @@ const skillIcon = (id) => `<canvas class="skill-icon" data-skill="${id}" aria-hi
 
 const exact = (part) => `${Math.round(part * 1000) / 10}%`; // 3.5%
 
+// What fills the ultimate of each class faster, see CHARGE.jobs in data/ultimates.js.
+const FILLS = {
+  fighter: 'Faster for the fighter: taking hits, and catching them on the shield.',
+  rogue: 'Faster for the rogue: critical hits and bleeding.',
+  mage: 'Faster for the mage: healing, and bursting ice.',
+  archer: 'Faster for the archer: hitting marked monsters.',
+  berserker: 'Faster for the berserker: fighting with low HP.',
+  witch: 'Faster for the witch: poison at work.',
+  hunter: 'Faster for the hunter: traps that close, and the bites of Burr.',
+};
 function ultimateCard(hero) {
   const id = ultimateOfClass(hero.cls);
   if (!id) return '';
   const { name, level, about } = ULTIMATES[id];
   const learned = !!ultimateOf(hero);
   return `<h4>Ultimate</h4><ul class="passives"><li class="skill${learned ? '' : ' locked'}"><canvas class="skill-icon" data-ultimate="${id}" aria-hidden="true"></canvas>
-    <div class="grow"><strong>${name}</strong><p>${about}</p><p class="when">${learned ? `Ready after every ${ULTIMATE.charge} seconds of fighting. It has its own button.` : `Learned at level ${level}.`}</p></div></li></ul><h4>Passives</h4>`;
+    <div class="grow"><strong>${name}</strong><p>${about}</p><p>Fills up while you fight, with every skill and every beaten monster. ${FILLS[hero.cls]} Knocking a boss down or stopping its big moment fills it for the whole squad.</p><p class="when">${learned ? 'It has its own button in the fight.' : `Learned at level ${level}.`}</p></div></li></ul><h4>Passives</h4>`;
 }
 
 // What each passive does, with its real numbers.

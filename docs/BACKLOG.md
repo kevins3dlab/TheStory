@@ -16,7 +16,7 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 1. ~~Stagger bar, with bosses balanced so that farming pays off~~ Done
 2. (Done and live since 2026-12-25) The whole game hand-drawn (tasks/step19-hand-drawn.md, style chosen by the owner on 2026-12-25): heroes, monsters, bosses, shots, skills and their icons, backgrounds, then the town and the menus. The skills of point 3 come after its part 2, so nothing is drawn twice
 3. Cooler skills with the shadow of the rogue (tasks/step14-cooler-skills.md), together with the practice mode (21)
-   - Right after its part 1: **ultimates**, one for every hero, every 50 seconds (idea of a reviewer, OK of the owner 2026-12-25; plan: tasks/step23-ultimates.md). Every new hero gets one too
+   - Right after its part 1: **ultimates**, one for every hero, with a bar that fills by fighting (idea of a reviewer, OK of the owner 2026-12-25; plan: tasks/step23-ultimates.md). Every new hero gets one too
 4. The desert (step 13, part 2), then the monk (tasks/step15-monk.md)
 5. Gear worth hunting for: bonus lines (sub stats) and armor families (6), with the Hunt (21) in the same step, so drop rates are set once. Then gear levels (8), rerolls (9), themed dungeons for the materials (10), and boss dungeons with accessories: rings, earrings, face (11)
 6. The Chanter, the Stormguard and the chain fighter, in between where they fit
