@@ -66,13 +66,6 @@ function brush(ctx, way) {
       ctx.restore();
       if (lw) b.line(p, line, way < 0 ? lw * 1.15 : lw);
     },
-    // Lets what is painted so far fade away around the place where a limb grows out of the body. The body behind it shows through,
-    // so there is no line at the joint. The body has to be another part, and the joint has to lie well inside it.
-    melt(x, y, gone, whole) {
-      const g = ctx.createRadialGradient(x, y, gone, x, y, whole);
-      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = g; ctx.fillRect(x - whole, y - whole, whole * 2, whole * 2); ctx.restore();
-    },
     clip(d, draw) { ctx.save(); ctx.clip(shape(d)); draw(); ctx.restore(); },
     at(x, y, turn, draw) { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); draw(); ctx.restore(); },
   };
@@ -176,9 +169,9 @@ function picture(name, sharp, white) {
 
 // Pictures have more dots than the screen needs, so turning them keeps them sharp. The steps are coarse,
 // so a small stretch in a pose does not mean painting everything again.
-function sharpness(ctx) {
+function sharpness(ctx, size = 1) {
   const m = ctx.getTransform();
-  const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d), 0.6);
+  const scale = Math.max(Math.hypot(m.a, m.b) * size, Math.hypot(m.c, m.d) * size, 0.6);
   const step = 2 ** (Math.ceil(Math.log2(scale / 1.12) * 2) / 2);
   return Math.min(step * 1.7, Math.max(step * 1.2, 4));
 }
@@ -197,11 +190,10 @@ function puppet(ctx, flash = 0, sharp = sharpness(ctx)) {
       ctx.drawImage(picture(name, sharp, true), x, y, art.width / sharp, art.height / sharp);
       ctx.globalAlpha = before;
     },
-    at(x, y, turn, draw, sx = 1, sy = 1, lean = 0) {
+    at(x, y, turn, draw, sx = 1, sy = 1) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(turn);
-      if (lean) ctx.transform(1, 0, lean, 1, 0, 0);
       ctx.scale(sx, sy);
       draw();
       ctx.restore();
@@ -233,7 +225,6 @@ function whole(ctx, flash, draw) {
   const { sharp: full, at } = puppet(ctx);
   const sharp = full > 3 ? full / 2 : full;
   const line = (name) => {
-    if (/flame/.test(name)) return;
     const art = outline(name, sharp);
     ctx.drawImage(art, boxes[name].x, boxes[name].y, art.width / sharp, art.height / sharp);
   };
@@ -307,7 +298,7 @@ for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys
   addPart(`${cls} ${look} ${pose}`, { paint: (b) => paintPose(b.ctx, cls, look, pose), way: 1, room: 130 });
 }
 for (const cls of Object.keys(TRAILS)) for (const part of [1, 2]) addPart(`${cls} trail ${part}`, { paint: (b) => paintTrail(b.ctx, cls, part), way: 1 });
-function handHero(ctx, cls, look, pose, flash, trail = 0, sharp = sharpness(ctx)) {
+function handHero(ctx, cls, look, pose, flash, trail = 0, sharp = sharpness(ctx, HAND_SIZE)) {
   ctx.save();
   ctx.scale(HAND_SIZE, HAND_SIZE);
   const k = puppet(ctx, flash, sharp * 0.6);
@@ -319,7 +310,7 @@ function handHero(ctx, cls, look, pose, flash, trail = 0, sharp = sharpness(ctx)
 // swing (normal attack) and cast (skill): 1 just started, 0 finished. look: what they wear, from looks.js.
 // calm: for people who asked for less motion.
 export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast = 0, flash = 0, look = 'simple', calm = false }) {
-  const sharp = sharpness(ctx); // before it is stretched, or one picture would be painted in several sizes
+  const sharp = sharpness(ctx, HAND_SIZE); // before it is stretched, or one picture would be painted in several sizes
   ctx.save();
   liven(ctx, lifeOf({ time, swing, flash, walking, calm }), 1);
   handHero(ctx, cls, look, poseAt({ time, walking, swing, cast }), flash, trailAt(cls, swing), sharp);
@@ -493,14 +484,14 @@ for (const kind of Object.keys(BEASTS)) for (const pose of Object.keys(BEAST_POS
 export function drawMonster(ctx, kind, { time = 0, swing = 0, flash = 0, dazed = false, calm = false, ...state }) {
   // An attack: pull back a little, strike with the whole body, ease back.
   const p = 1 - swing;
-  const reach = swing > 0 ? between(-0.32 * smooth(0, 0.14, p), 1, smooth(0.14, 0.32, p)) * (1 - smooth(0.46, 1, p)) : 0;
+  const reach = swing > 0 && !calm ? between(-0.32 * smooth(0, 0.14, p), 1, smooth(0.14, 0.32, p)) * (1 - smooth(0.46, 1, p)) : 0;
   if (isBeast(kind)) {
     const { scale, flies } = BEASTS[kind];
     const big = scale > 1.2;
     const sharp = sharpness(ctx) * (big ? 0.45 : 0.6); // before it is stretched
     const beat = (big ? 0.6 : 1) * (flies ? 2.6 : 1);
     ctx.save();
-    ctx.translate(-reach * (big ? 14 : 11), flies && !dazed ? Math.round(Math.sin(time * 3) * 3) * (big ? 1.6 : 1) : 0);
+    ctx.translate(-reach * (big ? 14 : 11), flies && !dazed && !calm ? Math.round(Math.sin(time * 3) * 3) * (big ? 1.6 : 1) : 0);
     liven(ctx, lifeOf({ time, swing, flash, weight: big ? 1.4 : 1, calm: calm || dazed }), -1);
     puppet(ctx, flash, sharp).put(`hand ${kind} ${beastPoseAt({ time: time * beat, swing, dazed })}`);
     ctx.restore();

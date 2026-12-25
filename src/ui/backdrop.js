@@ -1,7 +1,7 @@
 // The hall of the Drowned Bell. Far things move slower than near things (parallax).
 import { glow } from './sprites.js';
 
-// The same number in always gives the same "random" number out, so trees stay put.
+// The same number in always gives the same "random" number out, so everything stays put.
 const pick = (n, salt) => {
   const v = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453;
   return v - Math.floor(v);

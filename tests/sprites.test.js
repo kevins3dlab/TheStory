@@ -94,3 +94,14 @@ test('a stretched body is not painted again in another size', () => {
   }
   assert.ok(seen.hero.size <= 3 && seen.monster.size <= 2, `${seen.hero.size} pictures of the hero, ${seen.monster.size} of the monster`);
 });
+
+test('monsters that fly keep still for less motion', () => {
+  for (const kind of ['cinderBat', 'furnaceWing']) for (const calm of [true, false]) {
+    const heights = new Set();
+    for (let time = 0; time < 3; time += 0.1) {
+      const { ctx } = fakeCanvas();
+      drawMonster(new Proxy(ctx, { get: (target, name) => (name === 'translate' ? (x, y) => heights.add(y) : target[name]) }), kind, { time, calm });
+    }
+    assert.equal(heights.size === 1, calm, `${kind} ${calm}`);
+  }
+});

@@ -1,4 +1,4 @@
-// Colours and parts that several monsters and bosses share. The monsters: beasts.js and beasts-meadow.js.
+// Colours and parts that several monsters and bosses share. The monsters: beasts.js, beasts-meadow.js and beasts-ember.js.
 import { reach } from './pen.js';
 // ---------- Colours: line, deep, shade, base, light ----------
 export const MOSS = ['#173a2e', '#226044', '#3d8c48', '#79bf4a', '#c4e96e'];

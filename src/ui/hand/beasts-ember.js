@@ -1,5 +1,5 @@
 // The monsters and bosses of the Ember Wood, drawn by hand. How a drawing works: see beasts.js.
-import { BARK, BAT, BONE, CLOTH, EMBER, GOLD, MOUTH, SLATE, SOOT, STONE, WOOD, ball, claws, crown, eyes, link, mouth, oval, press, spines, wing } from './beast-kit.js';
+import { BARK, BAT, BONE, CLOTH, EMBER, GOLD, SLATE, SOOT, WOOD, ball, claws, crown, eyes, link, mouth, oval, press, spines, wing } from './beast-kit.js';
 
 // ---------- Colours: line, deep, shade, base, light ----------
 const ASH = ['#1e1a30', '#3e3854', '#665e7e', '#9890aa', '#d8d0dc'];
@@ -140,15 +140,17 @@ function furnaceWing(p, m) { // a stove that learned to fly
     p.cel(`M-19 4 H9 C10 ${13 + h} 4 ${17 + h} -5 ${17 + h} C-14 ${17 + h} -20 ${13 + h} -19 4 Z`, BRASS, { w: 1.100, inside() { p.fill(`M-16.500 6.500 H6.500 C7 ${12 + h} 2 ${14.500 + h} -5 ${14.500 + h} C-12 ${14.500 + h} -17 ${12 + h} -16.500 6.500 Z`, m.out ? EMBER[0] : EMBER[2]); if (!m.out) p.fill(`M-14 ${15 + h} C-14 9 -10 11 -9 7 C-6 11 -3 7 -2 7 C0 11 4 9 4 ${15 + h} Z`, EMBER[4]); p.line(`M-12.500 5 V${17 + h} M-7.500 5 V${17 + h} M-2.500 5 V${17 + h} M2.500 5 V${17 + h}`, IRON[0], 1.700); } });
   });
 }
-function anvil(p, m) { // the smith is long gone, the anvil is still hot
-  const [r, b] = both(m);
-  for (const x of [26, 15, 4]) beetleLeg(p, x, -10, 1, SLATE, 1.1); beetleLeg(p, -9, -10, -1, SLATE, 1.1);
+function anvil(p, m) { // the smith is long gone, the anvil is still hot, and it has learned to walk
+  for (const x of [22, 11, 1]) beetleLeg(p, x, -12, 1, SLATE, 1.25); beetleLeg(p, -11, -12, -1, SLATE, 1.25);
   press(p, m, () => {
-    p.cel('M-15 -7 C-19 -20 -8 -28 9 -28 C28 -28 38 -20 35 -7 C20 -2 0 -2 -15 -7 Z', SLATE, { sh: 'M18 -30 C28 -20 24 -10 14 0 H40 V-30 Z M-18 -9 C0 -4 20 -5 40 -13 V2 H-18 Z', inside: () => p.line('M8 -28 C5 -20 5 -12 8 -4', SLATE[1], 1.600) });
-    p.at(20, -57, 0.5, () => { p.cel('M-2 8 V-15 H2 V8 Z', WOOD, { sh: 'M.4 -16 H4 V9 H.4 Z' }); p.cel('M-10 -1 H10 V9 H-10 Z', IRON, { sh: 'M-11 5 H11 V10 H-11 Z' }); }); // his hammer
-    p.cel('M-37 -49 C-26 -52 -14 -52 -8 -52 H34 V-41 C25 -40 21 -36 21 -31 L30 -23 V-18 H-13 V-23 L-3 -31 C-4 -38 -20 -40 -37 -49 Z', SLATE, { sh: 'M8 -46 C14 -36 14 -28 10 -16 H36 V-46 Z M-38 -47 C-20 -42 -6 -44 36 -46 V-39 H-20 Z', hi: 'M-7 -23 L0 -29 L2 -27 L-4 -21 Z', inside: () => { p.fill('M-40 -54 H36 V-48.500 H-20 C-28 -48 -34 -48 -40 -48 Z', EMBER[2]); p.fill('M-26 -54 H28 V-50 H-26 Z', EMBER[4]); p.line('M14 -26 L18 -22 M-4 -20 H4', SLATE[1], 1.400); } });
+    p.at(23, -69, 0.5, () => { p.cel('M-2 8 V-15 H2 V8 Z', WOOD, { sh: 'M.4 -16 H4 V9 H.4 Z' }); p.cel('M-10 -1 H10 V9 H-10 Z', IRON, { sh: 'M-11 5 H11 V10 H-11 Z' }); }); // his hammer
+    p.cel('M-42 -60 C-30 -64 -18 -64 -12 -64 H34 V-38 C27 -37 23 -33 23 -27 L32 -19 V-8 H-19 V-19 L-8 -27 C-8 -33 -12 -37 -19 -40 C-29 -44 -38 -51 -42 -60 Z', SLATE, {
+      sh: 'M18 -66 C24 -52 22 -44 14 -38 C12 -28 16 -20 12 -6 H36 V-66 Z M-44 -56 C-32 -42 -18 -40 -8 -30 L-12 -26 L-44 -44 Z M-22 -12 H36 V-6 H-22 Z', hi: 'M-15 -17 L-5 -26 L-3 -24 L-11 -14 Z',
+      inside() { p.fill('M-46 -66 H36 V-59.500 H-20 C-30 -59 -38 -57 -46 -56 Z', EMBER[2]); p.fill('M-32 -66 H30 V-61.500 H-32 Z', EMBER[4]); p.line('M2 -28 H14 M22 -14 L27 -14', SLATE[1], 1.500); },
+    });
+    eyes(p, -9, 9, -51, 1.05, m, { brow: SLATE[0], angry: 1.300, w: 3, iris: ['#1a6ac0', '#8ae8ff'] });
+    fireMouth(p, 0, -41, 7, m, 2, SLATE[0]);
   });
-  beetleHead(p, m, -21 - r * 5 + b * 2, -18 + r, 1.12, SLATE, null, { angry: 1.300, w: 3, iris: ['#1a6ac0', '#8ae8ff'] });
 }
 function theSmoulder(p, m) { // a fire that nobody put out properly
   const [r, b] = both(m);
@@ -215,8 +217,10 @@ function ironShell(p, m) { // plate upon plate, and a lance on its nose
     for (const [x, w] of [[29, 0.86], [17, 0.96], [5, 1]]) p.at(x, -7, 0, () => p.cel('M-19 -1 C-24 -22 -12 -40 6 -45 C1 -30 1 -14 7 1 C-2 3 -12 2 -19 -1 Z', BRASS, { sh: 'M-22 -4 C-12 1 0 -2 10 -4 V5 H-22 Z M2 -46 C-6 -30 -5 -12 0 4 H10 V-46 Z', hi: 'M-15 -16 C-15 -25 -10 -31 -5 -35 L-9 -26 L-11 -15 Z', inside: () => { p.fill(oval(-13, -6, 1.500), IRON[0]); p.fill(oval(-9, -29, 1.500), IRON[0]); p.fill(oval(-13, -17, 1.500), IRON[0]); } }), 1, w); // three plates, one over the other
     p.cel('M16 -24 L26 -28 L36 -24 C36 -15 32 -10 26 -7 C20 -10 16 -15 16 -24 Z', CLOTH, { sh: 'M26 -29 H38 V-5 H26 Z', inside: () => p.fill('M26 -24 L28.500 -18 L26 -12 L23.500 -18 Z', GOLD[3]) });
   });
-  beetleHead(p, m, -23 - r * 6 + b * 3, -18 + r, 1.15, IRON, () => p.at(-6, -9, -r * 0.35 + b * 0.25, () => p.cel('M-5 4 C-14 -4 -25 -17 -27 -33 C-17 -24 -3 -18 9 -6 L8 4 Z', SLATE, { sh: 'M-27 -34 C-18 -16 -8 -6 2 5 H12 V-12 Z', inside: () => p.fill('M-30 -36 H-14 L-20 -20 Z', EMBER[2]) })), { angry: 1.300, w: 3 });
-  press(p, m, () => p.at(-23 - r * 6 + b * 3, -18 + r, 0, () => p.cel('M-13 -7 C-10 -18 13 -19 17 -4 L18 6 L12 3 C12 -4 8 -8 2 -9 C-4 -10 -9 -9 -13 -7 Z', BRASS, { sh: 'M6 -18 C14 -10 13 -2 14 8 H22 V-18 Z', hi: 'M-6 -12 C-3 -15 1 -15 4 -14 L0 -11 Z' }), 1.15)); // a helmet, with the visor up
+  const head = [-22 - r * 7 + b * 3, -43 + r * 5]; // held high, so it looks over everybody
+  p.cel(`M-16 -10 C-26 -18 ${head[0] - 8} ${head[1] + 14} ${head[0] - 7} ${head[1] + 4} L${head[0] + 11} ${head[1] + 6} C${head[0] + 12} ${head[1] + 14} -4 -24 2 -14 Z`, IRON, { sh: `M-8 -8 C-14 -18 ${head[0] + 2} ${head[1] + 16} ${head[0] + 4} ${head[1]} H8 V-8 Z` });
+  beetleHead(p, m, ...head, 1.15, IRON, () => p.at(-6, -9, -r * 0.35 + b * 0.25, () => p.cel('M-5 4 C-14 -4 -25 -17 -27 -33 C-17 -24 -3 -18 9 -6 L8 4 Z', SLATE, { sh: 'M-27 -34 C-18 -16 -8 -6 2 5 H12 V-12 Z', inside: () => p.fill('M-30 -36 H-14 L-20 -20 Z', EMBER[2]) })), { angry: 1.300, w: 3 });
+  press(p, m, () => p.at(...head, 0, () => p.cel('M-13 -7 C-10 -18 13 -19 17 -4 L18 6 L12 3 C12 -4 8 -8 2 -9 C-4 -10 -9 -9 -13 -7 Z', BRASS, { sh: 'M6 -18 C14 -10 13 -2 14 8 H22 V-18 Z', hi: 'M-6 -12 C-3 -15 1 -15 4 -14 L0 -11 Z' }), 1.15)); // a helmet, with the visor up
 }
 function nineEmbers(p, m) { // very old, very white, and every tail is a fire of its own
   const [r, b] = both(m);
@@ -260,7 +264,7 @@ function cinderStag(p, m) { // burnt wood that still walks, with a crown of fire
 
 export const EMBERS = {
   ashCub: { draw: ashCub, scale: 0.86 }, tarling: { draw: tarling, scale: 0.92 }, coalBeetle: { draw: coalBeetle, scale: 0.9 },
-  ashNose: { draw: ashNose, scale: 1.9 }, blackBubble: { draw: blackBubble, scale: 2.1 }, furnaceWing: { draw: furnaceWing, scale: 2.05, flies: true }, anvil: { draw: anvil, scale: 2.05 },
-  theSmoulder: { draw: theSmoulder, scale: 1.9 }, burningPitch: { draw: burningPitch, scale: 1.8 }, redSwarm: { draw: redSwarm, scale: 1.8, flies: true }, ironShell: { draw: ironShell, scale: 2 },
+  ashNose: { draw: ashNose, scale: 1.9 }, blackBubble: { draw: blackBubble, scale: 2.1 }, furnaceWing: { draw: furnaceWing, scale: 2.05, flies: true }, anvil: { draw: anvil, scale: 1.9 },
+  theSmoulder: { draw: theSmoulder, scale: 1.9 }, burningPitch: { draw: burningPitch, scale: 1.8 }, redSwarm: { draw: redSwarm, scale: 1.8, flies: true }, ironShell: { draw: ironShell, scale: 1.85 },
   nineEmbers: { draw: nineEmbers, scale: 1.95 }, cinderStag: { draw: cinderStag, scale: 1.4 },
 };

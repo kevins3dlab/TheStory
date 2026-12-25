@@ -133,6 +133,7 @@ export function createFightView(canvas) {
     texts.push(t);
     if (texts.length > MAX_TEXTS) texts.shift();
   }
+  const heightOf = (t) => Math.max(t.size * 0.6 + 2, t.y - rise(t)); // never out at the top
   const rise = (t) => 18 * (t.age / t.life);
   const lane = (monster) => (monster.boss ? -LANE : ((monster.id % 3) - 1) * LANE);
 
@@ -962,8 +963,8 @@ export function createFightView(canvas) {
     ctx.globalAlpha = Math.min(1, (1 - e.age / e.life) * 2.5);
     if (e.crit) { // jumps out for a moment
       const jump = lessMotion.matches ? 1 : 1 + 0.35 * Math.max(0, 1 - e.age / 0.12);
-      number(`${e.words}!`, x, e.y - rise(e), e.size * jump, e.color, CRIT.edge);
-    } else (isNumber(e) ? number : label)(e.words, x, e.y - rise(e), e.size, e.color);
+      number(`${e.words}!`, x, heightOf(e), e.size * jump, e.color, CRIT.edge);
+    } else (isNumber(e) ? number : label)(e.words, x, heightOf(e), e.size, e.color);
     ctx.globalAlpha = 1;
   }
 

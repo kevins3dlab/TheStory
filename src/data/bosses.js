@@ -63,11 +63,11 @@ export const BOSSES = {
   ashNose: boss('Ash Nose', 142, 'quick', QUICK),
   blackBubble: boss('Black Bubble', 141, 'mend'),
   furnaceWing: boss('Furnace Wing', 172, 'rage', RAGES),
-  anvil: boss('Anvil', 147, 'hide', HIDES),
+  anvil: boss('Anvil', 160, 'hide', HIDES),
   theSmoulder: boss('The Smoulder', 152, 'calls', { ...CALLS, small: 'small' }),
   burningPitch: boss('Burning Pitch', 170, 'slam', SLAMS),
   redSwarm: boss('The Red Swarm', 165, 'calls', { ...CALLS, small: 'fast' }),
-  ironShell: boss('Iron Shell', 134, 'armor', THICK),
+  ironShell: boss('Iron Shell', 142, 'armor', THICK),
   nineEmbers: boss('Nine Embers', 165, 'rage', RAGES),
   cinderStag: boss('The Cinder Stag', 178, 'heat', { atk: 20 }),
 };

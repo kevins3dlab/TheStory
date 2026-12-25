@@ -46,7 +46,7 @@ The owner saw the leg of the rogue grow long at the end of the attack. The reaso
    - [x] The old drawings of these monsters are gone
    - [x] Arms of all monsters and bosses keep their length, up to a fifth, with a test
 4. **Ember Wood:** three new kinds of monsters, 10 bosses, the background.
-   - [x] Drawn (2026-12-25): Ash Cub, Tarling, Coal Beetle and the 10 bosses (beasts-ember.js), each with something of its own: Ash Nose with a red scarf, Black Bubble in its pot, Furnace Wing as a flying stove, Anvil with an anvil on its back, The Smoulder out of a camp fire, Burning Pitch in a barrel, The Red Swarm above its small bats, Iron Shell with a lance, Nine Embers with nine tails, The Cinder Stag with burning antlers
+   - [x] Drawn (2026-12-25): Ash Cub, Tarling, Coal Beetle and the 10 bosses (beasts-ember.js), each with something of its own: Ash Nose with a red scarf, Black Bubble in its pot, Furnace Wing as a flying stove, Anvil as an anvil that walks, The Smoulder out of a camp fire, Burning Pitch in a barrel, The Red Swarm above its small bats, Iron Shell with a helmet and a lance, Nine Embers with nine tails, The Cinder Stag with burning antlers
    - [x] The wood at dusk (ember.js): burnt trees that still glow, kilns, fire baskets, sparks on the wind
    - [x] Everybody breathes, crouches, stretches into a strike and gives way when hit (life.js)
    - [x] The old drawings and the paper puppets are gone; only the Drowned Bell is still one, until part 5
