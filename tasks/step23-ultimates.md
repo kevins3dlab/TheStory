@@ -1,5 +1,5 @@
 # Step 23: Ultimates
-Status: idea of a reviewer. The owner gave the OK on 2026-12-25 and wants it soon, so the balance is set once. The rules are being built.
+Status: idea of a reviewer. The owner gave the OK on 2026-12-25 and wants it soon, so the balance is set once. The rules of all seven are built and measured (src/data/ultimates.js, src/rules/ultimates.js). Next: the button and the drawing.
 Goal: every hero has one moment that everybody waits for.
 
 All names and numbers are first guesses. Measuring decides.
