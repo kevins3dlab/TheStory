@@ -1,4 +1,5 @@
 // Colours and parts that several monsters and bosses share. The monsters: beasts.js and beasts-meadow.js.
+import { reach } from './pen.js';
 // ---------- Colours: line, deep, shade, base, light ----------
 export const MOSS = ['#173a2e', '#226044', '#3d8c48', '#79bf4a', '#c4e96e'];
 export const DEEP_MOSS = ['#10302e', '#1c5048', '#2f7a52', '#58a656', '#a6d97a'];
@@ -64,8 +65,15 @@ export const crown = (p, x, y, s, turn, gem = PETAL) => p.at(x, y, turn, () => {
   p.cel('M-12 0 L-14.500 -13 L-7 -7 L-5 -17 L0 -8.500 L5 -17 L7 -7 L14.500 -13 L12 0 C5 2.500 -5 2.500 -12 0 Z', GOLD, { sh: 'M1 -18 L16 -16 V4 H-2 L4 -4 Z M-13 -1.500 C-4 1 4 1 13 -1.500 V4 H-13 Z', hi: 'M-10.500 -8 L-7.500 -5.500 L-8 -2 L-10 -2.500 Z' });
   p.cel('M0 -6 L3 -2.700 L0 .6 L-3 -2.700 Z', gem, { w: 0.800, hi: 'M-1.500 -2.900 L0 -4.800 L.3 -2.900 Z' });
 }, s);
-// An arm from the body to a hand. It is drawn before the body, so it grows out of it.
-export const link = (p, x1, y1, x2, y2, w, cols) => { const d = `M${x1} ${y1} Q${(x1 + x2) / 2} ${Math.max(y1, y2) + 3} ${x2} ${y2}`; p.line(d, cols[0], w + 2.6); p.line(d, cols[2], w); p.at(0, -w * 0.18, 0, () => p.line(d, cols[3], w * 0.55)); };
+// An arm from the body to a hand, with two bones of a fixed length (bone), so it never stretches. It is drawn before the body, so it grows out of it.
+export const arms = []; // for the test: how far each hand is away, and how far the bones reach
+export const link = (p, x1, y1, x2, y2, w, cols, bone) => {
+  arms.push([Math.hypot(x2 - x1, y2 - y1), bone * 2]);
+  if (arms.length > 200) arms.length = 0;
+  const [elbow, hand] = reach([x1, y1], [(x1 + x2) / 2, Math.max(y1, y2) + 20], [x2, y2], bone, bone);
+  const d = `M${x1} ${y1} Q${elbow[0]} ${elbow[1]} ${hand[0]} ${hand[1]}`;
+  p.line(d, cols[0], w + 2.6); p.line(d, cols[2], w); p.at(0, -w * 0.18, 0, () => p.line(d, cols[3], w * 0.55));
+};
 export const claws = (p, x, y, s, turn, cols, n = 3) => p.at(x, y, turn, () => { for (let i = 0; i < n; i++) p.cel(`M${-6 + i * 4} 1 L${-8.500 + i * 4} 8 L${-2.500 + i * 4} 2 Z`, BONE, { w: 0.900 }); ball(p, 0, 0, 6.500, cols); }, s);
 export const leaf = (p, x, y, s, turn, cols = LEAF) => p.at(x, y, turn, () => p.cel('M0 0 C-7 -5 -7 -14 0 -21 C7 -14 7 -5 0 0 Z', cols, { sh: 'M0 0 V-22 H9 V1 Z', inside: () => p.line('M0 0 V-16', cols[1], 1) }), s);
 export const spines = (p, list, cols) => { for (const [x, y, l, w, a] of list) p.at(x, y, a, () => p.cel(`M${-w} 2 L0 ${-l} L${w} 2 Z`, cols, { sh: `M.6 3 V${-l - 1} L${w + 2} 3 Z`, hi: `M${-w * 0.5} -1 L-.5 ${-l * 0.7} L-.2 -1 Z` })); };

@@ -1,6 +1,6 @@
 // The monsters and bosses of the Sunken Meadow, drawn by hand. How a drawing works: see beasts.js.
 import { reach, limb } from './pen.js';
-import { BARK, BONE, CLOTH, DEEP_MOSS, EMBER, GOLD, LEAF, MOSS, MOUTH, NIGHT, PETAL, SLATE, STONE, WATER, WOOD, ball, candle, cap, crown, eyes, leaf, link, mouth, oval, press, rock, spines } from './beast-kit.js';
+import { BARK, BONE, CLOTH, DEEP_MOSS, EMBER, GOLD, LEAF, MOSS, MOUTH, NIGHT, PETAL, SLATE, STONE, WATER, WOOD, ball, candle, cap, eyes, leaf, link, mouth, oval, press, spines } from './beast-kit.js';
 
 // ---------- Colours: line, deep, shade, base, light ----------
 const CRAB = ['#4a1424', '#8c2c30', '#cc5238', '#f58c50', '#ffd59c'];
@@ -40,9 +40,9 @@ function mudCrab(p, m) { // a garden on its back, and one claw that is far too b
   const [r, b] = both(m);
   for (const x of [9, 15]) crabLeg(p, x, 1, CRAB, x > 10 ? 0.92 : 1);
   for (const x of [-9, -14]) crabLeg(p, x, -1, CRAB, x < -10 ? 0.92 : 1);
-  link(p, 15, -13, 25, -13, 4, CRAB); pincer(p, 25, -14 - b * 3, 0.48, 0.55, CRAB, 0.5, null, -1);
+  link(p, 15, -13, 25, -13, 4, CRAB, 5.1); pincer(p, 25, -14 - b * 3, 0.48, 0.55, CRAB, 0.5, null, -1);
   const hand = [-21 - r * 10 - b * 6, -13 - b * 10 - r * 2];
-  link(p, -13, -12, ...hand, 5, CRAB);
+  link(p, -13, -12, ...hand, 5, CRAB, 9.3);
   press(p, m, () => {
     reed(p, 17, -29, 12, 0.35, 0.9); reed(p, 13, -31, 14, 0.12, 0.9);
     p.cel('M-23 -10 C-25 -25 -14 -33 2 -33 C18 -33 27 -24 25 -10 C18 -2 -16 -2 -23 -10 Z', CRAB, { sh: 'M8 -35 C18 -24 18 -12 8 -1 H28 V-35 Z M-25 -9 C-8 -4 10 -5 27 -12 V0 H-25 Z', hi: 'M-18 -20 C-15 -26 -9 -29 -4 -30 L-8 -26 L-13 -24 L-15 -18 Z', inside: () => { p.fill(oval(17, -15, 2), CRAB[1]); p.fill(oval(20, -20, 1.300), CRAB[1]); p.fill(oval(13, -10, 1.300), CRAB[1]); } });
@@ -117,7 +117,7 @@ function pinch(p, m) { // lives under a boat that somebody turned over
   for (const x of [13, 22, 30]) crabLeg(p, x, 1, CRAB, 1.05);
   for (const x of [-10, -18]) crabLeg(p, x, -1, CRAB, 1.05);
   const hand = [-29 - r * 9 - b * 5, -14 - b * 8 - r];
-  link(p, -18, -13, ...hand, 7, CRAB);
+  link(p, -18, -13, ...hand, 7, CRAB, 10.2);
   press(p, m, () => {
     p.cel('M-24 -9 C-28 -24 -18 -32 0 -32 H28 C38 -28 38 -14 32 -8 C20 -2 -16 -2 -24 -9 Z', CRAB, { sh: 'M8 -34 C14 -22 12 -10 4 -1 H42 V-34 Z M-28 -8 C-10 -3 14 -4 40 -10 V0 H-28 Z', hi: 'M-21 -14 C-21 -20 -19 -23 -16 -25 L-17 -12 Z', inside: () => { for (const [x, y, s] of [[22, -13, 2], [28, -16, 1.400], [16, -9, 1.300]]) p.fill(oval(x, y, s), CRAB[1]); } });
     reed(p, 24, -46, 13, 0.25); reed(p, 29, -45, 9, 0.5);
@@ -192,7 +192,7 @@ function twoClawTom(p, m) { // an old fighter, and both of them are the big one
   for (const x of [11, 19, 26]) crabLeg(p, x, 1, BLUE_CRAB, 1.05);
   for (const x of [-10, -18]) crabLeg(p, x, -1, BLUE_CRAB, 1.05);
   const left = [-31 - r * 9, -17 - b * 19 + r * 2], right = [31 - r * 5, -18 - b * 19];
-  link(p, -18, -14, ...left, 8, BLUE_CRAB); link(p, 20, -14, ...right, 8, BLUE_CRAB);
+  link(p, -18, -14, ...left, 8, BLUE_CRAB, 12.9); link(p, 20, -14, ...right, 8, BLUE_CRAB, 12.9);
   const band = () => p.cel('M-5 -17 L2 -14 L4 10 L-5 11 Z', SLATE, { w: 1, sh: 'M-2 0 H6 V13 H-6 Z', inside: () => { p.fill(oval(-0.500, -8, 1.300), GOLD[3]); p.fill(oval(-0.500, 3, 1.300), GOLD[3]); } });
   pincer(p, ...right, 1.02, 0.35 - b * 0.5 + r * 0.1, BLUE_CRAB, m.out ? 0 : 0.5 + b * 0.6, band, -1);
   press(p, m, () => {
@@ -232,7 +232,7 @@ function rainBaron(p, m) { // it only rains where he stands, and he likes it tha
   for (const [x, y] of [[-34, -30], [-31, -14], [33, -34], [38, -18], [30, -8], [-39, -44]]) p.cel(`M${x} ${y - 6} C${x - 3} ${y - 1} ${x - 3} ${y + 3} ${x} ${y + 3} C${x + 3} ${y + 3} ${x + 3} ${y - 1} ${x} ${y - 6} Z`, WATER, { w: 0.800 });
   p.cel('M-29 0 C-33 -4 -26 -7 -22 -6 H24 C31 -8 35 -3 29 0 C10 3 -12 3 -29 0 Z', RAIN, { sh: 'M-32 -1 H34 V4 H-32 Z' });
   const hand = [-29 - r * 4, -21 - b * 10 - r * 2];
-  link(p, -14, -24, ...hand, 7, COAT); link(p, 18, -24, 29, -15, 7, COAT); ball(p, 29, -14, 4.500, RAIN);
+  link(p, -14, -24, ...hand, 7, COAT, 9.7); link(p, 18, -24, 29, -15, 7, COAT, 7.3); ball(p, 29, -14, 4.500, RAIN);
   press(p, m, () => {
     p.cel('M-19 -5 C-24 -26 -18 -50 1 -50 C21 -50 27 -26 23 -5 C14 -1 -10 -1 -19 -5 Z', RAIN, { sh: 'M8 -52 C18 -36 16 -14 6 0 H30 V-52 Z', hi: 'M-16 -38 C-15 -43 -12 -46 -8 -47 L-12 -36 Z' });
     p.cel('M-19 -27 C-23 -18 -24 -9 -25 -1 L-14 -3 L-6 -1 L-5 -26 Z M-1 -25 L3 -1 L13 -3 L29 -1 C29 -12 27 -21 23 -29 Z', COAT, { sh: 'M14 -30 C20 -20 19 -8 16 2 H32 V-30 Z M-26 -5 H30 V2 H-26 Z', inside: () => { for (const y of [-19, -12]) { p.fill(oval(-9, y, 1.500), GOLD[3]); p.fill(oval(5, y, 1.500), GOLD[3]); } } });

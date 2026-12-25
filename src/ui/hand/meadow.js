@@ -165,12 +165,14 @@ const { lay, forget } = scenery({
 });
 export const forgetMeadow = forget;
 
-export function drawMeadow(ctx, width, height, ground, camera, time) {
+export function drawMeadow(ctx, width, height, ground, camera, time, calm = false) {
   for (const name of ['sky', 'far', 'village']) lay(ctx, name, width, camera);
-  for (const at of MILLS) for (let x = at - ((camera * 0.25) % LOOP) - LOOP; x < width + 60; x += LOOP) if (x > -60) { // the sails still turn
+  const m = ctx.getTransform(); // the sails move in whole dots, like the tower behind them
+  const by = Math.round(((camera * 0.25) % LOOP) * m.a) / m.a;
+  for (const at of MILLS) for (let x = at - by - LOOP; x < width + 60; x += LOOP) if (x > -60) { // the sails still turn
     ctx.save();
     ctx.translate(x, MILL_TOP + 16);
-    ctx.rotate(time * 0.22 + at);
+    ctx.rotate((calm ? 0 : time * 0.22) + at);
     ctx.lineCap = 'round';
     for (let k = 0; k < 4; k++) {
       ctx.rotate(Math.PI / 2);

@@ -22,7 +22,7 @@ const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
 export const mix = (a, b, t) => `#${[0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
 const shadeOf = (c) => mix(c, '#1c1040', 0.42); // shadows lean to violet, like the night
 const lightOf = (c) => mix(c, '#fff0c4', 0.42); // light leans to lantern yellow
-export const lineOf = (c) => mix(c, '#150d24', 0.76); // outlines are a dark version of the colour, not black
+const lineOf = (c) => mix(c, '#150d24', 0.76); // outlines are a dark version of the colour, not black
 
 // The same number in always gives the same "random" number out.
 const pick = (n) => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; return v - Math.floor(v); };
@@ -74,12 +74,6 @@ function brush(ctx, way) {
       const g = ctx.createRadialGradient(x, y, gone, x, y, whole);
       g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = g; ctx.fillRect(x - whole, y - whole, whole * 2, whole * 2); ctx.restore();
-    },
-    // The same for the lower edge of a part: it fades away between y1 and y2.
-    meltDown(y1, y2) {
-      const g = ctx.createLinearGradient(0, y1, 0, y2);
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = g; ctx.fillRect(-300, y1, 600, 600); ctx.restore();
     },
     clip(d, draw) { ctx.save(); ctx.clip(shape(d)); draw(); ctx.restore(); },
     at(x, y, turn, draw) { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); draw(); ctx.restore(); },
@@ -392,8 +386,8 @@ export function evilEye(b, x, y, s, out, { color = '#ffc53a', core = '#fff3b0', 
 }
 // Each tooth or claw: x, y and its length. A length below zero points down.
 export const teeth = (b, points, size, color = '#fff3d6') => points.forEach(([x, y, up = 1]) => b.solid(`M${x - size * 0.5} ${y} L${x} ${y - size * 1.5 * up} L${x + size * 0.5} ${y} Z`, color, { sh: 0.6, li: 0, rim: 0, lw: 0.8, line: '#4a3040' }));
-// Moss over an edge. Each clump: x and how far it hangs below y. Round at the bottom, uneven on purpose.
-export function hanging(clumps, y, mound = false) {
+// Moss over an edge. Each clump: x and how far it hangs below y.
+export function hanging(clumps, y) {
   const n = (v) => v.toFixed(1);
   const first = clumps[0][0] - 5;
   let d = `M${first} ${y}`;
@@ -403,8 +397,7 @@ export function hanging(clumps, y, mound = false) {
     const gap = y + Math.min(drop, clumps[i + 1]?.[1] ?? 0) * 0.35;
     d += ` C${n(left - 0.5)} ${n(y + drop * 0.8)} ${n(x - 3)} ${n(y + drop)} ${n(x)} ${n(y + drop)} C${n(x + 3.5)} ${n(y + drop)} ${n(right + 0.5)} ${n(y + drop * 0.7)} ${n(right)} ${n(gap)}`;
   });
-  const last = clumps.at(-1)[0] + 5;
-  return `${d} ${mound ? `Q${last + 3} ${y - 7} ${last - 8} ${y - 8} Q${last - 14} ${y - 15} ${last - 25} ${y - 10} Q${last - 35} ${y - 19} ${last - 47} ${y - 11} Q${last - 58} ${y - 17} ${first + 8} ${y - 8} Q${first - 2} ${y - 8} ${first} ${y}` : ''} Z`;
+  return `${d} Z`;
 }
 export const faces = (name, paint) => { beast(name, (b) => paint(b, false)); beast(`${name} dazed`, (b) => paint(b, true)); };
 

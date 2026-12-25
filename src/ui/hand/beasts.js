@@ -24,7 +24,7 @@ export function beastPoseAt({ time = 0, swing = 0, dazed = false }) {
 function mossling(p, m) {
   for (const x of [-10, 9]) p.cel(`M${x - 6} 0 C${x - 7} -7 ${x + 6} -8 ${x + 6} 0 Z`, STONE, { sh: `M${x - 1} -8 H${x + 8} V1 H${x - 3} Z` });
   const hand = [-25 - Math.max(0, m.arm) * 13, -9 - Math.max(0, -m.arm) * 15 - Math.max(0, m.arm) * 4];
-  link(p, -12, -13, ...hand, 5, STONE); rock(p, 25 - m.arm * 2, -11 - Math.max(0, -m.arm) * 8, 0.75, 0.3);
+  link(p, -12, -13, ...hand, 5, STONE, 13.1); rock(p, 25 - m.arm * 2, -11 - Math.max(0, -m.arm) * 8, 0.75, 0.3);
   press(p, m, () => p.at(0, -2, 0, () => {
     p.cel('M15 -24 L23 -30 L28 -23 L25 -12 L15 -10 Z', STONE, { sh: 'M20 -32 L30 -26 V-8 H16 L21 -18 Z', hi: 'M17 -24 L22 -28 L20 -21 Z' });
     p.cel('M-22 -16 C-24 -4 -14 0 0 0 C15 0 24 -4 23 -16 C22 -32 -20 -34 -22 -16 Z', STONE, { sh: 'M6 2 C14 -4 16 -14 14 -26 H26 V2 Z M-24 -6 C-10 -1 6 -2 26 -8 V2 H-24 Z', inside: () => p.line('M13 -12 L16 -8 L14 -4', STONE[1], 1) });
@@ -90,7 +90,7 @@ function bramblehog(p, m) {
 function bigMoss(p, m) { // a walking hill with a little forest on it
   const r = Math.max(0, m.arm), b = Math.max(0, -m.arm);
   const hand = [-38 - r * 11, -10 - b * 25 - r * 5];
-  link(p, -20, -16, ...hand, 8, STONE); link(p, 22, -16, 36, -13, 8, STONE);
+  link(p, -20, -16, ...hand, 8, STONE, 14.7); link(p, 22, -16, 36, -13, 8, STONE, 7.3);
   for (const x of [-15, 14]) p.cel(`M${x - 9} 0 C${x - 11} -9 ${x + 9} -10 ${x + 9} 0 Z`, STONE, { sh: `M${x} -10 H${x + 11} V1 H${x - 3} Z` });
   press(p, m, () => {
     for (const [x, y, s] of [[12, -48, 0.9], [-3, -51, 1.1]]) p.at(x, y, 0.05, () => { p.cel('M-2 2 V-8 H2 V2 Z', WOOD, {}); p.cel('M0 -31 L6 -21 H3 L9 -12 H5 L11 -3 H-11 L-5 -12 H-9 L-3 -21 H-6 Z', LEAF, { sh: 'M0 -32 H12 V0 H2 Z', hi: 'M-1 -27 L-4 -22 H-1 Z M-3 -18 L-6.500 -13 H-2 Z' }); }, s);
@@ -105,7 +105,7 @@ function bigMoss(p, m) { // a walking hill with a little forest on it
 }
 function puddleDuke(p, m) { // a fine gentleman of water
   const r = Math.max(0, m.arm), b = Math.max(0, -m.arm);
-  link(p, -16, -15, -31 - r * 8, -14 - b * 8, 6, PLUM);
+  link(p, -16, -15, -31 - r * 8, -14 - b * 8, 6, PLUM, 11.7);
   press(p, m, () => {
     p.cel('M-12 -34 L14 -36 C28 -28 36 -12 37 2 L28 -1 L22 3 L14 -2 L-22 0 Z', CLOTH, { sh: 'M12 -38 C24 -26 26 -10 24 4 H40 V-38 Z', inside: () => p.line('M35 0 C34 -12 28 -26 16 -34', BONE[3], 3) });
     p.cel('M-28 0 C-34 -4 -28 -8 -25 -10 C-27 -28 -20 -45 0 -45 C20 -45 26 -28 23 -10 C28 -8 31 -3 26 0 C10 3 -12 3 -28 0 Z', PLUM, { sh: 'M6 -46 C16 -32 16 -10 4 4 H34 V-46 Z M-32 -4 C-10 1 12 0 32 -6 V5 H-32 Z', hi: 'M-20 -24 C-20 -33 -16 -38 -12 -39 L-15 -23 Z', inside: () => { p.fill(oval(13, -12, 2.600), PLUM[4]); p.fill(oval(9, -21, 1.600), PLUM[4]); } });
@@ -138,7 +138,7 @@ function thornback(p, m) { // an iron hog with a helmet
 }
 function grandfatherMoss(p, m) { // very old, with candles on his head and a long beard
   const r = Math.max(0, m.arm), b = Math.max(0, -m.arm);
-  link(p, -18, -14, -35 - r * 10, -12 - b * 14, 7, STONE); link(p, 20, -14, 33, -12, 7, STONE);
+  link(p, -18, -14, -35 - r * 10, -12 - b * 14, 7, STONE, 13.7); link(p, 20, -14, 33, -12, 7, STONE, 6.7);
   for (const x of [-13, 13]) p.cel(`M${x - 8} 0 C${x - 9} -7 ${x + 8} -8 ${x + 8} 0 Z`, STONE, { sh: `M${x} -8 H${x + 10} V1 H${x - 3} Z` });
   press(p, m, () => {
     candle(p, -9, -50, 9, -0.1); candle(p, 13, -48, 7, 0.16); candle(p, 2, -52, 13, 0.02);
@@ -179,7 +179,7 @@ function sootMother(p, m) { // round, dark, and never without her little ones
 }
 function bristleKing(p, m) { // a hog on two legs, who took a crown
   const r = Math.max(0, m.arm), b = Math.max(0, -m.arm);
-  link(p, -10, -22, -29 - r * 7, -19 - b * 5, 7, RED_FUR);
+  link(p, -10, -22, -29 - r * 7, -19 - b * 5, 7, RED_FUR, 13.2);
   for (const x of [-9, 11]) p.cel(`M${x - 6} -10 L${x - 8} 0 H${x + 6} L${x + 6} -10 Z`, RED_FUR, { sh: `M${x} -11 H${x + 8} V1 H${x - 1} Z`, inside: () => p.fill(`M${x - 9} -3 H${x + 8} V1 H${x - 9} Z`, RED_FUR[0]) });
   press(p, m, () => {
     spines(p, [[25, -16, 20, 5, 1.500], [25, -26, 24, 5.500, 1.150], [-7, -52, 17, 4.500, -0.350], [21, -38, 26, 6, 0.850], [13, -47, 25, 6, 0.500], [3, -51, 22, 5.500, 0.120]].map(([x, y, l, w, a]) => [x, y, l * (1 + r * 0.15), w, a]), SOOT);

@@ -10,7 +10,6 @@ import { pen, R } from './pen.js';
 const LATER = { berserker, witch, hunter }; // the heroes who join later. Each has a file with both looks
 const wearing = (look, starters) => ({ ...starters, ...Object.fromEntries(Object.entries(LATER).map(([cls, looks]) => [cls, looks[look]])) });
 export const SETS = { simple: wearing('simple', simpleStarters), lantern: wearing('lantern', lanternStarters) };
-export const isHand = (cls) => cls in SETS.simple;
 export const POSES = [...Object.keys(STANCE), 'blink'];
 
 const WALK = ['walk1', 'walk2', 'walk3', 'walk4'];

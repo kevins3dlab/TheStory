@@ -320,7 +320,7 @@ export function createFightView(canvas) {
     const scale = canvas.width / width;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     const [behind, before] = SCENES[(areaOf(game.stage) - 1) % SCENES.length];
-    (game.raid ? drawHall : behind)(ctx, width, HEIGHT, GROUND, game.camera, time);
+    (game.raid ? drawHall : behind)(ctx, width, HEIGHT, GROUND, game.camera, time, lessMotion.matches);
 
     ctx.save();
     const jolt = shake * shake * SHAKE_SIZE;

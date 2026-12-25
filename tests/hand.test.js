@@ -7,6 +7,7 @@ import { kindAt } from '../src/rules/stages.js';
 import { BEAST_POSES, beastPoseAt, BEASTS, paintBeast } from '../src/ui/hand/beasts.js';
 import { HELPER_POSES, helperPoseAt, paintHelper } from '../src/ui/hand/helpers.js';
 import { HELPERS } from '../src/data/helpers.js';
+import { arms } from '../src/ui/hand/beast-kit.js';
 import { drawForest, drawForestFront } from '../src/ui/hand/forest.js';
 import { drawMeadow, drawMeadowFront } from '../src/ui/hand/meadow.js';
 import { LOOKS, lookAt } from '../src/data/looks.js';
@@ -66,6 +67,21 @@ test('the monsters and bosses of the first two areas are drawn by hand, in every
   for (let time = 0; time < 2; time += 0.07) for (const swing of [0, 0.3, 0.6, 0.95]) assert.ok(BEAST_POSES[beastPoseAt({ time, swing })]);
   assert.equal(beastPoseAt({ swing: 0.7 }), 'strike');
   assert.equal(beastPoseAt({ swing: 0.7, dazed: true }), 'dazed');
+});
+
+test('no arm of a monster or boss ever stretches, and no hand comes off', () => {
+  let many = 0;
+  for (const kind of Object.keys(BEASTS)) {
+    const bones = Object.keys(BEAST_POSES).map((pose) => {
+      arms.length = 0;
+      paintBeast(fakeCanvas().ctx, kind, pose);
+      for (const [away, reaches] of arms) assert.ok(away <= reaches, `${kind} ${pose}: the hand is ${away} away, the arm reaches ${reaches}`);
+      many += arms.length;
+      return arms.map(([, reaches]) => reaches);
+    });
+    for (const same of bones) assert.deepEqual(same, bones[0], kind);
+  }
+  assert.ok(many > 60);
 });
 
 test('everybody who fights along is drawn by hand, in every pose', () => {

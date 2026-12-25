@@ -1,6 +1,6 @@
 // The monsters of the Ember Wood, the Cinder Stag, and what the giants there wear on their heads.
 // Painted and moved like everybody else, see sprites.js. Monsters face left, their feet are at (0, 0).
-import { GLOW, MONSTER_MOVES, beast, evilEye, faces, glow, hanging, lineOf, mix, shag, teeth } from './sprites.js';
+import { GLOW, MONSTER_MOVES, beast, evilEye, faces, glow, hanging, shag, teeth } from './sprites.js';
 
 // ---------- Ash Cub: a small fox that has slept in the fire ----------
 const ASH = '#6b6577';
@@ -79,7 +79,7 @@ beast('stag body', (b) => {
     sh: 9, li: 2.2, rim: 1.8, rimColor: '#ff9a4a', light: '#94748a', paint: b.fade(-32, 20, '#66495a', '#4a3746', '#2c1f30'),
     inside: () => { const d = 'M-28 -2 L-16 -9 L-10 3 L4 -3 L8 9 M12 -22 L20 -11 L34 -13 L38 0 M-6 -28 L-2 -17 L8 -14'; b.line('M-34 -14 Q-20 -22 0 -22 M-34 6 Q-20 12 0 8 M18 -24 Q34 -24 42 -12 M12 10 Q28 6 42 8 M-22 -26 Q-8 -30 8 -26 M-10 12 Q4 14 12 4', '#1f1420', 0.9); b.line('M-32 -16 Q-20 -24 0 -24 M20 -26 Q34 -25 41 -14', '#b08aa0', 0.5, 0.6); b.line(d, '#ff6f26', 2.800); b.line(d, '#ffd66a', 1); },
   });
-  b.solid(hanging([[40, 10], [46, 16], [51, 9]], -18, false), '#2c1f30', { sh: 1, li: 0.8, rim: 0 });
+  b.solid(hanging([[40, 10], [46, 16], [51, 9]], -18), '#2c1f30', { sh: 1, li: 0.8, rim: 0 });
 });
 faces('stagHead', (b, dazed) => { // the lower end of the neck is at (0, 0)
   b.solid('M-18 6 Q-23 -20 -16 -38 L10 -40 Q12 -20 22 -2 Q8 18 -8 14 Z', CHAR, { sh: 6, li: 1.8, rim: 1.4, rimColor: '#ff9a4a', light: '#94748a', inside: () => { b.line('M-8 -30 L-4 -18 L-11 -8 L-3 4', '#ff6f26', 2.6); b.line('M-8 -30 L-4 -18 L-11 -8 L-3 4', '#ffd66a', 1); } });
