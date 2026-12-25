@@ -1,0 +1,44 @@
+# Step 23: Ultimates
+Status: idea of a reviewer, wished for by the owner (2026-12-25). Plan, waiting for the owner's OK. Nothing is built yet.
+Goal: every hero has one moment that everybody waits for.
+
+All names and numbers are first guesses. Measuring decides.
+
+## How it works
+- A fifth button of its own, bigger than the others. The four places on the skill bar stay as they are.
+- From level 15, for every hero, so it comes early.
+- **It is charged by fighting, not by a clock:** dealing damage, taking hits, healing, and most of all setting something up (cracks, mark, ice, poison). About once every 60 to 90 seconds. The charge stays when the next stage begins.
+- The fight slows down for half a second, the hero lights up, the name appears, then it goes off. It can be made shorter in the settings, and is with less motion.
+- One at a time: a second one waits until the first is over, so the screen stays readable.
+- Auto uses it on a boss or a big group. By hand it pays off more, for example while a boss is staggered.
+- It fills a good part of the stagger bar, but never skips a boss.
+
+## One for each hero
+| Hero | Ultimate | What happens | What it works with |
+|---|---|---|---|
+| Fighter | **Skyfall Slam** | Jumps out of the picture and comes down shield first. Everything is dazed, a wave runs over the ground | 3 cracks on everything. The damage stored by Stand Firm goes off too |
+| Rogue | **Thousand Shadows** | Vanishes and cuts from monster to monster, ten times, the shadow from the other side. At the end every cut lights up at once | Every monster bleeds. Marked and cracked ones are cut more often |
+| Mage | **The Great Lantern** | A burning lantern as big as a house falls from the sky like a meteor | Bursts all ice. Its warm light heals the squad for some seconds |
+| Archer | **Moonfall** | One arrow at the moon. The moon answers with a rain of light for 4 seconds | Marks everything first, and marked monsters are hit twice |
+| Berserker | **Blood Moon** | The sky turns red. 8 seconds of rage: faster, bigger, and cannot fall | The more HP is missing, the harder the hits. Ends with one huge blow |
+| Witch | **Frog Rain** | It rains frogs. They bounce over the monsters, and the last one is far too big | Every bounce adds poison. A few frogs stay and fight along |
+| Hunter | **The Great Badger** | Burr grows as big as a boss, the hunter rides along, and both run through everything | Leaves a trail of ice. Frozen monsters take more |
+
+## For the heroes to come
+| Hero | Ultimate | What happens |
+|---|---|---|
+| Monk | **Hundred Palms** | Everything flies into the air, a hundred hits, one last palm. Everything topples. (Moves here from the skills at level 30, which needs a new one) |
+| Chanter | **The Last Verse** | All three chants at once for 8 seconds, and the charge of everybody else fills faster |
+| Stormguard | **Heart of the Storm** | Takes every hit for the squad for 5 seconds, then gives all of it back as lightning |
+| Chain fighter | **The Reaping** | The chain catches everything, pulls it together, and the blade goes once around |
+
+**The rule for every new hero:** the ultimate is what the hero does all the time, only far too big. It makes something of the hero stronger that is there already, it looks different from every other, and it can be told in one sentence.
+
+## What has to stay right
+- Damage of normal skills or HP of bosses is set again, so fights last as long as today and no squad is more than about 20% faster at bosses than the next.
+- Bosses must be possible without dying after farming, with ultimates on Auto.
+- Falling Star and Moon Arrow must not look like small copies of the ultimates.
+
+## Parts, each one goes live by itself
+1. The button, the charge, the big moment, and the four starters.
+2. Berserker, witch and hunter.
