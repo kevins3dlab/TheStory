@@ -69,8 +69,10 @@ export const LATE_GROWTH = { from: 4, hp: 1.105, atk: 1.036 };
 export const LAST_GROWTH = { from: 20, hp: 1.02, atk: 1.055, exp: 1.03 }; // and on top of that in the last area, which also teaches more
 // The bosses. HP grow as above, and these stages have this many times as much on top: a first test on stage 5, and the last boss of each area.
 export const BOSS_HP = { 5: 1.15, 10: 1.5, 20: 1.1, 30: 1.1 };
-// The skills hit hard, and HP pay for it. Every stage after this one has this many times as much on top, so the first area stays as it is.
-export const MORE_HP = { after: 10, boss: 1.03, small: 1.03 };
+// The skills hit hard, and HP pay for it. Stages after this one have this many times as much on top, and the last line that fits counts.
+// The first area stays as it is. From 2-7 on bosses are for level 15 and more, so there it also pays for the ultimates.
+// small: normal monsters. beside: those in the fight with the boss. They get no more, or the hits of all together would fell a squad that has farmed.
+export const MORE_HP = [{ after: 10, boss: 1.03, small: 1.03, beside: 1.03 }, { after: 13, boss: 1.05, small: 1.1, beside: 1.03 }, { after: 16, boss: 1.14, small: 1.2, beside: 1.03 }, { after: 18, boss: 1.24, small: 1.28, beside: 1.03 }, { after: 23, boss: 1.24, small: 1.38, beside: 1.03 }];
 // How many times its attack in bosses.js the boss of each stage has. A script found these with all 35 squads: at the level of the boss (below), in gear
 // of the stage before, about half of the tries are won. The first four are easier on purpose. So the numbers go up and down with the tricks, but how hard the bosses are only goes up.
 export const BOSS_ATK = [

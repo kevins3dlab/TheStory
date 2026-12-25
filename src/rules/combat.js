@@ -9,6 +9,7 @@ import { PASSIVES } from '../data/passives.js';
 import { RAIDS, RING } from '../data/raids.js';
 import { SKILLS } from '../data/skills.js';
 import { STAGGER } from '../data/stagger.js';
+import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, MORE_HP, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { breaksShell, crack, fadeEffects, follow, forceOf, freeze, getsThrough, hex, iceTakes, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter } from './effects.js';
@@ -25,6 +26,7 @@ import { fillByDamage, fillByHit, getsUp, goesDown, isDown, noStagger } from './
 import { isOpen, kindAt, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, freshProgress } from './team.js';
 import { noTricks, stopSlam, temperOf, trickActs, trickBreaks, trickFalls, trickGoesOn } from './tricks.js';
+import { blowDue, blowsOf, chargeUp, counts, furyOf, goodMoment, inUltimate, isOver, isReady, isUntouchable, newRun, restUlt, ultimateOf } from './ultimates.js';
 import { windsUp } from './windup.js';
 
 export const REVIVE_TIME = 8;
@@ -72,6 +74,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     heroes: progress.lineup.map((cls) => lasting({ ...progress.heroes[cls], cls })),
     bench: Object.keys(progress.heroes).filter((cls) => !progress.lineup.includes(cls)).map((cls) => lasting({ ...progress.heroes[cls], cls })),
     monsters: [], helpers: [], traps: [], bursts: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
+    ulting: null, light: null, // the ultimate that goes on and the light after one, see rules/ultimates.js
   };
   resetPositions(game);
   welcome(game); // a save from before this hero existed
@@ -109,6 +112,8 @@ const rested = () => ({
 });
 
 function resetPositions(game) {
+  ultimateEnds(game);
+  game.light = null;
   game.monsters = [];
   game.helpers = [];
   game.traps = [];
@@ -122,7 +127,7 @@ function resetPositions(game) {
   game.spawnIn = 0.25;
   game.heroes.forEach((hero, i) => Object.assign(hero, {
     x: LEAD - i * GAP, dir: 1, hp: maxHp(hero), fallen: false, reviveIn: 0, returning: false,
-    moving: false, attackIn: 0, castIn: 0, ...rested(),
+    moving: false, attackIn: 0, castIn: 0, ult: restUlt(hero.ult), ...rested(),
   }));
   for (const hero of game.heroes) bringPet(game, hero, LEAD + HELPER_PLACE.ahead);
 }
@@ -276,6 +281,7 @@ function shellBreaks(game, monster) {
 // Its helpers go with it.
 function winRaid(game) {
   const { raid } = game;
+  ultimateEnds(game);
   for (const { id, kind, x, dir } of game.monsters) emit(game, { type: 'defeat', monster: id, kind, x, dir });
   game.monsters = [];
   game.traps = [];
@@ -297,6 +303,15 @@ export function tapSkill(game, cls, id) {
   const hero = game.heroes.find((h) => h.cls === cls);
   if (!hero || hero.fallen || !id || !hero.equipped.includes(id)) return false;
   hero.wanted = hero.wanted.includes(id) ? hero.wanted.filter((one) => one !== id) : [...hero.wanted, id];
+  return true;
+}
+
+// The same for the ultimate, on Auto and on Manual. It waits for its turn while another one goes on, and for a monster.
+// Returns false for a hero who has not learned it, who has fallen or whose charge is not full.
+export function tapUltimate(game, cls) {
+  const hero = game.heroes.find((h) => h.cls === cls);
+  if (!hero || hero.fallen || !isReady(hero)) return false;
+  hero.ult.wanted = hero.ult.wanted ? 0 : game.nextId++;
   return true;
 }
 
@@ -355,6 +370,7 @@ export function step(game, dt) {
   for (const monster of game.monsters) fadeEffects(monster, dt);
   for (const monster of game.monsters) if (getsUp(monster, dt)) emit(game, { type: 'staggerend', monster: monster.id, x: monster.x });
   for (const monster of game.monsters.filter((m) => m.boss)) for (const event of trickGoesOn(monster, dt)) showTrick(game, monster, event);
+  ultimates(game, dt);
   for (const hero of standing(game)) heroActs(game, hero, dt);
   moveShots(game, dt);
   helpersAct(game, dt);
@@ -379,7 +395,7 @@ export function spawnFight(game) {
 
 const late = (growth, key, stage) => growth[key] ** Math.max(0, stage - growth.from);
 
-const moreHp = (m, stage) => (stage > MORE_HP.after ? MORE_HP[m.boss ? 'boss' : 'small'] : 1);
+const moreHp = (m, { stage, fight }) => MORE_HP.findLast(({ after }) => stage > after)?.[m.boss ? 'boss' : fight === 9 ? 'beside' : 'small'] ?? 1;
 
 // These kinds come from the right, with the numbers of the stage.
 function bring(game, kinds, more) {
@@ -388,7 +404,7 @@ function bring(game, kinds, more) {
   for (const kind of kinds) {
     const m = MONSTERS[kind];
     const grow = (key) => FOUR * (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage);
-    const hp = m.hp * grow('hp') * (m.boss ? BOSS_HP[stage] ?? 1 : 1) * moreHp(m, stage);
+    const hp = m.hp * grow('hp') * (m.boss ? BOSS_HP[stage] ?? 1 : 1) * moreHp(m, game);
     const atk = m.atk * (m.boss ? BOSS_ATK[stage - 1] : grow('atk')); // every boss stage has its own number
     addMonster(game, kind, x, Math.round(hp), atk, { ...more, level: m.boss ? BOSS_LEVELS[stage - 1] : null });
     x += m.room;
@@ -487,6 +503,7 @@ function heroActs(game, hero, dt) {
   if (hero.storm) spinsOn(game, hero, dt);
   if (hero.petIn > 0 && (hero.petIn -= dt) <= 0) petReturns(game, hero);
   for (const id in hero.cooldowns) hero.cooldowns[id] = Math.max(0, hero.cooldowns[id] - dt);
+  if (isUntouchable(game, hero)) return; // busy with the ultimate
 
   const target = targetOf(game, hero);
   if (target && target.x !== hero.x) hero.dir = Math.sign(target.x - hero.x);
@@ -509,7 +526,7 @@ function heroActs(game, hero, dt) {
   if (target && !atChest && hero.strongIn <= 0 && hero.castIn <= 0) return strongHit(game, hero, target);
   if (target && ready && hero.attackIn <= 0) {
     // Gloves do not count at a chest, so it takes as long at level 1 as at level 50.
-    hero.attackIn = atChest ? CLASSES[hero.cls].attackEvery : heroStats(hero).attackEvery;
+    hero.attackIn = atChest ? CLASSES[hero.cls].attackEvery : heroStats(hero).attackEvery / (1 + (furyOf(game, hero)?.faster ?? 0));
     emit(game, { type: 'attack', hero: hero.cls });
     launch(game, hero, target, { power: 1 });
   }
@@ -674,8 +691,9 @@ function hitOf(game, hero, skill, id, ambush = 0) {
   const { atk, critChance, critPower, critHeal } = heroStats(hero);
   // Once for each hit, so also once for a whole group. Without any chance no luck is used up, and the same drops follow.
   const crit = !!skill.crit || ambush > 0 || (critChance > 0 && game.random() < critChance);
-  const { power, drain } = rageOf(hero);
-  const damage = atk * skill.power * power * (crit ? critPower : 1);
+  const { anger, power, drain } = rageOf(hero);
+  const fury = 1 + (furyOf(game, hero)?.rage ?? 0) * anger;
+  const damage = atk * skill.power * power * fury * (crit ? critPower : 1);
   const hit = {
     skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
     cracks: skill.cracks ?? 0, marks: !!skill.mark, freezes: !!skill.freeze, shatters: !!skill.shatters, critHeal: crit ? critHeal : 0,
@@ -762,9 +780,9 @@ function land(game, targetId, x, hit) {
     loses(m, through);
     m.stunFor = Math.max(m.stunFor, stun);
     for (let i = 0; i < wounds; i++) openWound(m, getsThrough(m, damage, true));
-    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }), ...(hit.pair && { pair: hit.pair }) });
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }), ...(hit.pair && { pair: hit.pair }), ...(hit.ult && { ult: hit.ult }) });
   }
-  if (hit.shatters) burstIce(game, reached, damage);
+  if (hit.shatters) burstIce(game, reached, damage, hit.ult);
   for (const m of reached) if (m.hp > 0 && windsUp(m) && (stun || hit.freezes)) silence(game, m);
   for (const m of reached) if (m.hp > 0) leaveBehind(game, m, hit);
   if (reached.length && (critHeal || drain)) {
@@ -790,25 +808,25 @@ function feedsBoth(game, cls) {
 }
 
 // damage: of the hit that broke the ice, before armor and mark. A burst only hurts: it leaves nothing behind and heals nobody.
-function burstIce(game, reached, damage) {
+function burstIce(game, reached, damage, ult) {
   const { burst, hurt } = shatter(reached, game.monsters);
   for (const { id, x } of burst) emit(game, { type: 'shatter', monster: id, x, radius: SHATTER.reach });
   for (const [m, share] of hurt) {
     if (m.hp <= 0) continue;
     const through = getsThrough(m, damage * share);
     loses(m, through);
-    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, burst: true });
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, burst: true, ...(ult && { ult }) });
   }
 }
 
 // After the damage and the burst, so all of this only counts from the next hit on.
-function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, venom, scents, push, way, chill, stun, stagger }) {
+function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, venom, scents, push, way, chill, stun, stagger, ult }) {
   const { id, x, cracks: before } = monster;
   if (crack(monster, cracks)) emit(game, { type: 'crack', monster: id, x, count: monster.cracks });
   if (breaksShell(monster)) shellBreaks(game, monster);
   if (freezes) freeze(monster, chill);
   const iced = !!freezes && onIce(monster);
-  fillByHit(monster, { dazed: stun > 0, iced, cracks: monster.cracks - before, more: stagger });
+  fillByHit(monster, ult ? { more: stagger, cracks: 0 } : { dazed: stun > 0, iced, cracks: monster.cracks - before, more: stagger });
   if (push) pushBack(game, monster, push * way);
   if (scents) {
     scent(monster);
@@ -840,22 +858,22 @@ function pushBack(game, monster, by) {
 // ---------- what works together: the state is in rules/pairs.js ----------
 
 // Damage to everything this close. It only hurts: it leaves nothing behind, bursts no ice and heals nobody. pair: for the screen, whose damage it is.
-function hurtsAround(game, x, radius, damage, pair) {
+function hurtsAround(game, x, radius, damage, pair, ult) {
   for (const m of game.monsters) {
     if (m.hp <= 0 || Math.abs(m.x - x) > radius) continue;
     const through = getsThrough(m, damage);
     loses(m, through);
-    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, pair });
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, pair, ...(ult && { ult }) });
   }
 }
 
-// What Stand Firm has stored goes off, around the fighter.
-function shockWave(game, hero, radius) {
+// What Stand Firm has stored goes off, around the fighter, or where the ultimate lands.
+function shockWave(game, hero, radius, x = hero.x, ult = null) {
   const part = hero.store?.part;
   const damage = letOut(hero);
   if (!damage) return;
-  emit(game, { type: 'shockwave', hero: hero.cls, x: hero.x, radius, part, amount: Math.round(damage) });
-  hurtsAround(game, hero.x, radius, damage, 'shockwave');
+  emit(game, { type: 'shockwave', hero: hero.cls, x, radius, part, amount: Math.round(damage) });
+  hurtsAround(game, x, radius, damage, 'shockwave', ult);
 }
 
 // A shield of light is used up or has faded. It bursts in the next moment in which monsters can fall, see step.
@@ -938,12 +956,91 @@ function givePoison(game, monster, powers) {
   if (addPoison(monster, powers)) emit(game, { type: 'poison', monster: monster.id, x: monster.x, stacks: monster.poison.stacks });
 }
 
+// ---------- ultimates: when and on whom is in rules/ultimates.js ----------
+
+const inReach = (game, hero) => game.monsters.filter((m) => m.hp > 0 && Math.abs(m.x - hero.x) <= ULTIMATE.reach)
+  .sort((a, b) => Math.abs(a.x - hero.x) - Math.abs(b.x - hero.x));
+
+function ultimates(game, dt) {
+  const heroes = standing(game);
+  if (heroes.some((h) => targetOf(game, h)) && !game.chest.here) for (const hero of heroes) chargeUp(hero, dt);
+  if (game.light) lightHeals(game, dt);
+  if (game.ulting) return ultimateGoes(game, dt);
+  const next = heroes.filter((h) => h.ult.wanted).sort((a, b) => a.ult.wanted - b.ult.wanted);
+  const auto = game.auto ? heroes.filter((h) => !h.ult.wanted) : [];
+  for (const hero of [...next, ...auto]) {
+    if (!isReady(hero) || hero.castIn > dt || game.chest.here || !targetOf(game, hero)) continue;
+    const near = inReach(game, hero);
+    if (!near.length || (!hero.ult.wanted && !goodMoment(hero, near, bossComes(game), heroStats(hero).atk, dt))) continue;
+    return ultimateStarts(game, hero, near);
+  }
+}
+
+// In a later wave of this fight, or still running in.
+const bossComes = (game) => game.monsters.some((m) => m.boss) || game.waves.some((wave) => wave.some((kind) => MONSTERS[kind].boss));
+
+function ultimateStarts(game, hero, near) {
+  const id = ultimateOf(hero);
+  hero.ult = { charge: 0, wanted: 0, held: 0 };
+  game.ulting = newRun(hero, id, near[0]);
+  emit(game, { type: 'ultimate', hero: hero.cls, id, x: hero.x, toX: near[0].x });
+  if (ULTIMATES[id].rides) petReturns(game, hero);
+  if (ULTIMATES[id].marks) for (const m of near) {
+    mark(m);
+    emit(game, { type: 'mark', monster: m.id, x: m.x });
+  }
+}
+
+function ultimateGoes(game, dt) {
+  const run = game.ulting;
+  const hero = game.heroes.find((h) => h.cls === run.hero);
+  const u = ULTIMATES[run.id];
+  run.at += dt;
+  for (let due = blowDue(run); due; due = blowDue(run)) {
+    const near = inReach(game, hero); // again for every blow, because the one before may have beaten somebody
+    if (near.length) for (const blow of blowsOf(run, due, near)) ultimateHits(game, hero, run, blow, due);
+    if (!due.last) continue;
+    if (u.light) game.light = { left: u.light.time, all: u.light.time, next: 1, part: u.light.part, by: hero.cls };
+    if (u.calls) callHelpers(game, hero, near[0], u.calls, null);
+  }
+  const alive = game.monsters.some((m) => m.hp > 0);
+  if (isOver(run) || game.chest.here || (!alive && !u.fury)) ultimateEnds(game);
+  else if (alive) run.toX = inReach(game, hero)[0]?.x ?? run.toX;
+}
+
+function ultimateHits(game, hero, run, blow, { n, last }) {
+  const { target, radius = 0, toX = target.x, letsOut } = blow;
+  emit(game, { type: 'ulthit', hero: hero.cls, id: run.id, x: run.x, toX, monster: target.id, radius, n, last });
+  run.x = toX;
+  counts(run, target);
+  land(game, target.id, target.x, { ...hitOf(game, hero, { ...blow, radius }, null), ult: run.id });
+  if (letsOut) shockWave(game, hero, letsOut, target.x, run.id);
+}
+
+function ultimateEnds(game) {
+  if (!game.ulting) return;
+  const { hero, id } = game.ulting;
+  game.ulting = null;
+  emit(game, { type: 'ultend', hero, id });
+}
+
+function lightHeals(game, dt) {
+  const { light } = game;
+  light.left -= dt;
+  light.next -= dt;
+  if (light.next <= 1e-9) {
+    light.next += 1;
+    for (const hero of standing(game)) heal(game, hero, maxHp(hero) * light.part);
+  }
+  if (light.left <= 1e-9) game.light = null;
+}
+
 // ---------- helpers ----------
 
 // The first one comes furthest ahead. A skill with a radius lands right before its target and hits everything around it.
 function callHelpers(game, hero, target, skill, id) {
   const stats = heroStats(hero);
-  const dir = Math.sign(target.x - hero.x) || 1;
+  const dir = Math.sign((target?.x ?? Infinity) - hero.x) || 1;
   for (let i = 0; i < skill.count; i++) {
     const x = skill.radius ? target.x - dir * Math.min(LANDS_BEFORE, Math.abs(target.x - hero.x)) : hero.x + dir * (HELPER_PLACE.room * (skill.count - i));
     const helper = newHelper(game.nextId++, skill.helper, hero.cls, stats, x, dir, venomOf(hero, stats.atk));
@@ -959,6 +1056,7 @@ function callHelpers(game, hero, target, skill, id) {
 function helpersAct(game, dt) {
   const front = Math.max(...standing(game).map((h) => h.x));
   game.helpers.forEach((helper, place) => {
+    if (isUntouchable(game, helper)) return void (helper.moving = false);
     const target = nearest(game.monsters.filter((m) => m.hp > 0), helper.x);
     if (!helperActs(helper, target, front, place, dt)) return;
     emit(game, { type: 'helperattack', helper: helper.id, kind: helper.kind, x: helper.x, monster: target.id });
@@ -1140,6 +1238,7 @@ function levelGap(monster, hero) {
 
 // Something hits a hero or a helper with this force.
 function hurt(game, close, force) {
+  if (isUntouchable(game, close)) return;
   if (close.kind) { // a helper: no shoes, no guard
     close.hp -= force;
     emit(game, { type: 'helperhurt', helper: close.id, x: close.x, amount: Math.round(force) });
@@ -1293,7 +1392,9 @@ function refusesToFall(game, hero) {
 
 function checkFalls(game) {
   for (const hero of standing(game)) {
+    if (hero.hp <= 0 && inUltimate(game, hero)) hero.hp = 1;
     if (hero.hp > 0 || refusesToFall(game, hero)) continue;
+    hero.ult.wanted = 0;
     Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, moving: false, guardFor: 0, shield: null, wanted: [], ...noPairs() });
     // Arrows already flying still land, but a fallen hero cannot let go of any more.
     game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0);

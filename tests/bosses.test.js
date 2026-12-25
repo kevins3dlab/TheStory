@@ -32,7 +32,7 @@ const everybody = (level) => Object.fromEntries(Object.keys(CLASSES).map((cls) =
   unlockSkills(hero, 1);
   return [cls, hero];
 }));
-const quiet = (game) => { for (const h of game.heroes) Object.assign(h, { attackIn: 9, castIn: 9, strongIn: 9 }); };
+const quiet = (game) => { for (const h of game.heroes) { Object.assign(h, { attackIn: 9, castIn: 9, strongIn: 9 }); h.ult.charge = 0; } };
 
 // The boss of a stage alone beside the squad. It has endless HP and does not bite, and the heroes do nothing, unless a test says so.
 function facing(id, { lineup = ['fighter', 'rogue', 'mage', 'archer'], level = 40, hp = 1e6 } = {}) {
@@ -164,7 +164,7 @@ test('the called ones of a stage are as strong as the others there, and must be 
   boss.hp = boss.maxHp * 0.5;
   run(game, 0.1, quiet);
   const [called] = game.monsters.filter((m) => m !== boss);
-  const other = newGame({ ...freshProgress(), stage: 25, cleared: 24 });
+  const other = newGame({ ...freshProgress(), stage: 25, cleared: 24, fight: 9 });
   spawnFight(other);
   const twin = other.monsters.find((m) => m.kind === 'ashCub');
   assert.deepEqual([called.maxHp, called.atk], [twin.maxHp, twin.atk]);

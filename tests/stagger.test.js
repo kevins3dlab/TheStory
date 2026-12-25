@@ -25,7 +25,7 @@ const run = (game, seconds, each = () => {}) => {
   for (let t = 0; t < seconds - DT / 2; t += DT) { each(game); step(game, DT); seen.push(...takeEvents(game)); }
   return seen;
 };
-const quiet = (game) => { for (const h of game.heroes) Object.assign(h, { attackIn: 9, castIn: 9, strongIn: 9 }); for (const h of game.helpers) h.attackIn = 9; };
+const quiet = (game) => { for (const h of game.heroes) { Object.assign(h, { attackIn: 9, castIn: 9, strongIn: 9 }); h.ult.charge = 0; } for (const h of game.helpers) h.attackIn = 9; };
 const everybody = (level) => Object.fromEntries(Object.keys(CLASSES).map((cls) => {
   const hero = Object.assign(freshHero(cls), { level });
   unlockSkills(hero, 1);
