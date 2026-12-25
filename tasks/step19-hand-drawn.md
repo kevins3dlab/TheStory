@@ -1,5 +1,5 @@
 # Step 19: The whole game hand-drawn
-Status: the owner chose the style on 2026-12-25 (sample A, hand-drawn, not pixels) and gave the OK to start part 1. Parts 1 to 5 are drawn.
+Status: the owner chose the style on 2026-12-25 (sample A, hand-drawn, not pixels) and gave the OK to start part 1. All six parts are drawn.
 Why: friends of the owner said the look of today is too computer made, and that they cannot unsee it.
 Goal: heroes, monsters, bosses, helpers, shots, skills, backgrounds, the town, menus and icons look as if one person drew them all.
 

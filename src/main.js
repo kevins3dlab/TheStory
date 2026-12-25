@@ -9,7 +9,7 @@ import { createGearActions } from './gear-actions.js';
 import { playFrame } from './frame.js';
 import { createSaves } from './save.js';
 import { createBagPage } from './ui/bag-page.js';
-import { createFightView } from './ui/fight.js';
+import { createFightView, drawWelcome } from './ui/fight.js';
 import { createHeroPage } from './ui/hero-page.js';
 import { createHeroesPage } from './ui/heroes-page.js';
 import { createHud } from './ui/hud.js';
@@ -172,7 +172,7 @@ async function play() {
   showGame();
 }
 
-const landing = createLanding({ saves, onPlay: play });
+const landing = createLanding({ saves, onPlay: play, paint: drawWelcome });
 
 $('log-out').onclick = async () => {
   if (!game) return;

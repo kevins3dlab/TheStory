@@ -1,5 +1,5 @@
 # Step 22: The open map
-Status: the owner gave the OK on 2026-12-25. It comes right after part 5 of step 19 is live, and before the hand-drawn menus.
+Status: done and live since 2026-12-25.
 Goal: a kingdom that feels like your own fortress. Room to arrange everything, and enough walls to go all the way around.
 
 ## What changes for the player
@@ -21,7 +21,7 @@ Costs, times, levels, camps, raids. Walls do nothing yet; that comes with raidin
 - [x] Rules, data, save and tests
 - [x] The view: zoom, drag, painting only what can be seen
 - [x] The wall tool and moving by dragging
-- [ ] Checker, then live
+- [x] Checker, then live
 
 ## Check
 All tests, saves of versions 13 to 17, a real phone size with touch at 320 and 390, PC with mouse and only with keys, speed on a slowed-down phone with 100 walls.

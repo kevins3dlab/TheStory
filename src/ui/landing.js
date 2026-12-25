@@ -46,13 +46,17 @@ export function setUpForm(form, action) {
   };
 }
 
-// onPlay() opens the game of whoever is logged in.
-export function createLanding({ saves, onPlay }) {
+// onPlay() opens the game of whoever is logged in. paint(canvas) draws the picture at the top.
+export function createLanding({ saves, onPlay, paint = () => {} }) {
+  let painted = false;
   function show(part, title, words) {
     $('landing').hidden = false;
     for (const id of ['landing-pause', 'landing-forms']) $(id).hidden = id !== part;
     $('landing-title').textContent = title;
     $('landing-note').textContent = words;
+    if (painted || !part) return; // not while the game is only loading
+    painted = true;
+    paint($('landing-view'));
   }
 
   function choose(id) {
