@@ -1,5 +1,5 @@
 # Step 23: Ultimates
-Status: idea of a reviewer, wished for by the owner (2026-12-25). Plan, waiting for the owner's OK. Nothing is built yet.
+Status: idea of a reviewer. The owner gave the OK on 2026-12-25 and wants it soon, so the balance is set once. The rules are being built.
 Goal: every hero has one moment that everybody waits for.
 
 All names and numbers are first guesses. Measuring decides.
@@ -7,7 +7,8 @@ All names and numbers are first guesses. Measuring decides.
 ## How it works
 - A fifth button of its own, bigger than the others. The four places on the skill bar stay as they are.
 - From level 15, for every hero, so it comes early.
-- **It is charged by fighting, not by a clock:** dealing damage, taking hits, healing, and most of all setting something up (cracks, mark, ice, poison). About once every 60 to 90 seconds. The charge stays when the next stage begins.
+- **Ready every 50 seconds of fighting** (owner, 2026-12-25), so there is always a big moment close by. The button fills up and glows when it is ready. The charge stays when the next stage begins, and walking between fights does not count.
+- **Just as good against a single boss** (owner, 2026-12-25): when there are fewer monsters, everything lands on the ones that are there. All ten cuts, all frogs and the whole rain hit the boss.
 - The fight slows down for half a second, the hero lights up, the name appears, then it goes off. It can be made shorter in the settings, and is with less motion.
 - One at a time: a second one waits until the first is over, so the screen stays readable.
 - Auto uses it on a boss or a big group. By hand it pays off more, for example while a boss is staggered.
@@ -28,7 +29,7 @@ All names and numbers are first guesses. Measuring decides.
 | Hero | Ultimate | What happens |
 |---|---|---|
 | Monk | **Hundred Palms** | Everything flies into the air, a hundred hits, one last palm. Everything topples. (Moves here from the skills at level 30, which needs a new one) |
-| Chanter | **The Last Verse** | All three chants at once for 8 seconds, and the charge of everybody else fills faster |
+| Chanter | **The Last Verse** | All three chants at once for 8 seconds and everybody's ultimate comes back sooner |
 | Stormguard | **Heart of the Storm** | Takes every hit for the squad for 5 seconds, then gives all of it back as lightning |
 | Chain fighter | **The Reaping** | The chain catches everything, pulls it together, and the blade goes once around |
 

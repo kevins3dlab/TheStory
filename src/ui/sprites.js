@@ -69,17 +69,20 @@ function measure(name) {
   return { x: l * 2 - half - 3, y: t * 2 - half * 2 - 3, w: (r - l) * 2 + 8, h: (b - t) * 2 + 8 };
 }
 
-function picture(name, sharp, white) {
-  const key = `${name} ${sharp}${white ? ' white' : ''}`;
+const DUSK = '#5a2fb4';
+// tint: 'white' for a flash, 'dusk' for the shadow of the rogue, where the drawing still shines through a little.
+function picture(name, sharp, tint) {
+  const key = `${name} ${sharp}${tint ? ` ${tint}` : ''}`;
   const made = pictures.get(key);
   if (made) return made;
   const box = (boxes[name] ??= measure(name));
   const canvas = blank(Math.ceil(box.w * sharp), Math.ceil(box.h * sharp));
   const ctx = canvas.getContext('2d');
-  if (white) {
+  if (tint) {
     ctx.drawImage(picture(name, sharp), 0, 0);
-    ctx.globalCompositeOperation = 'source-in';
-    ctx.fillStyle = CREAM;
+    ctx.globalCompositeOperation = tint === 'dusk' ? 'source-atop' : 'source-in';
+    if (tint === 'dusk') ctx.globalAlpha = 0.68;
+    ctx.fillStyle = tint === 'dusk' ? DUSK : CREAM;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   } else {
     ctx.setTransform(sharp, 0, 0, sharp, -box.x * sharp, -box.y * sharp);
@@ -99,17 +102,17 @@ function sharpness(ctx, size = 1) {
 }
 
 // One character for one frame. put() draws a part, at() moves and turns whatever is drawn inside it.
-function puppet(ctx, flash = 0, sharp = sharpness(ctx)) {
+function puppet(ctx, flash = 0, sharp = sharpness(ctx), tint = '') {
   return {
     sharp,
     put(name) {
-      const art = picture(name, sharp);
+      const art = picture(name, sharp, tint);
       const { x, y } = boxes[name];
       ctx.drawImage(art, x, y, art.width / sharp, art.height / sharp);
       if (flash <= 0.02) return;
       const before = ctx.globalAlpha;
       ctx.globalAlpha = before * Math.min(1, flash);
-      ctx.drawImage(picture(name, sharp, true), x, y, art.width / sharp, art.height / sharp);
+      ctx.drawImage(picture(name, sharp, 'white'), x, y, art.width / sharp, art.height / sharp);
       ctx.globalAlpha = before;
     },
     at(x, y, turn, draw, sx = 1, sy = 1) {
@@ -168,6 +171,14 @@ export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast 
   ctx.save();
   liven(ctx, lifeOf({ time, swing, flash, walking, calm }), 1);
   handHero(ctx, cls, look, poseAt({ time, walking, swing, cast }), flash, trailAt(cls, swing), sharp);
+  ctx.restore();
+}
+
+// The shadow of the rogue: the same drawing, dark and violet.
+export function drawTwin(ctx, cls, { time = 0, walking = false, swing = 0, look = 'simple' }) {
+  ctx.save();
+  ctx.scale(HAND_SIZE, HAND_SIZE);
+  puppet(ctx, 0, sharpness(ctx) * 0.6, 'dusk').put(`${cls} ${look} ${poseAt({ time, walking, swing, cast: 0 })}`);
   ctx.restore();
 }
 

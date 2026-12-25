@@ -5,17 +5,19 @@ import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
 import { maxHp, RAID_CHOICE, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { rageOf } from '../rules/levels.js';
+import { hasPassive } from '../rules/passives.js';
 import { areaName, areaOf, stageName } from '../rules/stages.js';
 import { drawHall, drawHallFront, forgetHall } from './hand/hall.js';
 import { drawIceBlock, drawJaws, drawShelterArc, drawSpark, drawSplinter, drawStar } from './hand/props.js';
 import { hoop, spike } from './hand/brushes.js';
 import { RAMPS } from './hand/skills.js';
 import { bubble, drop, MORE_RAMPS } from './hand/skills-more.js';
+import { drawAmbush, drawStore, PAIRS } from './hand/pairs.js';
 import { drawEmber, drawEmberFront, forgetEmber } from './hand/ember.js';
 import { drawForest, drawForestFront, forgetForest } from './hand/forest.js';
 import { drawMeadow, drawMeadowFront, forgetMeadow } from './hand/meadow.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
-import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, forgetPictures, glow, tidyPictures } from './sprites.js';
+import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, drawTwin, forgetPictures, glow, tidyPictures } from './sprites.js';
 
 const HEIGHT = 300; // world units from top to bottom
 const GROUND = 246;
@@ -53,6 +55,9 @@ const BUBBLES = 7; // poison, from the first bubble on a monster to the most of 
 const HELPERS = { toadling: { shadow: 17, bar: 21 }, croaker: { shadow: 40, bar: 56 }, badger: { shadow: 26, bar: 34 } };
 const COLD = '#9fdcff'; // Burr and the traps
 const SCENT = '#ffbe7a';
+const TWIN_TIME = 0.3; // the shadow at the monster
+// The numbers of what works together, see hand/pairs.js.
+const PAIR_NUMBERS = { shockwave: ['#ffd765', 23], shieldburst: ['#c8ecff', 18], twin: ['#c9a8ff', 14] };
 const LEAP_TIME = 0.32; // Burr in the air
 const SHOVE_TIME = 0.22; // pushed back by a heavy bolt
 const ICE = '#8fdcff';
@@ -167,6 +172,14 @@ export function createFightView(canvas) {
           moving(e.monster).flash = 1;
           break;
         }
+        if (e.pair) {
+          const [color, size] = PAIR_NUMBERS[e.pair];
+          const small = e.pair === 'twin';
+          const y = GROUND - (monster ? MONSTERS[monster.kind].size : 50) - (small ? 24 : 40) - (suffers(monster) ? ROW : 0);
+          text(`${e.pair} ${e.monster}`, e.x + (small ? 14 : 0), y, e.amount, color, size, small ? 0.6 : 0.9);
+          if (!small) moving(e.monster).flash = 1;
+          break;
+        }
         moving(e.hero ?? e.monster).flash = 1;
         if (e.scent) { // the bolt found the scent of Burr's bite
           text(`scent ${e.monster}`, e.x + 6, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 : 0, 88), e.amount, SCENT, 22, 0.9);
@@ -213,6 +226,22 @@ export function createFightView(canvas) {
         if (!lessMotion.matches) shake = Math.max(shake, 0.4);
         break;
       case 'scent': add({ kind: 'scent', x: e.x, up: heartOf(monster), life: 0.4 }); break;
+      case 'shockwave':
+        add({ kind: 'shockwave', x: e.x, radius: e.radius, part: e.part, life: 0.75 });
+        if (!lessMotion.matches) shake = Math.max(shake, 0.4 + e.part * 0.4);
+        break;
+      case 'shieldburst': add({ kind: 'shieldburst', x: e.x, radius: e.radius, life: 0.55 }); break;
+      case 'toadburst': add({ kind: 'toadburst', x: e.x, radius: e.radius, life: 0.7 }); break;
+      case 'markjump':
+      case 'hexjump': add({ kind: e.type, x: e.from, to: e.to - e.from, life: 0.75 }); break;
+      case 'pull':
+        if (monster) Object.assign(moving(e.monster), { shove: 1, by: e.x - e.toX });
+        add({ kind: 'pull', x: e.x, to: e.toX - e.x, life: 0.45 });
+        break;
+      case 'twin':
+        Object.assign(moving('twin'), { dash: 1, at: e.radius ? e.x : e.toX, dir: Math.sign(e.toX - e.x) || 1 });
+        add({ kind: 'twin', x: e.radius ? e.x : e.toX, dir: Math.sign(e.toX - e.x) || 1, radius: e.radius, solid: e.solid, life: 0.35 });
+        break;
       case 'push': if (monster) Object.assign(moving(e.monster), { shove: 1, by: e.x - e.toX }); break;
       case 'call': add({ kind: 'sprout', cold: e.kind === 'badger', x: e.x, up: 18, size: e.kind === 'croaker' ? 2 : 1, life: 0.5 }); break;
       case 'helperattack': moving(`helper ${e.helper}`).swing = 1; break;
@@ -309,6 +338,7 @@ export function createFightView(canvas) {
       motion[key].flash = Math.max(0, motion[key].flash - dt / FLASH_TIME);
       motion[key].slip = Math.max(0, (motion[key].slip ?? 0) - dt / SLIP_TIME);
       if (motion[key].leap) motion[key].leap = Math.max(0, motion[key].leap - dt / LEAP_TIME);
+      if (motion[key].dash) motion[key].dash = Math.max(0, motion[key].dash - dt / TWIN_TIME);
       if (motion[key].shove) motion[key].shove = Math.max(0, motion[key].shove - dt / SHOVE_TIME);
       motion[key].cast = Math.max(0, motion[key].cast - dt / CAST_TIME);
     }
@@ -490,7 +520,23 @@ export function createFightView(canvas) {
     ctx.beginPath(); ctx.ellipse(0, 2, 34 - cast * 10, 8 - cast * 2, 0, 0, 7); ctx.stroke();
   }
 
+  // The shadow of the rogue. It stands behind its owner, thin, and jumps to whatever it cuts. In the smoke it is solid.
+  function drawShadowTwin(hero) {
+    const { dash = 0, at: place = 0, dir = 1 } = moving('twin');
+    const solid = hero.twinFor > 0;
+    const calm = lessMotion.matches;
+    const jumps = dash > 0 && !calm;
+    ctx.save();
+    ctx.globalAlpha = solid ? 0.92 : jumps ? 0.62 : 0.45;
+    ctx.translate(jumps ? place - dir * 30 : hero.x - hero.dir * 24, jumps ? 0 : -3);
+    if (solid) glow(ctx, 0, -28, 48, 0.55, '154,98,244');
+    ctx.scale(jumps ? dir : hero.dir, 1);
+    drawTwin(ctx, hero.cls, { time: calm ? 0 : time - 0.12 + hero.cls.length, walking: hero.moving && !jumps, swing: jumps ? dash : 0, look });
+    ctx.restore();
+  }
+
   function drawOneHero(hero) {
+    if (hasPassive(hero, 'shadowTwin')) drawShadowTwin(hero);
     const pose = moving(hero.cls);
     const { swing, cast, flash } = pose;
     ctx.save();
@@ -498,9 +544,11 @@ export function createFightView(canvas) {
     glow(ctx, 0, -28, 62, 0.22);
     drawRage(rageOf(hero).anger);
     if (hero.standFor > 0) drawStand();
+    if (hero.store) drawStore(ctx, hero.store.part, lessMotion.matches ? 0 : time);
     shadow(20);
     ctx.save();
     ctx.scale(hero.dir, 1);
+    if (hero.storm && !lessMotion.matches && Math.sin(time * 20) < 0) ctx.scale(-1, 1); // goes on spinning
     const slip = lessMotion.matches ? 0 : Math.sin((pose.slip ?? 0) * Math.PI);
     if (slip) { // a pale shape stays where the hit went
       ctx.save();
@@ -511,7 +559,8 @@ export function createFightView(canvas) {
       ctx.rotate(-0.16 * slip);
     }
     castGlow(pose);
-    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : cast, flash: flash * 0.6, look, calm: lessMotion.matches });
+    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : hero.storm ? 0.4 : cast, flash: flash * 0.6, look, calm: lessMotion.matches });
+    if (hero.ambush) drawAmbush(ctx, lessMotion.matches ? 0 : time);
     ctx.restore();
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
     if (hero.shield) drawLight(hero.shield);
@@ -808,6 +857,8 @@ export function createFightView(canvas) {
       splinters(16, e.radius * 0.85, t, [ICE, '#f2fcff', '#5fb8ea'], 11);
     }),
   };
+
+  for (const kind of Object.keys(PAIRS)) HITS[kind] = (e, t) => at({ x: e.x, up: 0 }, t, () => PAIRS[kind](ctx, e, lessMotion.matches ? 0.45 : t));
 
   // What a monster suffers from, in a row above its HP bar: one small picture for each effect, and how many times it stacks.
   // Later effects only need a line in here. over: fine lines on top. once: it does not add up, so there is no number.
