@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeCanvas } from './fake-canvas.js';
+import { fakePage } from './fake-page.js';
 import { AREAS } from '../src/data/areas.js';
 import { drawMapLand } from '../src/ui/hand/map-land.js';
 
@@ -36,4 +37,15 @@ test('the picture on the landing page can be painted, and comes back after a gra
   canvas.dispatchEvent(new Event('contextrestored'));
   assert.equal(count.pictures.length, once * 2);
   assert.equal(count.open, 0);
+});
+
+test('a landing page without its picture still lets people log in', async (t) => {
+  const { part } = fakePage(t);
+  const { createLanding } = await import('../src/ui/landing.js');
+  for (const id of ['login', 'signup']) part(id).reset = () => {};
+  const warned = t.mock.method(console, 'warn', () => {});
+  const landing = createLanding({ saves: { me: async () => null }, onPlay() {}, paint() { throw new Error('no memory left'); } });
+  await landing.start();
+  assert.deepEqual([part('landing').hidden, part('landing-forms').hidden, part('landing-pause').hidden], [false, false, true]);
+  assert.equal(warned.mock.callCount(), 1);
 });

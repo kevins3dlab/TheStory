@@ -1038,6 +1038,7 @@ export function drawWelcome(canvas) {
       drawHero(ctx, cls, { time: 0.4 + i * 0.7, look: 'lantern' });
       ctx.restore();
     });
+    forgetForest(); // the fight paints its own
   };
   paint();
   canvas.addEventListener('contextrestored', () => { forgetPictures(); paint(); });
