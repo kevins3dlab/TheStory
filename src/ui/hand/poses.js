@@ -4,10 +4,11 @@ import { HEROES as lanternStarters } from './heroes-lantern.js';
 import * as berserker from './berserker.js';
 import * as witch from './witch.js';
 import * as hunter from './hunter.js';
+import * as monk from './monk.js';
 import { figure, STANCE } from './body.js';
 import { pen, R } from './pen.js';
 
-const LATER = { berserker, witch, hunter }; // the heroes who join later. Each has a file with both looks
+const LATER = { berserker, witch, hunter, monk }; // the heroes who join later. Each has a file with both looks
 const wearing = (look, starters) => ({ ...starters, ...Object.fromEntries(Object.entries(LATER).map(([cls, looks]) => [cls, looks[look]])) });
 export const SETS = { simple: wearing('simple', simpleStarters), lantern: wearing('lantern', lanternStarters) };
 export const POSES = [...Object.keys(STANCE), 'blink'];
@@ -34,10 +35,15 @@ export function paintPose(ctx, cls, look, pose) {
 }
 
 // The trail of a blade: a big one, then a thin rest of it. Only for heroes who hit close by.
-export const TRAILS = { fighter: ['#a24a12', '#ffb03c', '#ffe58a', '#ffffff'], rogue: [R.rose[1], '#f0406e', '#ff9ab0', '#ffffff'], berserker: ['#24406c', '#6fb4e0', '#d4efff', '#ffffff'] };
+export const TRAILS = { fighter: ['#a24a12', '#ffb03c', '#ffe58a', '#ffffff'], rogue: [R.rose[1], '#f0406e', '#ff9ab0', '#ffffff'], berserker: ['#24406c', '#6fb4e0', '#d4efff', '#ffffff'], monk: ['#0f5560', '#2ab4ae', '#a4ffe4', '#ffffff'] };
 export const trailAt = (cls, swing) => { const p = 1 - swing; return !(cls in TRAILS) || !swing || p < 0.1 || p > 0.42 ? 0 : p < 0.27 ? 1 : 2; };
 export function paintTrail(ctx, cls, part) {
   const p = pen(ctx), [line, base, light, white] = TRAILS[cls];
+  if (cls === 'monk') { // a staff goes straight ahead
+    if (part === 1) p.cel('M30 -30 L64 -26 L58 -22 L98 -13 L58 -6 L64 -2 L34 -2 L48 -9 L26 -13 L46 -20 Z', [line, base, base, light, white], { w: 0.9, sh: 'M24 -12 L98 -12 L60 4 H28 Z' });
+    p.fill('M44 -17 L90 -13 L44 -11 L52 -14 Z', white);
+    return;
+  }
   if (part === 2) {
     p.fill('M52 -66 C78 -52 86 -28 68 -6 L74 -22 L68 -20 L74 -34 L67 -33 L69 -46 L62 -47 Z', base);
     p.fill('M62 -56 C77 -44 81 -28 72 -11 C77 -28 73 -44 62 -56 Z', white);

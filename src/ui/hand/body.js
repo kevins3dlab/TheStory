@@ -21,7 +21,7 @@ export function arm(p,a,[mid,want,turn],s,near,pull){const[e,h]=reach(a,mid,want
  p.cel(`M${h[0]-3.500} ${h[1]} a3.500 3.400 0 1 0 7 0 a3.500 3.400 0 1 0 -7 0 Z`,s.hand,{sh:`M${h[0]-5} ${h[1]+1} H${h[0]+5} V${h[1]+5} H${h[0]-5} Z`});
  s.over?.(p,h[0],h[1],turn,pull);if(near)s.shoulder?.(p,a[0],a[1])}
 export function leg(p,hip,[mid,want,t],s){const[k,an]=reach(hip,mid,[want[0],want[1]-5],SHIN,SHIN);lengths.push(['leg',Math.hypot(k[0]-hip[0],k[1]-hip[1]),Math.hypot(an[0]-k[0],an[1]-k[1])]);
- const l=limb(hip,k,an,[4.500,4,3.500]);p.cel(l.d,s.trousers,{sh:l.back});
+ const l=limb(hip,k,an,s.wide||[4.500,4,3.500]);p.cel(l.d,s.trousers,{sh:l.back});
  p.at(an[0],an[1]+5,t,()=>{p.cel('M-3.800 -8 L3.400 -8 L3.600 -4.600 C7 -4.500 9 -2.500 8.800 0 L-4.200 0 C-4.600 -3 -4 -6 -3.800 -8 Z',s.boot,{sh:'M-5 -2 H12 V2 H-5 Z M-5 -9 H-1.500 V0 H-5 Z',hi:'M4 -4 L6.500 -3.200 L4.500 -2.800 Z'});p.cel('M-4.600 -9.600 L4 -9.600 L4.200 -6.800 L-4.400 -6.800 Z',s.top,{sh:'M-5 -8.200 H5 V-5 H-5 Z'})})}
 // the same clear face for everybody. eye: line, dark, middle, light
 export function face(p,{eye,brow,mood,skin=R.skin,shadow='',strong=0,sharp=0,blush='#ffa58c'}){
