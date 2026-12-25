@@ -1,5 +1,5 @@
 # Step 15: The monk
-Status: plan, brought up to date on 2026-12-25 (stagger bar, ultimates, 7 skills). Waiting for the owner's OK. Nothing is built yet.
+Status: plan, brought up to date on 2026-12-25 (stagger bar, ultimates, 7 skills). OK of the owner 2026-12-25. Next after the skills at level 26.
 Goal: the first hero who is all about control: knocks monsters off balance until they topple.
 
 All names and numbers are first guesses. Measuring decides.
