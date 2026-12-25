@@ -1,5 +1,5 @@
 # Step 13: Areas that are worlds of their own
-Status: plan, waiting for the owner's OK. Nothing is built yet.
+Status: part 1 approved (owner, 2026-12-25), in work. Parts 2 to 4 are plans.
 Goal: many more stages, every area with its own look and monsters, and a different boss at the end of each one.
 
 All names and numbers are first guesses. Measuring decides.
@@ -20,7 +20,7 @@ All names and numbers are first guesses. Measuring decides.
 
 - 60 stages in the end. A boss asks for an effect, never for one certain hero, and several heroes bring each effect.
 - You see every special attack coming, as with the Drowned Bell.
-- Old Stump stays the boss at the end of the normal stages in area 1. In the other areas a smaller boss of that area stands there, so the big one at stage 10 is something special.
+- **Every single stage ends with a different boss** (owner, 2026-12-25), often a giant version of a small monster with a name and a trick of its own. The background is the same within an area and different in every area. Old Stump now only stands at 1-10.
 
 ## Parts, each one goes live by itself
 1. **Areas get their own look, monsters and boss.** The rules for it, then Sunken Meadow and Ember Wood. No new stages yet, but everything after 1-10 feels new.
@@ -35,3 +35,57 @@ All names and numbers are first guesses. Measuring decides.
 - Each area costs a phone no more drawing than today.
 
 Done when: every boss is beaten by at least three quite different squads in measuring, each area is recognised at a glance on a phone, all tests pass, and the checker passes it.
+
+## Part 1 in detail
+**Small monsters.** Every area has four, one for each job. The new ones have exactly the numbers of the one whose job they take, so fights 1 to 9 stay as hard as they are.
+| Job | Lantern Road | Sunken Meadow | Ember Wood |
+|---|---|---|---|
+| small | Mossling | Mud Crab `mudCrab` | Ash Cub `ashCub` |
+| thick | Puddlekin | Puddlekin | Tarling `tarling` |
+| fast | Cinder Bat | Marsh Heron `marshHeron` | Cinder Bat |
+| armored | Bramblehog | Bog Snail `bogSnail` | Coal Beetle `coalBeetle` |
+
+**Tricks.** Each boss has one, and it can be seen.
+- **armor:** a lot of it. Cracks help.
+- **quick:** attacks fast, each hit is smaller.
+- **slam:** winds up for a moment, then hits everybody. A daze or ice stops it.
+- **calls:** brings small ones.
+- **rage:** faster below half of its HP.
+- **mend:** heals slowly, but not while it bleeds, is poisoned, chilled or dazed, or has 3 cracks.
+- **hide:** pulls into its shell for a few seconds and takes much less. 2 cracks bring it out.
+- **heat:** gets faster step by step. Ice or a hex cools it down.
+
+| Stage | Boss | id | A giant | Trick |
+|---|---|---|---|---|
+| 1-1 | Big Moss | bigMoss | Mossling | none |
+| 1-2 | Puddle Duke | puddleDuke | Puddlekin | none |
+| 1-3 | Night Flapper | nightFlapper | Cinder Bat | quick |
+| 1-4 | Thornback | thornback | Bramblehog | armor |
+| 1-5 | Grandfather Moss | grandfatherMoss | Mossling | calls Mosslings |
+| 1-6 | The Overflow | theOverflow | Puddlekin | slam |
+| 1-7 | Soot Mother | sootMother | Cinder Bat | calls Cinder Bats |
+| 1-8 | Bristle King | bristleKing | Bramblehog | rage |
+| 1-9 | Stone Jaw | stoneJaw | Mossling | hide |
+| 1-10 | **Old Stump** | oldStump | as today | armor, as today |
+| 2-1 | Pinch | pinch | Mud Crab | hide |
+| 2-2 | Lady Longleg | ladyLongleg | Marsh Heron | quick |
+| 2-3 | Slow Hilda | slowHilda | Bog Snail | mend |
+| 2-4 | The Deep Puddle | deepPuddle | Puddlekin | calls Puddlekins |
+| 2-5 | Two-Claw Tom | twoClawTom | Mud Crab | slam |
+| 2-6 | The Grey Fisher | greyFisher | Marsh Heron | rage |
+| 2-7 | Rain Baron | rainBaron | Puddlekin | mend |
+| 2-8 | The Moving Hill | movingHill | Bog Snail | armor |
+| 2-9 | Storm Heron | stormHeron | Marsh Heron | slam |
+| 2-10 | **Bogmaw** | bogmaw | giant catfish | calls Mud Crabs again and again |
+| 3-1 | Ash Nose | ashNose | Ash Cub | quick |
+| 3-2 | Black Bubble | blackBubble | Tarling | mend |
+| 3-3 | Furnace Wing | furnaceWing | Cinder Bat | rage |
+| 3-4 | Anvil | anvil | Coal Beetle | hide |
+| 3-5 | The Smoulder | theSmoulder | Ash Cub | calls Ash Cubs |
+| 3-6 | Burning Pitch | burningPitch | Tarling | slam |
+| 3-7 | The Red Swarm | redSwarm | Cinder Bat | calls Cinder Bats |
+| 3-8 | Iron Shell | ironShell | Coal Beetle | armor |
+| 3-9 | Nine Embers | nineEmbers | Ash Cub | rage |
+| 3-10 | **The Cinder Stag** | cinderStag | burning stag | heat |
+
+**For the screen.** Fields on a monster: `slamming` ({ left, all } or null), `hiding` (seconds left, 0 when not), `raging` (true or false), `heat` (0 to 5). Events, all with `monster` and `x`: `windup` (time), `slam`, `slamstop`, `calls`, `rage`, `mend` (amount, about once a second), `hide`, `hideout` (broken: true when cracks did it), `heat` (count), `cooled`. `boss` gets `kind`.
