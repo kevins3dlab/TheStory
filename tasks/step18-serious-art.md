@@ -22,5 +22,14 @@ The owner wants art that kids like and adults find cool, a balance between goofy
 - [ ] Helpers (toads, Burr), the chest, backgrounds, kingdom buildings and icons, where they do not fit any more
 - [ ] Worn gear changes how a hero looks (together with the armor families, see the backlog)
 
+## Still a little off (owner, 2026-12-25): try this next, as one sample first
+The owner loves the charm of classic 2D side-scrollers and wants our own version of it, not a copy.
+- Shading in 3 or 4 clear steps instead of smooth fades, with shadows that lean to another colour
+- Outlines in a dark tone of the part itself, thinner on the light side
+- Calm bodies, detail only on hair, hats and weapons
+- Snappy poses: hold, strike, hold, instead of gliding
+- Softer painted backgrounds with more colour, so characters and world belong together
+- Skills (with step 14): each one has a drawn shape of its own, builds up, bursts and fades in stages, is much bigger than the hero, and leaves a mark on every monster it hits
+
 ## Check
 Every attack frame by frame, all sizes from 320 to 1280, picture memory on a phone.
