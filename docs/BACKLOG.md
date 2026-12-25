@@ -70,6 +70,12 @@ Everything else keeps its place in the list below.
    - **The hunt (pity):** the player picks one item a boss can drop. Every win fills a bar that can be seen, and a full bar gives that item for sure. It can also drop earlier. Changing the target keeps the bar. Belongs to gear worth hunting for (6), so drop rates are balanced once, with the hunt in them.
    - **Fun without progress:** an endless tower with the best floor of each friend (see 19), and a book of trophies, one for each boss.
    - Order: the hunt together with 6, practice with step 14, the rules for raiding friends with 18.
+22. **The Gauntlet and the monthly tower** (suggested by a reviewer, wished for by the owner, 2026-12-25). For later. Each gets its own plan. Our own names and look.
+   - **The Gauntlet:** hordes of monsters keep coming, stronger with every wave, until the squad falls. The best wave is remembered, and friends can compare. Ideas: a choice between three small blessings after every few waves, and rewards for reaching a new best wave, so playing on Repeat does not become the best way to farm. A good place for skills and ultimates that hit many at once, and for the practice mode's rules (nothing lost).
+   - **The monthly tower:** a fixed number of floors, each beaten once a month, with a reward on every floor and a boss with its own rule every 10 floors. One big reward for the top floor. New floors and rules at the start of each month. Ideas: an easier and a harder tower, so new players also reach a top. The big reward should be worth it but never something a player can only get in one single month.
+   - The month has to come from the clock of the server, never from the browser, and the server has to remember which floors are already paid.
+   - This replaces the plain "endless tower" in 19 and 21: the Gauntlet is the endless one, the tower has an end every month.
+   - Best after gear worth hunting for (6), so there are rewards that people want.
 
 ## Why effects, gear and dungeons matter
 Leveling is the only way forward today, and that gets boring (owner, 2026-12-24). A player should always have several things to build on: hero level, passives, better gear, gear levels, the right bonus lines, and the materials for them.
