@@ -215,6 +215,11 @@ export function createFightView(canvas) {
         add({ kind: 'ring', x: e.x, radius: 130, color: '255,226,160', life: 0.5 });
         if (!lessMotion.matches) shake = 1;
         break;
+      case 'stagger':
+        add({ kind: 'ring', x: e.x, radius: 190, color: '255,236,170', life: 0.7 });
+        add({ kind: 'ring', x: e.x, radius: 95, color: '255,255,255', life: 0.45 });
+        if (!lessMotion.matches) shake = 1;
+        break;
       case 'slamstop': text(`trick ${e.monster}`, e.x, GROUND - 150, 'Stopped!', '#9bea94', 20, 1.1); break;
       case 'calls': text(`trick ${e.monster}`, e.x, GROUND - 150, 'Help me!', '#ffd98a', 19, 1.1); break;
       case 'rage': text(`trick ${e.monster}`, e.x, GROUND - 150, 'Furious!', '#ff7a5a', 21, 1.2); add({ kind: 'ring', x: e.x, radius: 110, color: '255,80,60', life: 0.6 }); break;
@@ -307,7 +312,10 @@ export function createFightView(canvas) {
     for (const e of effects) if (e.kind === 'ring') drawRing(e);
     for (const t of texts) if (!isName(t)) drawText(t, game.camera);
     ctx.translate(0, GROUND + 8);
-    for (const monster of crowd) if (monster.ringing || monster.slamming) windUp(monster); // the one thing to act on, so no number covers it
+    for (const monster of crowd) { // the things to act on, so no number covers them
+      if (monster.stagger?.downFor > 0) sayStaggered(monster);
+      else if (monster.ringing || monster.slamming) windUp(monster);
+    }
     ctx.restore();
 
     if (!game.raid) before(ctx, width, HEIGHT, game.camera, time);
@@ -354,6 +362,35 @@ export function createFightView(canvas) {
   function drawMonsterBar(monster) {
     const y = lane(monster) - MONSTERS[monster.kind].size - 14;
     hpBar(monster.x, y, monster.boss ? 120 : 28, monster.hp / monster.maxHp, '#e4634f');
+    if (monster.stagger) staggerBar(monster.x, y + 7.5, monster.stagger);
+    if (monster.level) label(`Lv ${monster.level}`, monster.x - 80, y + 3, 13, '#ffd9a0');
+  }
+
+  // Fills with every hit. Full: the boss is down, and the bar runs out until it gets up again.
+  function staggerBar(x, y, { fill, downFor, downAll }) {
+    const down = downFor > 0;
+    const part = Math.min(1, down ? downFor / downAll : fill);
+    ctx.fillStyle = '#16202b';
+    ctx.beginPath(); ctx.roundRect(x - 48, y - 1.5, 96, 6, 3); ctx.fill();
+    if (part <= 0) return;
+    if (down || (part > 0.8 && (lessMotion.matches || Math.sin(time * 12) > 0))) glow(ctx, x, y + 1.5, 60, 0.35, '255,236,170');
+    ctx.fillStyle = down ? '#ffb04a' : '#fff3c4';
+    ctx.beginPath(); ctx.roundRect(x - 46.5, y, 93 * part, 3, 1.5); ctx.fill();
+  }
+
+  // The best moment to hit. Only at first, so the big numbers have their place after that.
+  function sayStaggered(monster) {
+    const { downFor, downAll } = monster.stagger;
+    const left = 1.6 - (downAll - downFor);
+    if (left <= 0) return;
+    const y = lane(monster) - MONSTERS[monster.kind].size - 42;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, left * 4);
+    ctx.fillStyle = 'rgba(13,24,38,.86)';
+    ctx.beginPath(); ctx.roundRect(monster.x - 72, y - 15, 144, 30, 9); ctx.fill();
+    ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2; ctx.stroke();
+    label('Staggered!', monster.x, y + 1, 23, '#ffe08a');
+    ctx.restore();
   }
 
   // The bell rings, or a boss hits everybody, when this is full. A daze or ice stops it.
@@ -571,7 +608,8 @@ export function createFightView(canvas) {
   }
 
   function drawOneMonster(monster) {
-    const dazed = monster.stunFor > 0;
+    const down = monster.stagger?.downFor > 0 ? monster.stagger : null;
+    const dazed = monster.stunFor > 0 || !!down;
     const { flash, away = 0, swing: started, shove = 0, by = 0 } = moving(monster.id);
     const swing = dazed ? 0 : started;
     const { size } = MONSTERS[monster.kind];
@@ -588,6 +626,12 @@ export function createFightView(canvas) {
     ctx.save();
     ctx.translate(wound && !lessMotion.matches ? Math.sin(time * 40) * wound * 2.5 : 0, -lunge * Math.min(16, away * 0.2) - wound * 16);
     ctx.scale(-monster.dir, hiding > 0 ? 0.72 : 1);
+    if (down) { // tips over backwards, lies there, and gets up in the last moment
+      const tip = Math.min(1, (down.downAll - down.downFor) / 0.3, down.downFor / 0.4);
+      ctx.translate(-size * 0.32, 0); // on its back foot, so nothing sinks into the road
+      ctx.rotate(-tip * 0.42);
+      ctx.translate(size * 0.32, 0);
+    }
     drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * (monster.kind === 'drownedBell' ? 0.35 : 0.75), ringing: monster.ringing ? 1 - monster.ringing.left / monster.ringing.all : 0, shell: !!monster.shell, open: monster.openFor > 0 });
     ctx.restore();
     if (hiding > 0) drawShelter(size);
@@ -601,9 +645,10 @@ export function createFightView(canvas) {
     if (monster.frozenFor > 0) drawIce(size, monster.id);
     if (dazed && !(monster.frozenFor > 0)) {
       ctx.fillStyle = '#f2b84b';
-      for (let i = 0; i < 3; i++) {
-        const a = (lessMotion.matches ? 0 : time * 5) + i * 2.1;
-        ctx.beginPath(); ctx.arc(Math.cos(a) * 18, -size - 4 + Math.sin(a) * 5, 3, 0, 7); ctx.fill();
+      const [stars, wide, big, x, y] = down ? [5, 34, 4.5, monster.dir * -size * 0.3, -size * 0.86] : [3, 18, 3, 0, -size - 4]; // where the head is
+      for (let i = 0; i < stars; i++) {
+        const a = (lessMotion.matches ? 0 : time * 5) + (i * Math.PI * 2) / stars;
+        ctx.beginPath(); ctx.arc(x + Math.cos(a) * wide, y + Math.sin(a) * 5, big, 0, 7); ctx.fill();
       }
     }
     ctx.restore();

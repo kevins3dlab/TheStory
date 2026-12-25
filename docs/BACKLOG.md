@@ -10,7 +10,18 @@ Rules
 ## In the game
 Accounts and saves, three areas with a look of their own and 30 stages, each with its own boss, gear with ranks and tiers, bag, map, chest, bench, seven heroes (four from the start, then the witch, the hunter and the berserker), a passive for each, effects that work together, Auto and Manual, menus with pages of their own, a skill bar with 4 real skills, a small kingdom with resources and upgrades, and the first boss raid, the Drowned Bell.
 
-**Where we are (2026-12-25):** done: 30 different bosses and the look of areas 2 and 3 (tasks/step13-new-areas.md, part 1), and four heroes in the squad (tasks/step16-four-heroes.md). Next, in this order: the fighter in more serious armor as a sample (12), cooler skills with the shadow of the rogue (tasks/step14-cooler-skills.md), the desert (step 13, part 2), the monk (tasks/step15-monk.md). After that: the Chanter, the Stormguard and the chain fighter, then the list below from 6 on.
+**Where we are (2026-12-25):** done: 30 different bosses and the look of areas 2 and 3 (tasks/step13-new-areas.md, part 1), and four heroes in the squad (tasks/step16-four-heroes.md). Also done: the stagger bar and bosses with levels (tasks/step17-stagger.md), and seven heroes and all monsters in the new, more serious look (tasks/step18-serious-art.md). In work: the rest of step 18, where every boss gets something of its own.
+
+**The order from here** (agreed with the owner, 2026-12-25):
+1. ~~Stagger bar, with bosses balanced so that farming pays off~~ Done
+2. The new look: heroes and monsters are done, the bosses are next (12)
+3. Cooler skills with the shadow of the rogue (tasks/step14-cooler-skills.md), together with the practice mode (21)
+4. The desert (step 13, part 2), then the monk (tasks/step15-monk.md)
+5. Gear worth hunting for: bonus lines (sub stats) and armor families (6), with the Hunt (21) in the same step, so drop rates are set once. Then gear levels (8), rerolls (9), themed dungeons for the materials (10), and boss dungeons with accessories: rings, earrings, face (11)
+6. The Chanter, the Stormguard and the chain fighter, in between where they fit
+7. The whole kingdom, with raiding friends, shields and revenge (18 and 21)
+
+Everything else keeps its place in the list below.
 
 ## Next, in this order
 1. ~~Small fixes from playing~~ Done and live since 2026-12-24 (tasks/step5-small-fixes.md)
@@ -39,7 +50,7 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 9. **Rerolls:** change one bonus line and keep the rest, with materials that can be farmed.
 10. **Themed dungeons** to farm those materials. Every region a world of its own, with its own monsters, light and weather.
 11. **Boss dungeons** (boss raids, opened by upgrading the kingdom; owner, 2026-12-25) with accessories as rewards: two rings, earrings, something for the face. Each boss tests something else. First ideas, agreed 2026-12-24: thick armor (bring armor break), very fast attacks (freeze), heals itself (bleed or poison), calls lots of helpers (skills that hit groups). A boss asks for an effect, never for one certain hero, so another squad can be the best one on every boss.
-12. **The new look** (owner again, 2026-12-25: armor a little more serious, cool rather than cute, but still our own mix of both; may wait, must not be skipped). Step by step: first one hero, before and after side by side, for an OK. Then the others, a few at a time: sharper outlines, armor in layers, worn metal and cloth, slightly longer bodies, smaller round shapes. Faces and big heads stay. Then heroes, monsters, menus and icons. Worn gear changes how a hero looks.
+12. **The new look** (owner again, 2026-12-25: armor a little more serious, cool rather than cute, but still our own mix of both; may wait, must not be skipped). Step by step: first one hero, before and after side by side, for an OK. Then the others, a few at a time: sharper outlines, armor in layers, worn metal and cloth, slightly longer bodies, smaller round shapes. Faces and big heads stay. Then heroes, monsters, menus and icons. Worn gear changes how a hero looks. Feedback on the first sample (owner, 2026-12-25): a bit more real and less cartoon, a good balance between goofy and cool, and never like the cheap phone games from commercials. So: smaller heads and longer legs, thin lines, soft light on worn metal, smaller eyes, little gold and no plastic shine. Second round: cute enough for kids, cool enough for adults, so between the look of today and the more real sample (sample C, approved for everybody, done). Attacks: the arm gets an elbow and the whole upper body turns with the swing, so nothing comes apart. Check every hero for this.
 13. **More heroes:** the gunner, clearly different from the hunter.
 14. **Building a hero of your own** (owner and friends, 2026-12-24): several passives for each hero to mix and match, then small passive trees, and skill trees that change how a skill works. The point is to express yourself: two players with the same hero should end up with heroes that play and feel different, and odd ideas should work too, not one best build. Chosen on the page of the hero, never during a fight, and only one small passive icon next to the skills. Also lightning, which jumps to the next monster and has no hero yet, second weapons and emblems.
    - **By hand pays off:** playing skills on Manual should do clearly more damage than Auto, while Auto still does very well (owner, 2026-12-24). First guess: Auto does about 75 to 80% of good play by hand. Skills that follow each other well, such as mark, cracks, then a big hit, are the start of it.
@@ -50,6 +61,13 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 18. **The whole kingdom**, the main game (KINGDOM.md): building, warriors, attacking friends, fights worked out on the server. Big buildings may take a few hours. With it: heroes and an army of small warriors that can be upgraded, walls placed piece by piece, buildings that attack, revenge, clans, wars and seasons.
 19. **Small ideas for later:** an endless tower, dungeons where more light is safer and less light gives better loot, bosses that get used to being frozen.
 20. **Pets for every hero** (owner, 2026-12-25, from seeing the toadlings): each hero can take a pet along. Proposal: a pet is found, not chosen from a list, for example in dungeons, chests and from bosses. It has a level and one small talent that suits a build, such as picking up more loot, a little poison or a shield now and then. It can be seen walking along in the fight and in the kingdom. It builds on the helper rules of the witch. The pet of the hunter stays a part of the hunter and is stronger than these.
+21. **Practice, limits and the hunt** (owner, 2026-12-25; order agreed, each part still gets a plan of its own):
+   - **Practice:** a training dummy that shows the damage of each hero, and practice fights against every boss and raid level that is already open. As often as you like, no reward, nothing lost. Fits the Training Yard. Best together with the cooler skills (step 14), so people can try builds.
+   - **Limit the reward, never the playing:** boss raids already work like this, one full reward per hour of play and a small one after that. Could become charges that are saved up, so nobody has to be there at a certain hour.
+   - **Raiding friends:** whoever was raided gets a shield for some hours. Only the first raid or two on the same person each day give loot. One revenge for each raid. Practice raids on a friend's kingdom are free and take nothing. The defender never loses heroes, gear or buildings, only a part of the open stock.
+   - **The hunt (pity):** the player picks one item a boss can drop. Every win fills a bar that can be seen, and a full bar gives that item for sure. It can also drop earlier. Changing the target keeps the bar. Belongs to gear worth hunting for (6), so drop rates are balanced once, with the hunt in them.
+   - **Fun without progress:** an endless tower with the best floor of each friend (see 19), and a book of trophies, one for each boss.
+   - Order: the hunt together with 6, practice with step 14, the rules for raiding friends with 18.
 
 ## Why effects, gear and dungeons matter
 Leveling is the only way forward today, and that gets boring (owner, 2026-12-24). A player should always have several things to build on: hero level, passives, better gear, gear levels, the right bonus lines, and the materials for them.

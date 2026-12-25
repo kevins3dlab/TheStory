@@ -6,7 +6,7 @@ import { seeded } from './simulate.js';
 import { AREA_MONSTERS } from '../src/data/areas.js';
 import { BOSSES, STAGE_BOSSES, TRICKS } from '../src/data/bosses.js';
 import { CLASSES } from '../src/data/classes.js';
-import { FIGHTS, MAX_STAGE, MONSTERS } from '../src/data/monsters.js';
+import { FIGHTS, BOSS_LEVELS, MAX_STAGE, MONSTERS } from '../src/data/monsters.js';
 import { SKILLS } from '../src/data/skills.js';
 import { enterStage, maxHp, newGame, spawnFight, startRaid, step, takeEvents, tapSkill, WIPE_PAUSE } from '../src/rules/combat.js';
 import { crack, freeze, getsThrough, hex } from '../src/rules/effects.js';
@@ -371,10 +371,11 @@ test('the Map page names the boss of the chosen stage and says in one short line
 test('the words fit on a phone, and no other numbers are in them than the real ones', () => {
   for (let stage = 1; stage <= MAX_STAGE; stage++) {
     const words = bossWords(stage);
-    assert.deepEqual(Object.keys(words), ['name', 'trick', 'counter']);
+    assert.deepEqual(Object.keys(words), ['name', 'level', 'trick', 'counter']);
     for (const one of Object.values(words)) assert.ok(one.length > 0 && one.length <= 60, one); // at most 2 lines at 320 px
     const { name, trick } = BOSSES[STAGE_BOSSES[stage - 1]];
     assert.equal(words.name, name);
+    assert.deepEqual(words.level.match(/\d+/g), [String(BOSS_LEVELS[stage - 1])], name);
     assert.deepEqual(`${words.trick} ${words.counter}`.match(/\d+/g) ?? [], TRICKS[trick]?.cracks ? [String(TRICKS[trick].cracks)] : [], name);
   }
   for (const [skill, does] of [['frostNap', 'freeze'], ['shieldBump', 'stun'], ['heavyHex', 'hex'], ['shieldBump', 'cracks']]) assert.ok(SKILLS[skill][does], 'what helps exists');

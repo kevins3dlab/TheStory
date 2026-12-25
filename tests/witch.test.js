@@ -403,6 +403,7 @@ test('helpers leave a chest alone', () => {
   assert.equal(of(run(game, 3), 'chesthit').length, 0);
 });
 
+// The Cinder Stag counts as level 60 here: far above the level of a boss its bites are too soft to test anything (step 17).
 test('with the best gear at level 60 her helpers alone do not carry her through the last stage', () => {
   const all = heroes({ fighter: 60, mage: 60, archer: 60, witch: 60 });
   all.witch.gear = Object.fromEntries([['weapon', 'branch'], ['gloves', 'gloves'], ['hat', 'hat'], ['shoes', 'shoes']].map(([slot, type], i) => [slot, { id: i + 1, type, tier: 8, rank: 'legendary' }]));
@@ -411,6 +412,7 @@ test('with the best gear at level 60 her helpers alone do not carry her through 
   let falls = 0;
   for (let t = 0; t < 1200; t += 1 / 20) {
     for (const h of game.heroes.slice(1)) Object.assign(h, { fallen: true, hp: 0, reviveIn: 99 });
+    for (const m of game.monsters) if (m.boss) m.level = 60;
     step(game, 1 / 20);
     falls += of(takeEvents(game), 'fall').length;
   }
@@ -446,9 +448,10 @@ test('the words have the real numbers and fit a phone', (t) => {
 // The boss event says since then which boss it is, so that is left out.
 // Made once more for four heroes. With three heroes and without the factor FOUR, the old numbers still came out.
 // The two with the archer in 2nd place were made again when heroes who get up no longer stop off the screen.
+// All made again for the stagger bar and the new numbers of step 17. With a bar that never fills and the numbers from before, the old ones still came out.
 const BEFORE = {
-  'fighter,rogue,mage,archer': 'b4989e7f09c1841e', 'fighter,berserker,rogue,mage': '91e0db6073a43707', 'berserker,rogue,mage,archer': '0d0402be2dc23876',
-  'fighter,archer,rogue,berserker': '5a92ae89fc5edca5', 'mage,archer,fighter,berserker': 'b50ba4b686f3b936',
+  'fighter,rogue,mage,archer': 'dedd35ec9ac27ec9', 'fighter,berserker,rogue,mage': '348f3371f49fd3b2', 'berserker,rogue,mage,archer': 'f929eee8a55de576',
+  'fighter,archer,rogue,berserker': '8e9ec99079ec426a', 'mage,archer,fighter,berserker': '39b072ef2b744f9d',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {

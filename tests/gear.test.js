@@ -270,19 +270,20 @@ test('monsters grow as planned, and some bosses are stronger', () => {
     spawnFight(game);
     while (fight === 9 && !game.monsters.some((m) => m.boss)) { game.monsters = []; step(game, 0.1); }
     const m = fight === 9 ? game.monsters.find((one) => one.boss) : game.monsters[0];
-    return { ...m, all: m.maxHp, maxHp: m.maxHp / FOUR, atk: m.atk / FOUR, now: [Math.round(m.maxHp / FOUR), Number((m.atk / FOUR).toFixed(1))] };
+    const atk = m.boss ? m.atk : m.atk / FOUR; // the attack of a boss has its own number for every stage since step 17
+    return { ...m, all: m.maxHp, maxHp: m.maxHp / FOUR, atk, now: [Math.round(m.maxHp / FOUR), Number(atk.toFixed(1))] };
   };
   assert.deepEqual([first(1, 0).all, first(1, 9).all], [Math.round(30 * FOUR), Math.round(405 * FOUR)], 'four heroes: everybody has more. The rest is without that');
   // The small one, stages 1, 3, 5 and 29.
   assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0).now), [[30, 2.4], [75, 5.8], [133, 9.4], [9572, 193.8]]);
-  // Every boss grows as Old Stump did when it stood at the end of every stage: these were its numbers on 1, 5, 10, 20 and 30.
-  const { hp, atk } = MONSTERS.oldStump;
-  for (const [stage, wasHp, wasAtk] of [[1, 405, 21], [5, 2059, 99.2], [10, 8571, 218], [20, 33567, 528.8], [30, 165672, 1916.4]]) {
+  // The HP of every boss grow as Old Stump's did when it stood at the end of every stage: these were its HP on 1, 5, 10, 20 and 30. The last number is how many times its own attack a boss has there.
+  const { hp } = MONSTERS.oldStump;
+  for (const [stage, wasHp, times] of [[1, 405, 1], [5, 2059, 7.5], [10, 8571, 15.4], [20, 33567, 36], [30, 165672, 125]]) {
     const boss = first(stage, 9);
     const own = MONSTERS[boss.kind];
-    assert.ok(Math.abs(boss.maxHp - (wasHp * own.hp) / hp) <= 1 && Math.abs(boss.atk - (wasAtk * own.atk) / atk) <= 0.1, `${stage}: ${boss.now}`);
+    assert.ok(Math.abs(boss.maxHp - (wasHp * own.hp) / hp) <= 1 && Math.abs(boss.atk - times * own.atk) <= 0.1, `${stage}: ${boss.now}`);
   }
-  assert.deepEqual(first(10, 9).now, [8571, 218], 'Old Stump itself is as before');
+  assert.deepEqual(first(10, 9).now, [8571, 323.4], 'Old Stump itself');
 });
 
 test('shoes past the limit are no better than shoes at the limit', () => {

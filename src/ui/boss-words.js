@@ -1,5 +1,6 @@
-// What the Map page says about the boss of a stage: its name, its trick and what helps against it. The numbers come from the data, so they always match.
+// What the Map page says about the boss of a stage: its name, its level, its trick and what helps against it. The numbers come from the data, so they always match.
 import { BOSSES, STAGE_BOSSES, TRICKS } from '../data/bosses.js';
+import { BOSS_LEVELS } from '../data/monsters.js';
 
 export const TRICK_WORDS = {
   none: { trick: 'None. It is just big.', counter: 'Hit it with all you have.' },
@@ -16,5 +17,5 @@ export const TRICK_WORDS = {
 
 export function bossWords(stage) {
   const { name, trick } = BOSSES[STAGE_BOSSES[stage - 1]];
-  return { name, ...TRICK_WORDS[trick ?? 'none'] };
+  return { name, level: `${BOSS_LEVELS[stage - 1]}. Each hero level above that softens its hits.`, ...TRICK_WORDS[trick ?? 'none'] };
 }

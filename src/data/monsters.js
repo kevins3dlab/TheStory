@@ -60,11 +60,27 @@ export const FIGHTS = [
 
 export const MAX_STAGE = 30; // 3 areas of 10, see docs/DESIGN.md
 export const STAGE_GROWTH = { hp: 0.75, atk: 0.7, reward: 0.25 }; // added per stage after the first
-// The numbers here were made for a squad of three. With four heroes the HP and the attack of all monsters and bosses are this many times as much.
+// The numbers here were made for a squad of three. With four heroes the HP and the attack of all monsters and bosses are this many times as much,
+// but not the attack of a boss: that has its own numbers below.
 // EXP and gold stay as they are. The raid has its own numbers in raids.js.
 export const FOUR = 1.4;
 // Every stage after this one is also this many times harder. HP grows faster than attack, so later fights get longer, not deadlier at once.
 export const LATE_GROWTH = { from: 4, hp: 1.105, atk: 1.036 };
-export const LAST_GROWTH = { from: 20, hp: 1.02, atk: 1.055, exp: 1.055 }; // and on top of that in the last area, which also teaches more
-// Bosses that are stronger than their stage: a first test on stage 5, and the last boss of each area.
-export const BIG_BOSSES = { 5: { hp: 1.15, atk: 1.2 }, 10: { hp: 1.5, atk: 1.15 }, 20: { hp: 1.1, atk: 1 }, 30: { hp: 1.1, atk: 1 } };
+export const LAST_GROWTH = { from: 20, hp: 1.02, atk: 1.055, exp: 1.03 }; // and on top of that in the last area, which also teaches more
+// The bosses. HP grow as above, and these stages have this many times as much on top: a first test on stage 5, and the last boss of each area.
+export const BOSS_HP = { 5: 1.15, 10: 1.5, 20: 1.1, 30: 1.1 };
+// How many times its attack in bosses.js the boss of each stage has. A script found these with all 35 squads: at the level of the boss (below), in gear
+// of the stage before, about half of the tries are won. The first four are easier on purpose. So the numbers go up and down with the tricks, but how hard the bosses are only goes up.
+export const BOSS_ATK = [
+  1, 1.7, 2.4, 3.1, 7.5, 15, 11.4, 12, 22, 15.4,
+  33, 22.5, 24, 24, 26.5, 29, 28, 45, 32.5, 36,
+  45.5, 64, 59, 82, 55, 90, 73, 88, 77, 125,
+];
+export const BOSS_LEVELS = [
+  2, 2, 3, 3, 4, 5, 6, 7, 8, 9,
+  10, 11, 12, 12, 13, 14, 15, 15, 16, 17,
+  18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+];
+// A stage boss hits a hero this many times as hard for each level the hero is above it, and that much harder for each level below, up to so many levels.
+// This is what makes farming pay: a few levels turn a boss that is won half of the time into one where nobody falls.
+export const LEVEL_GAP = { each: 0.8, above: 8, below: 4 };

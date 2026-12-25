@@ -170,6 +170,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAg
     if (e.type === 'enter') return `The squad starts stage ${stageName(e.stage)}.`;
     if (e.type === 'raidstart') return `The raid begins: ${raidTitle(e.id, e.level)}.`;
     if (e.type === 'ringing') return 'It is about to ring! A daze or ice stops it.';
+    if (e.type === 'stagger') return 'Staggered! It is down and takes more damage. Hit it now!';
     if (e.type === 'ringstop') return 'Stopped! It is dazed.';
     if (e.type === 'shell') return 'It rang and put on its shell. Cracks break it, poison and bleeding go through.';
     if (e.type === 'shellbreak') return 'The shell is broken. It takes more damage now.';

@@ -8,9 +8,10 @@ import { SHATTER } from '../data/effects.js';
 import { PASSIVES } from '../data/passives.js';
 import { RAIDS, RING } from '../data/raids.js';
 import { SKILLS } from '../data/skills.js';
-import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BIG_BOSSES, FOUR } from '../data/monsters.js';
+import { STAGGER } from '../data/stagger.js';
+import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
-import { breaksShell, crack, fadeEffects, follow, forceOf, freeze, getsThrough, hex, iceTakes, mark, noEffects, onIce, paceOf, putOnShell, scent, shatter } from './effects.js';
+import { breaksShell, crack, fadeEffects, follow, forceOf, freeze, getsThrough, hex, iceTakes, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter } from './effects.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { helperActs, makeRoom, newHelper, refit } from './helpers.js';
@@ -19,9 +20,10 @@ import { heroStats, monsterExp, rageOf } from './levels.js';
 import { addShield, bleed, fadeShield, holdBack, openWound, passive } from './passives.js';
 import { addPoison, boil, jumping, poisonWorks } from './poison.js';
 import { copyRaids, helpersNow, hurryOf, isRaidOpen, newRaid, payRaid, raidLevel, runRewards, stopRinging, windUp } from './raid.js';
+import { fillByDamage, fillByHit, getsUp, goesDown, isDown, noStagger } from './stagger.js';
 import { isOpen, kindAt, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, freshProgress } from './team.js';
-import { noTricks, stopSlam, temperOf, trickActs, trickBreaks, trickGoesOn } from './tricks.js';
+import { noTricks, stopSlam, temperOf, trickActs, trickBreaks, trickFalls, trickGoesOn } from './tricks.js';
 import { windsUp } from './windup.js';
 
 export const REVIVE_TIME = 8;
@@ -47,7 +49,7 @@ const RUSH_UNTIL = 270; // and slow to a walk this close to a hero
 const TOUCH = 24; // a monster walks on until it is this close to a hero
 const AFTER_SKILL = 0.35; // seconds from a skill or a strong hit to the next normal attack, and from a strong hit to the next skill
 const LANDS_BEFORE = 40; // a helper who jumps on a group lands this far before its target
-const PLAIN_HIT = { skill: null, radius: 0, stun: 0, crit: false, critHeal: 0, drain: 0, cracks: 0 }; // a blow that only hurts
+const PLAIN_HIT = { skill: null, radius: 0, stun: 0, crit: false, critHeal: 0, drain: 0, cracks: 0, stagger: 0 }; // a blow that only hurts
 const BITE_ROWS = 1.9; // how many places back from the front a monster can still lunge from
 
 // The lasting part of a hero, as a copy: what is saved, and all there is of a hero on the bench.
@@ -229,10 +231,10 @@ function rings(game, monster, dt) {
 // Everybody who stands, helpers too. power: as a multiple of its attack.
 function hurtAll(game, monster, power) {
   const force = monster.atk * power * forceOf(monster);
-  for (const one of [...standing(game), ...game.helpers]) if (one.hp > 0) hurt(game, one, force);
+  for (const one of [...standing(game), ...game.helpers]) if (one.hp > 0) hurt(game, one, force * levelGap(monster, one));
 }
 
-// A daze or ice stops a bell and a slam.
+// A daze, ice or a knockdown stops a bell and a slam.
 function silence(game, monster) {
   if (monster.slamming) {
     stopSlam(monster);
@@ -242,6 +244,29 @@ function silence(game, monster) {
   stopRinging(monster);
   game.raid.stopped++;
   emit(game, { type: 'ringstop', monster: monster.id, x: monster.x });
+}
+
+// Everything a monster loses goes through here, so it also fills the stagger bar of a boss. Only what it still had counts.
+function loses(monster, amount) {
+  fillByDamage(monster, Math.min(monster.hp, amount));
+  monster.hp -= amount;
+}
+
+// Once in every step, after all hits. So hits in the same moment do not get the extra damage yet, and a beaten boss never goes down first.
+function knockDown(game, monster) {
+  if (!goesDown(monster)) return;
+  const { id, x } = monster;
+  emit(game, { type: 'stagger', monster: id, x, time: STAGGER.time });
+  if (windsUp(monster)) silence(game, monster);
+  if (monster.shell) shellBreaks(game, monster);
+  const event = trickFalls(monster);
+  if (event) showTrick(game, monster, event);
+}
+
+function shellBreaks(game, monster) {
+  openShell(monster);
+  game.raid.broken++;
+  emit(game, { type: 'shellbreak', monster: monster.id, x: monster.x });
 }
 
 // Its helpers go with it.
@@ -324,6 +349,7 @@ export function step(game, dt) {
   for (const hero of game.heroes) if (hero.fallen) waitToRevive(game, hero, dt);
   moveHeroes(game, dt);
   for (const monster of game.monsters) fadeEffects(monster, dt);
+  for (const monster of game.monsters) if (getsUp(monster, dt)) emit(game, { type: 'staggerend', monster: monster.id, x: monster.x });
   for (const monster of game.monsters.filter((m) => m.boss)) for (const event of trickGoesOn(monster, dt)) showTrick(game, monster, event);
   for (const hero of standing(game)) heroActs(game, hero, dt);
   moveShots(game, dt);
@@ -332,6 +358,7 @@ export function step(game, dt) {
   for (const monster of game.monsters) bleeds(game, monster, dt);
   for (const monster of game.monsters) poisoned(game, monster, dt);
   clearDefeated(game); // before monsters act, so a beaten monster never hits back
+  for (const monster of game.monsters) knockDown(game, monster);
   for (const monster of game.monsters) monsterActs(game, monster, dt);
   sendAway(game, (helper) => helper.hp <= 0, 'fell');
   sendAway(game, (helper) => helper.left <= 0, 'time');
@@ -353,9 +380,10 @@ function bring(game, kinds, more) {
   let x = game.camera + SPAWN_AHEAD;
   for (const kind of kinds) {
     const m = MONSTERS[kind];
-    const big = m.boss && BIG_BOSSES[stage];
-    const grow = (key) => FOUR * (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage) * (big ? big[key] : 1);
-    addMonster(game, kind, x, Math.round(m.hp * grow('hp')), m.atk * grow('atk'), more);
+    const grow = (key) => FOUR * (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage);
+    const hp = m.hp * grow('hp') * (m.boss ? BOSS_HP[stage] ?? 1 : 1);
+    const atk = m.atk * (m.boss ? BOSS_ATK[stage - 1] : grow('atk')); // every boss stage has its own number
+    addMonster(game, kind, x, Math.round(hp), atk, { ...more, level: m.boss ? BOSS_LEVELS[stage - 1] : null });
     x += m.room;
     if (m.boss) emit(game, { type: 'boss', kind });
   }
@@ -371,7 +399,7 @@ function addMonster(game, kind, x, hp, atk, more) {
   const touch = boss ? 50 : TOUCH;
   game.monsters.push({
     id: game.nextId++, kind, boss, x, dir: -1, hp, maxHp: hp, atk,
-    touch, reach: boss ? touch : touch + room * BITE_ROWS, attackIn: 0.4, stunFor: 0, wounds: [], ...noEffects(), ...noTricks(kind), ...more,
+    touch, reach: boss ? touch : touch + room * BITE_ROWS, attackIn: 0.4, stunFor: 0, wounds: [], ...noEffects(), ...noTricks(kind), ...noStagger(boss), ...more,
   });
 }
 
@@ -553,7 +581,7 @@ function castSkill(game, hero, id, target, tapped) {
   }
   if (skill.kind === 'boil') {
     const { stacks, amount } = boil(target, skill);
-    target.hp -= amount;
+    loses(target, amount);
     emit(game, { type: 'boil', monster: target.id, x: target.x, stacks, amount: Math.round(amount) });
     return true;
   }
@@ -631,6 +659,7 @@ function hitOf(game, hero, skill, id) {
   hit.wounds = crit && !!passive(hero, 'openWounds');
   hit.pierce = CLASSES[hero.cls].shot && !hit.radius ? passive(hero, 'piercing') : null;
   hit.push = skill.push ?? 0;
+  hit.stagger = ((id === CLASSES[hero.cls].strong.id ? STAGGER.strong : 0) + (skill.stagger ?? 0)) / (skill.hits ?? 1); // shared, so many small blows are not worth more
   hit.chill = skill.chill;
   hit.onIce = skill.onIce ?? 0;
   hit.scents = skill.kind === 'pet';
@@ -664,7 +693,7 @@ function pierced(game, shot) {
   const way = Math.sign(x - shot.fromX) || 1;
   const next = nearest(game.monsters.filter((m) => m.id !== shot.targetId && m.hp > 0 && (m.x - x) * way >= 0 && Math.abs(m.x - x) <= reach), x);
   if (!next) return null;
-  const hit = { ...shot.hit, damage: shot.hit.damage * share, stun: 0, cracks: 0, marks: false, freezes: false, shatters: false, critHeal: 0, pierce: null };
+  const hit = { ...shot.hit, damage: shot.hit.damage * share, stun: 0, cracks: 0, marks: false, freezes: false, shatters: false, critHeal: 0, pierce: null, stagger: 0 };
   return { ...shot, id: game.nextId++, x, fromX: x, aimX: next.x, targetId: next.id, hit, pierced: true };
 }
 
@@ -695,7 +724,7 @@ function land(game, targetId, x, hit) {
     followed ||= found;
     hardest = Math.max(hardest, through);
     dealt += Math.min(m.hp, through);
-    m.hp -= through;
+    loses(m, through);
     m.stunFor = Math.max(m.stunFor, stun);
     if (wounds) openWound(m, getsThrough(m, damage, true));
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }) });
@@ -732,20 +761,19 @@ function burstIce(game, reached, damage) {
   for (const [m, share] of hurt) {
     if (m.hp <= 0) continue;
     const through = getsThrough(m, damage * share);
-    m.hp -= through;
+    loses(m, through);
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, burst: true });
   }
 }
 
 // After the damage and the burst, so all of this only counts from the next hit on.
-function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, venom, scents, push, way, chill }) {
-  const { id, x } = monster;
+function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, venom, scents, push, way, chill, stun, stagger }) {
+  const { id, x, cracks: before } = monster;
   if (crack(monster, cracks)) emit(game, { type: 'crack', monster: id, x, count: monster.cracks });
-  if (breaksShell(monster)) {
-    game.raid.broken++;
-    emit(game, { type: 'shellbreak', monster: id, x });
-  }
+  if (breaksShell(monster)) shellBreaks(game, monster);
   if (freezes) freeze(monster, chill);
+  const iced = !!freezes && onIce(monster);
+  fillByHit(monster, { dazed: stun > 0, iced, cracks: monster.cracks - before, more: stagger });
   if (push) pushBack(game, monster, push * way);
   if (scents) {
     scent(monster);
@@ -756,7 +784,7 @@ function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, ven
     hex(monster);
     emit(game, { type: 'hex', monster: id, x });
   }
-  const event = trickBreaks(monster, hexes || (freezes && onIce(monster)));
+  const event = trickBreaks(monster, hexes || iced);
   if (event) showTrick(game, monster, event);
   if (!marks) return;
   mark(monster);
@@ -872,7 +900,7 @@ function trapPlace(game, { before }) {
   if (!monster) return null;
   const foe = nearest([...standing(game), ...game.helpers], monster.x);
   const way = Math.abs(foe.x - monster.x) - monster.touch; // what it still has to walk
-  const gap = monster.stunFor > 0 || windsUp(monster) ? 0 : Math.min(before, Math.max(0, way / 2));
+  const gap = monster.stunFor > 0 || isDown(monster) || windsUp(monster) ? 0 : Math.min(before, Math.max(0, way / 2));
   return { monster, x: monster.x + Math.sign(front - monster.x) * gap };
 }
 
@@ -895,7 +923,7 @@ function bleeds(game, monster, dt) {
   if (monster.hp <= 0) return;
   const lost = bleed(monster, dt);
   if (!lost) return;
-  monster.hp -= lost;
+  loses(monster, lost);
   emit(game, { type: 'damage', monster: monster.id, amount: Math.round(lost), x: monster.x, bleed: true });
 }
 
@@ -904,7 +932,7 @@ function poisoned(game, monster, dt) {
   if (monster.hp <= 0) return;
   const lost = poisonWorks(monster, dt);
   if (!lost) return;
-  monster.hp -= lost;
+  loses(monster, lost);
   emit(game, { type: 'poisontick', monster: monster.id, x: monster.x, amount: Math.round(lost) });
 }
 
@@ -935,10 +963,9 @@ function tricks(game, monster, dt) {
 }
 
 function monsterActs(game, monster, dt) {
-  if (monster.stunFor > 0) {
-    monster.stunFor -= dt;
-    return;
-  }
+  const dazed = monster.stunFor > 0;
+  if (dazed) monster.stunFor -= dt; // also while it is down, so the two never add up
+  if (dazed || isDown(monster)) return;
   dt *= paceOf(monster);
   monster.attackIn -= dt * (game.raid ? hurryOf(game.raid) : temperOf(monster));
   const foes = [...standing(game), ...game.helpers].filter((one) => one.hp > 0);
@@ -968,7 +995,14 @@ function monsterActs(game, monster, dt) {
   // A dodged hit does nothing at all. No luck is used up by heroes who cannot dodge.
   const dodge = close.kind ? 0 : CLASSES[close.cls].dodge;
   if (dodge && game.random() < dodge) return emit(game, { type: 'dodge', hero: close.cls, x: close.x });
-  hurt(game, close, monster.atk * forceOf(monster));
+  hurt(game, close, monster.atk * forceOf(monster) * levelGap(monster, close));
+}
+
+// How many times as hard a stage boss hits this hero: softer above its level, harder below. Small monsters, the raid and helpers: always 1.
+function levelGap(monster, hero) {
+  if (!monster.level || !hero.level) return 1;
+  const above = hero.level - monster.level;
+  return LEVEL_GAP.each ** Math.max(-LEVEL_GAP.below, Math.min(LEVEL_GAP.above, above));
 }
 
 // Something hits a hero or a helper with this force.

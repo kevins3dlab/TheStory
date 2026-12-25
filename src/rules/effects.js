@@ -4,6 +4,8 @@ import { TRICKS } from '../data/bosses.js';
 import { PASSIVES } from '../data/passives.js';
 import { MONSTERS } from '../data/monsters.js';
 import { SHELL } from '../data/raids.js';
+import { STAGGER } from '../data/stagger.js';
+import { isDown } from './stagger.js';
 
 // How a monster starts a fight.
 export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false, hexFor: 0, freezeRest: 0, scentFor: 0, poison: null, shell: null, openFor: 0 });
@@ -16,10 +18,13 @@ export function armorOf(monster, past = false) {
   return Math.max(0, fullArmor(monster) + (shell ? SHELL.armor : 0) - monster.cracks * CRACKS.each * (shell ? SHELL.crackTimes : 1));
 }
 
-// What is left of a hit. The armor also holds back a part of the extra damage of the mark, and of a boss that lies open.
+// A boss that lies open takes more, and one that is down too. The two do not add up.
+const helpless = (monster) => Math.max(monster.openFor > 0 ? SHELL.more : 0, isDown(monster) ? STAGGER.more : 0);
+
+// What is left of a hit. The armor also holds back a part of the extra damage of the mark, and of a boss that lies open or is down.
 // A boss that hides takes less, but not from poison and bleeding: those go past, as with the shell of a raid.
 export const getsThrough = (monster, damage, past = false) =>
-  damage * (1 + (monster.markedFor > 0 ? MARK.more : 0)) * (1 + (monster.openFor > 0 ? SHELL.more : 0)) * (!past && monster.hiding > 0 ? 1 - TRICKS.hide.less : 1) * (1 - armorOf(monster, past));
+  damage * (1 + (monster.markedFor > 0 ? MARK.more : 0)) * (1 + helpless(monster)) * (!past && monster.hiding > 0 ? 1 - TRICKS.hide.less : 1) * (1 - armorOf(monster, past));
 
 // Returns false if there is no armor to crack. One more crack than possible still starts the time again.
 export function crack(monster, count) {
@@ -34,11 +39,12 @@ export function putOnShell(monster) {
   Object.assign(monster, { shell: { left: SHELL.time, all: SHELL.time }, openFor: 0, cracks: 0, cracksFor: 0 });
 }
 
-// After a crack: returns true if that was enough to break the shell. Then the monster lies open for a while.
-export function breaksShell(monster) {
-  if (!monster.shell || monster.cracks < SHELL.breaks) return false;
+// After a crack: whether that is enough to break the shell.
+export const breaksShell = (monster) => !!monster.shell && monster.cracks >= SHELL.breaks;
+
+// The shell is broken, and the monster lies open for a while.
+export function openShell(monster) {
   Object.assign(monster, { shell: null, openFor: SHELL.open });
-  return true;
 }
 
 export function mark(monster) {

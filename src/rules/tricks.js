@@ -4,6 +4,7 @@
 import { TRICKS } from '../data/bosses.js';
 import { MONSTERS } from '../data/monsters.js';
 import { onIce } from './effects.js';
+import { isDown } from './stagger.js';
 import { stopWind, wind } from './windup.js';
 
 const TICK = 1; // seconds between two heals, so the screen shows one number and not sixty
@@ -40,8 +41,10 @@ function comesOut(monster, broken) {
 }
 
 // What goes on also while it is dazed or far away. Gives back events without monster and x.
+// While it is down only its call for help at a part of its HP still works, or a strong squad would never meet the small ones.
 export function trickGoesOn(monster, dt) {
   const trick = trickOf(monster);
+  if (isDown(monster) && trick !== 'calls') return [];
   if (trick === 'mend') return mends(monster, dt);
   if (trick === 'hide' && monster.hiding > 0) {
     monster.hiding = Math.max(0, monster.hiding - dt);
@@ -97,11 +100,18 @@ export function trickActs(monster, dt, called) {
 
 export const stopSlam = (monster) => stopWind(monster, 'slamming', 'trickIn', TRICKS.slam);
 
+function coolsDown(monster) {
+  if (!monster.heat) return null;
+  Object.assign(monster, { heat: 0, trickIn: TRICKS.heat.every });
+  return { type: 'cooled' };
+}
+
 // After a hit has left its cracks, ice and hex behind. Gives back an event or null.
 // cold: ice or a hex took hold in this hit.
 export function trickBreaks(monster, cold) {
   if (monster.hiding > 0 && monster.cracks >= TRICKS.hide.cracks) return comesOut(monster, true);
-  if (!cold || !monster.heat) return null;
-  Object.assign(monster, { heat: 0, trickIn: TRICKS.heat.every });
-  return { type: 'cooled' };
+  return cold ? coolsDown(monster) : null;
 }
+
+// The boss is knocked down: its shell opens and all heat is gone. Gives back an event or null. The rest of the tricks just waits, see rules/combat.js.
+export const trickFalls = (monster) => (monster.hiding > 0 ? comesOut(monster, true) : coolsDown(monster));

@@ -17,7 +17,7 @@
 export const TRICKS = {
   quick: {},
   armor: {},
-  slam: { first: 6, every: 12, time: 2, power: 1.2, daze: 1.5 },
+  slam: { first: 6, every: 12, time: 2, power: 0.9, daze: 1.5 },
   calls: { at: [0.66, 0.33], count: 2 },
   swarm: { first: 5, every: 14, count: 2, most: 4, times: 20 },
   rage: { below: 0.5, faster: 0.4 },
