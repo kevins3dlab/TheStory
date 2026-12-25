@@ -201,9 +201,9 @@ export function glow(ctx, x, y, r, strength = 0.5, rgb = '242,184,75') {
   ctx.globalAlpha = before;
 }
 
-export const beast = (name, paint) => { parts[name] = { paint, way: -1 }; };
+export const beast = (name, paint) => { parts[name] = { paint: (b) => paint(soft(b, -1)), way: -1 }; };
 
-// ---------- The look of the heroes ----------
+// ---------- The look of everybody ----------
 // Cute at first sight, cool when you look closer: thin dark lines, worn material, and soft light from the front above.
 const INK = '#141a26';
 // The space a shape takes up, read from its path. Close enough to lay the light over it.
@@ -220,7 +220,8 @@ function spaceOf(d) {
   return box;
 }
 // deep: how dark the back gets, glint: how bright the front gets.
-const soft = (b) => ({
+// way: the side the light comes from. 1 for heroes, -1 for monsters.
+const soft = (b, way = 1) => ({
   ...b,
   solid(d, color, o = {}) {
     const { deep = 0.42, glint = 0.28, vol, inside, sh = 3, li = 1.1, rim = 1, lw = 1.3 } = o;
@@ -228,9 +229,9 @@ const soft = (b) => ({
     b.solid(d, color, {
       ...o, sh: sh * 0.38, li: li && 0.5, rim: rim && 0.6, rimColor: o.rimColor ?? '#e0b880', lw: lw && Math.min(1.05, lw * 0.82), line: o.line ?? mix(color, INK, 0.84),
       inside() {
-        const g = b.ctx.createLinearGradient(...(vol ?? [x2 - (x2 - x1) * 0.12, y1, x1 + (x2 - x1) * 0.2, y2]));
+        const g = b.ctx.createLinearGradient(...(vol ?? (way > 0 ? [x2 - (x2 - x1) * 0.12, y1, x1 + (x2 - x1) * 0.2, y2] : [x1 + (x2 - x1) * 0.12, y1, x2 - (x2 - x1) * 0.2, y2])));
         g.addColorStop(0, `rgba(255,250,235,${glint})`); g.addColorStop(0.42, 'rgba(120,130,150,0)'); g.addColorStop(1, `rgba(14,10,34,${deep})`);
-        b.ctx.fillStyle = g; b.ctx.fillRect(-90, -90, 180, 180);
+        b.ctx.fillStyle = g; b.ctx.fillRect(-300, -300, 600, 600);
         inside?.();
       },
     });
