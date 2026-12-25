@@ -31,7 +31,7 @@ const NIGHT = ['#0c0720', '#241244', '#7a3cd8', '#d49cff', '#ffffff'];
 export const RAMPS = { GOLD, STEEL, IRON, BLUE, LEAF, EARTH, FIRE, SUN, VOLT, PAPER, ICE, VIOLET, LIME, PEARL, TEAL, ROPE, MOON, ROSE, CRIMSON, SMOKE, MAGENTA, PEACH, NIGHT };
 
 // Pieces that fly out in a bow and fall.
-function scatter(count, t, wide, high, draw) {
+export function scatter(count, t, wide, high, draw) {
   for (let i = 0; i < count; i++) {
     const a = i * 2.4;
     const far = (0.45 + pick(i) * 0.55) * out(t);

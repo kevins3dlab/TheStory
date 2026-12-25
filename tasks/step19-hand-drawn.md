@@ -1,5 +1,5 @@
 # Step 19: The whole game hand-drawn
-Status: the owner chose the style on 2026-12-25 (sample A, hand-drawn, not pixels) and gave the OK to start part 1. Part 1 is drawn.
+Status: the owner chose the style on 2026-12-25 (sample A, hand-drawn, not pixels) and gave the OK to start part 1. Parts 1 and 2 are drawn.
 Why: friends of the owner said the look of today is too computer made, and that they cannot unsee it.
 Goal: heroes, monsters, bosses, helpers, shots, skills, backgrounds, the town, menus and icons look as if one person drew them all.
 
@@ -36,8 +36,9 @@ The owner saw the leg of the rogue grow long at the end of the attack. The reaso
    - [x] Looked at once more: bigger eyes, visible hair for everybody, and an archer with a design of its own (antlers of twigs, a dark bow of two antlers, firefly light). Every new hero and boss gets this check: is anything missing, and is anything too close?
    - [x] Into the game (2026-12-25): the heroes in src/ui/hand/poses.js, 24 skills with shots and icons, 4 monsters and 10 bosses in beasts.js, the forest by day in forest.js, chest, ice, stars and splinters in props.js, damage numbers. The owner said yes to simple gear at the start; the Lantern gear comes for all four at once when 1-10 is cleared (src/data/looks.js)
    - Measured on a slowed-down phone screen: the slowest frames went from 28 to 14 milliseconds, with 20 instead of 161 pictures put on the screen for each frame
-   - The old drawings of the four starters in sprites.js are not used any more. They go when the berserker, witch and hunter are done, because the seven share parts
 2. **Berserker, witch and hunter:** 15 skills with icons, toadlings and Burr.
+   - [x] Drawn (2026-12-25): the three heroes in both looks (berserker.js, witch.js, hunter.js in src/ui/hand), their 18 skills and strong hits with icons (skills-more.js, icons.js), Burr, the toadlings and Old Croaker (helpers.js), bolts, spores, the trap and poison bubbles
+   - [x] The old drawings of all seven heroes, their skills and helpers are gone from sprites.js and effects.js, about 1,800 lines
 3. **Sunken Meadow:** three new kinds of monsters, 10 bosses, the background.
 4. **Ember Wood:** three new kinds of monsters, 10 bosses, the background.
 5. **The town and the raid:** all buildings with their levels, ground, walls and paths, the Drowned Bell and its hall.

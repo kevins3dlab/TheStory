@@ -5,6 +5,8 @@ import { fakeCanvas, made } from './fake-canvas.js';
 import { MONSTERS } from '../src/data/monsters.js';
 import { kindAt } from '../src/rules/stages.js';
 import { BEAST_POSES, beastPoseAt, BEASTS, paintBeast } from '../src/ui/hand/beasts.js';
+import { HELPER_POSES, helperPoseAt, paintHelper } from '../src/ui/hand/helpers.js';
+import { HELPERS } from '../src/data/helpers.js';
 import { drawForest, drawForestFront } from '../src/ui/hand/forest.js';
 import { LOOKS, lookAt } from '../src/data/looks.js';
 import { lengths } from '../src/ui/hand/body.js';
@@ -63,6 +65,17 @@ test('the monsters and bosses of the first area are drawn by hand, in every pose
   for (let time = 0; time < 2; time += 0.07) for (const swing of [0, 0.3, 0.6, 0.95]) assert.ok(BEAST_POSES[beastPoseAt({ time, swing })]);
   assert.equal(beastPoseAt({ swing: 0.7 }), 'strike');
   assert.equal(beastPoseAt({ swing: 0.7, dazed: true }), 'dazed');
+});
+
+test('everybody who fights along is drawn by hand, in every pose', () => {
+  for (const kind of Object.keys(HELPERS)) for (const pose of Object.keys(HELPER_POSES)) {
+    const { ctx, count } = fakeCanvas();
+    paintHelper(ctx, kind, pose);
+    assert.ok(count.drawn > 20, `${kind} ${pose} is drawn`);
+    assert.equal(count.open, 0, `${kind} ${pose} puts the canvas back`);
+  }
+  for (let time = 0; time < 2; time += 0.07) for (const swing of [0, 0.3, 0.6, 0.95]) for (const walking of [true, false]) assert.ok(HELPER_POSES[helperPoseAt({ time, swing, walking })]);
+  assert.equal(helperPoseAt({ swing: 0.7 }), 'strike');
 });
 
 test('the forest goes on for ever and is painted only once', () => {

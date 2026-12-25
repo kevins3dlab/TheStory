@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 
 export function fakeCanvas() {
-  const count = { drawn: 0, open: 0, turns: [] };
+  const count = { drawn: 0, open: 0, turns: [], pictures: [] };
   const alphas = []; // like a real canvas, restore() brings back how see-through things were
   const ctx = new Proxy({ globalAlpha: 1 }, {
     get(target, name) {
@@ -13,6 +13,7 @@ export function fakeCanvas() {
         if (name === 'arc') assert.ok(args[2] >= 0, 'radius');
         if (name === 'ellipse') assert.ok(args[2] >= 0 && args[3] >= 0, 'radius');
         if (['fill', 'stroke', 'fillRect', 'drawImage'].includes(name)) count.drawn++;
+        if (name === 'drawImage') count.pictures.push(args[0]);
         if (name === 'rotate') count.turns.push(args[0]);
         if (name === 'save') { count.open++; alphas.push(target.globalAlpha); }
         if (name === 'restore') { count.open--; target.globalAlpha = alphas.pop() ?? 1; }

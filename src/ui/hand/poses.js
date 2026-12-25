@@ -1,11 +1,16 @@
 // The heroes who are drawn by hand: which drawing is shown when. Drawings change about 12 times a second, like in a cartoon.
-import { HEROES as simple } from './heroes-simple.js';
-import { HEROES as lantern } from './heroes-lantern.js';
+import { HEROES as simpleStarters } from './heroes-simple.js';
+import { HEROES as lanternStarters } from './heroes-lantern.js';
+import * as berserker from './berserker.js';
+import * as witch from './witch.js';
+import * as hunter from './hunter.js';
 import { figure, STANCE } from './body.js';
 import { pen, R } from './pen.js';
 
-export const SETS = { simple, lantern };
-export const isHand = (cls) => cls in simple;
+const LATER = { berserker, witch, hunter }; // the heroes who join later. Each has a file with both looks
+const wearing = (look, starters) => ({ ...starters, ...Object.fromEntries(Object.entries(LATER).map(([cls, looks]) => [cls, looks[look]])) });
+export const SETS = { simple: wearing('simple', simpleStarters), lantern: wearing('lantern', lanternStarters) };
+export const isHand = (cls) => cls in SETS.simple;
 export const POSES = [...Object.keys(STANCE), 'blink'];
 
 const WALK = ['walk1', 'walk2', 'walk3', 'walk4'];
@@ -30,7 +35,7 @@ export function paintPose(ctx, cls, look, pose) {
 }
 
 // The trail of a blade: a big one, then a thin rest of it. Only for heroes who hit close by.
-export const TRAILS = { fighter: ['#a24a12', '#ffb03c', '#ffe58a', '#ffffff'], rogue: [R.rose[1], '#f0406e', '#ff9ab0', '#ffffff'] };
+export const TRAILS = { fighter: ['#a24a12', '#ffb03c', '#ffe58a', '#ffffff'], rogue: [R.rose[1], '#f0406e', '#ff9ab0', '#ffffff'], berserker: ['#24406c', '#6fb4e0', '#d4efff', '#ffffff'] };
 export const trailAt = (cls, swing) => { const p = 1 - swing; return !(cls in TRAILS) || !swing || p < 0.1 || p > 0.42 ? 0 : p < 0.27 ? 1 : 2; };
 export function paintTrail(ctx, cls, part) {
   const p = pen(ctx), [line, base, light, white] = TRAILS[cls];

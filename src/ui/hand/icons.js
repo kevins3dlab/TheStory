@@ -1,13 +1,20 @@
-// The skill icons of the four starters, drawn with the same brushes as the skills and with the real weapons of the heroes.
+// The skill icons, drawn with the same brushes as the skills and with the real weapons of the heroes.
 // Every picture is on a grid of 48 by 48.
 import { pen } from './pen.js';
 import { WEAPONS } from './heroes-lantern.js';
 import { blob, burst, cloud, dart, flame, hoop, jag, lightning, moon, petal, plus, poly, shard, slit, snowflake, spike, stroke, swoosh, twinkle } from './brushes.js';
 import { lantern, RAMPS, shieldShape } from './skills.js';
+import { bubble, drop, eye, flask, MORE_RAMPS, mushroom } from './skills-more.js';
+import { axe } from './berserker.js';
+import { crossbow, iceBolt } from './hunter.js';
+import { crook } from './witch.js';
+import { paintHelper } from './helpers.js';
 
 const { GOLD, STEEL, IRON, BLUE, LEAF, EARTH, FIRE, SUN, VOLT, PAPER, ICE, VIOLET, LIME, PEARL, TEAL, ROPE, MOON, ROSE, CRIMSON, SMOKE, MAGENTA, PEACH, NIGHT } = RAMPS;
+const { COLD, BLOOD, BONE, BRASS, RUST, RIME, SOOT, VENOM, BOG, PLUM, MUD, POND } = MORE_RAMPS;
+const ALL_WEAPONS = { ...WEAPONS, axe, crossbow, crook };
 const put = (ctx, x, y, turn, size, draw) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(size, size); draw(); ctx.restore(); };
-const weapon = (ctx, name, x, y, turn, size) => put(ctx, x, y, 0, size, () => WEAPONS[name](pen(ctx, { lw: 1.5 }), 0, 0, turn));
+const weapon = (ctx, name, x, y, turn, size) => put(ctx, x, y, 0, size, () => ALL_WEAPONS[name](pen(ctx, { lw: 1.5 }), 0, 0, turn));
 const trail = (ctx, x, y, r, from, to, w, cols, flat) => put(ctx, x, y, 0, 1, () => swoosh(ctx, r, from, to, w, cols, flat));
 const rays = (ctx, cols, x = 24, y = 24) => burst(ctx, x, y, 34, 9, cols, 0.2, 0.46, 1);
 
@@ -36,6 +43,28 @@ const PICTURES = {
   spin: [MAGENTA, (c) => { trail(c, 24, 24, 21, 3.300, 6.100, 11, MAGENTA); trail(c, 24, 24, 21, 0.160, 2.960, 11, MAGENTA); weapon(c, 'dagger', 15, 27, -0.5, 0.42); }],
   flurry: [PEACH, (c) => { for (const [y, l] of [[8, 19], [16, 15], [33, 15], [41, 19]]) slit(c, 9, y, 0, l, 2, PEACH); weapon(c, 'dagger', 14, 17, -0.300, 0.62); weapon(c, 'dagger', 14, 32, 0.300, 0.62); }],
   dark: [NIGHT, (c) => { burst(c, 24, 24, 27, 12, [NIGHT[2], NIGHT[1]], 0.2, 0.72, 1); blob(c, 24, 24, 16, 16, NIGHT[0]); slit(c, 24, 24, -0.9, 25, 5, NIGHT); twinkle(c, 15, 17, 4, NIGHT[1], NIGHT[3]); twinkle(c, 34, 32, 4, NIGHT[1], NIGHT[3]); petal(c, 13, 34, 1, 0.9, NIGHT[0], ROSE[2]); }],
+
+  // berserker
+  cleave: [COLD, (c) => { trail(c, 16, 30, 28, -2.5, 0.4, 16, COLD); weapon(c, 'axe', 11, 38, -0.85, 0.52); }],
+  swing: [COLD, (c) => { trail(c, 22, 24, 23, 2.9, -0.5, 17, COLD, 0.8); weapon(c, 'axe', 12, 14, 0.35, 0.5); trail(c, 24, 22, 26, 1.9, -0.1, 5, COLD, 0.8); }],
+  feast: [BLOOD, (c) => { rays(c, [BLOOD[1], BLOOD[2]]); weapon(c, 'axe', 9, 41, -0.8, 0.52); drop(c, 12, 14, 5.500, 2.4, BLOOD); drop(c, 25, 9, 3.500, 2.6, BLOOD); plus(c, 36, 36, 8, LEAF[0], '#a8ffa0'); }],
+  roar: [BONE, (c) => { for (const [r, w] of [[23, 4], [16, 3.500]]) hoop(c, 24, 24, r, r * 0.94, w, BONE); poly(c, [[13, 14], [20, 11], [24, 13], [28, 11], [35, 14], [37, 26], [32, 36], [24, 39], [16, 36], [11, 26]], BLOOD[0]); poly(c, [[15.500, 16], [32.500, 16], [34, 26], [30, 33.500], [24, 36], [18, 33.500], [14, 26]], BLOOD[1]); blob(c, 24, 31, 6.500, 4.500, '#ff7a88'); for (const [x, s] of [[17, 1], [31, 1]]) poly(c, [[x - 3.500, 15], [x + 3.500, 15], [x, 26 * s]], '#ffffff'); for (const x of [19, 29]) poly(c, [[x - 2.500, 35], [x + 2.500, 35], [x, 27]], '#ffffff'); }],
+  reckless: [BLOOD, (c) => { burst(c, 24, 38, 27, 10, [BLOOD[1], BLOOD[2], BLOOD[3]], 0.2, 0.45, 0.9); stroke(c, [[4, 45], [14, 41], [24, 44], [33, 40], [45, 45]], BLOOD[0], 5); stroke(c, [[4, 45], [14, 41], [24, 44], [33, 40], [45, 45]], BLOOD[4], 1.600); weapon(c, 'axe', 20, 5, 1.3, 0.56); }],
+  storm: [BLOOD, (c) => { trail(c, 24, 14, 23, 0.2, 3.1, 13, BLOOD, 0.4); weapon(c, 'axe', 9, 22, -0.15, 0.5); trail(c, 24, 25, 18, 0.1, 2.9, 12, BLOOD, 0.4); trail(c, 24, 35, 13, 0.1, 2.9, 10, BLOOD, 0.4); }],
+  // hunter
+  bolt: [STEEL, (c) => { rays(c, [STEEL[1], STEEL[2]], 34, 14); weapon(c, 'crossbow', 19, 29, -0.785, 0.5); put(c, 27, 21, 0, 0.62, () => iceBolt(pen(c, { lw: 1.5 }), 0, 0, -0.785)); }],
+  trap: [ICE, (c) => { hoop(c, 24, 39, 19, 6, 3, ICE); for (const s of [-1, 1]) { poly(c, [[24, 38], [24 + s * 9, 38], [24 + s * 21, 20], [24 + s * 17, 6], [24 + s * 13, 13], [24 + s * 12, 7], [24 + s * 9, 16], [24 + s * 13, 24]], STEEL[0]); poly(c, [[24, 36], [24 + s * 8, 36], [24 + s * 18.500, 20], [24 + s * 16.500, 10.500], [24 + s * 13.500, 17], [24 + s * 11.500, 12], [24 + s * 10.800, 17], [24 + s * 15, 24]], STEEL[s < 0 ? 3 : 2]); } snowflake(c, 24, 25, 9, 0.52, ICE[0], '#ffffff', 2.200); }],
+  powder: [FIRE, (c) => { burst(c, 24, 25, 27, 11, [FIRE[1], FIRE[2], FIRE[3]], 0.2, 0.55, 1); cloud(c, [[8, 41, 7], [40, 41, 7], [24, 45, 8]], SOOT); put(c, 22, 28, 0.3, 1.050, () => { blob(c, 0, 0, 13, 13, '#22121a'); blob(c, 0, 0, 11, 11, '#6e3c26'); blob(c, -2, -2, 8.500, 8.500, '#a8683c'); blob(c, -4.500, -4.500, 3, 2.500, '#ffe0ac'); stroke(c, [[-10, 2], [10, 2]], BRASS[0], 5.500); stroke(c, [[-9.500, 2], [9.500, 2]], BRASS[2], 3); stroke(c, [[0, -11], [5, -17]], '#22121a', 4.500); stroke(c, [[0, -11], [5, -17]], '#f0dcb0', 2.200); burst(c, 6, -19, 9, 6, [FIRE[1], FIRE[3], '#ffffff'], 0.4, 0.42, 1); }); }],
+  sic: [BRASS, (c) => { trail(c, 16, 24, 27, -0.8, 0.8, 9, BRASS); put(c, 2, 47, 0, 1.080, () => paintHelper(c, 'badger', 'strike')); }],
+  barbs: [RUST, (c) => { for (const [x, y] of [[25, 12], [34, 24], [43, 36]]) put(c, x - 5, y, -0.420, 0.72, () => { poly(c, [[-42, 0], [-8, -5], [-8, 5]], RUST[2]); stroke(c, [[-22, 0], [8, 0]], RUST[0], 7); stroke(c, [[-21, 0], [8, 0]], '#dca468', 3.500); poly(c, [[24, 0], [0, -12], [6, 0], [0, 12]], RUST[0]); poly(c, [[20, 0], [4, -8], [9, 0]], '#ffffff'); poly(c, [[20, 0], [4, 8], [9, 0]], STEEL[2]); for (const s of [-1, 1]) poly(c, [[1, 0], [-11, s * 9], [-6, 0]], RUST[0]); }); }],
+  winter: [RIME, (c) => { for (const [x, h, w, l] of [[12, 30, 7, -5], [36, 32, 7, 5], [24, 41, 9, 0]]) spike(c, x, 46, h, w, l, RIME); for (const [x, h, l] of [[5, 12, -2], [18, 13, -1], [31, 12, 1], [43, 14, 2]]) spike(c, x, 48, h, 5, l, RIME); twinkle(c, 9, 9, 6, RIME[0], '#ffffff'); twinkle(c, 41, 8, 5, RIME[0], '#ffffff'); }],
+  // witch
+  thorn: [VENOM, (c) => { burst(c, 15, 34, 20, 8, [VENOM[1], VENOM[2]], 0.2, 0.42, 1); put(c, 24, 25, -0.785, 0.86, () => { poly(c, [[30, 0], [8, -9], [-26, -7], [-18, 0], [-26, 7], [8, 9]], VENOM[0]); poly(c, [[26, 0], [6, -6], [-20, -4.500], [-14, 0]], VENOM[3]); poly(c, [[26, 0], [6, 6], [-20, 4.500], [-14, 0]], VENOM[1]); poly(c, [[29, 0], [10, -7], [15, 0]], PLUM[3]); poly(c, [[29, 0], [10, 7], [15, 0]], PLUM[2]); for (const s of [-1, 1]) poly(c, [[-1, s * 5], [-14, s * 15], [-11, s * 5]], VENOM[2]); }); drop(c, 38, 30, 3.500, 0.8, VENOM); drop(c, 12, 12, 3, 3.8, VENOM); }],
+  toads: [VENOM, (c) => { mushroom(c, 8, 25, 0.8); mushroom(c, 40, 22, 0.9); put(c, 22, 45, 0, 0.95, () => paintHelper(c, 'toadling', 'idle')); }],
+  brew: [VENOM, (c) => { rays(c, [VENOM[1], VENOM[2]], 24, 28); put(c, 24, 28, 0.25, 1.35, () => flask(c, 0, '#c8f0e4', VENOM)); bubble(c, 9, 12, 4, VENOM); bubble(c, 40, 10, 5, VENOM); bubble(c, 42, 39, 3.500, VENOM); }],
+  hex: [PLUM, (c) => { rays(c, [PLUM[1], PLUM[2]], 24, 20); eye(c, 24, 20, 19, 1, PLUM); for (const [x, y] of [[13, 38], [24, 41], [35, 38]]) slit(c, x, y, Math.PI / 2, 6.500, 3, PLUM); }],
+  boil: [BOG, (c) => { weapon(c, 'crook', 8, 47, -1.200, 0.5); bubble(c, 33, 31, 12, BOG); bubble(c, 17, 37, 8.500, BOG); bubble(c, 13, 17, 5, VENOM); bubble(c, 40, 11, 5, VENOM); }],
+  croak: [POND, (c) => { hoop(c, 24, 42, 22, 5, 3, POND); put(c, 23, 46, 0, 0.520, () => paintHelper(c, 'croaker', 'strike')); drop(c, 6, 10, 3, 4, MUD); drop(c, 43, 9, 3, 5.400, MUD); }],
 };
 
 // The background: deep in the colour of the skill, with one flat beam of light.

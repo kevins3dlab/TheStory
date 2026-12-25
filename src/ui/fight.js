@@ -8,7 +8,10 @@ import { rageOf } from '../rules/levels.js';
 import { areaName, areaOf, stageName } from '../rules/stages.js';
 import { drawEmberWood, drawEmberWoodFront, drawMeadow, drawMeadowFront } from './area-scenes.js';
 import { drawHall } from './backdrop.js';
-import { drawIceBlock, drawShelterArc, drawSpark, drawSplinter, drawStar } from './hand/props.js';
+import { drawIceBlock, drawJaws, drawShelterArc, drawSpark, drawSplinter, drawStar } from './hand/props.js';
+import { hoop, spike } from './hand/brushes.js';
+import { RAMPS } from './hand/skills.js';
+import { bubble, drop, MORE_RAMPS } from './hand/skills-more.js';
 import { drawForest, drawForestFront, forgetForest } from './hand/forest.js';
 import './monster-sprites.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
@@ -57,7 +60,7 @@ const LIGHT = '190,232,255'; // the shield of light, see Overflow in data/passiv
 const ROW = 18; // room for the row of effects above an HP bar, so numbers do not cover it
 const SHIELD_FADES = 1.5; // seconds
 const STILL = 0.4; // the moment at which dazed and beaten monsters are drawn
-const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [36, -50], hunter: [36, -16] }; // where shots leave the bow and the staff
+const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [42, -34], hunter: [42, -20] }; // where shots leave the bow and the staff
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
 
 // What is behind and in front of the fight in each area.
@@ -551,14 +554,8 @@ export function createFightView(canvas) {
     ctx.strokeStyle = 'rgba(159,220,255,.55)'; ctx.lineWidth = 2; ctx.setLineDash([7, 7]);
     ctx.beginPath(); ctx.ellipse(0, 0, radius, 11, 0, 0, 7); ctx.stroke();
     ctx.setLineDash([]);
-    for (const side of [-1, 1]) {
-      ctx.beginPath(); ctx.moveTo(side * 3, 3);
-      for (let i = 0; i < 5; i++) { const a = i / 4; const [px, py] = [side * (6 + 19 * a), 3 - 11 * Math.sin(a * 1.9)]; ctx.lineTo(px, py - 8); ctx.lineTo(px + side * 2.4, py); }
-      ctx.lineTo(side * 22, 5); ctx.closePath();
-      ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#16202b'; ctx.stroke();
-      ctx.fillStyle = side < 0 ? '#93a5ba' : '#dbe7f2'; ctx.fill();
-    }
-    ctx.beginPath(); ctx.arc(0, 1, 5, 0, 7); ctx.fillStyle = '#d9f5ff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#2a6ea8'; ctx.stroke();
+    ctx.lineJoin = 'round';
+    drawJaws(ctx);
     ctx.restore();
   }
 
@@ -569,9 +566,7 @@ export function createFightView(canvas) {
       const up = lessMotion.matches ? (i * 0.29) % 1 : (time * 0.7 + i * 0.29 + id * 0.13) % 1;
       const x = Math.sin(i * 2.3 + id) * size * 0.36;
       const r = (2 + (i % 3)) * Math.sin(Math.PI * Math.min(1, up + 0.12));
-      ctx.beginPath(); ctx.arc(x, -size * 0.2 - up * size * 0.85, Math.max(0, r), 0, 7);
-      ctx.fillStyle = VENOM; ctx.fill();
-      ctx.lineWidth = 1; ctx.strokeStyle = '#2f5a1e'; ctx.stroke();
+      bubble(ctx, x, -size * 0.2 - up * size * 0.85, r * 1.15, MORE_RAMPS.VENOM);
     }
   }
 
@@ -744,22 +739,14 @@ export function createFightView(canvas) {
     sprout: (e, t) => at(e, t, () => {
       const far = lessMotion.matches ? 0.6 : Math.sqrt(t);
       glow(ctx, 0, 0, 46 * e.size, 0.8 * (1 - t), e.cold ? '120,200,255' : '150,235,70');
-      ctx.fillStyle = e.cold ? COLD : VENOM;
-      for (let i = 0; i < 9; i++) { const a = Math.PI * (i / 8); ctx.beginPath(); ctx.arc(-Math.cos(a) * 34 * e.size * far, 16 - Math.sin(a) * 40 * e.size * far, 4.5 * (1 - t) + 0.8, 0, 7); ctx.fill(); }
+      for (let i = 0; i < 9; i++) { const a = -Math.PI * (i / 8); drop(ctx, Math.cos(a) * 36 * e.size * far, 16 + Math.sin(a) * 42 * e.size * far, 4.5 * (1 - t) + 0.5, a, e.cold ? RAMPS.ICE : MORE_RAMPS.VENOM); }
     }),
     // The trap closes: a burst of ice out of the ground.
     snap: (e, t) => at(e, t, () => {
       const p = lessMotion.matches ? 0.8 : 1 - (1 - Math.min(1, t * 2.6)) ** 3;
       glow(ctx, 0, -16, e.radius * 1.2, 0.9 * (1 - t), '104,190,240');
-      ctx.beginPath(); ctx.ellipse(0, 5, e.radius * p, 14 * p, 0, 0, 7);
-      ctx.lineWidth = 6 * (1 - t) + 1; ctx.strokeStyle = '#e4f8ff'; ctx.stroke();
-      for (let i = 0; i < 9; i++) {
-        const x = (i / 8 - 0.5) * 1.8 * e.radius * p;
-        const h = (24 + (i % 3) * 13 + (4 - Math.abs(i - 4)) * 5) * p;
-        ctx.beginPath(); ctx.moveTo(x - 7, 6); ctx.lineTo(x + (i - 4) * 4, 6 - h); ctx.lineTo(x + 7, 6); ctx.closePath();
-        ctx.lineWidth = 2; ctx.strokeStyle = '#1d4468'; ctx.stroke();
-        ctx.fillStyle = i % 2 ? '#f2fcff' : '#7ccdf5'; ctx.fill();
-      }
+      hoop(ctx, 0, 5, e.radius * p, 14 * p, 6 * (1 - t) + 0.5, RAMPS.ICE);
+      for (let i = 0; i < 9; i++) spike(ctx, (i / 8 - 0.5) * 1.8 * e.radius * p, 6, (24 + (i % 3) * 13 + (4 - Math.abs(i - 4)) * 5) * p, 8, (i - 4) * 4, RAMPS.ICE);
     }),
     // The bite of Burr: two rows of teeth.
     scent: (e, t) => at(e, t, () => {
@@ -777,10 +764,7 @@ export function createFightView(canvas) {
       for (let i = 0; i < 6; i++) {
         const q = lessMotion.matches ? i / 5 : Math.max(0, Math.min(1, t * 1.5 - i * 0.09));
         const x = e.to * q;
-        const y = -Math.sin(q * Math.PI) * 34;
-        ctx.beginPath(); ctx.arc(x, y, 8.5 - i * 1.1, 0, 7);
-        ctx.fillStyle = i % 2 ? '#e4ffa0' : VENOM; ctx.fill();
-        ctx.lineWidth = 1.5; ctx.strokeStyle = '#2f5a1e'; ctx.stroke();
+        bubble(ctx, x, -Math.sin(q * Math.PI) * 34, 8.5 - i * 1.1, i % 2 ? MORE_RAMPS.BOG : MORE_RAMPS.VENOM);
       }
     }),
     // A sight closes on the monster.
@@ -1017,7 +1001,7 @@ function paintPortrait(canvas, cls, look, unknown) {
   if (!unknown) glow(ctx, 42, 46, 42, 0.35);
   ctx.save();
   const strong = look === 'lantern'; // longer weapons need more room
-  const [x, size, y = 80] = (strong && { fighter: [53, 0.76], rogue: [42, 0.84], archer: [39, 0.84, 76] }[cls]) || { witch: [35, 0.76], mage: [36, 0.8], archer: [40, 0.92], rogue: [42, 0.92], fighter: [44, 0.92] }[cls] || [40, 0.88]; // big hats need more room
+  const [x, size, y = 80] = (strong && { fighter: [53, 0.76], rogue: [42, 0.84], archer: [39, 0.84, 76], berserker: [52, 0.74], witch: [37, 0.76], hunter: [38, 0.77, 78] }[cls]) || { witch: [39, 0.8], berserker: [51, 0.82], hunter: [38, 0.9], mage: [36, 0.8], archer: [40, 0.92], rogue: [42, 0.92], fighter: [44, 0.92] }[cls] || [40, 0.88]; // big hats need more room
   ctx.translate(x, y);
   ctx.scale(size, size);
   drawHero(ctx, cls, { time: 0.5, look });

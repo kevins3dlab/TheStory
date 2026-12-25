@@ -50,7 +50,7 @@ test('after a graphics reset the kept pictures are painted again, once', () => {
   assert.equal(draw(), 0, 'late news about old pictures changes nothing');
 });
 
-// Plays events in the fight view and gives back how far everything was turned in the last frame.
+// Plays events in the fight view and gives back which pictures the last frame showed, without the soft lights (128 dots wide).
 function lastFrame(calm, frames) {
   globalThis.window = { devicePixelRatio: 1, matchMedia: () => ({ matches: calm }) };
   globalThis.ResizeObserver = class { observe() {} };
@@ -59,10 +59,10 @@ function lastFrame(calm, frames) {
   const hero = { cls: 'berserker', x: 200, dir: 1, level: 1, hp: 50, moving: false };
   const game = { camera: 0, stage: 1, wipeIn: 0, shots: [], monsters: [], heroes: [hero], chest: { here: null } };
   for (const [dt, type] of frames) {
-    count.turns.length = 0;
+    count.pictures.length = 0;
     view.draw(game, type ? [{ type, hero: 'berserker', skill: 'secondWind', x: 200, toX: 200 }] : [], dt);
   }
-  return [...count.turns];
+  return count.pictures.filter((picture) => picture.width !== 128).map((picture) => made.indexOf(picture));
 }
 
 test('a skill has a pose of its own, but not with less motion', () => {

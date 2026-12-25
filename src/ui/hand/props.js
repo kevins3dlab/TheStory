@@ -57,3 +57,12 @@ export function drawShelterArc(ctx, w, h) {
   const arc = (a, b) => `M${-w - a} -4 C${-w - a} ${-h - a} ${w + a} ${-h - a} ${w + a} -4 L${w - b} -4 C${w - b} ${-h + b * 1.3} ${-w + b} ${-h + b * 1.3} ${-w + b} -4 Z`;
   p.fill(arc(5, 7), '#2a3a6a'); p.fill(arc(3, 5), '#7f9ad0'); p.fill(arc(2, 0.5), '#f0f8ff');
 }
+
+// The trap of the hunter, open and waiting. Its middle is at (0, 0).
+const STEEL = ['#16203c', '#4c5e84', '#8ca2c4', '#d2e0f0', '#ffffff'];
+export function drawJaws(ctx) {
+  const p = pen(ctx, { lw: 1.1 });
+  p.cel('M-26 2 C-18 8 18 8 26 2 L22 -2 C14 3 -14 3 -22 -2 Z', STEEL, { sh: 'M-28 4 C-10 7 10 7 28 4 V10 H-28 Z' });
+  for (const s of [-1, 1]) p.at(0, 0, 0, () => p.cel('M5 3 L6 -8 L10 -2 L13 -13 L16 -4 L21 -15 L22 -5 L29 -11 L26 3 C20 6 11 6 5 3 Z', STEEL, { sh: s < 0 ? 'M4 0 C12 3 22 2 30 -4 V8 H4 Z' : 'M8 8 L30 -14 V8 Z', hi: 'M7 -3 L8 0 L7 1 Z M13.500 -9 L14.500 -3 L12.500 -2 Z M20.500 -10 L20.800 -4 L18.500 -3 Z' }), s, 1);
+  p.cel('M0 -8 L6 -1 L0 6 L-6 -1 Z', ICE, { w: 1, sh: 'M0 -9 L8 -1 L0 7 Z', hi: 'M-3.500 -1 L0 -5 L.5 -1.500 Z' });
+}

@@ -54,5 +54,5 @@ export function figure(ctx,hero,name,opt={}){const p=pen(ctx,opt),o={...STANCE[n
    hero.torso(p,w);
    if(hero.farOver)arm(p,[9,-27],far,hero.far,false,a.pull);
    p.at(3+o.head[0],-33+o.head[1],o.head[2],()=>p.at(-3*HEAD,32*HEAD,0,()=>hero.head(p,w,o.mood),HEAD));
-   arm(p,[-6,-28],near,hero.near,true)})});
+   arm(p,[-6,-28],near,hero.near,true,a.pull)})});
 }
