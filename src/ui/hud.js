@@ -5,7 +5,7 @@ import { SKILLS } from '../data/skills.js';
 import { maxHp, raidOver } from '../rules/combat.js';
 import { chestPercent, chestState } from '../rules/chest.js';
 import { rageOf } from '../rules/levels.js';
-import { hasPassive, passiveOf } from '../rules/passives.js';
+import { hasPassive, passivesOf } from '../rules/passives.js';
 import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
 import { found, nameOf } from './gear-parts.js';
@@ -67,7 +67,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAg
     $('plates').replaceChildren(...[...game.heroes].reverse().map((h) => {
       const el = document.createElement('div');
       el.className = 'plate';
-      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="passive" hidden><canvas aria-hidden="true"></canvas><span class="unseen"></span></span><span class="state"></span></div><div class="meter"><i></i><b></b></div><div class="meter exp"><i></i></div><span class="exp-say unseen"></span><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>`;
+      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="passive" hidden>${passivesOf(h.cls).map(() => '<canvas aria-hidden="true" hidden></canvas>').join('')}<span class="unseen"></span></span><span class="state"></span></div><div class="meter"><i></i><b></b></div><div class="meter exp"><i></i></div><span class="exp-say unseen"></span><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>`;
       const slots = [...el.querySelectorAll('.icons li')].map((li) => ({
         el: li, id: null, button: li.querySelector('button'), canvas: li.querySelector('canvas'), order: li.querySelector('b'), say: li.querySelector('.say'), empty: li.querySelector('.none'),
       }));
@@ -134,17 +134,20 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAg
     if (lit !== plate.lit) plate.light.style.transform = plate.lit = lit;
   }
 
-  // Which passive the hero has. Only a picture: it cannot be pressed, and the fight shows when it does something.
+  // Which passives the hero has. Only a picture: it cannot be pressed, and the fight shows when it does something.
   function showPassive(plate, h) {
-    const id = passiveOf(h.cls);
-    const learned = hasPassive(h, id);
-    if (learned === plate.learned) return;
-    plate.learned = learned;
-    plate.passive.hidden = !learned;
-    if (!learned) return;
-    plate.passive.title = PASSIVES[id].name;
-    plate.passive.querySelector('.unseen').textContent = `Passive: ${PASSIVES[id].name}`;
-    keepDrawn(plate.passive.querySelector('canvas'), (canvas) => drawPassiveIcon(canvas, id));
+    const ids = passivesOf(h.cls);
+    const learned = ids.filter((id) => hasPassive(h, id));
+    if (learned.join() === plate.learned) return;
+    plate.learned = learned.join();
+    plate.passive.hidden = !learned.length;
+    const names = learned.map((id) => PASSIVES[id].name).join(', ');
+    plate.passive.title = names;
+    plate.passive.querySelector('.unseen').textContent = `${learned.length > 1 ? 'Passives' : 'Passive'}: ${names}`;
+    plate.passive.querySelectorAll('canvas').forEach((canvas, i) => {
+      canvas.hidden = !learned.includes(ids[i]);
+      if (!canvas.hidden) keepDrawn(canvas, (c) => drawPassiveIcon(c, ids[i]));
+    });
   }
 
   // Not a live region, so a screen reader finds the EXP but does not read out every monster.

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { fakePage } from './fake-page.js';
 import { CLASSES } from '../src/data/classes.js';
-import { HEX } from '../src/data/effects.js';
+import { HEX, MARK } from '../src/data/effects.js';
 import { HELPERS, MOST_HELPERS } from '../src/data/helpers.js';
 import { MONSTERS } from '../src/data/monsters.js';
 import { PASSIVES } from '../src/data/passives.js';
@@ -164,7 +164,7 @@ test('armor and mark count when the poison is added and not again later, like bl
   mark(boss);
   poison(boss, 1);
   boss.markedFor = 0;
-  close(boss.poison.doses[0].perSecond, 10 * 1.2 * (1 - MONSTERS.oldStump.armor));
+  close(boss.poison.doses[0].perSecond, 10 * (1 + MARK.more) * (1 - MONSTERS.oldStump.armor));
 });
 
 test('it works 50% faster on a frozen monster and on a chilled boss', () => {
@@ -448,10 +448,11 @@ test('the words have the real numbers and fit a phone', (t) => {
 // The boss event says since then which boss it is, so that is left out.
 // Made once more for four heroes. With three heroes and without the factor FOUR, the old numbers still came out.
 // The two with the archer in 2nd place were made again when heroes who get up no longer stop off the screen.
+// And once more for what works together (step 14, part 1). With the new parts off and the old numbers of the skills, the old ones still came out.
 // All made again for the stagger bar and the new numbers of step 17. With a bar that never fills and the numbers from before, the old ones still came out.
 const BEFORE = {
-  'fighter,rogue,mage,archer': 'dedd35ec9ac27ec9', 'fighter,berserker,rogue,mage': '348f3371f49fd3b2', 'berserker,rogue,mage,archer': 'f929eee8a55de576',
-  'fighter,archer,rogue,berserker': '8e9ec99079ec426a', 'mage,archer,fighter,berserker': '39b072ef2b744f9d',
+  'fighter,rogue,mage,archer': 'b677e6b8bfc1877c', 'fighter,berserker,rogue,mage': '33f2bcd3cda0ca20', 'berserker,rogue,mage,archer': 'a870a403bc5b0666',
+  'fighter,archer,rogue,berserker': '91be2da3ebf45128', 'mage,archer,fighter,berserker': '2ea19b80e08794f2',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {

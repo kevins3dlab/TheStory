@@ -60,6 +60,9 @@ const PASSIVE_ICONS = {
     for (const x of [6.5, 11, 15.5]) p.l(`M${x + 2.5} 4 L${x - 1} 13`, 1, 1.6);
     for (const [x, y, size] of [[7, 17, 0.8], [12.5, 18.5, 1], [17, 15.5, 0.7]]) p.at(x, y, 0, size, () => { p.s('M0 -4 Q3.4 0 2.4 2 Q0 4 -2.4 2 Q-3.4 0 0 -4 Z', 1); p.n('M-1.2 0 Q-1.6 1.4 -0.4 2 Q-0.8 1 -1.2 0 Z', 2); });
   } },
+  shadowTwin: { cls: 'rogue', color: '150,110,200', accent: '236,228,244', draw: (p) => { // one blade, and its shadow behind it
+    for (const [x, y, blade] of [[14.5, 9.5, '#5a4a78'], [9.5, 13, STEEL]]) p.at(x, y, 0.6, 1, () => { p.s('M0 -8 L2.2 -4 V3 H-2.2 V-4 Z', blade); p.l('M-4 4 H4', 1, 1.4); p.l('M0 5 V8.5', 1, 1.8); });
+  } },
   huntingTogether: { cls: 'hunter', color: '224,156,90', accent: '232,246,255', draw: (p) => { crossbow(p, 9.5, 9, -0.6, 0.72); paw(p, 15.5, 15.5, 0.95, 1); } },
   bloodThirst: { cls: 'berserker', color: '205,34,58', accent: '255,200,190', draw: (p) => {
     p.s('M12 2.5 Q20 11 18.5 16 Q16.5 21 12 21 Q7.5 21 5.5 16 Q4 11 12 2.5 Z', 1); p.n('M8 13 Q7.5 17 10.5 18.8 Q9 16 8 13 Z', 2); axe(p, 12.5, 13.5, 0.4, 0.55);

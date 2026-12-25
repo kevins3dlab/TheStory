@@ -103,7 +103,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 #plates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--dusk); }
 .plate { background: var(--deep); padding: 8px 12px; }
 .plate .top { display: flex; justify-content: space-between; gap: 6px; }
-.passive { flex: none; align-self: center; margin-right: auto; } /* beside the name: a small round picture, nothing to press */
+.passive { display: flex; gap: 1px; flex: none; align-self: center; margin-right: auto; } /* beside the name: a small round picture, nothing to press */
 .passive canvas { display: block; width: 20px; height: 20px; }
 .passive .unseen { left: 0; }
 .plate .state { color: var(--soft); font-size: .9rem; font-variant-numeric: tabular-nums; }

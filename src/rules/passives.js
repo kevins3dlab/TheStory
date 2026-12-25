@@ -1,26 +1,25 @@
 // Passives: who has which one, the shield of light, and bleeding. rules/combat.js decides when they happen.
 import { PASSIVES } from '../data/passives.js';
 
-export const passiveOf = (cls) => Object.keys(PASSIVES).find((id) => PASSIVES[id].cls === cls);
+// All of them, in the order of data/passives.js. A class can have several.
+export const passivesOf = (cls) => Object.keys(PASSIVES).filter((id) => PASSIVES[id].cls === cls);
 export const hasPassive = (hero, id) => PASSIVES[id].cls === hero.cls && hero.level >= PASSIVES[id].level;
 // The numbers of a passive for a hero who has it, otherwise null.
 export const passive = (hero, id) => (hasPassive(hero, id) ? PASSIVES[id] : null);
 
-// The passive learned by going from one level to another, or null.
-export function learnedPassive(hero, fromLevel) {
-  const id = passiveOf(hero.cls);
-  return fromLevel < PASSIVES[id].level && hasPassive(hero, id) ? id : null;
-}
+// The passives learned by going from one level to another.
+export const learnedPassives = (hero, fromLevel) => passivesOf(hero.cls).filter((id) => fromLevel < PASSIVES[id].level && hasPassive(hero, id));
 
 // ---------- the shield of light ----------
 
 // Adds to the shield up to its limit, and starts its time again. Gives back how much came on top.
-export function addShield(hero, amount, maxHp) {
+// burst: the damage it does when it is gone. One shield bursts once, with the strongest that was put in.
+export function addShield(hero, amount, maxHp, burst = 0) {
   const { most, time } = PASSIVES.overflow;
   const before = hero.shield?.amount ?? 0;
   const now = Math.min(before + amount, maxHp * most);
   if (now <= 0) return 0;
-  hero.shield = { amount: now, left: time };
+  hero.shield = { amount: now, left: time, burst: Math.max(burst, hero.shield?.burst ?? 0) };
   return Math.max(0, now - before);
 }
 

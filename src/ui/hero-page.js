@@ -8,7 +8,7 @@ import { rangeIn } from '../rules/combat.js';
 import { bagFull, betterFor } from '../rules/gear.js';
 import { heroStats } from '../rules/levels.js';
 import { everyone } from '../rules/heroes.js';
-import { hasPassive, passiveOf } from '../rules/passives.js';
+import { hasPassive, passivesOf } from '../rules/passives.js';
 import { canUse, placeInLineup, skillsOf } from '../rules/team.js';
 import { createSteady } from './steady.js';
 import { drawPortrait } from './fight.js';
@@ -32,10 +32,11 @@ const exact = (part) => `${Math.round(part * 1000) / 10}%`; // 3.5%
 const BURR = HELPERS.badger;
 const PASSIVE_WORDS = {
   shieldWall: (p) => `${exact(p.chance)} of all hits land on the shield. Such a hit does ${exact(p.block)} less damage, on top of what the shoes take off, and gives ${exact(p.heal)} of the missing HP back, so it helps most when badly hurt, but never more than ${exact(p.healPerSecond)} of max HP in a second. During Stand Firm every hit lands on the shield.`,
-  overflow: (p) => `Every heal by the mage's skills also gives a shield of light worth ${exact(p.gift)} of the heal, and all healing above full HP goes into it too. The shield takes damage before the HP does. It holds up to ${exact(p.most)} of max HP and fades after ${p.time} seconds. A tap on a healing skill also works at full HP.`,
+  overflow: (p) => `Every heal by the mage's skills also gives a shield of light worth ${exact(p.gift)} of the heal, and all healing above full HP goes into it too. The shield takes damage before the HP does. It holds up to ${exact(p.most)} of max HP and fades after ${p.time} seconds. A tap on a healing skill also works at full HP. When a shield is used up or fades, it bursts and does ${exact(p.burst)} of the mage's attack to every monster close to whoever wore it.`,
   piercing: (p) => `An arrow that hits a monster flies on to the next one behind it and does ${exact(p.share)} of the damage there. Arrows that hit a whole group do not fly on.`,
   openWounds: (p) => `A critical hit makes the monster bleed: ${exact(p.perSecond)} of that damage again every second, for ${p.time} seconds. Up to ${p.wounds} wounds add up, and every new critical hit starts the time again for all.`,
-  slowVenom: (p) => `Every hit by the witch and her helpers leaves poison on the monster. One poison does ${exact(p.perSecond)} of her attack every second. Up to ${p.most} add up, for ${p.time} seconds, and every new one starts the time again. When the monster falls, half of its poison jumps to the ${p.to} closest ones. On a chilled or frozen monster it works ${exact(p.faster - 1)} faster. Every bite of a helper gives her ${exact(p.sip)} of her max HP back.`,
+  shadowTwin: (p) => `A shadow repeats every hit a moment later, for ${exact(p.share)} of the damage. Smoke Cloak makes it solid for ${SKILLS.smokeCloak.solid} seconds, and then it does ${exact(p.solidShare)}. It opens no wounds and heals nobody.`,
+  slowVenom: (p) => `Every hit by the witch and her helpers leaves poison on the monster. One poison does ${exact(p.perSecond)} of her attack every second. Up to ${p.most} add up, for ${p.time} seconds, and every new one starts the time again. When the monster falls, half of its poison jumps to the ${p.to} closest ones. On a chilled or frozen monster it works ${exact(p.faster - 1)} faster. Every bite of a helper gives her ${exact(p.sip)} of her max HP back. A toadling that goes leaves ${HELPERS.toadling.bursts.poison} poison on everything nearby.`,
   huntingTogether: (p) => `Burr the badger is always there, with ${exact(BURR.hp)} of the hunter's HP and ${exact(BURR.atk)} of the attack. Every bite leaves a scent on the monster for ${p.time} seconds. The next bolt of a normal attack, Heavy Bolt or Barbed Bolts does ${exact(p.more)} more damage, gives ${exact(p.heal)} of max HP back to the hunter and ${exact(p.petHeal)} to Burr, and uses the scent up. When Burr falls, it comes back after ${BURR.back} seconds, but not while the hunter is down.`,
   bloodThirst(p, { drain, drainRage, healPerSecond }) { return `${exact(drain)} of all damage comes back as HP, and up to ${exact(drain + drainRage)} when badly hurt, but never more than ${exact(healPerSecond)} of max HP in a second.`; },
 };
@@ -78,13 +79,15 @@ export const TABS = {
   },
   passives: {
     name: 'Passives',
-    key: (game, hero) => hasPassive(hero, passiveOf(hero.cls)),
+    key: (game, hero) => passivesOf(hero.cls).filter((id) => hasPassive(hero, id)),
     html(game, hero) {
-      const id = passiveOf(hero.cls);
-      const { name, level } = PASSIVES[id];
-      const learned = hasPassive(hero, id);
-      return `<ul class="passives"><li class="skill${learned ? '' : ' locked'}"><canvas class="skill-icon" data-passive="${id}" aria-hidden="true"></canvas>
-          <div class="grow"><strong>${name}</strong><p>${PASSIVE_WORDS[id](PASSIVES[id], heroStats(hero))}</p><p class="when">${learned ? 'Always on.' : `Learned at level ${level}.`}</p></div></li></ul>
+      const one = (id) => {
+        const { name, level } = PASSIVES[id];
+        const learned = hasPassive(hero, id);
+        return `<li class="skill${learned ? '' : ' locked'}"><canvas class="skill-icon" data-passive="${id}" aria-hidden="true"></canvas>
+          <div class="grow"><strong>${name}</strong><p>${PASSIVE_WORDS[id](PASSIVES[id], heroStats(hero))}</p><p class="when">${learned ? 'Always on.' : `Learned at level ${level}.`}</p></div></li>`;
+      };
+      return `<ul class="passives">${passivesOf(hero.cls).map(one).join('')}</ul>
         <p class="hint">A passive works by itself and takes no place on the skill bar.</p>`;
     },
   },

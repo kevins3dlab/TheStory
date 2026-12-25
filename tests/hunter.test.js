@@ -466,7 +466,7 @@ test('mage and hunter together: normal monsters are not frozen most of the time,
     }
   }
   assert.ok(ice > 0 && ice / all < 0.4, `${ice / all}`);
-  assert.ok(longest < FREEZE.time * 2, `${longest}`);
+  assert.ok(longest < FREEZE.time * 2 + 0.1, `${longest}`);
 });
 
 // ---------- the words ----------

@@ -1,4 +1,4 @@
-// The passive of each class: a talent that is always on. Numbers and names only. The rules are in rules/passives.js.
+// The passives of each class: talents that are always on. A class can have several. Numbers and names only. The rules are in rules/passives.js.
 // level: learned at this level. Nothing is saved, because the level decides.
 // chance: part of all hits that land on the shield. While the fighter is on guard (Stand Firm) every hit does.
 // block:  the part of such a hit that it takes away, on top of shoes and guard
@@ -6,6 +6,7 @@
 //         of that within any second, as a part of max HP
 // most:   the biggest shield of light, as a part of the max HP of whoever wears it. time: seconds until it fades
 // gift:   part of every heal that comes on top as a shield. Without it a mage on Auto, who only heals the badly hurt, would hardly make any
+// burst:  damage of a shield of light when it is used up or fades, as a multiple of the mage's attack. burstReach: how close to its wearer
 // share:  part of the damage that goes to the next monster
 // perSecond: part of the damage of a critical hit that its wound does again every second. time: seconds until the wounds are gone.
 //         Every new critical hit starts the time again for all of them
@@ -17,11 +18,14 @@
 // Hunting Together: more: how much more damage the next bolt does to a monster with the scent of the pet on it. time: seconds until the scent is gone.
 //   heal, petHeal: the part of max HP that such a bolt gives back to the hunter and to the pet.
 // Slow Venom: sip: the part of her max HP that every bite of one of her helpers gives back to the witch.
+// Shadow Twin: share: the part of each of her hits that the shadow repeats. after: seconds later.
+//   solidShare: the part it repeats while it is solid, see Smoke Cloak in skills.js
 export const PASSIVES = {
   shieldWall: { cls: 'fighter', name: 'Shield Wall', level: 10, chance: 0.35, block: 0.2, heal: 0.2, healPerSecond: 0.12, about: 'Some hits land on the shield. They hurt less and give HP back.' },
-  overflow: { cls: 'mage', name: 'Overflow', level: 10, gift: 0.25, most: 0.15, time: 6, about: 'Healing above full HP becomes a shield of light.' },
+  overflow: { cls: 'mage', name: 'Overflow', level: 10, gift: 0.25, most: 0.15, time: 6, burst: 0.8, burstReach: 90, about: 'Healing above full HP becomes a shield of light. When it goes, it bursts.' },
   piercing: { cls: 'archer', name: 'Piercing', level: 10, share: 0.6, reach: 150, about: 'An arrow flies on to the next monster behind.' },
   openWounds: { cls: 'rogue', name: 'Open Wounds', level: 10, perSecond: 0.15, time: 10, wounds: 5, about: 'Critical hits make a monster bleed.' },
+  shadowTwin: { cls: 'rogue', name: 'Shadow Twin', level: 14, share: 0.2, after: 0.25, solidShare: 0.65, about: 'A shadow repeats every hit. Smoke Cloak makes it solid.' },
   // Its numbers are the drain and healPerSecond of the berserker in classes.js.
   bloodThirst: { cls: 'berserker', name: 'Blood Thirst', level: 1, about: 'Dealing damage gives HP back.' },
   huntingTogether: { cls: 'hunter', name: 'Hunting Together', level: 1, more: 0.4, time: 6, heal: 0.03, petHeal: 0.06, about: 'Burr the badger is always there. A bolt on a monster that Burr has bitten does more damage and heals them both.' },

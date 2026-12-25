@@ -26,13 +26,22 @@
 //         chill: seconds a boss is chilled, if not as long as usual. shatters: bursts that ice. For all four see effects.js
 // onIce:  how much more damage it does to a frozen or chilled monster
 // hex:    the monster does less damage for a while, see effects.js
+// What works together, see also rules/pairs.js:
+// stores: a guard keeps the damage it held back, up to this part of max HP, for keeps seconds after the last of it.
+// back:   how much damage each stored HP does when it is let out
+// wave:   lets that out as a shock wave, this far around the caster. By itself it waits until the guard is over
+// seeks:  goes for marked monsters first
+// pull:   how far it pulls normal monsters towards the caster. A boss stands firm
+// turns:  goes on spinning, one more turn every seconds with this power each. most: how many with all HP missing, evenly less with more HP
+// ambush: the next hit of the caster is critical and opens this many wounds, see Open Wounds in passives.js
+// solid:  seconds the shadow of the caster is solid, see Shadow Twin in passives.js
 // poison: how many poisons each hit adds. Every other hit of the witch adds one, see Slow Venom in passives.js
 export const SKILLS = {
   shieldBump: { cls: 'fighter', name: 'Shield Bump', level: 1, cd: 8, kind: 'strike', power: 1.2, stun: 1.2, cracks: 2, about: 'Dazes for 1.2s and makes 2 cracks. Bosses have 25% armor or more. Each crack removes 5% for 10s, up to 5 cracks.' },
-  standFirm: { cls: 'fighter', name: 'Stand Firm', level: 6, cd: 12, kind: 'guard', amount: 0.5, time: 4, about: 'Take half damage for 4 seconds.' },
-  wideSweep: { cls: 'fighter', name: 'Wide Sweep', level: 12, cd: 7, kind: 'area', power: 1.8, radius: 90, about: 'Hits everything nearby.' },
+  standFirm: { cls: 'fighter', name: 'Stand Firm', level: 6, cd: 12, kind: 'guard', amount: 0.5, time: 4, stores: 0.25, keeps: 8, back: 2, about: 'Take half damage for 4s and store the rest for 8s, up to 25% of max HP. Wide Sweep or Ground Shaker lets it out, doubled.' },
+  wideSweep: { cls: 'fighter', name: 'Wide Sweep', level: 12, cd: 7, kind: 'area', power: 1.8, radius: 90, wave: 150, about: 'Hits everything nearby. Lets out what Stand Firm has stored as a shock wave.' },
   secondWind: { cls: 'fighter', name: 'Second Wind', level: 20, cd: 16, kind: 'heal', self: true, amount: 0.35, below: 0.5, about: 'Heals the fighter when badly hurt.' },
-  groundShaker: { cls: 'fighter', name: 'Ground Shaker', level: 30, cd: 14, kind: 'area', power: 3.5, radius: 140, stun: 0.8, about: 'Shakes and dazes a whole group.' },
+  groundShaker: { cls: 'fighter', name: 'Ground Shaker', level: 30, cd: 14, kind: 'area', power: 3.5, radius: 140, stun: 0.8, wave: 150, about: 'Shakes and dazes a whole group. Lets out what Stand Firm has stored as a shock wave.' },
 
   warmGlow: { cls: 'mage', name: 'Warm Glow', level: 1, cd: 6, kind: 'heal', amount: 0.2, below: 0.7, about: 'Heals whoever is most hurt.' },
   sparkRing: { cls: 'mage', name: 'Spark Ring', level: 6, cd: 6, kind: 'area', power: 1.6, radius: 80, shatters: true, about: 'Sparks hit a small group. Bursts ice: 100% of the hit again for everything close by. A chilled boss takes it too.' },
@@ -41,22 +50,22 @@ export const SKILLS = {
   fallingStar: { cls: 'mage', name: 'Falling Star', level: 30, cd: 16, kind: 'area', power: 4.5, radius: 130, speed: 260, shatters: true, about: 'Drops a star on a group. Bursts ice: 100% of the hit again for everything close by.' },
 
   longShot: { cls: 'archer', name: 'Long Shot', level: 1, cd: 7, kind: 'strike', power: 2.6, shatters: true, about: 'One careful, strong arrow. Bursts ice: 100% of the hit again for everything close by.' },
-  pinningShot: { cls: 'archer', name: 'Pinning Shot', level: 8, cd: 10, kind: 'strike', power: 1.4, stun: 1.5, mark: true, about: 'Dazes for 1.5s and marks the monster: it takes 20% more damage from the whole squad for 8s.' },
-  arrowRain: { cls: 'archer', name: 'Arrow Rain', level: 14, cd: 9, kind: 'area', power: 1.5, radius: 100, speed: 420, about: 'Arrows fall on a group.' },
-  fireflyVolley: { cls: 'archer', name: 'Firefly Volley', level: 22, cd: 11, kind: 'strike', power: 0.8, hits: 5, about: 'Five glowing arrows.' },
+  pinningShot: { cls: 'archer', name: 'Pinning Shot', level: 8, cd: 10, kind: 'strike', power: 1.2, stun: 1.5, mark: true, about: 'Dazes for 1.5s and marks the monster: it takes 15% more damage from everybody for 8s. When it falls, the mark jumps on.' },
+  arrowRain: { cls: 'archer', name: 'Arrow Rain', level: 14, cd: 9, kind: 'area', power: 1.4, radius: 100, speed: 420, about: 'Arrows fall on a group.' },
+  fireflyVolley: { cls: 'archer', name: 'Firefly Volley', level: 22, cd: 11, kind: 'strike', power: 0.65, hits: 5, seeks: true, about: 'Five glowing arrows. They fly to a marked monster first, see Pinning Shot.' },
   moonArrow: { cls: 'archer', name: 'Moon Arrow', level: 32, cd: 16, kind: 'strike', power: 6, speed: 460, about: 'An arrow of moonlight.' },
 
   weakSpot: { cls: 'rogue', name: 'Weak Spot', level: 1, cd: 8, kind: 'strike', power: 1.6, crit: true, cracks: 1, shatters: true, about: 'Always critical. Makes 1 crack: 5% armor gone for 10s, up to 5 cracks. Bursts ice for 100% of the hit.' },
-  smokeCloak: { cls: 'rogue', name: 'Smoke Cloak', level: 6, cd: 12, kind: 'guard', amount: 0.6, time: 3, about: 'Take 60% less damage for 3 seconds.' },
-  bladeSpin: { cls: 'rogue', name: 'Blade Spin', level: 12, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits everything nearby.' },
-  flurry: { cls: 'rogue', name: 'Flurry', level: 20, cd: 12, kind: 'strike', power: 0.8, hits: 5, about: 'Five cuts in a row, each can be critical.' },
-  lightsOut: { cls: 'rogue', name: 'Lights Out', level: 30, cd: 16, kind: 'strike', power: 3.5, crit: true, about: 'One huge hit, always critical.' },
+  smokeCloak: { cls: 'rogue', name: 'Smoke Cloak', level: 6, cd: 12, kind: 'guard', amount: 0.6, time: 3, ambush: 2, solid: 4, about: 'Take 60% less damage for 3s. The next hit is critical and opens 2 wounds. Makes Shadow Twin solid for 4s.' },
+  bladeSpin: { cls: 'rogue', name: 'Blade Spin', level: 12, cd: 8, kind: 'area', power: 1.2, radius: 80, about: 'Hits everything nearby.' },
+  flurry: { cls: 'rogue', name: 'Flurry', level: 20, cd: 12, kind: 'strike', power: 0.65, hits: 5, about: 'Five cuts in a row, each can be critical.' },
+  lightsOut: { cls: 'rogue', name: 'Lights Out', level: 30, cd: 16, kind: 'strike', power: 3.2, crit: true, about: 'One huge hit, always critical.' },
 
   wildSwing: { cls: 'berserker', name: 'Wild Swing', level: 1, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits a small group.' },
   bloodFeast: { cls: 'berserker', name: 'Blood Feast', level: 8, cd: 14, kind: 'strike', power: 1.8, feast: 0.25, below: 0.4, about: 'A heavy hit that gives back 25% of max HP. By itself only when badly hurt.' },
-  roar: { cls: 'berserker', name: 'Roar', level: 12, cd: 12, kind: 'area', power: 1, radius: 100, stun: 1.2, about: 'Hurts and dazes everything nearby.' },
+  roar: { cls: 'berserker', name: 'Roar', level: 12, cd: 12, kind: 'area', power: 1, radius: 100, stun: 1.2, pull: 60, about: 'Hurts and dazes a group for 1.2s and pulls it closer, together for the next swing. A boss does not move.' },
   recklessBlow: { cls: 'berserker', name: 'Reckless Blow', level: 20, cd: 12, kind: 'strike', power: 4, cost: 0.12, above: 0.3, cracks: 2, shatters: true, about: 'A giant hit. Costs 12% of max HP, but never the last of it. 2 cracks: 10% armor gone for 10s. Bursts ice for 100% of the hit.' },
-  redStorm: { cls: 'berserker', name: 'Red Storm', level: 30, cd: 16, kind: 'area', power: 3.6, radius: 120, about: 'Spins through a whole group.' },
+  redStorm: { cls: 'berserker', name: 'Red Storm', level: 30, cd: 16, kind: 'area', power: 3.6, radius: 120, turns: { most: 4, power: 0.7, every: 0.35 }, about: 'Spins through a whole group. The more HP is missing, the longer: up to 4 more turns with 0.7x each.' },
 
   frostTrap: { cls: 'hunter', name: 'Frost Trap', level: 1, cd: 14, kind: 'trap', power: 0.8, radius: 90, time: 10, before: 40, step: 22, freeze: true, about: 'Waits on the ground for up to 10s. The first monster on it freezes for 3s, with everything close by. A boss is chilled.' },
   powderFlask: { cls: 'hunter', name: 'Powder Flask', level: 6, cd: 8, kind: 'area', power: 1.5, radius: 85, speed: 420, shatters: true, about: 'A small bomb hits a group. Bursts ice: 100% of the hit again for everything close by.' },
@@ -64,9 +73,9 @@ export const SKILLS = {
   barbedBolts: { cls: 'hunter', name: 'Barbed Bolts', level: 20, cd: 11, kind: 'strike', power: 1.1, hits: 3, onIce: 0.3, about: 'Three heavy bolts. They do 30% more damage to a frozen or chilled monster.' },
   winterGround: { cls: 'hunter', name: 'Winter Ground', level: 30, cd: 20, kind: 'area', power: 3, radius: 130, freeze: true, chill: 3, about: 'Ice breaks out under a whole group: damage, and it freezes for 3s. A boss is chilled: 40% slower for 3s.' },
 
-  callToadlings: { cls: 'witch', name: 'Call Toadlings', level: 1, cd: 12, kind: 'call', helper: 'toadling', count: 2, about: 'Two toadlings fight along for 12s, with 85% of her HP and 40% of her attack. Monsters attack them too.' },
+  callToadlings: { cls: 'witch', name: 'Call Toadlings', level: 1, cd: 12, kind: 'call', helper: 'toadling', count: 2, about: 'Two toadlings fight along for 12s, with 85% of her HP and 40% of her attack. When one goes, it bursts: 2 poison on all nearby.' },
   bubblingBrew: { cls: 'witch', name: 'Bubbling Brew', level: 6, cd: 8, kind: 'area', power: 1.3, radius: 90, speed: 420, poison: 2, about: 'A flask bursts over a group: damage and 2 poison each.' },
-  heavyHex: { cls: 'witch', name: 'Heavy Hex', level: 12, cd: 12, kind: 'strike', power: 0.8, hex: true, about: 'A small hit. The monster does 25% less damage for 6s. Works on bosses too.' },
+  heavyHex: { cls: 'witch', name: 'Heavy Hex', level: 12, cd: 12, kind: 'strike', power: 0.8, hex: true, about: 'A small hit. The monster does 25% less damage for 6s, a boss too. When it falls, the hex jumps on.' },
   boilOver: { cls: 'witch', name: 'Boil Over', level: 20, cd: 12, kind: 'boil', seconds: 8, stays: 0.5, from: 6, about: 'All poison on a monster goes off at once, worth 8s of it. Half of it stays. By itself only with 6 poison or more.' },
   oldCroaker: { cls: 'witch', name: 'Old Croaker', level: 30, cd: 20, kind: 'call', helper: 'croaker', count: 1, power: 3, radius: 120, about: 'A giant toad jumps on a group and stays for 10s as a wall, with 160% of her HP.' },
 };

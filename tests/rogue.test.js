@@ -39,7 +39,7 @@ function alone(equipped = [], { random = NEVER, monsters = 1, level = 60, cls = 
   takeEvents(game);
   return { game, hero };
 }
-const damages = (events, skill = null) => events.filter((e) => e.type === 'damage' && e.monster && e.skill === skill);
+const damages = (events, skill = null) => events.filter((e) => e.type === 'damage' && e.monster && e.skill === skill && !e.pair);
 const heals = (events) => events.filter((e) => e.type === 'heal');
 
 test('1 in 4 normal attacks of the rogue is critical, for double damage', () => {
