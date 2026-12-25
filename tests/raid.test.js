@@ -408,8 +408,8 @@ test('raids survive saving. Odd values are repaired one by one', () => {
   assert.equal(first[ID].wait, 1240, 'and loading never brings the reward closer');
 });
 
-test('a version 13 layout keeps every building, and the Boss Gate finds a free place', () => {
-  const { bossGate, ...old } = move(move(startLayout(), 'forge', 6, 3), 'watchtower', 11, 11);
+test('a layout without a Boss Gate keeps every building, and the Boss Gate finds a free place', () => {
+  const { bossGate, ...old } = move(move(startLayout(), 'forge', 12, 9), 'watchtower', 23, 23);
   assert.deepEqual(mendLayout(old), { ...old, bossGate });
   const taken = { ...old, watchtower: { x: bossGate.x, y: bossGate.y } };
   for (const gate of [undefined, null, 5, { x: 99, y: 0 }, { x: 5, y: 5 }, { x: 0.5, y: 2 }]) {
@@ -425,23 +425,13 @@ test('a version 13 layout keeps every building, and the Boss Gate finds a free p
 });
 
 test('no free place at all: back to the start', () => {
-  // Big and small buildings spread out so that no 2 x 2 is left anywhere.
-  const free = (layout) => Array.from({ length: 144 }, (_, i) => [i % 12, Math.floor(i / 12)]).filter(([x, y]) => isFree(layout, 'bossGate', x, y));
-  const blocks = BUILDINGS.filter((b) => b.id !== 'bossGate').sort((a, b) => b.size - a.size);
-  const layout = { bossGate: { x: -12, y: -12 } };
-  for (const b of blocks) layout[b.id] = { x: -12, y: -12 };
-  for (const b of blocks) {
-    let best = null;
-    for (let x = 0; x < 12; x++) for (let y = 0; y < 12; y++) {
-      if (!isFree(layout, b.id, x, y)) continue;
-      const left = free({ ...layout, [b.id]: { x, y } }).length;
-      if (!best || left < best.left) best = { left, x, y };
-    }
-    layout[b.id] = { x: best.x, y: best.y };
-  }
-  const { bossGate, ...full } = layout;
-  if (free(layout).length) return assert.ok(isLayout(mendLayout(full)));
-  assert.deepEqual(mendLayout(full), startLayout());
+  const { bossGate, ...full } = startLayout();
+  // Wall on every second place both ways leaves no 2 x 2 anywhere.
+  const walls = [];
+  for (let x = 1; x < 24; x += 2) for (let y = 1; y < 24; y += 2) if (isFree({ ...full, bossGate: { x: -24, y: -24 } }, 'wall', x, y)) walls.push([x, y]);
+  const mended = mendLayout({ ...full, walls: [...full.walls, ...walls] });
+  assert.ok(isLayout(mended));
+  assert.deepEqual(mended, startLayout());
 });
 
 test('the Boss Gate is built from nothing, and its level opens as many levels of the raid', () => {

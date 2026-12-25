@@ -8,7 +8,7 @@ import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
 import { RAIDS, REWARD } from './data/raids.js';
-import { GOODS, WORKING, bagSize, buildingOf, campHolds, freshKingdom, mendLayout, nextOf, startLevel, storeHolds } from './rules/kingdom.js';
+import { GOODS, WORKING, bagSize, buildingOf, campHolds, freshKingdom, mendLayout, nextOf, startLevel, storeHolds, wallsAllowed } from './rules/kingdom.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { mayJoin } from './rules/heroes.js';
 import { freshRaids, openLevels } from './rules/raid.js';
@@ -30,8 +30,9 @@ import { SLOTS, canUse, freshHero, freshProgress, growLineup, isValidLineup, rep
 // 15: also the hunter and crossbows. An older page would throw both away.
 // 16: four heroes in the squad. An older page would throw the line-up away.
 // 17: no gate, one more wall. An older page would miss the gate and put every building back to its first place.
+// 18: four times the land, and a list of walls. An older page would put every building back to its first place.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -99,7 +100,7 @@ function cleanKingdom(saved, now, items) {
     out.camps[good] = whole(saved.camps?.[good], 0, campHolds(out, good), 0);
   }
   out.work = cleanWork(saved.work, out, now);
-  out.layout = mendLayout(saved.layout);
+  out.layout = mendLayout(saved.layout, wallsAllowed(out.levels));
   return out;
 }
 

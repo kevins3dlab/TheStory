@@ -1,5 +1,5 @@
 // The kingdom: the land, every building on it, what upgrades cost and what they give. Numbers and names only.
-export const LAND = 12; // the land is LAND x LAND places
+export const LAND = 24; // the land is LAND x LAND places
 
 export const GROUPS = {
   center: { name: 'Center', color: '#e0a03c' },
@@ -12,17 +12,18 @@ export const GROUPS = {
 // short: the name where there is little room. How each one looks, and how tall it is: ui/hand/town.js.
 // later: it stands there and can be moved, but does nothing yet.
 // levels: only for buildings that work. The first entry is level 1, which everybody starts with, or level 0 if start says so: then it is a ruin
-//   that has to be built first. since: the save version it came with. In an older save it gets a free place. was: what stood there before it, so it takes over that place.
+//   that has to be built first. since: the save version it came with. In an older save it gets a free place.
 //   wood, stone, gold and seconds: what it takes to get to this level. An upgrade to level 3 has to fit in a Storehouse of level 2, and so on.
 //   perMinute and holds (camps): how much they make while the game is played, and how much can pile up there.
 //   holds and moreBag (Storehouse): how much of each it keeps, and how many places the bag has on top of BAG_SIZE.
-const wall = (n, x, y) => ({
-  id: `wall${n}`, name: `Wall ${n}`, short: `Wall ${n}`, group: 'defense', size: 1, x, y, wall: true, later: true,
-  about: 'Will slow attackers down and lead them past the towers. Walls will be placed piece by piece.',
-});
+// The walls are not in BUILDINGS: a layout has a list of them. first: how many pieces there are at level 1 of the Lantern Hall, each: how many more with every level.
+export const WALLS = { first: 60, each: 10 };
+export const WALL = { id: 'wall', name: 'Wall', short: 'Wall', group: 'defense', size: 1, wall: true, later: true, about: 'Will slow attackers down and lead them past the towers.' };
+// One corner of the land. The rest waits to be built.
+export const START_WALLS = [[16, 11], [16, 12], [16, 13], [16, 14], [16, 15], [16, 16], [15, 16], [14, 16], [13, 16]];
 
 export const BUILDINGS = [
-  { id: 'hall', name: 'Lantern Hall', short: 'Hall', group: 'center', size: 3, x: 5, y: 5, about: 'The heart of the kingdom. No other building can have a higher level.',
+  { id: 'hall', name: 'Lantern Hall', short: 'Hall', group: 'center', size: 3, x: 11, y: 11, about: 'The heart of the kingdom. No other building can have a higher level.',
     levels: [
       {},
       { wood: 30, stone: 30, gold: 200, seconds: 30 },
@@ -30,7 +31,7 @@ export const BUILDINGS = [
       { wood: 1500, stone: 1500, gold: 40000, seconds: 2700 },
       { wood: 4500, stone: 4500, gold: 300000, seconds: 10800 },
     ] },
-  { id: 'lumber', name: 'Lumber Camp', short: 'Lumber', group: 'resources', size: 2, x: 4, y: 0, about: 'Makes wood while you play. It piles up here until you collect it.', makes: 'wood',
+  { id: 'lumber', name: 'Lumber Camp', short: 'Lumber', group: 'resources', size: 2, x: 10, y: 6, about: 'Makes wood while you play. It piles up here until you collect it.', makes: 'wood',
     levels: [
       { perMinute: 10, holds: 150 },
       { wood: 50, stone: 70, gold: 300, seconds: 30, perMinute: 14, holds: 500 },
@@ -38,7 +39,7 @@ export const BUILDINGS = [
       { wood: 1400, stone: 1800, gold: 45000, seconds: 2700, perMinute: 28, holds: 2500 },
       { wood: 5500, stone: 6500, gold: 350000, seconds: 10800, perMinute: 40, holds: 5000 },
     ] },
-  { id: 'quarry', name: 'Stone Quarry', short: 'Quarry', group: 'resources', size: 2, x: 7, y: 0, about: 'Makes stone while you play. It piles up here until you collect it.', makes: 'stone',
+  { id: 'quarry', name: 'Stone Quarry', short: 'Quarry', group: 'resources', size: 2, x: 13, y: 6, about: 'Makes stone while you play. It piles up here until you collect it.', makes: 'stone',
     levels: [
       { perMinute: 10, holds: 150 },
       { wood: 70, stone: 50, gold: 300, seconds: 30, perMinute: 14, holds: 500 },
@@ -46,7 +47,7 @@ export const BUILDINGS = [
       { wood: 1800, stone: 1400, gold: 45000, seconds: 2700, perMinute: 28, holds: 2500 },
       { wood: 6500, stone: 5500, gold: 350000, seconds: 10800, perMinute: 40, holds: 5000 },
     ] },
-  { id: 'store', name: 'Storehouse', short: 'Store', group: 'resources', size: 2, x: 0, y: 0, about: 'Keeps your wood and stone, and makes room in the bag.',
+  { id: 'store', name: 'Storehouse', short: 'Store', group: 'resources', size: 2, x: 6, y: 6, about: 'Keeps your wood and stone, and makes room in the bag.',
     levels: [
       { holds: 200, moreBag: 0 },
       { wood: 60, stone: 50, gold: 300, seconds: 30, holds: 600, moreBag: 10 },
@@ -54,7 +55,7 @@ export const BUILDINGS = [
       { wood: 1700, stone: 1500, gold: 45000, seconds: 2700, holds: 7000, moreBag: 30 },
       { wood: 6000, stone: 5500, gold: 350000, seconds: 10800, holds: 15000, moreBag: 40 },
     ] },
-  { id: 'bossGate', name: 'Boss Gate', short: 'Boss Gate', group: 'center', size: 2, x: 2, y: 6, start: 0, since: 14, about: 'The way down to the Drowned Bell, a boss for the whole squad. Each level opens a harder raid with a better reward.',
+  { id: 'bossGate', name: 'Boss Gate', short: 'Boss Gate', group: 'center', size: 2, x: 8, y: 12, start: 0, since: 14, about: 'The way down to the Drowned Bell, a boss for the whole squad. Each level opens a harder raid with a better reward.',
     levels: [
       { wood: 100, stone: 100, gold: 1000, seconds: 60 },
       { wood: 150, stone: 150, gold: 2500, seconds: 120 },
@@ -62,16 +63,13 @@ export const BUILDINGS = [
       { wood: 1700, stone: 1700, gold: 50000, seconds: 2700 },
       { wood: 6000, stone: 6000, gold: 350000, seconds: 10800 },
     ] },
-  { id: 'barracks', name: 'Barracks', short: 'Barracks', group: 'army', size: 2, x: 0, y: 4, later: true, about: 'Will train warriors. A higher level will unlock new kinds.' },
-  { id: 'yard', name: 'Training Yard', short: 'Yard', group: 'army', size: 2, x: 0, y: 7, later: true, about: 'Will make each kind of warrior stronger.' },
-  { id: 'camp', name: 'Camp', short: 'Camp', group: 'army', size: 2, x: 1, y: 10, later: true, about: 'Will be the place where the army gathers. Its size will limit how many warriors can come on a raid.' },
-  { id: 'lodge', name: "Heroes' Lodge", short: 'Lodge', group: 'army', size: 2, x: 4, y: 9, later: true, about: 'Will be the home of the heroes. Here you will choose who defends and who raids.' },
-  { id: 'forge', name: 'Forge', short: 'Forge', group: 'army', size: 2, x: 10, y: 1, later: true, about: 'Will work on gear for the heroes.' },
-  { id: 'watchtower', name: 'Watchtower', short: 'Tower', group: 'defense', size: 1, x: 9, y: 9, later: true, about: 'Will shoot arrows at attackers.' },
-  { id: 'cannon', name: 'Ember Cannon', short: 'Cannon', group: 'defense', size: 2, x: 8, y: 3, later: true, about: 'Will fire slow, strong shots at groups on the ground.' },
-  // One corner of the land. The rest stays open.
-  ...[[10, 5], [10, 6], [10, 8], [10, 9], [10, 10], [9, 10], [8, 10], [7, 10]].map(([x, y], i) => wall(i + 1, x, y)),
-  { ...wall(9, 10, 7), since: 17, was: 'gate' },
+  { id: 'barracks', name: 'Barracks', short: 'Barracks', group: 'army', size: 2, x: 6, y: 10, later: true, about: 'Will train warriors. A higher level will unlock new kinds.' },
+  { id: 'yard', name: 'Training Yard', short: 'Yard', group: 'army', size: 2, x: 6, y: 13, later: true, about: 'Will make each kind of warrior stronger.' },
+  { id: 'camp', name: 'Camp', short: 'Camp', group: 'army', size: 2, x: 7, y: 16, later: true, about: 'Will be the place where the army gathers. Its size will limit how many warriors can come on a raid.' },
+  { id: 'lodge', name: "Heroes' Lodge", short: 'Lodge', group: 'army', size: 2, x: 10, y: 15, later: true, about: 'Will be the home of the heroes. Here you will choose who defends and who raids.' },
+  { id: 'forge', name: 'Forge', short: 'Forge', group: 'army', size: 2, x: 16, y: 7, later: true, about: 'Will work on gear for the heroes.' },
+  { id: 'watchtower', name: 'Watchtower', short: 'Tower', group: 'defense', size: 1, x: 15, y: 15, later: true, about: 'Will shoot arrows at attackers.' },
+  { id: 'cannon', name: 'Ember Cannon', short: 'Cannon', group: 'defense', size: 2, x: 14, y: 9, later: true, about: 'Will fire slow, strong shots at groups on the ground.' },
 ];
 
 // What the boss of a cleared stage leaves: this much wood and this much stone, and a little more with every stage.

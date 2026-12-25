@@ -1,9 +1,10 @@
-// The Kingdom page: the picture of the land, choosing and moving buildings. The numbers and upgrades beside it: kingdom-panel.js.
+// The Kingdom page: looking around, choosing and moving buildings, and building walls. The numbers and upgrades beside it: kingdom-panel.js.
+// Where things are in the picture: kingdom-view.js. How it is painted: kingdom-paint.js.
 import { BUILDINGS, GROUPS, LAND } from '../data/kingdom.js';
-import { WORKING, backToFront, buildingAt, buildingOf, inTheWay, isFree, keepOnLand, move, readyToUpgrade, startLayout, workOf } from '../rules/kingdom.js';
-import { drawLand } from './hand/land.js';
-import { drawBuilding, tallOf } from './hand/town.js';
+import { WORKING, buildWalls, buildingOf, hasWall, inTheWay, isFree, keepOnLand, lineOf, move, moveWalls, readyToUpgrade, rowOf, startLayout, takeWalls, wallsAllowed, workOf } from '../rules/kingdom.js';
 import { createKingdomPanel } from './kingdom-panel.js';
+import { createPainter, drawLabels } from './kingdom-paint.js';
+import { SIGN, heightOf, middleOf, panned, placeLabels, startHalf, tallNow, thingUnder, toLand, toScreen, viewOf, zoomed } from './kingdom-view.js';
 import { builtWords, timeWords } from './kingdom-words.js';
 import { createRaidPanel } from './raid-panel.js';
 
@@ -12,283 +13,395 @@ const setText = (el, words) => { if (el.textContent !== words) el.textContent = 
 
 // One step on the land. The land is seen from a corner, so every step goes sideways on the screen.
 const STEPS = { ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1], ArrowLeft: [-1, 0] };
-const TALLEST = Math.max(...BUILDINGS.flatMap((b) => (b.levels ?? [null]).map((_, i) => tallOf(b, i + 1))));
-const EDGE = 6;
-const LABEL = 17; // the height of a name
-const SIGN = 24; // the height of the sign above it: an arrow, or the time that is left
-const WALLS = BUILDINGS.filter((b) => b.wall).map((b) => b.id);
-
-// ---------- where things are on the screen ----------
-
-// The land in a picture of this width. half: half the width of one place. Height is half of that again, so 2:1.
-export function viewOf(width) {
-  const half = (width - EDGE * 2) / (LAND * 2);
-  const top = Math.ceil(TALLEST * half + LABEL + 4); // room for the tallest block on the place at the very back
-  return { width, half, top, middle: width / 2, height: Math.ceil(top + LAND * half + half * 0.7 + 4) };
-}
-export const toScreen = (view, x, y, up = 0) => [view.middle + (x - y) * view.half, view.top + ((x + y) / 2 - up) * view.half];
-export function toLand(view, sx, sy) {
-  const across = (sx - view.middle) / view.half;
-  const down = ((sy - view.top) / view.half) * 2;
-  return [(down + across) / 2, (down - across) / 2];
-}
-
-// levels: the level of each building, as in a kingdom. Without one it counts as level 1.
-const tallNow = (b, levels) => tallOf(b, levels[b.id] ?? 1);
-
-// The outline of a building: its back corner at the top, then clockwise.
-function outline(view, { size }, { x, y }, tall) {
-  return [[x, y, tall], [x + size, y, tall], [x + size, y, 0], [x + size, y + size, 0], [x, y + size, 0], [x, y + size, tall]].map((p) => toScreen(view, ...p));
-}
-const inside = (points, px, py) => points.every(([ax, ay], i) => {
-  const [bx, by] = points[(i + 1) % points.length];
-  return (bx - ax) * (py - ay) - (by - ay) * (px - ax) >= 0;
-});
-
-// The building under a finger: what is seen there, so the one in front wins.
-export function buildingUnder(view, layout, px, py, levels = {}) {
-  const seen = backToFront(layout).reverse().find((id) => inside(outline(view, buildingOf(id), layout[id], tallNow(buildingOf(id), levels)), px, py));
-  return seen ?? buildingAt(layout, ...toLand(view, px, py).map(Math.floor));
-}
-
-// Which names fit without covering each other. The chosen one always gets its name.
-// signs: the buildings that also have a sign, which needs room above the name.
-export function placeLabels(view, layout, chosen, measure, levels = {}, signs = []) {
-  const others = backToFront(layout).filter((id) => id !== chosen && buildingOf(id).levels).sort((a, b) => signs.includes(b) - signs.includes(a)); // only those that do something, so the names do not hide the kingdom
-  const attempt = (word) => {
-    const placed = [];
-    for (const id of [chosen, ...others]) {
-      const { size } = buildingOf(id);
-      const { x, y } = layout[id];
-      const words = id === chosen ? buildingOf(id).name : buildingOf(id)[word];
-      const w = measure(words) + 10;
-      const [cx, cy] = toScreen(view, x + size / 2, y + size / 2, tallNow(buildingOf(id), levels));
-      const left = Math.min(view.width - w - 1, Math.max(1, cx - w / 2));
-      const spots = [cy - (size / 2) * view.half - LABEL - 1, cy - LABEL / 2, cy + (size / 2) * view.half];
-      const above = signs.includes(id) ? SIGN : 0;
-      const spot = spots.map((t) => ({ id, words, left, top: Math.min(view.height - LABEL - 1, Math.max(1 + above, t)), w, h: LABEL, above }))
-        .find((a) => placed.every((b) => a.left >= b.left + b.w + 2 || b.left >= a.left + a.w + 2 || a.top - a.above >= b.top + b.h + 1 || b.top - b.above >= a.top + a.h + 1));
-      if (spot) placed.push(spot);
-    }
-    return placed;
-  };
-  const full = attempt('name');
-  return full.length > others.length ? full : attempt('short');
-}
-
-// ---------- drawing ----------
-
-// On which sides of a wall the wall goes on: back left, back right, front right, front left.
-function joinsOf(layout, id) {
-  const { x, y } = layout[id];
-  return [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([a, b]) => { const next = buildingAt(layout, x + a, y + b); return !!next && !!buildingOf(next).wall; });
-}
-
-function shape(ctx, points) {
-  ctx.beginPath();
-  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.closePath();
-}
-function fill(ctx, points, color) {
-  shape(ctx, points);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-const square = (view, x, y, size, up = 0, by = 0) => [[x + by, y + by], [x + size - by, y + by], [x + size - by, y + size - by], [x + by, y + size - by]].map(([a, b]) => toScreen(view, a, b, up));
-
-// Light on the ground around the building that is chosen.
-function drawChosen(ctx, view, { size }, { x, y }) {
-  const spot = square(view, x, y, size, 0, -0.1);
-  fill(ctx, spot, 'rgba(255, 236, 150, .75)');
-  ctx.lineJoin = 'round';
-  for (const [color, wide] of [['#6a3414', 5.5], ['#fff6b8', 3]]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = wide;
-    ctx.stroke();
-  }
-}
-
-// Where the building would go. Free: a full green line and a tick. Not free: a broken red line and a cross.
-function drawFootprint(ctx, view, { size }, { x, y }, free) {
-  const { half } = view;
-  const spot = square(view, x, y, size);
-  fill(ctx, spot, free ? 'rgba(127, 214, 122, .5)' : 'rgba(228, 99, 79, .55)');
-  const [cx, cy] = toScreen(view, x + size / 2, y + size / 2);
-  const r = Math.max(4, half * 0.4 * Math.sqrt(size));
-  const sign = () => {
-    ctx.beginPath();
-    if (free) { ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.3, cy + r * 0.6); ctx.lineTo(cx + r, cy - r * 0.6); }
-    else { ctx.moveTo(cx - r, cy - r * 0.7); ctx.lineTo(cx + r, cy + r * 0.7); ctx.moveTo(cx + r, cy - r * 0.7); ctx.lineTo(cx - r, cy + r * 0.7); }
-    ctx.stroke();
-  };
-  ctx.lineCap = 'round';
-  for (const [color, wide] of [['#15202c', 5], [free ? '#c9ffc5' : '#ffd2c9', 2.5]]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = wide;
-    shape(ctx, spot);
-    ctx.setLineDash(free ? [] : [6, 5]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    sign();
-  }
-}
-
-function drawLabels(ctx, labels, chosen) {
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (const { id, words, left, top, w, h } of labels) {
-    ctx.beginPath(); ctx.roundRect(left, top, w, h, 5);
-    ctx.fillStyle = id === chosen ? '#f2b84b' : 'rgba(16, 25, 36, .88)';
-    ctx.fill();
-    ctx.fillStyle = id === chosen ? '#1d2b3a' : '#f3ead7';
-    ctx.fillText(words, left + w / 2, top + h / 2 + 0.5);
-  }
-}
-
-// ---------- the page ----------
+const LOOK = { ArrowUp: [0, 60], ArrowRight: [-60, 0], ArrowDown: [0, -60], ArrowLeft: [60, 0] }; // the arrows without a building in the hand
+const CLOSER = 1.35; // one press on plus
+const STILL = { mouse: 4 }; // a finger or mouse that moved less than this many pixels was a tap
+const FINGER = 9;
+const CALM = 180; // milliseconds after the last change until everything is painted sharp again
+const UNDO = 30; // steps that can be taken back
+const same = ([a, b], [x, y]) => a === x && b === y;
+const pieces = (n) => `${n} ${n === 1 ? 'piece' : 'pieces'}`;
 
 // now(): the clock of the server. What the player does goes to the game through the others: onLayout(layout) keeps the places,
 // onCollect and onUpgrade are explained in kingdom-panel.js, and onRaid(id, level) starts a boss raid.
 export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid }) {
   const root = $('kingdom-page');
   const canvas = $('kingdom-view');
-  const ctx = canvas.getContext('2d');
+  const painter = createPainter(canvas, () => { drawn = ''; });
+  const { ctx } = painter;
   let game = null;
-  let chosen = 'hall';
-  let ghost = null; // while moving: the place that is looked at, { x, y }
+  let chosen = 'hall'; // the id of a building, or 'wall'
+  let picked = []; // the pieces of wall that are chosen. The first one is where the finger was
+  let held = false; // it was chosen by a tap on the picture, so it can be dragged right away
+  let mode = ''; // 'move': the chosen one is being moved. 'walls': walls are being built
+  let ghost = null; // the place that is looked at, { x, y }
+  let taking = false; // while building walls: take them away instead
+  let line = null; // while a finger draws a wall: its places
+  let steps = []; // the layouts before the last changes
   let view = null;
   let labels = [];
-  let drawn = ''; // what was drawn last: the size, the levels and the work. Empty: draw again
-  const ground = document.createElement('canvas'); // the painted land without buildings
-  ground.addEventListener('contextrestored', () => { landLooks = drawn = ''; });
-  let landLooks = '';
+  let drawn = ''; // what was drawn last. Empty: draw again
   let shown = null; // the second that the sign shows
+  let changed = -Infinity; // when something was zoomed or placed
 
-  // What can be used now comes first. The rest is folded away, and all walls share one button, because there will be many of them.
+  // What can be used now comes first. The rest is folded away.
   const pick = ({ id, name, levels }) => `<li><button type="button" id="kingdom-pick-${id}" data-id="${id}">${name}${levels ? ` <small id="kingdom-tag-${id}"></small>` : ''}</button></li>`;
-  const later = BUILDINGS.filter((b) => !b.levels && !b.wall);
+  const later = BUILDINGS.filter((b) => !b.levels);
   $('kingdom-list').innerHTML = `<h3 id="kingdom-yours">Your buildings</h3><ul aria-labelledby="kingdom-yours">${BUILDINGS.filter((b) => b.levels).map(pick).join('')}</ul>
-    <details id="kingdom-later"><summary>For later (${later.length + 1})</summary><ul>${later.map(pick).join('')}<li><button type="button" id="kingdom-pick-walls" data-id="walls">Walls (${WALLS.length}) <small id="kingdom-tag-walls"></small></button></li></ul></details>`;
+    <details id="kingdom-later"><summary>For later (${later.length})</summary><ul>${later.map(pick).join('')}</ul></details>`;
   $('kingdom-signs').innerHTML = WORKING.map((id) => `<b id="kingdom-sign-${id}" hidden></b>`).join('');
 
   const say = (words) => setText($('kingdom-say'), words);
   const panel = createKingdomPanel({ now, onCollect, onUpgrade, say });
   const raids = createRaidPanel({ onStart: onRaid });
   const layoutNow = () => game.kingdom.layout;
+  const most = () => wallsAllowed(game.kingdom.levels);
+  const wallsLeft = () => Math.max(0, most() - layoutNow().walls.length);
   const placeWords = ({ x, y }) => `row ${y + 1}, column ${x + 1}`;
+  const chosenAt = () => (chosen === 'wall' ? { x: picked[0][0], y: picked[0][1] } : layoutNow()[chosen]);
+  const chosenName = () => (picked.length > 1 ? `The row of ${picked.length}` : buildingOf(chosen).name);
 
   function show() {
     const b = buildingOf(chosen);
-    setText($('kingdom-name'), b.name);
+    const [moving, walls] = [mode === 'move', mode === 'walls'];
+    setText($('kingdom-name'), walls ? 'Build walls' : picked.length > 1 ? `Wall, a row of ${picked.length}` : b.name);
     setText($('kingdom-group'), GROUPS[b.group].name);
     $('kingdom-spot').className = `spot ${b.group}`;
-    setText($('kingdom-about'), b.about);
-    $('kingdom-move').hidden = !!ghost;
-    $('kingdom-moving').hidden = !ghost;
-    $('kingdom-upgrading').hidden = !!ghost;
-    for (const { id, wall } of BUILDINGS) if (!wall) $(`kingdom-pick-${id}`).setAttribute('aria-pressed', id === chosen);
-    $('kingdom-pick-walls').setAttribute('aria-pressed', !!b.wall);
-    setText($('kingdom-tag-walls'), b.wall ? `${WALLS.indexOf(b.id) + 1} of ${WALLS.length}` : '');
+    setText($('kingdom-about'), walls ? 'Drag over the land to draw a wall. Tap a wall to take it back. Two fingers move the picture, with a mouse the right button does.' : b.about);
+    $('kingdom-move').hidden = !!mode;
+    $('kingdom-moving').hidden = !mode;
+    $('kingdom-upgrading').hidden = !!mode;
+    $('kingdom-row').hidden = !!mode || chosen !== 'wall' || rowOf(layoutNow(), ...picked[0]).length <= picked.length;
+    $('kingdom-take').hidden = !!mode || chosen !== 'wall';
+    $('kingdom-taking').hidden = !walls;
+    $('kingdom-taking').setAttribute('aria-pressed', taking);
+    $('kingdom-walls').setAttribute('aria-pressed', walls);
+    setText($('kingdom-walls'), `Walls: ${wallsLeft()} left`);
+    setText($('kingdom-put'), !walls ? 'Put here' : taking ? 'Take away here' : 'Build here');
+    setText($('kingdom-cancel'), walls ? 'Done' : 'Cancel');
+    $('kingdom-moving').setAttribute('aria-label', walls ? 'Build walls' : `Move: ${b.name}`);
+    $('kingdom-undo').hidden = !steps.length;
+    $('kingdom-kind').hidden = walls;
+    for (const { id } of BUILDINGS) $(`kingdom-pick-${id}`).setAttribute('aria-pressed', !walls && id === chosen);
     panel.show(game, chosen);
-    raids.show(game, chosen, !!ghost);
+    raids.show(game, chosen, moving || walls);
     drawn = '';
   }
 
-  function choose(id) {
-    ghost = null;
-    chosen = id;
+  // Every change of the places goes through here, so it can be taken back.
+  function change(layout) {
+    steps = [...steps.slice(1 - UNDO), layoutNow()];
+    onLayout(layout);
+    changed = performance.now();
+  }
+  function undo() {
+    if (!steps.length) return;
+    onLayout(steps.pop());
+    changed = performance.now();
+    if (mode === 'move') stop();
+    if (chosen === 'wall') {
+      picked = picked.filter((at) => hasWall(layoutNow(), ...at));
+      if (!picked.length) chosen = 'hall';
+    }
+    show();
+    if (!steps.length) $('kingdom-walls').focus({ preventScroll: true }); // the button is gone now
+    say('Taken back.');
+  }
+
+  function choose(id, at) {
+    [mode, ghost, held, chosen, picked] = ['', null, false, id, id === 'wall' ? [at] : []];
     show();
     say(`${buildingOf(id).name} chosen.`);
   }
 
+  // ---------- moving ----------
+
+  // The nearest place where all of it is on the land.
+  function keep(x, y) {
+    if (chosen !== 'wall') return keepOnLand(chosen, x, y);
+    const [[px, py]] = picked;
+    const fit = (n, own, i) => { const all = picked.map((at) => at[i] - own); return Math.min(LAND - 1 - Math.max(...all), Math.max(-Math.min(...all), Math.round(n))); };
+    return { x: fit(x, px, 0), y: fit(y, py, 1) };
+  }
+  const shifted = ({ x, y }) => picked.map(([a, b]) => [a + x - picked[0][0], b + y - picked[0][1]]);
+  // What is in the way there: an id, or null.
+  function blocker(place) {
+    if (chosen !== 'wall') return inTheWay(layoutNow(), chosen, place.x, place.y);
+    const rest = takeWalls(layoutNow(), picked);
+    return shifted(place).map(([x, y]) => inTheWay(rest, 'wall', x, y)).find(Boolean) ?? null;
+  }
+
   function look(x, y) {
-    ghost = keepOnLand(chosen, x, y);
-    drawn = '';
-    const other = inTheWay(layoutNow(), chosen, ghost.x, ghost.y);
+    const next = mode === 'walls' ? keepOnLand('wall', x, y) : keep(x, y);
+    if (ghost && next.x === ghost.x && next.y === ghost.y) return;
+    ghost = next;
+    if (mode === 'walls') return say(`${hasWall(layoutNow(), ghost.x, ghost.y) ? 'A wall' : inTheWay(layoutNow(), 'wall', ghost.x, ghost.y) ? `Not free, ${buildingOf(inTheWay(layoutNow(), 'wall', ghost.x, ghost.y)).name} is here` : 'Free'}: ${placeWords(ghost)}.`);
+    const other = blocker(ghost);
     say(`${other ? `Not free, ${buildingOf(other).name} is here` : 'Free'}: ${placeWords(ghost)}.`);
   }
 
+  function stop() { [mode, ghost, line] = ['', null, null]; }
   function endMove(words) {
-    ghost = null;
+    const byButton = !!mode;
+    stop();
     show();
-    $('kingdom-move').focus({ preventScroll: true });
+    if (byButton) $('kingdom-move').focus({ preventScroll: true });
     say(words);
   }
 
+  // Gives back whether it could stand there.
   function put() {
-    if (!isFree(layoutNow(), chosen, ghost.x, ghost.y)) return say(`${buildingOf(inTheWay(layoutNow(), chosen, ghost.x, ghost.y)).name} is here. Choose a free place.`);
-    onLayout(move(layoutNow(), chosen, ghost.x, ghost.y));
-    endMove(`${buildingOf(chosen).name} now stands on ${placeWords(ghost)}.`);
+    const { x, y } = ghost, other = blocker(ghost), from = chosenAt();
+    if (other) {
+      say(`${buildingOf(other).name} is here. Choose a free place.`);
+      return false;
+    }
+    if (x !== from.x || y !== from.y) {
+      if (chosen === 'wall') {
+        const next = shifted(ghost);
+        change(moveWalls(layoutNow(), picked, x - from.x, y - from.y));
+        picked = next;
+      } else change(move(layoutNow(), chosen, x, y));
+    }
+    endMove(`${chosenName()} now stands on ${placeWords({ x, y })}.`);
+    return true;
   }
 
-  // The place under a finger or the mouse, with the building in the middle of it. Null: not on the land.
-  function placeUnder(event) {
-    const [x, y] = toLand(view, event.offsetX, event.offsetY);
-    if (x < 0 || y < 0 || x >= LAND || y >= LAND) return null;
-    const { size } = buildingOf(chosen);
-    return [x - size / 2, y - size / 2];
+  // ---------- walls ----------
+
+  function startWalls() {
+    if (mode === 'walls') return finish();
+    if (mode) stop();
+    mode = 'walls';
+    [chosen, picked, taking, held] = [chosen === 'wall' ? 'hall' : chosen, [], false, false];
+    show();
+    say(`${pieces(wallsLeft())} left.`);
+  }
+  // Builds or takes away on these places, and says what happened.
+  function work(places, away) {
+    const before = layoutNow();
+    const next = away ? takeWalls(before, places) : buildWalls(before, places, most());
+    const by = Math.abs(next.walls.length - before.walls.length);
+    if (next !== before) change(next);
+    show();
+    if (by) return say(`${pieces(by)} ${away ? 'taken back' : 'built'}, ${wallsLeft()} left.`);
+    if (away) return say('There is no wall here.');
+    if (!wallsLeft()) return say('No pieces left. The next level of the Lantern Hall gives more.');
+    const other = inTheWay(before, 'wall', ...places[0]);
+    say(other ? `${buildingOf(other).name} is here. Choose a free place.` : 'That is not on the land.');
+  }
+  const workAt = ({ x, y }) => work([[x, y]], taking || hasWall(layoutNow(), x, y));
+
+  function finish() {
+    if (mode !== 'walls') return endMove(`${chosenName()} stays where it was.`);
+    stop();
+    show();
+    $('kingdom-walls').focus({ preventScroll: true });
+    say('The walls are saved.');
   }
 
-  canvas.addEventListener('click', (event) => {
-    if (!view) return;
-    const { offsetX: px, offsetY: py } = event;
+  // ---------- fingers, mouse and wheel ----------
+
+  const fingers = new Map(); // where each one is, by its pointerId
+  let drag = null; // what one finger does: { kind: 'look', 'thing' or 'line', from, last, moved, grab }
+  let pinching = false;
+
+  const placeAt = ([px, py]) => { const at = toLand(view, px, py); return at.every((n) => n >= 0 && n < LAND) ? at : null; };
+  // With the building in the middle of it.
+  const centred = ([x, y]) => { const { size } = buildingOf(mode === 'walls' ? 'wall' : chosen); return [x - size / 2, y - size / 2]; };
+  const zoom = (by, ...at) => { const before = view.half; view = zoomed(view, by, ...at); if (view.half !== before) changed = performance.now(); return view.half !== before; };
+
+  // On the chosen one, or on the place it would go to.
+  function onChosen(at) {
     if (ghost) {
-      const place = placeUnder(event);
-      if (!place) return say('That is not on the land.');
-      look(...place);
+      const land = toLand(view, ...at).map(Math.floor), { size } = buildingOf(chosen);
+      if (chosen === 'wall' ? shifted(ghost).some((one) => same(one, land)) : land[0] >= ghost.x && land[0] < ghost.x + size && land[1] >= ghost.y && land[1] < ghost.y + size) return true;
+    }
+    const under = thingUnder(view, layoutNow(), ...at, game.kingdom.levels);
+    return under?.id === chosen && (chosen !== 'wall' || picked.some((one) => same(one, [under.x, under.y])));
+  }
+
+  function tap(at) {
+    const place = placeAt(at);
+    if (mode && !place) return say('That is not on the land.');
+    if (mode === 'walls') {
+      ghost = null;
+      return workAt({ x: Math.floor(place[0]), y: Math.floor(place[1]) });
+    }
+    if (mode) {
+      look(...centred(place));
       return put();
     }
+    const [px, py] = at;
     const label = labels.find((l) => px >= l.left && px <= l.left + l.w && py >= l.top && py <= l.top + l.h);
-    const id = label?.id ?? buildingUnder(view, layoutNow(), px, py, game.kingdom.levels);
-    if (id) choose(id);
+    const thing = label ?? thingUnder(view, layoutNow(), px, py, game.kingdom.levels);
+    held = false;
+    if (!thing) return;
+    choose(thing.id, [thing.x, thing.y]);
+    held = true;
+  }
+
+  function letGo() { // nothing happens
+    if (drag?.kind === 'thing' && !mode) ghost = null;
+    [drag, line, drawn] = [null, null, ''];
+  }
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (!view || !game) return;
+    const at = [event.offsetX, event.offsetY];
+    try { canvas.setPointerCapture?.(event.pointerId); } catch { /* it is gone already */ }
+    fingers.set(event.pointerId, at);
+    if (fingers.size > 1) { letGo(); pinching = true; return; }
+    drag = { kind: 'look', from: at, last: at, moved: false, still: event.button > 0 };
+    if (event.button > 0) return;
+    const place = placeAt(at);
+    if (mode === 'walls') { if (place) drag.kind = 'line'; } else if ((mode || held) && onChosen(at)) {
+      const [x, y] = toLand(view, ...at), from = ghost ?? chosenAt();
+      Object.assign(drag, { kind: 'thing', grab: [x - from.x, y - from.y] });
+    }
   });
+
   canvas.addEventListener('pointermove', (event) => {
-    if (!ghost || !view || event.pointerType !== 'mouse') return;
-    const place = placeUnder(event);
-    if (!place) return;
-    const next = keepOnLand(chosen, ...place);
-    if (next.x !== ghost.x || next.y !== ghost.y) look(...place);
+    if (!view || !game) return;
+    const at = [event.offsetX, event.offsetY];
+    if (!fingers.has(event.pointerId)) { // a mouse without a button: it shows the place first
+      const place = mode && event.pointerType === 'mouse' && placeAt(at);
+      if (place) look(...centred(place));
+      return;
+    }
+    const before = [...fingers.values()].slice(0, 2);
+    fingers.set(event.pointerId, at);
+    if (pinching) {
+      if (fingers.size < 2) return;
+      const after = [...fingers.values()].slice(0, 2);
+      const far = ([a, b]) => Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]));
+      const mid = ([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const [m, n] = [mid(before), mid(after)];
+      view = panned(view, n[0] - m[0], n[1] - m[1]);
+      zoom(far(after) / far(before), ...n);
+      return;
+    }
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(at[0] - drag.from[0], at[1] - drag.from[1]) < (STILL[event.pointerType] ?? FINGER)) return;
+    if (!drag.moved && drag.kind !== 'look') ghost ??= mode === 'walls' ? null : { ...chosenAt() };
+    drag.moved = true;
+    if (drag.kind === 'look') view = panned(view, at[0] - drag.last[0], at[1] - drag.last[1]);
+    else if (drag.kind === 'thing') { const [x, y] = toLand(view, ...at); look(x - drag.grab[0], y - drag.grab[1]); } else {
+      const cell = (where) => { const { x, y } = keepOnLand('wall', ...toLand(view, ...where).map((n) => n - 0.5)); return [x, y]; };
+      ghost = null;
+      line = lineOf(cell(drag.from), cell(at));
+      drawn = '';
+    }
+    drag.last = at;
   });
+
+  canvas.addEventListener('pointerup', (event) => {
+    if (!fingers.delete(event.pointerId)) return;
+    if (pinching) { pinching = fingers.size > 0; return; } // the last finger of a pinch does nothing more
+    if (!drag) return;
+    const { kind, moved, still } = drag;
+    const drawnLine = line;
+    [drag, line] = [null, null];
+    if (!moved) { if (!still) tap([event.offsetX, event.offsetY]); return; }
+    if (kind === 'line') return work(drawnLine, taking);
+    if (kind !== 'thing') return;
+    if (mode) { put(); return; } // not free: it is still being moved
+    if (!put()) {
+      const other = blocker(ghost);
+      endMove(`${buildingOf(other).name} is there, so ${picked.length > 1 ? 'the row' : buildingOf(chosen).name} stays where it was.`);
+    }
+  });
+  canvas.addEventListener('pointercancel', (event) => {
+    if (!fingers.delete(event.pointerId)) return;
+    letGo();
+    pinching = fingers.size > 0;
+  });
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault()); // the right button drags the picture
+  canvas.addEventListener('wheel', (event) => {
+    if (!view) return;
+    const by = Math.exp(-Math.max(-60, Math.min(60, event.deltaY * (event.deltaMode ? 20 : 1))) * 0.004);
+    if (zoom(by, event.offsetX, event.offsetY)) event.preventDefault(); // at the end of the zoom, the wheel scrolls the page again
+  }, { passive: false });
+
+  // ---------- buttons and keys ----------
+
+  const lookAt = (id) => { if (!view) return; const { x, y } = layoutNow()[id], { size } = buildingOf(id); view = viewOf(view.width, view.height, { half: view.half, x: x + size / 2, y: y + size / 2 }); };
+  $('kingdom-closer').onclick = () => view && zoom(CLOSER);
+  $('kingdom-farther').onclick = () => view && zoom(1 / CLOSER);
+  $('kingdom-home').onclick = () => lookAt('hall');
+  $('kingdom-undo').onclick = undo;
+  $('kingdom-walls').onclick = startWalls;
+  $('kingdom-taking').onclick = () => { taking = !taking; show(); say(taking ? 'Drag over walls to take them back.' : `${pieces(wallsLeft())} left.`); };
+  $('kingdom-row').onclick = () => {
+    const row = rowOf(layoutNow(), ...picked[0]);
+    picked = [picked[0], ...row.filter((at) => !same(at, picked[0]))];
+    held = true;
+    show();
+    $('kingdom-name').focus({ preventScroll: true });
+    say(`${pieces(picked.length)} chosen. Drag them, or press Move.`);
+  };
+  $('kingdom-take').onclick = () => {
+    const places = picked;
+    [chosen, picked, held] = ['hall', [], false];
+    work(places, true);
+    $('kingdom-name').focus({ preventScroll: true });
+  };
 
   $('kingdom-list').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-id]');
     if (!button) return;
-    const { id } = button.dataset;
-    choose(id === 'walls' ? WALLS[(WALLS.indexOf(chosen) + 1) % WALLS.length] : id); // every press shows the next wall
+    choose(button.dataset.id);
+    lookAt(chosen);
     // The picture and the Move button are above the list, so go there.
     $('kingdom-name').focus({ preventScroll: true });
     $('kingdom-land').scrollIntoView({ block: 'start' });
   });
 
   $('kingdom-move').onclick = () => {
-    ghost = { ...layoutNow()[chosen] };
+    [mode, ghost] = ['move', { ...chosenAt() }];
     show();
     $('kingdom-put').focus({ preventScroll: true });
-    say('Tap a free place. Or use the arrows, then Put here.');
+    say('Drag it, or tap a free place. Or use the arrows, then Put here.');
   };
-  const step = ([x, y]) => look(ghost.x + x, ghost.y + y);
+  function step([x, y]) {
+    if (ghost) look(ghost.x + x, ghost.y + y);
+    else { const [a, b] = toLand(view, view.width / 2, view.height / 2); look(Math.floor(a), Math.floor(b)); } // walls: the first step only shows the place
+    const [sx, sy] = toScreen(view, ghost.x + 0.5, ghost.y + 0.5); // never out of the picture
+    const [w, h] = [view.width * 0.12, view.height * 0.15];
+    view = panned(view, Math.max(0, w - sx) + Math.min(0, view.width - w - sx), Math.max(0, h - sy) + Math.min(0, view.height - h - sy));
+  }
   for (const key of Object.keys(STEPS)) $(`kingdom-${key}`).onclick = () => step(STEPS[key]);
-  $('kingdom-put').onclick = put;
-  $('kingdom-cancel').onclick = () => endMove(`${buildingOf(chosen).name} stays where it was.`);
+  $('kingdom-put').onclick = () => { if (mode === 'move') put(); else if (ghost) workAt(ghost); else step([0, 0]); };
+  $('kingdom-cancel').onclick = finish;
   $('kingdom-back').onclick = () => {
-    onLayout(startLayout());
-    ghost = null;
+    change(startLayout());
+    stop();
+    [chosen, picked] = [chosen === 'wall' ? 'hall' : chosen, []];
     show();
-    say('Everything is back in its place.');
+    say('Everything is back in its first place. Undo takes this back.');
   };
 
   root.tabIndex = -1; // a tap on the picture or on plain text leaves the keys on this page, see below
   root.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.repeat) return event.preventDefault(); // held a little long, on Move or on Put here
-    if (!ghost) return;
-    if (STEPS[event.key] && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (event.altKey || event.ctrlKey || event.metaKey || !view) return;
+    if (!mode) {
+      if (document.activeElement !== canvas) return;
+      if (LOOK[event.key]) view = panned(view, ...LOOK[event.key]);
+      else if (event.key === '+' || event.key === '=') zoom(CLOSER);
+      else if (event.key === '-') zoom(1 / CLOSER);
+      else return;
+      event.preventDefault();
+    } else if (STEPS[event.key]) {
       event.preventDefault(); // no scrolling
       step(STEPS[event.key]);
     } else if (event.key === 'Escape') {
       event.preventDefault(); // stops the move, and the page stays open
-      $('kingdom-cancel').onclick();
+      finish();
     }
   });
+
+  // ---------- the picture ----------
 
   // The signs lie over the picture, so they can move without drawing it again.
   // A building whose name does not fit still gets its sign, right above the roof.
@@ -304,42 +417,38 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
       const busy = work?.id === id;
       el.className = busy ? 'busy' : 'ready';
       setText(el, busy ? timeWords(work.left) : '▲');
-      Object.assign(el.style, { left: `${cx}px`, top: `${Math.max(1, cy - SIGN)}px` });
+      Object.assign(el.style, { left: `${cx}px`, top: `${cy - SIGN}px` });
     }
   }
 
-  function draw(width, dots, work, signs) {
+  // The places something would go to, for the painter.
+  function spotsNow() {
+    const layout = layoutNow();
+    if (line) {
+      if (taking) return line.filter((at) => hasWall(layout, ...at)).map(([x, y]) => ({ x, y, size: 1, good: false }));
+      const next = buildWalls(layout, line, most()).walls.slice(layout.walls.length);
+      return line.filter((at) => !hasWall(layout, ...at)).map((at) => ({ x: at[0], y: at[1], size: 1, good: next.some((one) => same(one, at)) }));
+    }
+    if (!ghost) return [];
+    if (mode === 'walls') return [{ ...ghost, size: 1, good: !taking && isFree(layout, 'wall', ghost.x, ghost.y) && wallsLeft() > 0 }];
+    if (chosen !== 'wall') return [{ ...ghost, size: buildingOf(chosen).size, good: !blocker(ghost) }];
+    const rest = takeWalls(layout, picked);
+    return shifted(ghost).map(([x, y]) => ({ x, y, size: 1, good: !inTheWay(rest, 'wall', x, y) }));
+  }
+
+  function draw(dots, calm, work, signs) {
     const { layout, levels } = game.kingdom;
-    view = viewOf(width);
-    const land = { half: view.half, at: (...place) => toScreen(view, ...place) };
-    canvas.width = Math.round(width * dots);
-    canvas.height = Math.round(view.height * dots);
-    ctx.setTransform(dots, 0, 0, dots, 0, 0);
-    ctx.font = `bold ${width < 420 ? 12 : 13}px "Trebuchet MS", "Segoe UI", sans-serif`;
-    ctx.lineJoin = 'round';
-    const wanted = `${canvas.width} ${dots} ${!!ghost} ${JSON.stringify(layout)}`;
-    if (landLooks !== wanted) { // the land takes the longest and changes the least, so its picture is kept
-      Object.assign(ground, { width: canvas.width, height: canvas.height });
-      const paper = ground.getContext('2d');
-      paper.setTransform(dots, 0, 0, dots, 0, 0);
-      drawLand(paper, { ...land, width, height: view.height }, layout, !!ghost);
-      landLooks = wanted;
-    }
-    ctx.drawImage(ground, 0, 0, width, view.height);
-    for (const id of backToFront(layout)) {
-      if (ghost && id === chosen) ctx.globalAlpha = 0.4; // it has not left yet
-      const b = buildingOf(id);
-      if (!ghost && id === chosen) drawChosen(ctx, view, b, layout[id]);
-      drawBuilding(ctx, land, b, layout[id], {
-        level: levels[id] ?? 1, later: !!b.later, low: !!ghost, work: work?.id === id ? work.part : null, joins: b.wall ? joinsOf(layout, id) : undefined,
-      }); // low while moving, so no free place is hidden
-      ctx.globalAlpha = 1;
-    }
-    if (ghost) {
-      drawFootprint(ctx, view, buildingOf(chosen), ghost, isFree(layout, chosen, ghost.x, ghost.y));
-      labels = []; // names would hide the free places
-      return showSigns(work, []);
-    }
+    const grid = !!mode || !!ghost;
+    const own = chosen === 'wall' ? picked.map(([x, y]) => ({ x, y, size: 1 })) : [{ ...layout[chosen], size: buildingOf(chosen).size }];
+    painter.paint({
+      view, dots, kingdom: game.kingdom, work, calm, grid,
+      leaving: (one) => !!ghost && mode !== 'walls' && one.id === chosen && (chosen !== 'wall' || picked.some((at) => same(at, [one.x, one.y]))), // it has not left yet
+      chosen: grid ? [] : own,
+      spots: spotsNow(),
+    });
+    labels = []; // names would hide the free places
+    if (grid) return showSigns(work, []);
+    ctx.font = `bold ${view.width < 420 ? 12 : 13}px "Trebuchet MS", "Segoe UI", sans-serif`;
     labels = placeLabels(view, layout, chosen, (words) => ctx.measureText(words).width, levels, signs);
     drawLabels(ctx, labels, chosen);
     showSigns(work, signs);
@@ -350,37 +459,49 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     game = current;
     if (root.hidden) return;
     panel.show(game, chosen);
-    raids.show(game, chosen, !!ghost);
-    for (const e of events) if (e.type === 'built') panel.tell(builtWords(e));
-    if (!canvas.clientWidth) return;
+    raids.show(game, chosen, !!mode);
+    for (const e of events) if (e.type === 'built') { panel.tell(builtWords(e)); setText($('kingdom-walls'), `Walls: ${wallsLeft()} left`); }
+    const width = canvas.clientWidth, height = heightOf(width, window.innerHeight);
+    if (!width) return;
+    if (view?.width !== width || view.height !== height) {
+      const { hall } = layoutNow();
+      view = viewOf(width, height, view ? middleOf(view) : { half: startHalf(width), x: hall.x + 1.2, y: hall.y + 1.2 });
+      canvas.style.height = `${height}px`;
+      changed = -Infinity;
+    }
     const dots = Math.min(3, window.devicePixelRatio || 1);
     const work = workOf(game.kingdom, now());
     const signs = work ? [work.id] : readyToUpgrade(game);
-    const looks = [canvas.clientWidth, dots, signs, ...Object.values(game.kingdom.levels), work && `${work.id} ${Math.floor(work.part * 50)}`].join(' ');
+    const calm = !fingers.size && performance.now() - changed > CALM;
+    const sharp = calm && !painter.isFresh(view, dots, layoutNow()); // it is time to paint it sharp again
+    const looks = [view.width, view.height, view.half, view.middle, view.top, dots, signs, JSON.stringify(ghost), ...Object.values(game.kingdom.levels), work && `${work.id} ${Math.floor(work.part * 50)}`].join(' ');
     const second = work && Math.ceil(work.left / 1000);
-    if (looks !== drawn) draw(canvas.clientWidth, dots, work, signs);
-    else if (second !== shown) showSigns(work, ghost ? [] : signs);
+    if (looks !== drawn || sharp) draw(dots, calm, work, signs);
+    else if (second !== shown) showSigns(work, mode || ghost ? [] : signs);
     [drawn, shown] = [looks, second];
   }
 
   // Every visit starts with nothing being moved, and brings in what waits at the camps.
   function open(current) {
     game = current;
-    ghost = null;
+    stop();
+    letGo();
+    fingers.clear();
+    [picked, held, pinching, steps] = [[], false, false, []];
+    if (chosen === 'wall') chosen = 'hall';
     panel.collectNow();
     // Start with something that can be done. Whoever comes back to the Boss Gate wants the raid.
     const ready = readyToUpgrade(game);
     if (ready.length && !ready.includes(chosen) && !(chosen === 'bossGate' && game.kingdom.levels.bossGate)) chosen = ready[0];
     show();
-    say('Tap a building to see what it does.');
+    say('Tap a building to see what it does. Drag to look around.');
     update(game);
   }
 
   // Another player, or a new start: nothing of the last one stays.
   function reset() {
-    chosen = 'hall';
-    ghost = null;
-    drawn = '';
+    stop();
+    [chosen, picked, held, steps, view, drawn] = ['hall', [], false, [], null, ''];
     raids.reset();
   }
 

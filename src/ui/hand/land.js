@@ -1,8 +1,8 @@
 // The land of the kingdom, painted by hand: a clearing between woods and fields, with flowers and paths from the Lantern Hall to every building.
 // Open fields lie on every side, so whoever attacks can come from anywhere.
 // The paths find their own way, so they always fit to where the player has put the buildings.
-import { LAND } from '../../data/kingdom.js';
-import { buildingAt, buildingOf } from '../../rules/kingdom.js';
+import { BUILDINGS, LAND } from '../../data/kingdom.js';
+import { buildingOf } from '../../rules/kingdom.js';
 import { pen } from './pen.js';
 import { random } from './scenery.js';
 import { MOSS, tools, U } from './town-kit.js';
@@ -25,9 +25,17 @@ function search(starts, free) {
   return { cost, from };
 }
 
+// Every place where something stands.
+function takenBy(layout) {
+  const taken = new Set(layout.walls.map(([x, y]) => key(x, y)));
+  for (const { id, size } of BUILDINGS) for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) taken.add(key(layout[id].x + i, layout[id].y + j));
+  return taken;
+}
+
 // Gives { at: Set of places with a path, steps: [[from, to]] between the middles of places, in places of the land }.
 export function pathsOf(layout) {
-  const free = (x, y) => x >= 0 && y >= 0 && x < LAND && y < LAND && !buildingAt(layout, x, y);
+  const taken = takenBy(layout);
+  const free = (x, y) => x >= 0 && y >= 0 && x < LAND && y < LAND && !taken.has(key(x, y));
   const beside = (id) => { // the free places along its front sides first, then the others. Each with the point where the building starts
     const { x, y } = layout[id], { size } = buildingOf(id);
     const all = [];
@@ -44,7 +52,7 @@ export function pathsOf(layout) {
   at.add(key(start.x, start.y));
   steps.push([start.edge, [start.x + 0.5, start.y + 0.5]]);
   const { x: hx, y: hy } = layout.hall;
-  const others = Object.keys(layout).filter((id) => id !== 'hall' && !buildingOf(id).wall)
+  const others = BUILDINGS.map((b) => b.id).filter((id) => id !== 'hall')
     .sort((a, b) => Math.hypot(layout[a].x - hx, layout[a].y - hy) - Math.hypot(layout[b].x - hx, layout[b].y - hy) || a.localeCompare(b));
   for (const id of others) {
     const goals = beside(id);
@@ -65,8 +73,8 @@ export function pathsOf(layout) {
   return { at, steps };
 }
 
-// view: { half, at(x, y, z), width, height } from kingdom-page.js. moving: a building is being moved, so the places can be seen and nothing stands around.
-export function drawLand(ctx, view, layout, moving = false) {
+// view: { half, at(x, y, z), width, height } from kingdom-paint.js.
+export function drawLand(ctx, view, layout) {
   ctx.save();
   ctx.translate(...view.at(0, 0, 0));
   const s = view.half / U;
@@ -88,7 +96,7 @@ export function drawLand(ctx, view, layout, moving = false) {
   };
   ctx.fillStyle = '#5fa552';
   ctx.fillRect(...box);
-  spots(70, () => [box[0] + q() * box[2], box[1] + q() * box[3]], 'rgba(126,190,92,.4)', 'rgba(50,124,78,.35)');
+  spots(150, () => [box[0] + q() * box[2], box[1] + q() * box[3]], 'rgba(126,190,92,.4)', 'rgba(50,124,78,.35)');
   const { at, steps } = pathsOf(layout);
   const pave = (ways) => {
     flat(() => {
@@ -121,7 +129,7 @@ export function drawLand(ctx, view, layout, moving = false) {
   p.fill(grass, '#7cc05a');
   ctx.save();
   ctx.clip(new Path2D(grass));
-  spots(46, () => P(q() * LAND, q() * LAND), 'rgba(164,218,104,.5)', 'rgba(74,158,84,.32)');
+  spots(110, () => P(q() * LAND, q() * LAND), 'rgba(164,218,104,.5)', 'rgba(74,158,84,.32)');
   const { x: hx, y: hy } = layout.hall; // warm light around the hall
   flat(() => {
     const glow = ctx.createRadialGradient(hx + 1.5, hy + 1.5, 1, hx + 1.5, hy + 1.5, 5.5);
@@ -132,25 +140,21 @@ export function drawLand(ctx, view, layout, moving = false) {
 
   ctx.restore();
   p.line(grass, '#a8dc6c', 1.8);
-  for (let i = 0; i < 60; i++) { // tufts along the edge in front
-    const t = (i + q() * 0.6) / 60, [a, b, u] = t < 0.5 ? [left, front, t * 2] : [front, right, t * 2 - 1];
+  for (let i = 0; i < 120; i++) { // tufts along the edge in front
+    const t = (i + q() * 0.6) / 120, [a, b, u] = t < 0.5 ? [left, front, t * 2] : [front, right, t * 2 - 1];
     const x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u;
     p.fill(`M${(x - 3).toFixed(1)} ${(y - 0.5).toFixed(1)} h6 l-1.600 4.400 l-1.400 -2.400 l-1.600 3.200 Z`, i % 2 ? '#5aa84e' : '#8ace5c');
   }
 
   // ---------- the paths ----------
-  if (!moving) pave(steps);
+  pave(steps);
 
-  if (moving) { // every place can be seen
-    let grid = '';
-    for (let i = 0; i <= LAND; i++) grid += `${line([P(i, 0), P(i, LAND)])} ${line([P(0, i), P(LAND, i)])} `;
-    p.line(grid, 'rgba(24,70,50,.45)', 1.1);
-  } else for (let x = 0; x < LAND; x++) for (let y = 0; y < LAND; y++) { // what grows on the free places
-    const r = random(x * 97 + y * 389 + 7);
-    r();
-    if (at.has(key(x, y)) || buildingAt(layout, x, y)) continue;
-    const [cx, cy] = P(x + 0.3 + r() * 0.4, y + 0.3 + r() * 0.4), kind = r();
-    if ((x === 0 || y === 0) && kind < 0.75) { tree(ctx, x, y, kind < 0.4, 0.85 + r() * 0.3); continue; }
+  const taken = takenBy(layout);
+  const lots = random(53), seeds = Array.from({ length: LAND * LAND }, () => 1 + Math.floor(lots() * 1e9)); // the same for a place whatever is built around it
+  for (let x = 0; x < LAND; x++) for (let y = 0; y < LAND; y++) { // what grows on the free places
+    const r = random(seeds[x * LAND + y]);
+    if (at.has(key(x, y)) || taken.has(key(x, y))) continue;
+    const [cx, cy] = P(x + 0.3 + r() * 0.4, y + 0.3 + r() * 0.4), kind = r() * 1.45; // some stay empty
     if (kind < 0.34) p.fill(`M${cx - 4} ${cy} l-2 -5 l3.400 3 l.6 -6 l2.400 5.400 l3 -3.400 l-1 6 Z`, kind < 0.17 ? '#4c9c50' : '#a4da68');
     else if (kind < 0.62) {
       const [petal, heart] = PETALS[Math.floor(r() * PETALS.length)];
@@ -166,19 +170,17 @@ export function drawLand(ctx, view, layout, moving = false) {
   ctx.restore();
 }
 
-// Dense behind the clearing, and only here and there in front.
+// Dense behind the clearing, and only here and there in front. A strip of open field lies all around, where attackers will start.
 function woods(ctx, box) {
-  const r = random(97);
-  for (let sum = -26; sum < LAND * 2 + 22; sum++) for (let x = sum - 34; x <= 34; x++) {
-    const y = sum - x, [grows, size, kind] = [r(), 0.85 + r() * 0.35, r()];
-    if (x >= -2 && y >= -2 && x <= LAND + 3 && y <= LAND + 3) continue; // no tree reaches over the clearing
-    const sx = (x - y) * U, sy = ((x + y) / 2 + 0.5) * U;
-    if (sx < box[0] - 15 || sx > box[0] + box[2] + 15 || sy < box[1] || sy > box[1] + box[3] + 8) continue;
+  const r = random(97), wide = Math.ceil(Math.max(-box[0], box[0] + box[2]) / U) + 1;
+  for (let sum = Math.floor((box[1] / U) * 2); sum < ((box[1] + box[3]) / U) * 2 + 3; sum++) for (let across = -wide; across <= wide; across++) {
+    if ((sum + across) % 2) continue;
+    const [x, y] = [(sum + across) / 2, (sum - across) / 2], [grows, size, kind] = [r(), 0.85 + r() * 0.35, r()];
+    if (x >= -3 && y >= -3 && x <= LAND + 3 && y <= LAND + 3) continue;
     if (grows < (x < 0 || y < 0 ? 0.5 : 0.2)) tree(ctx, x, y, kind < 0.5, size);
   }
 }
 
-// Inside, trees only grow along the two sides at the back, so they never hide anything.
 function tree(ctx, x, y, pointed, size) {
   const { on, cel } = tools(ctx);
   const LEAF = ['#123c34', '#1e6448', '#33904e', '#66b84e', '#bce474'];

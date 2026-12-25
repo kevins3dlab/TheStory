@@ -139,7 +139,7 @@ test('the bag holds 40, 50, 60, 70 and 80 items', () => {
 // ---------- the save ----------
 
 test('a kingdom survives saving, with 80 items in the bag', () => {
-  const kingdom = at({ hall: 5, store: 5, lumber: 3 }, { stock: { wood: 9000, stone: 12 }, camps: { wood: 700, stone: 3 }, work: { id: 'lumber', until: NOW + 1000 }, layout: move(startLayout(), 'watchtower', 11, 11) });
+  const kingdom = at({ hall: 5, store: 5, lumber: 3 }, { stock: { wood: 9000, stone: 12 }, camps: { wood: 700, stone: 3 }, work: { id: 'lumber', until: NOW + 1000 }, layout: move(startLayout(), 'watchtower', 23, 23) });
   const progress = { ...freshProgress(), bag: hats(80), nextItem: 81, kingdom };
   assert.deepEqual(sanitise(copy(progress), NOW), progress);
   const played = progressOf(newGame(progress));
@@ -182,10 +182,10 @@ test('a tampered or damaged kingdom is repaired part by part, and no item is los
 
 test('a layout that is not right goes back to the start, a right one stays', () => {
   const clean = (layout) => sanitise({ kingdom: { ...freshKingdom(), layout } }).kingdom.layout;
-  const good = move(startLayout(), 'hall', 6, 6);
+  const good = move(startLayout(), 'hall', 12, 12);
   assert.deepEqual(clean(copy({ ...good, extra: { x: 1, y: 1 } })), good);
   const { hall, ...missing } = good;
-  for (const bad of [missing, { ...good, forge: hall }, { ...good, forge: { x: 11, y: 1 } }, { ...good, watchtower: { x: 2.5, y: 0 } }, { ...good, watchtower: null }, []]) assert.deepEqual(clean(bad), startLayout());
+  for (const bad of [missing, { ...good, forge: hall }, { ...good, forge: { x: 23, y: 1 } }, { ...good, watchtower: { x: 2.5, y: 0 } }, { ...good, watchtower: null }, []]) assert.deepEqual(clean(bad), startLayout());
 });
 
 test('the page follows the clock of the server, whatever the device says', async (t) => {
@@ -221,11 +221,4 @@ test('a Storehouse level that cannot be read never costs items', () => {
   for (const kingdom of [undefined, null, 'x', []]) assert.equal(sanitise({ ...good, kingdom }, 0).bag.length, 80);
   // A level that can be read counts.
   assert.equal(sanitise({ ...good, kingdom: { ...good.kingdom, levels: { ...good.kingdom.levels, store: 2 } } }, 0).bag.length, 50);
-});
-
-test('the gate of an old save becomes a wall in the same place, and the Boss Gate stays where it was', () => {
-  const { wall9, ...old } = move(startLayout(), 'bossGate', 2, 3);
-  const mended = mendLayout({ ...old, gate: { x: 11, y: 11 } });
-  assert.deepEqual([mended.wall9, mended.bossGate, mended.gate], [{ x: 11, y: 11 }, { x: 2, y: 3 }, undefined]);
-  assert.deepEqual(mendLayout(old).wall9, wall9, 'without a gate: its own place');
 });

@@ -1,7 +1,7 @@
 // The buildings of the kingdom, painted by hand. Our own art, no image files. Lights burn only in buildings that really work.
 // Each one is put together from the back to the front, with the tools of town-kit.js. Inside a building x runs down to the right,
 // y down to the left and z up, all in places of the land.
-import { BUILDINGS } from '../../data/kingdom.js';
+import { BUILDINGS, WALL } from '../../data/kingdom.js';
 import { BARK, BLUE, BRASS, GREEN, MOSS, PLASTER, PURPLE, RED, SLATE, STEEL, STONE, STRAW, TEAL, tools, U, WOOD } from './town-kit.js';
 
 const EMBER = ['#8a2a1c', '#d4502a', '#f08434', '#ffb850', '#ffeaa0'];
@@ -271,7 +271,7 @@ const ART = {
   },
 };
 const artOf = (b) => ART[b.wall ? 'wall' : b.id];
-const seedOf = new Map(BUILDINGS.map((b, i) => [b.id, i + 3]));
+const seedOf = new Map([...BUILDINGS, WALL].map((b, i) => [b.id, i + 3]));
 
 export const tallOf = (b, level = 1) => artOf(b).tall(level ?? 1);
 
@@ -290,21 +290,16 @@ function scaffold(p, size, tall, work) {
   p.lantern(b, b, high + 0.08, 0.17);
 }
 
-const GROUND = { center: BRASS, resources: GREEN, army: BLUE, defense: RED }; // while something is moved: only a low block in the colour of its group
-
-// view: { half, at(x, y, z) } from kingdom-page.js. state: level (1 to 5), later: does nothing yet.
-//   low: something is being moved, so nothing may hide the land. work: null, or how far an upgrade is, from 0 to 1.
+// view: { half, at(x, y, z) } from kingdom-paint.js. state: level (1 to 5), later: does nothing yet.
+//   work: null, or how far an upgrade is, from 0 to 1.
 //   joins: only for walls, see there.
-export function drawBuilding(ctx, view, b, place, { level = 1, later = false, low = false, work = null, joins } = {}) {
+export function drawBuilding(ctx, view, b, place, { level = 1, later = false, work = null, joins } = {}) {
   ctx.save();
   ctx.translate(...view.at(place.x, place.y, 0));
   ctx.scale(view.half / U, view.half / U);
   const p = tools(ctx, { later, seed: seedOf.get(b.id) });
   shadow(p, b.size);
-  if (low) p.box(0.1, 0.1, b.size - 0.1, b.size - 0.1, 0, 0.35, b.wall ? STONE : GROUND[b.group]);
-  else {
-    artOf(b).draw(p, level ?? 1, joins);
-    if (work !== null) scaffold(p, b.size, tallOf(b, level), work);
-  }
+  artOf(b).draw(p, level ?? 1, joins);
+  if (work !== null) scaffold(p, b.size, tallOf(b, level), work);
   ctx.restore();
 }

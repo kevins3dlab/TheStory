@@ -1,15 +1,15 @@
 // The rules of the kingdom: placing buildings, collecting and upgrading. No drawing and no clock: the time comes in as a number.
-// A layout says where each building stands: { hall: { x: 4, y: 4 }, ... }.
+// A layout says where each building stands, and has a list of all pieces of wall: { hall: { x: 4, y: 4 }, ..., walls: [[3, 4], ...] }.
 // A kingdom is { stock, camps, levels, work, layout }. stock: the wood and stone in the Storehouse. camps: what waits to be collected.
 // work: null, or the one upgrade that is going on, { id, until }. until: when it is ready, in milliseconds on the clock of the server.
 // A "state" here needs kingdom and gold, so a running game fits.
 import { BAG_SIZE } from '../data/gear.js';
-import { BUILDINGS, BUNDLE, LAND } from '../data/kingdom.js';
+import { BUILDINGS, BUNDLE, LAND, START_WALLS, WALL, WALLS } from '../data/kingdom.js';
 
-const BY_ID = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
+const BY_ID = Object.fromEntries([...BUILDINGS, WALL].map((b) => [b.id, b]));
 
 export const buildingOf = (id) => BY_ID[id];
-export const startLayout = () => Object.fromEntries(BUILDINGS.map(({ id, x, y }) => [id, { x, y }]));
+export const startLayout = () => ({ ...Object.fromEntries(BUILDINGS.map(({ id, x, y }) => [id, { x, y }])), walls: START_WALLS.map((at) => [...at]) });
 
 export function onLand(id, x, y) {
   const last = LAND - BY_ID[id].size;
@@ -30,7 +30,8 @@ export function inTheWay(layout, id, x, y) {
     const at = layout[b.id];
     return b.id !== id && x < at.x + b.size && at.x < x + size && y < at.y + b.size && at.y < y + size;
   });
-  return other?.id ?? null;
+  if (other) return other.id;
+  return layout.walls.some(([wx, wy]) => wx >= x && wy >= y && wx < x + size && wy < y + size) ? 'wall' : null;
 }
 
 export const isFree = (layout, id, x, y) => onLand(id, x, y) && !inTheWay(layout, id, x, y);
@@ -38,29 +39,80 @@ export const isFree = (layout, id, x, y) => onLand(id, x, y) && !inTheWay(layout
 // Gives a new layout, or the same one if the place is not free.
 export const move = (layout, id, x, y) => (isFree(layout, id, x, y) ? { ...layout, [id]: { x, y } } : layout);
 
-// The id of the building on this place, or null.
+// The id of the building on this place, 'wall', or null.
 export function buildingAt(layout, x, y) {
-  return BUILDINGS.find(({ id, size }) => x >= layout[id].x && x < layout[id].x + size && y >= layout[id].y && y < layout[id].y + size)?.id ?? null;
+  return BUILDINGS.find(({ id, size }) => x >= layout[id].x && x < layout[id].x + size && y >= layout[id].y && y < layout[id].y + size)?.id ?? (hasWall(layout, x, y) ? 'wall' : null);
 }
 
-// Every building is there and on the land, and none stands on another. raw may be anything, such as a part of a damaged save.
+// ---------- walls ----------
+
+export const wallsAllowed = ({ hall }) => WALLS.first + WALLS.each * (hall - 1); // how many pieces there are in all
+export const hasWall = ({ walls }, x, y) => walls.some(([a, b]) => a === x && b === y);
+
+// The places from one to the other, straight along the longer way, so a finger that trembles still draws a line.
+export function lineOf([x1, y1], [x2, y2]) {
+  const [dx, dy] = [x2 - x1, y2 - y1];
+  const long = Math.max(Math.abs(dx), Math.abs(dy));
+  const [sx, sy] = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+  return Array.from({ length: long + 1 }, (_, i) => [x1 + sx * i, y1 + sy * i]);
+}
+// Builds on every free one of these places, as long as there are pieces left. Gives a new layout, or the same one if nothing was built.
+export function buildWalls(layout, places, most) {
+  const built = [];
+  for (const [x, y] of places) if (layout.walls.length + built.length < most && isFree(layout, 'wall', x, y) && !built.some(([a, b]) => a === x && b === y)) built.push([x, y]);
+  return built.length ? { ...layout, walls: [...layout.walls, ...built] } : layout;
+}
+export function takeWalls(layout, places) {
+  const walls = layout.walls.filter(([x, y]) => !places.some(([a, b]) => a === x && b === y));
+  return walls.length < layout.walls.length ? { ...layout, walls } : layout;
+}
+// The straight row of walls that this piece belongs to. In a corner: the longer one.
+export function rowOf(layout, x, y) {
+  const run = (dx, dy) => {
+    const row = [[x, y]];
+    for (const way of [1, -1]) for (let i = way; hasWall(layout, x + dx * i, y + dy * i); i += way) row.push([x + dx * i, y + dy * i]);
+    return row;
+  };
+  const [one, other] = [run(1, 0), run(0, 1)];
+  return one.length >= other.length ? one : other;
+}
+// Moves some pieces together. All of them need a free place, or everything stays.
+export function moveWalls(layout, row, dx, dy) {
+  const rest = takeWalls(layout, row);
+  const next = buildWalls(rest, row.map(([x, y]) => [x + dx, y + dy]), Infinity);
+  return next.walls.length === layout.walls.length ? next : layout;
+}
+
+// ---------- layouts from a save ----------
+
+// Every building is there and on the land, and none stands on another or on a wall. raw may be anything, such as a part of a damaged save.
 export function isLayout(raw) {
   const there = BUILDINGS.every(({ id }) => typeof raw?.[id] === 'object' && raw[id] !== null && onLand(id, raw[id].x, raw[id].y));
-  return there && BUILDINGS.every(({ id }) => !inTheWay(raw, id, raw[id].x, raw[id].y));
+  if (!there || !Array.isArray(raw.walls) || !raw.walls.every((at) => Array.isArray(at) && onLand('wall', ...at))) return false;
+  return BUILDINGS.every(({ id }) => !inTheWay(raw, id, raw[id].x, raw[id].y)) && new Set(raw.walls.map(String)).size === raw.walls.length;
 }
 
-// A layout from a save, repaired if possible. Buildings that are newer than the save get a free place, as close as possible to their own,
-// and nothing else moves. If anything else is wrong, or there is no free place, everything goes back to the start.
-export function mendLayout(raw) {
-  const keep = Object.fromEntries(BUILDINGS.map(({ id, was }) => { const at = raw?.[id] ?? raw?.[was]; return [id, { x: at?.x, y: at?.y }]; }));
-  if (isLayout(keep)) return keep;
+// Up to save version 17 the land was half as wide, and each of the nine walls was a building with a name.
+// Now the old land is the middle of the new one.
+const BY = 6;
+function widen(raw) {
+  if (Array.isArray(raw?.walls) || typeof raw?.hall !== 'object') return raw;
+  const at = (id) => [Number(raw[id]?.x) + BY, Number(raw[id]?.y) + BY];
+  const old = ['wall1', 'wall2', 'wall3', 'wall4', 'wall5', 'wall6', 'wall7', 'wall8', 'wall9', 'gate'].filter((id) => raw[id]);
+  return { ...Object.fromEntries(BUILDINGS.filter(({ id }) => raw[id]).map(({ id }) => [id, { x: at(id)[0], y: at(id)[1] }])), walls: old.map(at) };
+}
+
+// A layout from a save, repaired if possible. most: how many walls there may be.
+// Buildings that are newer than the save get a free place, as close as possible to their own, and nothing else moves. Walls that cannot be right are left out.
+// If anything else is wrong, or there is no free place, everything goes back to the start.
+export function mendLayout(saved, most = Infinity) {
+  const raw = widen(saved);
   const away = { x: -LAND, y: -LAND }; // in nobody's way
   const newer = BUILDINGS.filter((b) => b.since);
-  const wished = Object.fromEntries(newer.map(({ id }) => [id, keep[id]]));
-  for (const { id } of newer) keep[id] = away;
-  const old = BUILDINGS.filter((b) => !b.since);
-  if (!old.every(({ id }) => isFree(keep, id, keep[id].x, keep[id].y))) return startLayout();
-  for (const { id } of newer) if (isFree(keep, id, wished[id].x, wished[id].y)) keep[id] = wished[id]; // this one is fine where it is
+  const keep = { ...Object.fromEntries(BUILDINGS.map(({ id, since }) => [id, since ? away : { x: raw?.[id]?.x, y: raw?.[id]?.y }])), walls: [] };
+  if (!BUILDINGS.every(({ id, since }) => since || isFree(keep, id, keep[id].x, keep[id].y))) return startLayout();
+  for (const { id } of newer) if (isFree(keep, id, raw[id]?.x, raw[id]?.y)) keep[id] = { x: raw[id].x, y: raw[id].y }; // this one is fine where it is
+  keep.walls = buildWalls(keep, Array.isArray(raw.walls) ? raw.walls.filter(Array.isArray) : [], most).walls;
   for (const b of newer) {
     if (keep[b.id] !== away) continue;
     const spots = Array.from({ length: LAND * LAND }, (_, i) => ({ x: i % LAND, y: Math.floor(i / LAND) })).filter(({ x, y }) => isFree(keep, b.id, x, y));
@@ -71,10 +123,11 @@ export function mendLayout(raw) {
   return keep;
 }
 
-// The order to draw in, so that what stands in front covers what stands behind. Right for sizes 1 to 3.
+// Everything that stands on the land, { id, x, y }, in the order to draw in: what stands in front covers what stands behind. Right for sizes 1 to 3.
 export function backToFront(layout) {
-  const depth = ({ id, size }) => layout[id].x + layout[id].y + size;
-  return [...BUILDINGS].sort((a, b) => depth(a) - depth(b)).map((b) => b.id);
+  const all = [...BUILDINGS.map(({ id }) => ({ id, ...layout[id] })), ...layout.walls.map(([x, y]) => ({ id: 'wall', x, y }))];
+  const depth = ({ id, x, y }) => x + y + BY_ID[id].size;
+  return all.sort((a, b) => depth(a) - depth(b));
 }
 
 // ---------- wood and stone ----------
@@ -88,10 +141,11 @@ export const freshKingdom = () => ({
   stock: each(() => 0), camps: each(() => 0), levels: Object.fromEntries(WORKING.map((id) => [id, startLevel(id)])), work: null, layout: startLayout(),
 });
 
+const copyLayout = ({ walls, ...places }) => ({ ...Object.fromEntries(Object.entries(places).map(([id, place]) => [id, { ...place }])), walls: walls.map((at) => [...at]) });
 // A copy to save or to play on. The camps are kept in whole numbers.
 export const copyKingdom = ({ stock, camps, levels, work, layout }) => ({
   stock: { ...stock }, camps: each((good) => Math.floor(camps[good])), levels: { ...levels }, work: work && { ...work },
-  layout: Object.fromEntries(Object.entries(layout).map(([id, place]) => [id, { ...place }])),
+  layout: copyLayout(layout),
 });
 
 const doesNow = ({ levels }, id) => BY_ID[id].levels[levels[id] - 1];

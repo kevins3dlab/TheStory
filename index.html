@@ -158,10 +158,20 @@
         <p id="kingdom-next"></p>
       </div>
       <div id="kingdom-body">
-        <div id="kingdom-land"><canvas id="kingdom-view" role="img" aria-label="The land with its buildings, seen from above at an angle. All buildings are in the list on this page."></canvas><div id="kingdom-signs" aria-hidden="true"></div></div>
+        <div id="kingdom-land"><canvas id="kingdom-view" tabindex="0" role="application" aria-label="The land with its buildings, seen from above at an angle. The arrows look around, plus and minus zoom. All buildings are in the list on this page."></canvas><div id="kingdom-signs" aria-hidden="true"></div>
+          <div id="kingdom-tools">
+            <button id="kingdom-walls" type="button" aria-pressed="false">Walls</button>
+            <button id="kingdom-undo" type="button" hidden>Undo</button>
+          </div>
+          <div id="kingdom-zoom">
+            <button id="kingdom-closer" type="button" aria-label="Closer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button id="kingdom-farther" type="button" aria-label="Farther"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <button id="kingdom-home" type="button" aria-label="To the Lantern Hall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 12 5l8 7M7 10v9h10v-9"/></svg></button>
+          </div>
+        </div>
         <div id="kingdom-info">
           <h3 id="kingdom-name" tabindex="-1"></h3>
-          <p class="hint"><i id="kingdom-spot"></i><span id="kingdom-group"></span> <b id="kingdom-level"></b></p>
+          <p id="kingdom-kind" class="hint"><i id="kingdom-spot"></i><span id="kingdom-group"></span> <b id="kingdom-level"></b></p>
           <p id="kingdom-about"></p>
           <div id="raid" role="group" aria-labelledby="raid-name" hidden>
             <h4 id="raid-name"></h4>
@@ -189,6 +199,9 @@
             <p id="kingdom-why" class="hint"></p>
           </div>
           <button id="kingdom-move" type="button">Move</button>
+          <button id="kingdom-row" type="button" hidden>Choose the whole row</button>
+          <button id="kingdom-take" type="button" hidden>Take away</button>
+          <button id="kingdom-taking" type="button" aria-pressed="false" hidden>Take walls away</button>
           <div id="kingdom-moving" role="group" aria-label="Move the building" hidden>
             <div id="kingdom-arrows">
               <button id="kingdom-ArrowLeft" type="button" aria-label="Up left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 17 7 7m0 8V7h8"/></svg></button>

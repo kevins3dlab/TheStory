@@ -4,14 +4,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakePage } from './fake-page.js';
 import { fakeCanvas } from './fake-canvas.js';
-import { BUILDINGS, GROUPS, LAND } from '../src/data/kingdom.js';
-import { WORKING, backToFront, buildingAt, collect, freshKingdom, inTheWay, isFree, keepOnLand, move, onLand, runKingdom, startLayout, startUpgrade } from '../src/rules/kingdom.js';
+import { BUILDINGS, GROUPS, LAND, START_WALLS, WALL } from '../src/data/kingdom.js';
+import { WORKING, backToFront, buildWalls, buildingAt, collect, freshKingdom, hasWall, inTheWay, isFree, isLayout, keepOnLand, lineOf, mendLayout, move, moveWalls, onLand, rowOf, runKingdom, startLayout, startUpgrade, takeWalls, wallsAllowed } from '../src/rules/kingdom.js';
 import { tallOf } from '../src/ui/hand/town.js';
-import { buildingUnder, createKingdomPage, placeLabels, toLand, toScreen, viewOf } from '../src/ui/kingdom-page.js';
+import { createKingdomPage } from '../src/ui/kingdom-page.js';
+import { CLOSEST, WORLD, farthest, heightOf, middleOf, panned, placeLabels, startHalf, thingUnder, toLand, toScreen, viewOf, zoomed } from '../src/ui/kingdom-view.js';
+
+const town = (width, height = heightOf(width)) => viewOf(width, height, { half: startHalf(width), x: 12.2, y: 12.2 });
 
 // Every building on the land, and no place used twice.
 function assertSound(layout) {
-  const used = new Map();
+  const used = new Map(layout.walls.map((at) => [at.join(' '), 'wall']));
+  assert.equal(used.size, layout.walls.length);
+  for (const at of layout.walls) assert.ok(onLand('wall', ...at));
   for (const { id, size } of BUILDINGS) {
     const { x, y } = layout[id];
     assert.ok(onLand(id, x, y), `${id} on the land`);
@@ -54,13 +59,13 @@ test('whatever is tried, nothing lands on another building or off the land', () 
 
 test('places: taken, free, on its own old place, off the land', () => {
   const layout = startLayout();
-  assert.equal(inTheWay(layout, 'forge', 6, 6), 'hall');
-  assert.equal(move(layout, 'forge', 6, 6), layout);
-  assert.ok(isFree(layout, 'hall', 5, 5), 'its own place is not in the way');
-  assert.ok(!isFree(layout, 'watchtower', -1, 0) && !isFree(layout, 'hall', 10, 0) && !isFree(layout, 'watchtower', 2.5, 0));
-  assert.deepEqual([keepOnLand('hall', 20, -3), keepOnLand('hall', 1.4, 2.6)], [{ x: 9, y: 0 }, { x: 1, y: 3 }]);
-  const after = move(layout, 'watchtower', 11, 11);
-  assert.deepEqual([buildingAt(after, 11, 11), buildingAt(after, 9, 9), buildingAt(layout, 9, 9), buildingAt(layout, 7, 7), buildingAt(layout, 8, 8)], ['watchtower', null, 'watchtower', 'hall', null]);
+  assert.equal(inTheWay(layout, 'forge', 12, 12), 'hall');
+  assert.equal(move(layout, 'forge', 12, 12), layout);
+  assert.ok(isFree(layout, 'hall', 11, 11), 'its own place is not in the way');
+  assert.ok(!isFree(layout, 'watchtower', -1, 0) && !isFree(layout, 'hall', 22, 0) && !isFree(layout, 'watchtower', 2.5, 0));
+  assert.deepEqual([keepOnLand('hall', 40, -3), keepOnLand('hall', 1.4, 2.6)], [{ x: 21, y: 0 }, { x: 1, y: 3 }]);
+  const after = move(layout, 'watchtower', 23, 23);
+  assert.deepEqual([buildingAt(after, 23, 23), buildingAt(after, 15, 15), buildingAt(layout, 15, 15), buildingAt(layout, 13, 13), buildingAt(layout, 14, 14), buildingAt(layout, 16, 16)], ['watchtower', null, 'watchtower', 'hall', null, 'wall']);
 });
 
 test('drawn from back to front: what stands in front of a block comes after it', () => {
@@ -74,33 +79,101 @@ test('drawn from back to front: what stands in front of a block comes after it',
       const beside = x >= at.x + size[a] || y >= at.y + size[a]; // in front on one side
       const covers = x + size[b] > at.x && y + size[b] > at.y; // and not behind on the other
       if (!beside || !covers) continue;
-      const order = backToFront({ ...startLayout(), [a]: at, [b]: { x, y } });
+      const order = backToFront({ ...startLayout(), [a]: at, [b]: { x, y } }).map((one) => one.id);
       assert.ok(order.indexOf(a) < order.indexOf(b), `${b} on ${x} ${y} in front of ${a}`);
     }
   }
 });
 
+test('walls: lines, how many there are, taking away and moving a row', () => {
+  const layout = startLayout();
+  assert.deepEqual(START_WALLS.length, layout.walls.length);
+  assert.deepEqual([1, 2, 5].map((hall) => wallsAllowed({ hall })), [60, 70, 100]);
+  assert.deepEqual(lineOf([2, 3], [5, 4]), [[2, 3], [3, 3], [4, 3], [5, 3]]);
+  assert.deepEqual([lineOf([2, 3], [1, 0]).length, lineOf([2, 3], [2, 3])], [4, [[2, 3]]]);
+  const built = buildWalls(layout, lineOf([0, 12], [23, 12]), 60);
+  assertSound(built);
+  assert.ok(isLayout(built) && !hasWall(built, 12, 12) && hasWall(built, 0, 12));
+  assert.equal(buildWalls(layout, lineOf([0, 0], [23, 0]), 12).walls.length, 12, 'only as many as there are');
+  assert.equal(buildWalls(layout, [[16, 16], [-1, 4], [12, 12], [2.5, 1]], 60), layout, 'nothing is free there');
+  assert.equal(takeWalls(layout, [[0, 0]]), layout);
+  assert.equal(takeWalls(layout, [[16, 16], [16, 15]]).walls.length, 7);
+  const row = rowOf(layout, 16, 12);
+  assert.deepEqual([row.length, rowOf(layout, 16, 16).length, rowOf(layout, 14, 16).length], [6, 6, 4]);
+  const moved = moveWalls(layout, row, 1, 0);
+  assertSound(moved);
+  assert.ok(hasWall(moved, 17, 11) && !hasWall(moved, 16, 16) && moved.walls.length === 9);
+  assert.equal(moveWalls(layout, row, -5, 0), layout, 'into the hall');
+  assert.equal(moveWalls(layout, row, 8, 0), layout, 'off the land');
+  assert.equal(inTheWay(layout, 'forge', 15, 15), 'watchtower');
+  assert.equal(inTheWay(layout, 'forge', 16, 12), 'wall');
+});
+
+test('an old town moves to the middle of the bigger land, with its walls', () => {
+  const small = (wall9) => {
+    const { walls, ...places } = startLayout();
+    const old = Object.fromEntries(Object.entries(places).map(([id, { x, y }]) => [id, { x: x - 6, y: y - 6 }]));
+    walls.forEach(([x, y], i) => { old[i === 8 ? wall9 : `wall${i + 1}`] = { x: x - 6, y: y - 6 }; });
+    return old;
+  };
+  for (const last of ['wall9', 'gate']) {
+    const mended = mendLayout({ ...small(last), forge: { x: 10, y: 0 }, wall3: { x: 0, y: 11 } }, 60);
+    assertSound(mended);
+    assert.deepEqual([mended.forge, mended.hall, mended.walls.length, hasWall(mended, 6, 17)], [{ x: 16, y: 6 }, { x: 11, y: 11 }, 9, true], last);
+    assert.deepEqual(mendLayout(mended, 60), mended, 'only once');
+  }
+});
+
+test('walls from a save that cannot be right are left out, and the town stays', () => {
+  const good = move(startLayout(), 'forge', 0, 0);
+  const walls = [[5, 5], [5, 5], [12, 12], [-1, 0], [24, 0], [1.5, 2], ['3', 3], null, 7, [], {}, [6, 5]];
+  assert.deepEqual(mendLayout({ ...good, walls }, 60), { ...good, walls: [[5, 5], [6, 5]] });
+  assert.deepEqual(mendLayout({ ...good, walls: lineOf([0, 20], [23, 20]) }, 10).walls.length, 10);
+  assert.deepEqual(mendLayout({ ...good, walls: [] }, 60).walls, []);
+});
+
 test('the picture: a place goes to the screen and back, a finger finds the block that is seen', () => {
   const layout = startLayout();
   for (const width of [280, 700]) {
-    const view = viewOf(width);
-    for (const [x, y] of [[0, 0], [3.5, 9.25], [12, 12]]) {
+    const view = town(width);
+    for (const [x, y] of [[0, 0], [3.5, 9.25], [24, 24]]) {
       const back = toLand(view, ...toScreen(view, x, y));
       assert.ok(Math.abs(back[0] - x) < 1e-9 && Math.abs(back[1] - y) < 1e-9);
     }
-    for (const b of BUILDINGS.filter((one) => !one.wall)) {
+    for (const b of BUILDINGS) {
       const { x, y } = layout[b.id];
       const roof = toScreen(view, x + b.size / 2, y + b.size / 2, tallOf(b));
-      assert.equal(buildingUnder(view, layout, ...roof), b.id);
-      assert.ok(roof[1] > 0);
+      assert.equal(thingUnder(view, layout, ...roof).id, b.id);
     }
-    assert.equal(buildingUnder(view, layout, 1, 1), null);
+    assert.deepEqual(thingUnder(view, layout, ...toScreen(view, 16.5, 16.5, tallOf(WALL))), { id: 'wall', x: 16, y: 16 });
+    assert.equal(thingUnder(view, layout, ...toScreen(view, 3, 3)), null);
+  }
+});
+
+test('zooming keeps what is under the finger, and nobody sees the end of the world', () => {
+  let seed = 11;
+  const random = (n) => (seed = (seed * 48271) % 2147483647) % n;
+  for (const [width, height] of [[280, 252], [900, 576], [540, 224]]) {
+    let view = town(width, height);
+    const [x, y] = toLand(view, 100, 120);
+    const [px, py] = toScreen(zoomed(view, 1.2, 100, 120), x, y);
+    assert.ok(Math.abs(px - 100) < 1e-6 && Math.abs(py - 120) < 1e-6);
+    for (let i = 0; i < 600; i++) {
+      view = random(2) ? panned(view, random(900) - 450, random(900) - 450) : zoomed(view, 0.5 + random(150) / 100, random(width), random(height));
+      assert.ok(view.half >= farthest(width, height) - 1e-9 && view.half <= CLOSEST);
+      assert.ok(view.middle - WORLD.side * view.half <= 1e-6 && view.middle + WORLD.side * view.half >= width - 1e-6);
+      assert.ok(view.top + WORLD.top * view.half <= 1e-6 && view.top + WORLD.bottom * view.half >= height - 1e-6);
+    }
+    const far = viewOf(width, height, { half: 0, x: 12, y: 12 });
+    for (const [a, b] of [[0, 24], [24, 0]]) { const [sx] = toScreen(far, a, b); assert.ok(sx >= -1 && sx <= width + 1, 'the whole land can be seen'); }
+    const { x: mx, y: my } = middleOf(viewOf(width, height, { half: 20, x: 12, y: 13 }));
+    assert.ok(Math.abs(mx - 12) < 1e-6 && Math.abs(my - 13) < 1e-6);
   }
 });
 
 test('names never cover each other and stay in the picture, and the chosen one always has its name', () => {
   for (const width of [280, 340, 700]) for (const { id, name } of BUILDINGS) {
-    const view = viewOf(width);
+    const view = viewOf(width, heightOf(width), { half: startHalf(width), x: startLayout()[id].x, y: startLayout()[id].y });
     const labels = placeLabels(view, startLayout(), id, (words) => words.length * 7);
     assert.equal(labels[0].words, name);
     labels.forEach((a, i) => {
@@ -119,6 +192,7 @@ function setup(t) {
   part('kingdom-land').scrollIntoView = () => {};
   const game = { gold: 0, kingdom: freshKingdom() };
   const clock = { now: 1e12 };
+  window.innerHeight = 900;
   const page = createKingdomPage({
     now: () => clock.now,
     onLayout(layout) { game.kingdom.layout = layout; },
@@ -132,32 +206,41 @@ function setup(t) {
     page.update(game);
     return event;
   };
-  const view = viewOf(340);
-  const tap = (x, y, up = 0) => { const [offsetX, offsetY] = toScreen(view, x, y, up); send('kingdom-view', 'click', { offsetX, offsetY }); };
-  const hover = (x, y) => { const [offsetX, offsetY] = toScreen(view, x, y); send('kingdom-view', 'pointermove', { offsetX, offsetY, pointerType: 'mouse' }); };
+  // The hall is in the middle when the page opens. look.view follows what the test does to the picture.
+  const view = viewOf(340, heightOf(340, 900), { half: startHalf(340), x: 12.2, y: 12.2 });
+  const at = (x, y, up = 0) => { const [offsetX, offsetY] = toScreen(view, x, y, up); return { offsetX, offsetY }; };
+  const finger = (type, where, pointerId = 1, more = {}) => send('kingdom-view', `pointer${type}`, { pointerId, pointerType: 'touch', button: 0, ...where, ...more });
+  const tap = (x, y, up = 0) => { finger('down', at(x, y, up)); finger('up', at(x, y, up)); };
+  // up: how high on the building the finger is
+  const drag = (from, to, up = 0) => {
+    finger('down', at(...from, up));
+    for (const part of [0.3, 0.7, 1]) finger('move', at(from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part, up));
+    finger('up', at(...to, up));
+  };
+  const hover = (x, y) => finger('move', at(x, y), 9, { pointerType: 'mouse' });
   const pick = (id) => send('kingdom-list', 'click', { target: { closest: () => ({ dataset: { id } }) } });
   const key = (name, more = {}) => send('kingdom-page', 'keydown', { key: name, ...more });
   const text = (id) => part(`kingdom-${id}`).textContent;
   // Time goes by: seconds of play.
   const play = (seconds) => { clock.now += seconds * 1000; page.update(game, runKingdom(game.kingdom, seconds, clock.now)); };
-  return { part, page, game, clock, count, tap, hover, pick, key, text, play, layout: () => game.kingdom.layout };
+  return { part, page, game, clock, count, at, finger, tap, drag, hover, pick, key, text, play, layout: () => game.kingdom.layout };
 }
 
 test('a tap on a block says what it will do, and a tap on a free place moves it', (t) => {
   const { part, layout, tap, text } = setup(t);
-  tap(9.5, 9.5, 2.5);
+  tap(15.5, 15.5, 2.5);
   assert.deepEqual([text('name'), text('group')], ['Watchtower', 'Defense']);
   assert.match(text('about'), /arrows/);
   assert.equal(part('kingdom-pick-watchtower').attributes['aria-pressed'], 'true');
   part('kingdom-move').onclick();
   assert.deepEqual([part('kingdom-move').hidden, part('kingdom-moving').hidden], [true, false]);
-  tap(6.5, 6.5);
+  tap(12.5, 12.5);
   assert.match(text('say'), /Lantern Hall is here/);
-  assert.deepEqual([layout().watchtower, part('kingdom-moving').hidden], [{ x: 9, y: 9 }, false], 'still moving');
-  tap(-1, 5);
+  assert.deepEqual([layout().watchtower, part('kingdom-moving').hidden], [{ x: 15, y: 15 }, false], 'still moving');
+  tap(-1, 10);
   assert.match(text('say'), /not on the land/);
-  tap(11.5, 0.5);
-  assert.deepEqual([layout().watchtower, part('kingdom-moving').hidden, text('say')], [{ x: 11, y: 0 }, true, 'Watchtower now stands on row 1, column 12.']);
+  tap(17.5, 6.5);
+  assert.deepEqual([layout().watchtower, part('kingdom-moving').hidden, text('say')], [{ x: 17, y: 6 }, true, 'Watchtower now stands on row 7, column 18.']);
   part('kingdom-back').onclick();
   assert.deepEqual(layout(), startLayout());
 });
@@ -171,27 +254,28 @@ test('moving with the keyboard: arrows, Put here, and Escape that keeps the page
   assert.equal(document.activeElement, part('kingdom-put'));
   assert.ok(key('Enter', { repeat: true }).defaultPrevented);
   for (let i = 0; i < 5; i++) assert.ok(key('ArrowUp').defaultPrevented);
-  assert.equal(text('say'), 'Free: row 1, column 11.');
-  for (let i = 0; i < 4; i++) key('ArrowDown');
-  assert.match(text('say'), /^Not free, Wall 1 is here/);
+  assert.equal(text('say'), 'Free: row 3, column 17.');
+  for (let i = 0; i < 8; i++) key('ArrowDown');
+  assert.match(text('say'), /^Not free, Wall is here/);
   part('kingdom-put').onclick();
-  assert.deepEqual(layout().forge, { x: 10, y: 1 });
+  assert.deepEqual(layout().forge, { x: 16, y: 7 });
   assert.ok(key('Escape').defaultPrevented);
   assert.deepEqual([part('kingdom-moving').hidden, document.activeElement], [true, part('kingdom-move')]);
   assert.ok(!key('Escape').defaultPrevented, 'now it closes the page');
   part('kingdom-move').onclick();
   part('kingdom-ArrowUp').onclick();
   part('kingdom-put').onclick();
-  assert.deepEqual(layout().forge, { x: 10, y: 0 });
+  assert.deepEqual(layout().forge, { x: 16, y: 6 });
 });
 
 test('the mouse shows the place first, and nothing is drawn while nothing changes', (t) => {
   const { part, page, game, layout, count, hover, text } = setup(t);
-  hover(1, 1);
+  hover(7, 7);
   part('kingdom-move').onclick();
-  hover(1.5, 1.5);
-  assert.match(text('say'), /^Not free, Storehouse is here: row 1, column 1/);
+  hover(7.5, 7.5);
+  assert.match(text('say'), /^Not free, Storehouse is here: row 7, column 7/);
   assert.deepEqual(layout(), startLayout());
+  page.update(game);
   const before = count.drawn;
   for (let i = 0; i < 50; i++) page.update(game);
   assert.equal(count.drawn, before);
@@ -256,10 +340,10 @@ test('the reasons are exact, and a building of later has none', (t) => {
 test('opening the page collects by itself, and the layout is the one of the game', (t) => {
   const { page, game, text } = setup(t);
   runKingdom(game.kingdom, 60, 0);
-  game.kingdom.layout = move(game.kingdom.layout, 'watchtower', 11, 11);
+  game.kingdom.layout = move(game.kingdom.layout, 'watchtower', 23, 23);
   page.open(game);
   assert.deepEqual([text('news'), game.kingdom.stock], ['Came in: 10 wood and 10 stone.', { wood: 10, stone: 10 }]);
-  assert.deepEqual(game.kingdom.layout.watchtower, { x: 11, y: 11 });
+  assert.deepEqual(game.kingdom.layout.watchtower, { x: 23, y: 23 });
 });
 
 test('a sign shows what can be upgraded and how long the work still takes, and the page opens on it', (t) => {
@@ -285,10 +369,77 @@ test('a sign shows what can be upgraded and how long the work still takes, and t
   assert.equal(text('say').length > 0, true);
 });
 
-test('all walls share one button, and every press shows the next one', (t) => {
-  const { part, pick, text } = setup(t);
-  assert.doesNotMatch(part('kingdom-list').innerHTML, /kingdom-pick-wall\d/);
-  const seen = Array.from({ length: 10 }, () => { pick('walls'); return text('name'); });
-  assert.deepEqual([seen[0], seen[8], seen[9]], ['Wall 1', 'Wall 9', 'Wall 1']);
-  assert.deepEqual([part('kingdom-pick-walls').attributes['aria-pressed'], text('tag-walls')], ['true', '1 of 9']);
+test('dragging: the land goes along with the finger, and a chosen building can be dragged to its new place', (t) => {
+  const { layout, tap, drag, at, finger, part, text } = setup(t);
+  tap(15.5, 15.5, 2.5);
+  drag([15.5, 15.5], [18.5, 13.5], 2.5);
+  assert.deepEqual([layout().watchtower, text('say'), part('kingdom-moving').hidden], [{ x: 18, y: 13 }, 'Watchtower now stands on row 14, column 19.', true]);
+  drag([18.5, 13.5], [12.5, 12.5], 2.5);
+  assert.deepEqual([layout().watchtower, text('say')], [{ x: 18, y: 13 }, 'Lantern Hall is there, so Watchtower stays where it was.']);
+  finger('down', at(18.5, 13.5, 2)); finger('move', at(17.5, 18.5)); finger('cancel', at(17.5, 18.5));
+  assert.deepEqual(layout().watchtower, { x: 18, y: 13 }, 'a stopped finger moves nothing');
+  part('kingdom-undo').onclick();
+  assert.deepEqual([layout(), part('kingdom-undo').hidden], [startLayout(), true]);
+  drag([8.5, 13], [10.5, 13]); // the Boss Gate, which was not chosen
+  assert.deepEqual(layout(), startLayout(), 'only the picture moved');
+  tap(15.5, 15.5, 2.5);
+  assert.notEqual(text('name'), 'Watchtower', 'it is not there any more');
+});
+
+test('building walls: a line, a tap, taking away, undo, and never too many', (t) => {
+  const { layout, game, part, tap, drag, finger, at, text } = setup(t);
+  assert.equal(text('walls'), 'Walls: 51 left');
+  part('kingdom-walls').onclick();
+  assert.deepEqual([part('kingdom-moving').hidden, part('kingdom-taking').hidden, text('cancel')], [false, false, 'Done']);
+  drag([12.5, 18.5], [17.5, 18.7]);
+  assert.deepEqual([layout().walls.length, text('say'), text('walls')], [15, '6 pieces built, 45 left.', 'Walls: 45 left']);
+  tap(14.5, 18.5);
+  assert.deepEqual([layout().walls.length, text('say')], [14, '1 piece taken back, 46 left.']);
+  tap(14.5, 18.5);
+  assert.equal(layout().walls.length, 15);
+  tap(12.5, 12.5);
+  assert.match(text('say'), /Lantern Hall is here/);
+  finger('down', at(12.5, 19.5)); finger('move', at(15.5, 19.5)); finger('down', at(16.5, 20.5), 2); finger('up', at(15.5, 19.5)); finger('up', at(16.5, 20.5), 2);
+  assert.equal(layout().walls.length, 15, 'a second finger turns the line into a zoom');
+  part('kingdom-taking').onclick();
+  drag([12.5, 18.5], [17.5, 18.5]);
+  assert.deepEqual([layout().walls.length, text('say')], [9, '6 pieces taken back, 51 left.']);
+  part('kingdom-undo').onclick();
+  assert.equal(layout().walls.length, 15);
+  part('kingdom-taking').onclick();
+  game.kingdom.layout = buildWalls(layout(), Array.from({ length: 200 }, (_, i) => [i % 24, Math.floor(i / 24)]), 58);
+  drag([12.5, 19.5], [17.5, 19.5]);
+  assert.deepEqual([layout().walls.length, text('say')], [60, '2 pieces built, 0 left.']);
+  tap(12.5, 20.5);
+  assert.match(text('say'), /^No pieces left/);
+  part('kingdom-cancel').onclick();
+  assert.deepEqual([part('kingdom-moving').hidden, part('kingdom-taking').hidden], [true, true]);
+});
+
+test('walls with the keyboard only', (t) => {
+  const { layout, part, key, text } = setup(t);
+  part('kingdom-walls').onclick();
+  key('ArrowUp');
+  assert.match(text('say'), /Lantern Hall is here/);
+  for (let i = 0; i < 6; i++) key('ArrowDown');
+  assert.match(text('say'), /^Free/);
+  part('kingdom-put').onclick();
+  assert.equal(layout().walls.length, 10);
+  assert.ok(key('Escape').defaultPrevented);
+  assert.equal(part('kingdom-moving').hidden, true);
+});
+
+test('a wall that is tapped: move it, its whole row, or take it away', (t) => {
+  const { layout, part, tap, drag, text } = setup(t);
+  tap(16.5, 13.5, 0.6);
+  assert.deepEqual([text('name'), part('kingdom-row').hidden, part('kingdom-take').hidden], ['Wall', false, false]);
+  part('kingdom-row').onclick();
+  assert.deepEqual([text('name'), part('kingdom-row').hidden], ['Wall, a row of 6', true]);
+  drag([16.5, 13.5], [17.5, 13.5]);
+  assert.ok(hasWall(layout(), 17, 11) && hasWall(layout(), 17, 16) && !hasWall(layout(), 16, 13));
+  assert.match(text('say'), /^The row of 6 now stands on/);
+  drag([17.5, 13.5], [13.5, 13.5]);
+  assert.match(text('say'), /is there, so the row stays where it was/);
+  part('kingdom-take').onclick();
+  assert.deepEqual([layout().walls.length, text('name'), part('kingdom-take').hidden], [3, 'Lantern Hall', true]);
 });
