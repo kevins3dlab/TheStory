@@ -29,7 +29,7 @@ export const TRICKS = {
 const boss = (name, size, trick = null, more = {}) => ({
   name, hp: 405, armor: 0.25, atk: 21, speed: 40, attackEvery: 1.5, exp: 90, gold: 80, size, room: 100, boss: true, trick, ...more,
 });
-// What a trick makes harder is taken away here, so every boss is about as hard as Old Stump would be on that stage. Measured with many squads.
+// What a trick makes harder is taken away here. How hard the boss of each stage is in the end: BOSS_ATK in monsters.js.
 const QUICK = { attackEvery: 1, atk: 14 };
 const THICK = { armor: 0.4, hp: 335 };
 const SLAMS = { atk: 16 };

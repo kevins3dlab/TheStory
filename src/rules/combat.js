@@ -235,14 +235,15 @@ function hurtAll(game, monster, power) {
 }
 
 // A daze, ice or a knockdown stops a bell and a slam.
-function silence(game, monster) {
+// bySkill: counts for the tip after a lost raid. A knockdown is not a skill.
+function silence(game, monster, bySkill = true) {
   if (monster.slamming) {
     stopSlam(monster);
     emit(game, { type: 'slamstop', monster: monster.id, x: monster.x });
     return;
   }
   stopRinging(monster);
-  game.raid.stopped++;
+  if (bySkill) game.raid.stopped++;
   emit(game, { type: 'ringstop', monster: monster.id, x: monster.x });
 }
 
@@ -257,7 +258,7 @@ function knockDown(game, monster) {
   if (!goesDown(monster)) return;
   const { id, x } = monster;
   emit(game, { type: 'stagger', monster: id, x, time: STAGGER.time });
-  if (windsUp(monster)) silence(game, monster);
+  if (windsUp(monster)) silence(game, monster, false);
   if (monster.shell) shellBreaks(game, monster);
   const event = trickFalls(monster);
   if (event) showTrick(game, monster, event);

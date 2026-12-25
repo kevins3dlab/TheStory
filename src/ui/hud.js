@@ -171,6 +171,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAg
     if (e.type === 'raidstart') return `The raid begins: ${raidTitle(e.id, e.level)}.`;
     if (e.type === 'ringing') return 'It is about to ring! A daze or ice stops it.';
     if (e.type === 'stagger') return 'Staggered! It is down and takes more damage. Hit it now!';
+    if (e.type === 'staggerend') return 'It is back up.';
     if (e.type === 'ringstop') return 'Stopped! It is dazed.';
     if (e.type === 'shell') return 'It rang and put on its shell. Cracks break it, poison and bleeding go through.';
     if (e.type === 'shellbreak') return 'The shell is broken. It takes more damage now.';
@@ -277,7 +278,9 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAg
     const fresh = events.filter((e) => e.type === 'drop');
     showDrops(fresh);
     // A boss drops its item in the same moment as the stage ends, so both go in one line.
-    const words = events.map((e) => news(e, game)).filter(Boolean).slice(-1);
+    // A knockdown also stops a bell or breaks a shell, and it is the bigger news.
+    const fell = events.filter((e) => e.type === 'stagger');
+    const words = (fell.length ? fell : events).map((e) => news(e, game)).filter(Boolean).slice(-1);
     // Heroes with the same EXP learn theirs in the same moment, so all of them go in one line. It only comes once.
     const learned = events.filter((e) => e.type === 'passive').map((e) => PASSIVES[e.passive].name);
     if (learned.length) words.splice(0, words.length, `New ${learned.length > 1 ? 'passives' : 'passive'}: ${learned.join(', ')}. See Heroes.`);

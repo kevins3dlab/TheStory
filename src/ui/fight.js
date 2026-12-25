@@ -57,6 +57,7 @@ export function createFightView(canvas) {
   let shake = 0;
   let motion = {}; // per hero or monster: how far through a swing or flash they are
   let banner = null;
+  const lying = new Set(); // the bosses that are knocked down
   let fade = 0;
 
   function resize() {
@@ -198,7 +199,7 @@ export function createFightView(canvas) {
       case 'shatter': add({ kind: 'shatter', x: e.x, up: heartOf(monster), radius: e.radius, life: 0.7 }); break;
       case 'helperheal': if (e.amount) text(`heal ${e.helper}`, e.x, GROUND - 58, `+${e.amount}`, '#9bea94', 13); break;
       case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
-      case 'defeat': delete motion[e.monster]; add({ kind: 'puff', x: e.x, monster: e.kind, dir: e.dir, life: 0.6 }); break;
+      case 'defeat': delete motion[e.monster]; add({ kind: 'puff', lay: lying.delete(e.monster), size: MONSTERS[e.kind].size, x: e.x, monster: e.kind, dir: e.dir, life: 0.6 }); break;
       case 'chesthit': moving('chest').flash = 1; break;
       case 'chestopen':
         delete motion.chest;
@@ -626,13 +627,9 @@ export function createFightView(canvas) {
     ctx.save();
     ctx.translate(wound && !lessMotion.matches ? Math.sin(time * 40) * wound * 2.5 : 0, -lunge * Math.min(16, away * 0.2) - wound * 16);
     ctx.scale(-monster.dir, hiding > 0 ? 0.72 : 1);
-    if (down) { // tips over backwards, lies there, and gets up in the last moment
-      const tip = Math.min(1, (down.downAll - down.downFor) / 0.3, down.downFor / 0.4);
-      ctx.translate(-size * 0.32, 0); // on its back foot, so nothing sinks into the road
-      ctx.rotate(-tip * 0.42);
-      ctx.translate(size * 0.32, 0);
-    }
-    drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * (monster.kind === 'drownedBell' ? 0.35 : 0.75), ringing: monster.ringing ? 1 - monster.ringing.left / monster.ringing.all : 0, shell: !!monster.shell, open: monster.openFor > 0 });
+    lying[down ? 'add' : 'delete'](monster.id);
+    if (down) tipOver(size, Math.min(1, (down.downAll - down.downFor) / 0.3, down.downFor / 0.4)); // lies there, and gets up in the last moment
+    drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * (monster.boss ? 0.35 : 0.75), ringing: monster.ringing ? 1 - monster.ringing.left / monster.ringing.all : 0, shell: !!monster.shell, open: monster.openFor > 0 });
     ctx.restore();
     if (hiding > 0) drawShelter(size);
     if (monster.chilledFor > 0) glow(ctx, 0, -size / 2, size * 0.75, 0.55, '120,205,255');
@@ -652,6 +649,13 @@ export function createFightView(canvas) {
       }
     }
     ctx.restore();
+  }
+
+  // Backwards, on its back foot, so nothing sinks into the road. far: 0 to 1.
+  function tipOver(size, far) {
+    ctx.translate(-size * 0.32, 0);
+    ctx.rotate(-far * 0.42);
+    ctx.translate(size * 0.32, 0);
   }
 
   // Two bright arcs over a boss that hides: hits bounce off.
@@ -910,6 +914,7 @@ export function createFightView(canvas) {
     ctx.globalAlpha = 1 - t;
     ctx.save();
     ctx.scale(-e.dir * (1 - t * 0.5), 1 - t * 0.7);
+    if (e.lay) tipOver(e.size, 1);
     drawMonster(ctx, e.monster, { time: STILL, dazed: true, flash: 0.5 });
     ctx.restore();
     ctx.fillStyle = '#ffe2a0';

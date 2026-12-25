@@ -250,7 +250,7 @@ test('raid: a knockdown stops the ringing and breaks the shell', () => {
   run(game, 0.2, quiet);
   assert.ok(boss.ringing);
   const seen = [...down(game, boss), ...run(game, STAGGER.time, quiet)];
-  assert.deepEqual([of(seen, 'ringstop').length, of(seen, 'ring').length, game.raid.stopped, boss.ringing], [1, 0, 1, null]);
+  assert.deepEqual([of(seen, 'ringstop').length, of(seen, 'ring').length, game.raid.stopped, boss.ringing], [1, 0, 0, null], 'stopped only counts skills');
   Object.assign(boss, { shell: { left: 9, all: 9 }, ringIn: 99 });
   assert.equal(of(down(game, boss), 'shellbreak').length, 1);
   assert.deepEqual([boss.shell, game.raid.broken], [null, 1]);

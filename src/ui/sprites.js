@@ -222,12 +222,27 @@ function puppet(ctx, flash = 0, dye = null) {
 
 // Draws a character as one solid body and not as a pile of cut-outs: first the outlines of all parts, then all parts on top.
 // So the strong line only goes around the whole character. draw(brushes, ctx) is called twice and has to do the same both times.
-// See-through characters get no outline, it would show through them.
 const nothing = new Proxy(() => nothing, { get: (_, name) => (name === Symbol.toPrimitive ? () => 1 : nothing), set: () => true });
 // Items stand out: a weapon, a shield, a big hat or what a boss wears on its head has a strong line of its own, also in front of the body.
 const ITEMS = /^(sword|shield|staff|bow|dagger|axe|crossbow|mage hat|witch hat|wear (?!flames).+)$/;
+let layer = null; // one canvas for everybody who is see-through
 function whole(ctx, flash, draw) {
-  const solid = ctx.globalAlpha === undefined || ctx.globalAlpha > 0.99;
+  if (ctx.globalAlpha < 0.99) { // painted solid on a canvas of its own first, so the outline does not show through
+    const { width, height } = ctx.canvas;
+    layer ??= blank(width, height);
+    if (layer.width !== width || layer.height !== height) Object.assign(layer, { width, height });
+    const own = layer.getContext('2d');
+    own.setTransform(1, 0, 0, 1, 0, 0);
+    own.clearRect(0, 0, width, height);
+    own.setTransform(ctx.getTransform());
+    own.globalAlpha = 1;
+    whole(own, flash, draw);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(layer, 0, 0);
+    ctx.restore();
+    return;
+  }
   const { sharp: full, at } = puppet(ctx);
   const sharp = full > 3 ? full / 2 : full;
   const line = (name) => {
@@ -235,10 +250,10 @@ function whole(ctx, flash, draw) {
     const art = outline(name, sharp);
     ctx.drawImage(art, boxes[name].x, boxes[name].y, art.width / sharp, art.height / sharp);
   };
-  if (solid) draw(() => ({ put: line, at }), nothing);
+  draw(() => ({ put: line, at }), nothing);
   draw((dye) => {
     const k = puppet(ctx, flash, dye);
-    return { at, put(name) { if (solid && ITEMS.test(name)) line(name); k.put(name); } };
+    return { at, put(name) { if (ITEMS.test(name)) line(name); k.put(name); } };
   }, ctx);
 }
 
@@ -1749,10 +1764,10 @@ export function drawChest(ctx, { worn = 0, flash = 0, time = 0 }) {
 // calm is for people who asked for less motion: the chest stands open and only fades.
 export function drawOpenChest(ctx, t, calm = false) {
   const p = calm ? 0.3 : 1 - (1 - t) ** 3;
-  const before = ctx.globalAlpha;
-  const k = puppet(ctx);
   ctx.save();
-  ctx.globalAlpha = before * Math.min(1, (1 - t) * 2.5);
+  ctx.globalAlpha *= Math.min(1, (1 - t) * 2.5);
+  whole(ctx, 0, (brushes, ctx) => {
+  const k = brushes();
   glow(ctx, 0, -28, 62, 0.9 * (1 - t), GLOW.amber);
   const light = ctx.createLinearGradient(0, -25, 0, -25 - p * 95);
   light.addColorStop(0, 'rgba(255,226,150,.6)');
@@ -1770,6 +1785,7 @@ export function drawOpenChest(ctx, t, calm = false) {
       ctx.beginPath(); ctx.arc(Math.cos(a) * far, -26 + Math.sin(a) * far + t * t * 26, 3 * (1 - t) + 0.6, 0, 7); ctx.fill();
     }
   }
+  });
   ctx.restore();
 }
 
