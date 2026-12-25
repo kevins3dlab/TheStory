@@ -55,8 +55,8 @@ test('a version 1 save keeps everything and starts with an empty bag', () => {
     stage: 11, fight: 4, gold: 4321, repeat: true, lineup: ['mage', 'fighter', 'archer'],
     heroes: Object.fromEntries(['fighter', 'mage', 'archer'].map((cls) => [cls, { cls, level: 25, exp: 600, equipped: [null, null, null, null] }])),
   };
-  const { bag, nextItem, cleared, best, began, auto, chest, kingdom, ...rest } = sanitise(old);
-  assert.deepEqual(kingdom, freshProgress().kingdom);
+  const { bag, nextItem, cleared, best, began, auto, chest, kingdom, raids, ...rest } = sanitise(old);
+  assert.deepEqual([kingdom, raids], [freshProgress().kingdom, freshProgress().raids]);
   assert.deepEqual([bag, nextItem, cleared, best, began, auto, chest], [[], 1, 10, {}, null, true, { count: 0, exp: 0, stage: null }]);
   for (const hero of Object.values(rest.heroes)) {
     assert.deepEqual([hero.gear, hero.manual], [noGear(), []]);

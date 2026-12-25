@@ -49,6 +49,25 @@ export function isLayout(raw) {
   return there && BUILDINGS.every(({ id }) => !inTheWay(raw, id, raw[id].x, raw[id].y));
 }
 
+// A layout from a save, repaired if possible. Buildings that are newer than the save get a free place, as close as possible to their own,
+// and nothing else moves. If anything else is wrong, or there is no free place, everything goes back to the start.
+export function mendLayout(raw) {
+  const keep = Object.fromEntries(BUILDINGS.map(({ id }) => [id, { x: raw?.[id]?.x, y: raw?.[id]?.y }]));
+  if (isLayout(keep)) return keep;
+  const away = { x: -LAND, y: -LAND }; // in nobody's way
+  const newer = BUILDINGS.filter((b) => b.since);
+  for (const { id } of newer) keep[id] = away;
+  const old = BUILDINGS.filter((b) => !b.since);
+  if (!old.every(({ id }) => isFree(keep, id, keep[id].x, keep[id].y))) return startLayout();
+  for (const b of newer) {
+    const spots = Array.from({ length: LAND * LAND }, (_, i) => ({ x: i % LAND, y: Math.floor(i / LAND) })).filter(({ x, y }) => isFree(keep, b.id, x, y));
+    if (!spots.length) return startLayout();
+    const far = ({ x, y }) => Math.hypot(x - b.x, y - b.y);
+    keep[b.id] = spots.reduce((a, one) => (far(one) < far(a) ? one : a));
+  }
+  return keep;
+}
+
 // The order to draw in, so that what stands in front covers what stands behind. Right for sizes 1 to 3.
 export function backToFront(layout) {
   const depth = ({ id, size }) => layout[id].x + layout[id].y + size;
@@ -61,8 +80,9 @@ export const WORKING = BUILDINGS.filter((b) => b.levels).map((b) => b.id); // th
 export const GOODS = Object.fromEntries(BUILDINGS.filter((b) => b.makes).map((b) => [b.makes, b.id])); // { wood: 'lumber', stone: 'quarry' }
 const each = (count) => Object.fromEntries(Object.keys(GOODS).map((good) => [good, count(good)]));
 
+export const startLevel = (id) => BY_ID[id].start ?? 1; // 0: it has to be built first
 export const freshKingdom = () => ({
-  stock: each(() => 0), camps: each(() => 0), levels: Object.fromEntries(WORKING.map((id) => [id, 1])), work: null, layout: startLayout(),
+  stock: each(() => 0), camps: each(() => 0), levels: Object.fromEntries(WORKING.map((id) => [id, startLevel(id)])), work: null, layout: startLayout(),
 });
 
 // A copy to save or to play on. The camps are kept in whole numbers.
@@ -97,12 +117,12 @@ export function collect(kingdom) {
   return { came, stays: each((good) => Math.floor(kingdom.camps[good])) };
 }
 
-// The boss of a cleared stage leaves wood and stone. It goes to the Storehouse, then to the camps while there is room.
-// Gives back { wood, stone, waits, left }: what was in it, how much went to the camps, and how much there was no room for.
-export function takeBundle(kingdom, stage) {
-  const amount = BUNDLE.first + BUNDLE.each * (stage - 1);
+// goods: { wood, stone }. They go to the Storehouse, then to the camps while there is room.
+// Gives back { waits, left }: how much went to the camps, and how much there was no room for.
+export function takeGoods(kingdom, goods) {
   let [waits, left] = [0, 0];
   for (const good of Object.keys(GOODS)) {
+    const amount = goods[good];
     const stored = Math.min(amount, storeHolds(kingdom) - kingdom.stock[good]);
     const piled = Math.min(amount - stored, Math.floor(campHolds(kingdom, good) - kingdom.camps[good]));
     kingdom.stock[good] += stored;
@@ -110,7 +130,13 @@ export function takeBundle(kingdom, stage) {
     waits += piled;
     left += amount - stored - piled;
   }
-  return { ...each(() => amount), waits, left };
+  return { waits, left };
+}
+
+// The boss of a cleared stage leaves wood and stone. Gives back what was in it, and waits and left.
+export function takeBundle(kingdom, stage) {
+  const goods = each(() => BUNDLE.first + BUNDLE.each * (stage - 1));
+  return { ...goods, ...takeGoods(kingdom, goods) };
 }
 
 // ---------- upgrades ----------

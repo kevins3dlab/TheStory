@@ -38,6 +38,13 @@ export function rollDrop(stage, boss, random, joined = STARTING_LINEUP) {
   return { type: pick(GEAR, 'weight', random, types), tier: tierAt(stage), rank: pick(RANKS, boss ? 'bossOdds' : 'odds', random) };
 }
 
+// The item of a boss raid. odds: a weight for each rank that is possible.
+export function rollPrize(tier, odds, random, joined) {
+  const types = Object.keys(GEAR).filter((type) => !GEAR[type].cls || joined.includes(GEAR[type].cls));
+  const ranks = Object.fromEntries(Object.entries(odds).map(([rank, weight]) => [rank, { weight }]));
+  return { type: pick(GEAR, 'weight', random, types), tier, rank: pick(ranks, 'weight', random) };
+}
+
 // ---------- the bag. Worn items are not in it ----------
 
 export const bagFull = (state) => state.bag.length >= bagSize(state);

@@ -172,6 +172,35 @@ const ART = {
       if (v >= 2) lanternsAlong(p, v, [0.6, 2.8, wall * 0.98], [2.2, 2.8, wall * 0.98]);
     },
   },
+  bossGate: {
+    tall: (v) => (v ? 1.95 + v * 0.12 : 1),
+    draw(p, v) {
+      p.box(0.08, 0.3, 1.92, 1.7, 0, 0.12, DARK_STONE, '#565e70');
+      if (!v) { // a ruin
+        p.box(0.2, 0.75, 0.6, 1.25, 0.12, 0.95, STONE); p.box(1.4, 0.75, 1.8, 1.25, 0.12, 0.5, STONE);
+        p.box(0.85, 1.3, 1.2, 1.55, 0.12, 0.32, '#7f8796'); p.rock(1.55, 1.52, 0.14); p.rock(0.55, 1.55, 0.1);
+        return;
+      }
+      const high = 1.2 + v * 0.1;
+      p.box(1.38, 0.7, 1.82, 1.3, 0.12, high, v >= 4 ? '#7b7396' : STONE);
+      // The way through: cold light behind it
+      p.face([p.P(0.6, 1, 0.12), p.P(1.4, 1, 0.12), p.P(1.4, 1, high), p.P(0.6, 1, high)], p.later ? '#1c2636' : '#1d5a70');
+      if (!p.later) {
+        p.face([p.P(0.72, 1, 0.12), p.P(1.28, 1, 0.12), p.P(1.28, 1, high * 0.8), p.P(1, 1, high * 0.94), p.P(0.72, 1, high * 0.8)], '#7deee6', 0);
+        p.shine(1, 1.05, high * 0.5, 1.5, 0.75, '84,228,240');
+      }
+      p.box(0.18, 0.7, 0.62, 1.3, 0.12, high, v >= 4 ? '#7b7396' : STONE);
+      p.box(0.06, 0.6, 1.94, 1.4, high, high + 0.24, DARK_STONE, STONE);
+      if (v >= 2) for (const x of [0.12, 1.56]) p.hip(x, 0.72, x + 0.32, 1.28, high + 0.24, 0.42, '#3d8f98');
+      // The sign of the bell
+      const up = high + 0.24;
+      p.cone(1, 1.02, 0.2, up, 0.4 + v * 0.02, GOLD);
+      p.ball(1, 1.02, up + 0.02, 0.08, '#6b4630');
+      if (v >= 3) for (const x of [0.4, 1.6]) p.left(1.3, x - 0.09, x + 0.09, high * 0.35, high * 0.88, p.tone('#2f8f98'));
+      for (const x of v >= 4 ? [0.2, 1.8] : v >= 1 ? [1.8] : []) p.lantern(x, 1.62, 0.42, 0.14);
+      if (v >= 5) { p.lantern(0.2, 1.5, high * 0.95, 0.12); p.lantern(1.95, 1.45, high * 0.95, 0.12); }
+    },
+  },
   lumber: {
     tall: (v) => 1.15 + v * 0.1,
     draw(p, v) {

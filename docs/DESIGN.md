@@ -52,10 +52,15 @@
   - A winding path of numbered stages, one area at a time. Shows cleared, next and locked stages, and each first-clear reward.
   - Side panel: selected stage, best clear time, highest stage cleared, and an Enter button that is disabled for locked stages.
   - Any cleared stage can be replayed.
-- Kingdom: small and real (step 11, part 1). Four buildings work, with levels 1 to 5: Lantern Hall, Lumber Camp, Stone Quarry and Storehouse. The others can be moved and are marked "Later". Costs, times and texts: src/data/kingdom.js, rules: src/rules/kingdom.js.
+- Kingdom: small and real (step 11, part 1). Five buildings work, with levels 1 to 5: Lantern Hall, Lumber Camp, Stone Quarry, Storehouse and the Boss Gate, which has to be built first. The others can be moved and are marked "Later". Costs, times and texts: src/data/kingdom.js, rules: src/rules/kingdom.js.
   - The hall limits the others and needs only wood, stone and gold itself. The size of the Storehouse slows down whoever only upgrades the hall.
   - Camps work only while the game is played, one upgrade at a time goes on while away. Finish times use the clock of the server.
   - Measured: first upgrade after about 2 minutes, level 2 everywhere after 15, level 3 after 1 to 2 hours, everything at level 5 after 18 to 23 hours of play (up to 25 for somebody who looks once an hour).
+- Boss raid (step 11, part 2): the Drowned Bell, five levels, opened by the level of the Boss Gate. Numbers: src/data/raids.js, rules: src/rules/raid.js, the armor of the shell: src/rules/effects.js.
+  - It rings after a warning of 3 seconds: a daze or ice stops it. The wave hits everybody and puts on a shell of armor. Three cracks break it, and poison and bleeding go through.
+  - Auto uses skills as in the stages, so it stops some of the ringing by luck. Playing by hand, or keeping one daze on Manual, is the better way.
+  - The stage waits and is not touched. A raid gives no EXP, no drops and nothing for the chest, only its reward. Loading the page during a raid goes back to the stage.
+  - The full reward comes once for every hour of play. With a full bag the item waits and is saved.
 - Fight window extras: a short message for each drop, bag button showing used and total space, bag shows how many drops of each gear type.
 - Chest: a gauge that fills while fighting, then becomes a button. Pressing it drops a chest in front of the squad, who break it for EXP and one item.
   - Built in step 2d: full after 260 monsters, a fifth of their EXP for every hero, an item with the odds of a boss. It never opens by itself.

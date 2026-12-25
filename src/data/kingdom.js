@@ -11,7 +11,8 @@ export const GROUPS = {
 // size: how many places wide and deep. x, y: the corner at the back where it starts. x runs down to the right, y down to the left.
 // short: the name where there is little room. How each one looks, and how tall it is: ui/kingdom-art.js.
 // later: it stands there and can be moved, but does nothing yet.
-// levels: only for buildings that work. The first entry is level 1, which everybody starts with.
+// levels: only for buildings that work. The first entry is level 1, which everybody starts with, or level 0 if start says so: then it is a ruin
+//   that has to be built first. since: the save version it came with. In an older save it gets a free place.
 //   wood, stone, gold and seconds: what it takes to get to this level. An upgrade to level 3 has to fit in a Storehouse of level 2, and so on.
 //   perMinute and holds (camps): how much they make while the game is played, and how much can pile up there.
 //   holds and moreBag (Storehouse): how much of each it keeps, and how many places the bag has on top of BAG_SIZE.
@@ -52,6 +53,14 @@ export const BUILDINGS = [
       { wood: 350, stone: 300, gold: 5000, seconds: 300, holds: 2000, moreBag: 20 },
       { wood: 1700, stone: 1500, gold: 45000, seconds: 2700, holds: 7000, moreBag: 30 },
       { wood: 6000, stone: 5500, gold: 350000, seconds: 10800, holds: 15000, moreBag: 40 },
+    ] },
+  { id: 'bossGate', name: 'Boss Gate', short: 'Boss Gate', group: 'center', size: 2, x: 2, y: 6, start: 0, since: 14, about: 'The way down to the Drowned Bell, a boss for the whole squad. Each level opens a harder raid with a better reward.',
+    levels: [
+      { wood: 100, stone: 100, gold: 1000, seconds: 60 },
+      { wood: 150, stone: 150, gold: 2500, seconds: 120 },
+      { wood: 400, stone: 400, gold: 8000, seconds: 300 },
+      { wood: 1700, stone: 1700, gold: 50000, seconds: 2700 },
+      { wood: 6000, stone: 6000, gold: 350000, seconds: 10800 },
     ] },
   { id: 'barracks', name: 'Barracks', short: 'Barracks', group: 'army', size: 2, x: 0, y: 4, later: true, about: 'Will train warriors. A higher level will unlock new kinds.' },
   { id: 'yard', name: 'Training Yard', short: 'Yard', group: 'army', size: 2, x: 0, y: 7, later: true, about: 'Will make each kind of warrior stronger.' },

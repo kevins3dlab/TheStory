@@ -1,22 +1,40 @@
 // Armor, cracks in it, the mark of the archer, and ice. rules/combat.js decides when they happen.
 import { CHILL, CRACKS, FREEZE, HEX, MARK, SHATTER } from '../data/effects.js';
 import { MONSTERS } from '../data/monsters.js';
+import { SHELL } from '../data/raids.js';
 
 // How a monster starts a fight.
-export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false, hexFor: 0, poison: null });
+export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false, hexFor: 0, poison: null, shell: null, openFor: 0 });
 
 const fullArmor = (monster) => MONSTERS[monster.kind].armor ?? 0;
-// The part of every hit that the armor takes away right now.
-export const armorOf = (monster) => Math.max(0, fullArmor(monster) - monster.cracks * CRACKS.each);
+// The part of every hit that the armor takes away right now, with the shell of a raid boss if it wears one.
+// past: goes right through that shell, as poison and bleeding do.
+export function armorOf(monster, past = false) {
+  const shell = past ? null : monster.shell;
+  return Math.max(0, fullArmor(monster) + (shell ? SHELL.armor : 0) - monster.cracks * CRACKS.each * (shell ? SHELL.crackTimes : 1));
+}
 
-// What is left of a hit. The armor also holds back a part of the extra damage of the mark.
-export const getsThrough = (monster, damage) => damage * (1 + (monster.markedFor > 0 ? MARK.more : 0)) * (1 - armorOf(monster));
+// What is left of a hit. The armor also holds back a part of the extra damage of the mark, and of a boss that lies open.
+export const getsThrough = (monster, damage, past = false) =>
+  damage * (1 + (monster.markedFor > 0 ? MARK.more : 0)) * (1 + (monster.openFor > 0 ? SHELL.more : 0)) * (1 - armorOf(monster, past));
 
 // Returns false if there is no armor to crack. One more crack than possible still starts the time again.
 export function crack(monster, count) {
   if (!count || !fullArmor(monster)) return false;
   monster.cracks = Math.min(CRACKS.most, monster.cracks + count);
   monster.cracksFor = CRACKS.time;
+  return true;
+}
+
+// The shell closes all cracks, so it has to be cracked from the start.
+export function putOnShell(monster) {
+  Object.assign(monster, { shell: { left: SHELL.time, all: SHELL.time }, openFor: 0, cracks: 0, cracksFor: 0 });
+}
+
+// After a crack: returns true if that was enough to break the shell. Then the monster lies open for a while.
+export function breaksShell(monster) {
+  if (!monster.shell || monster.cracks < SHELL.breaks) return false;
+  Object.assign(monster, { shell: null, openFor: SHELL.open });
   return true;
 }
 
@@ -60,5 +78,7 @@ export function fadeEffects(monster, dt) {
   monster.markedFor = Math.max(0, monster.markedFor - dt);
   monster.hexFor = Math.max(0, monster.hexFor - dt);
   monster.cracksFor = Math.max(0, monster.cracksFor - dt);
+  monster.openFor = Math.max(0, monster.openFor - dt);
+  if (monster.shell && (monster.shell.left -= dt) <= 0) monster.shell = null;
   if (!monster.cracksFor) monster.cracks = 0;
 }

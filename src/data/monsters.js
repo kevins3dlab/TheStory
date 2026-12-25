@@ -9,6 +9,8 @@ export const MONSTERS = {
   cinderBat: { name: 'Cinder Bat', hp: 25, atk: 3.2, speed: 78, attackEvery: 1.1, exp: 3, gold: 2, size: 62, room: 36 },
   bramblehog: { name: 'Bramblehog', hp: 49, armor: 0.15, atk: 3.6, speed: 44, attackEvery: 1.6, exp: 5, gold: 3, size: 44, room: 44 },
   oldStump: { name: 'Old Stump', hp: 405, armor: 0.25, atk: 21, speed: 40, attackEvery: 1.5, exp: 90, gold: 80, size: 128, room: 100, boss: true },
+  // Only in a raid. Its HP and attack are in raids.js, and it teaches nothing.
+  drownedBell: { name: 'The Drowned Bell', hp: 0, armor: 0.2, atk: 0, speed: 40, attackEvery: 1.8, exp: 0, gold: 0, size: 150, room: 110, boss: true },
 };
 
 const [moss, pud, bat, hog, stump] = Object.keys(MONSTERS);

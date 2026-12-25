@@ -5,10 +5,11 @@ import { CLASSES } from '../data/classes.js';
 import { HELPER_PLACE } from '../data/helpers.js';
 import { SHATTER } from '../data/effects.js';
 import { PASSIVES } from '../data/passives.js';
+import { RAIDS, RING } from '../data/raids.js';
 import { SKILLS } from '../data/skills.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BIG_BOSSES } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
-import { crack, fadeEffects, forceOf, freeze, getsThrough, hex, mark, noEffects, paceOf, shatter } from './effects.js';
+import { breaksShell, crack, fadeEffects, forceOf, freeze, getsThrough, hex, mark, noEffects, paceOf, putOnShell, shatter } from './effects.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { helperActs, makeRoom, newHelper } from './helpers.js';
@@ -16,6 +17,7 @@ import { copyKingdom, takeBundle } from './kingdom.js';
 import { heroStats, monsterExp, rageOf } from './levels.js';
 import { addShield, bleed, fadeShield, holdBack, openWound, passive } from './passives.js';
 import { addPoison, boil, jumping, poisonWorks } from './poison.js';
+import { copyRaids, helpersNow, hurryOf, isRaidOpen, newRaid, payRaid, raidLevel, runRewards, stopRinging, windUp } from './raid.js';
 import { isOpen, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, freshProgress } from './team.js';
 
@@ -30,6 +32,7 @@ const LEAD = 200; // where the front hero sits, measured from the left screen ed
 const OFFSCREEN = 30; // how far outside the left edge a revived hero starts
 const SPAWN_AHEAD = 800; // past the right edge of the widest screen
 export const WIPE_PAUSE = 1.8; // a short look at the fallen squad before the restart
+const WON_PAUSE = 2.6; // a look at the beaten boss of a raid before the squad goes back to its stage
 const REST_HEAL = 0.08; // part of max HP restored after each fight. After the last one of a stage it is everything
 const SHOT_SPEED = 620;
 const FLY_ON = 150; // how far past a beaten target a shot still finds a new one
@@ -58,6 +61,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     auto: progress.auto,
     chest: { ...progress.chest, called: false },
     kingdom: copyKingdom(progress.kingdom), // the fight only adds the bundles of bosses. The rest happens in rules/kingdom.js
+    raids: copyRaids(progress.raids), raid: null, // the raid that is going on, see rules/raid.js. The stage waits meanwhile and is not touched
     wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => lasting({ ...progress.heroes[cls], cls })),
     bench: Object.keys(progress.heroes).filter((cls) => !progress.lineup.includes(cls)).map((cls) => lasting({ ...progress.heroes[cls], cls })),
@@ -78,7 +82,7 @@ export const progressOf = (game) => ({
   stage: game.stage, fight: game.fight, gold: game.gold, repeat: game.repeat,
   bag: [...game.bag], nextItem: game.nextItem,
   cleared: game.cleared, best: { ...game.best }, began: game.began,
-  auto: game.auto, chest: savedChest(game.chest), kingdom: copyKingdom(game.kingdom),
+  auto: game.auto, chest: savedChest(game.chest), kingdom: copyKingdom(game.kingdom), raids: copyRaids(game.raids),
   lineup: game.heroes.map((h) => h.cls),
   heroes: Object.fromEntries(everyone(game).map((h) => {
     const { cls, ...rest } = lasting(h);
@@ -112,7 +116,7 @@ function resetPositions(game) {
   }));
 }
 
-// Shared by a wipe, a new line-up and entering a stage.
+// Shared by a wipe on a stage, a new line-up and entering a stage.
 export function restartStage(game) {
   game.fight = 0;
   game.clock = game.began = 0;
@@ -123,6 +127,7 @@ export function restartStage(game) {
 // Goes to any open stage, also during the pause after a wipe. Returns false if the stage is locked.
 export function enterStage(game, stage) {
   if (!isOpen(game.cleared, stage)) return false;
+  endRaid(game);
   game.stage = stage;
   game.wipes = 0;
   restartStage(game);
@@ -134,12 +139,107 @@ export function enterStage(game, stage) {
 export function changeLineup(game, lineup) {
   if (!isValidLineup(lineup, joinedOf(game))) return false;
   if (lineup.every((cls, i) => game.heroes[i].cls === cls)) return true;
+  endRaid(game);
   const all = everyone(game);
   game.heroes = lineup.map((cls) => all.find((h) => h.cls === cls));
   game.bench = all.filter((h) => !lineup.includes(h.cls)).map(lasting);
   restartStage(game);
   emit(game, { type: 'lineup' });
   return true;
+}
+
+// ---------- a boss raid ----------
+
+export const raidOver = (game) => !!game.raid && (game.raid.won || game.wipeIn > 0); // the short look before the squad goes back
+
+// The stage is put aside: its fight and its clock stay as they are, also in the save. Returns false if this level is not open or a raid is going on.
+export function startRaid(game, id, level) {
+  if (!isRaidOpen(game.kingdom, id, level) || (game.raid && !raidOver(game))) return false;
+  if (!game.raid && game.wipeIn > 0) game.fight = game.clock = game.began = 0; // that try of the stage was already lost
+  game.raid = newRaid(id, level);
+  resetPositions(game);
+  emit(game, { type: 'restart' });
+  emit(game, { type: 'raidstart', id, level });
+  return true;
+}
+
+function endRaid(game) {
+  if (game.raid && !raidOver(game)) emit(game, { type: 'raidleft', id: game.raid.id, level: game.raid.level });
+  game.raid = null;
+}
+
+// Back to the start of the fight the squad was in, rested. In the middle of a stage that is a help, so this try gets no time.
+// over: it is won or lost already, so nobody ran away.
+export function leaveRaid(game, over = raidOver(game)) {
+  if (!game.raid) return false;
+  const { id, level } = game.raid;
+  game.raid = null;
+  game.clock = game.began = game.fight > 0 ? null : 0;
+  resetPositions(game);
+  emit(game, { type: 'restart' });
+  if (!over) emit(game, { type: 'raidleft', id, level });
+  return true;
+}
+
+// Returns false when the squad has gone back to its stage.
+function runRaid(game, dt) {
+  const { raid } = game;
+  if (raid.won) {
+    raid.endIn -= dt;
+    return raid.endIn > 0 || !leaveRaid(game);
+  }
+  raid.clock += dt;
+  const { boss: kind, helpers } = RAIDS[raid.id];
+  const { hp, atk } = raidLevel(raid);
+  if (!raid.spawned) {
+    game.spawnIn -= dt;
+    if (game.spawnIn > 0) return true;
+    raid.spawned = true;
+    addMonster(game, kind, game.camera + SPAWN_AHEAD, hp, atk, { ringIn: RING.first, ringing: null });
+  }
+  const boss = game.monsters.find((m) => m.kind === kind);
+  const come = helpersNow(raid, boss.hp / boss.maxHp);
+  for (let i = 0; i < come; i++) addMonster(game, helpers.kind, game.camera + SPAWN_AHEAD + i * MONSTERS[helpers.kind].room, Math.round(hp * helpers.hp), atk * helpers.atk);
+  return true;
+}
+
+// The boss is not dazed. Returns true while it rings and does nothing else.
+function rings(game, monster, dt) {
+  const what = windUp(monster, dt, hurryOf(game.raid));
+  const { id, x } = monster;
+  if (what === 'ringing') emit(game, { type: 'ringing', monster: id, x, time: RING.time });
+  if (what !== 'ring') return !!what;
+  game.raid.rings++;
+  emit(game, { type: 'ring', monster: id, x });
+  const force = monster.atk * RING.power * forceOf(monster);
+  for (const one of [...standing(game), ...game.helpers]) if (one.hp > 0) hurt(game, one, force);
+  putOnShell(monster);
+  game.raid.shells++;
+  emit(game, { type: 'shell', monster: id, x });
+  return true;
+}
+
+function silence(game, monster) {
+  stopRinging(monster);
+  game.raid.stopped++;
+  emit(game, { type: 'ringstop', monster: monster.id, x: monster.x });
+}
+
+// Its helpers go with it.
+function winRaid(game) {
+  const { raid } = game;
+  for (const { id, kind, x, dir } of game.monsters) emit(game, { type: 'defeat', monster: id, kind, x, dir });
+  game.monsters = [];
+  Object.assign(raid, { won: true, endIn: WON_PAUSE });
+  const time = roundTime(raid.clock);
+  emit(game, { type: 'raidwin', id: raid.id, level: raid.level, time, ...payRaid(game, raid, time) });
+}
+
+function loseRaid(game) {
+  const { id, level, rings: rang, stopped, shells, broken } = game.raid;
+  const boss = game.monsters.find((m) => m.kind === RAIDS[id].boss);
+  game.wipeIn = WIPE_PAUSE;
+  emit(game, { type: 'raidlost', id, level, part: boss ? boss.hp / boss.maxHp : 1, rings: rang, stopped, shells, broken });
 }
 
 // The player taps a skill: it goes off as soon as it can. A second tap before that takes it back.
@@ -175,18 +275,20 @@ const nearest = (list, x) =>
 export function step(game, dt) {
   dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), MAX_DT) : 0;
   if (dt === 0) return;
+  for (const event of runRewards(game, dt)) emit(game, event);
 
   if (game.wipeIn > 0) {
     game.wipeIn -= dt;
-    if (game.wipeIn <= 0) restartStage(game);
+    if (game.wipeIn <= 0 && !leaveRaid(game, true)) restartStage(game);
     return;
   }
+  if (game.raid && !runRaid(game, dt)) return;
   const { here } = game.chest;
   if (here) here.dropIn = Math.max(0, here.dropIn - dt);
-  else if (game.clock !== null) game.clock += dt; // the clock stands still while the squad breaks a chest
+  else if (game.clock !== null && !game.raid) game.clock += dt; // the clock stands still while the squad breaks a chest
 
-  if (here) {
-    // No new monsters until the chest is gone.
+  if (here || game.raid) {
+    // No new monsters until the chest is gone. A raid brings its own.
   } else if (game.waves.length) {
     game.waveIn -= dt;
     const early = game.monsters.length <= WAVE_AT && game.waveIn <= WAVE_EVERY - WAVE_GAP;
@@ -227,17 +329,20 @@ function spawnWave(game) {
     const m = MONSTERS[kind];
     const big = m.boss && BIG_BOSSES[stage];
     const grow = (key) => (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage) * (big ? big[key] : 1);
-    const hp = Math.round(m.hp * grow('hp'));
-    const touch = m.boss ? 50 : TOUCH;
-    game.monsters.push({
-      id: game.nextId++, kind, boss: !!m.boss, x, dir: -1,
-      hp, maxHp: hp, atk: m.atk * grow('atk'),
-      touch, reach: m.boss ? touch : touch + m.room * BITE_ROWS, attackIn: 0.4, stunFor: 0, wounds: [], ...noEffects(),
-    });
+    addMonster(game, kind, x, Math.round(m.hp * grow('hp')), m.atk * grow('atk'));
     x += m.room;
     if (m.boss) emit(game, { type: 'boss' });
   }
   game.waveIn = WAVE_EVERY;
+}
+
+function addMonster(game, kind, x, hp, atk, more) {
+  const { boss = false, room } = MONSTERS[kind];
+  const touch = boss ? 50 : TOUCH;
+  game.monsters.push({
+    id: game.nextId++, kind, boss, x, dir: -1, hp, maxHp: hp, atk,
+    touch, reach: boss ? touch : touch + room * BITE_ROWS, attackIn: 0.4, stunFor: 0, wounds: [], ...noEffects(), ...more,
+  });
 }
 
 // ---------- heroes ----------
@@ -522,10 +627,11 @@ function land(game, targetId, x, hit) {
     dealt += Math.min(m.hp, through);
     m.hp -= through;
     m.stunFor = Math.max(m.stunFor, stun);
-    if (wounds) openWound(m, through);
+    if (wounds) openWound(m, getsThrough(m, damage, true));
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit });
   }
   if (hit.shatters) burstIce(game, reached, damage);
+  for (const m of reached) if (m.hp > 0 && m.ringing && (stun || hit.freezes)) silence(game, m);
   for (const m of reached) if (m.hp > 0) leaveBehind(game, m, hit);
   if (reached.length && (critHeal || drain)) {
     const hero = game.heroes.find((h) => h.cls === by);
@@ -551,6 +657,10 @@ function burstIce(game, reached, damage) {
 function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, venom }) {
   const { id, x } = monster;
   if (crack(monster, cracks)) emit(game, { type: 'crack', monster: id, x, count: monster.cracks });
+  if (breaksShell(monster)) {
+    game.raid.broken++;
+    emit(game, { type: 'shellbreak', monster: id, x });
+  }
   if (freezes) freeze(monster);
   if (poison) givePoison(game, monster, Array(poison).fill(venom));
   if (hexes) {
@@ -638,12 +748,13 @@ function monsterActs(game, monster, dt) {
     return;
   }
   dt *= paceOf(monster);
-  monster.attackIn -= dt;
+  monster.attackIn -= game.raid ? dt * hurryOf(game.raid) : dt;
   const foes = [...standing(game), ...game.helpers].filter((one) => one.hp > 0);
   const close = nearest(foes, monster.x);
   if (!close) return;
 
   const away = Math.abs(close.x - monster.x);
+  if (monster.ringIn !== undefined && away <= RUSH_UNTIL && rings(game, monster, dt)) return;
   if (away > monster.touch) {
     // Walk left. Only turn round if everybody is already behind.
     monster.dir = foes.some((h) => h.x <= monster.x) ? -1 : 1;
@@ -659,18 +770,18 @@ function monsterActs(game, monster, dt) {
   if (close.x !== monster.x) monster.dir = Math.sign(close.x - monster.x);
   if (monster.attackIn > 0) return;
   monster.attackIn = MONSTERS[monster.kind].attackEvery;
-  const force = monster.atk * forceOf(monster);
-  if (close.kind) { // a helper: no shoes, no guard, no dodging
-    close.hp -= force;
-    emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
-    emit(game, { type: 'helperhurt', helper: close.id, x: close.x, amount: Math.round(force) });
-    return;
-  }
+  emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
   // A dodged hit does nothing at all. No luck is used up by heroes who cannot dodge.
-  const { dodge } = CLASSES[close.cls];
-  if (dodge && game.random() < dodge) {
-    emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
-    emit(game, { type: 'dodge', hero: close.cls, x: close.x });
+  const dodge = close.kind ? 0 : CLASSES[close.cls].dodge;
+  if (dodge && game.random() < dodge) return emit(game, { type: 'dodge', hero: close.cls, x: close.x });
+  hurt(game, close, monster.atk * forceOf(monster));
+}
+
+// Something hits a hero or a helper with this force.
+function hurt(game, close, force) {
+  if (close.kind) { // a helper: no shoes, no guard
+    close.hp -= force;
+    emit(game, { type: 'helperhurt', helper: close.id, x: close.x, amount: Math.round(force) });
     return;
   }
   // Guard works on what the shoes let through, so the two together never stop everything.
@@ -680,7 +791,6 @@ function monsterActs(game, monster, dt) {
   const damage = force * (1 - heroStats(close).block) * (guarded ? 1 - close.guard : 1) * (onShield ? 1 - wall.block : 1);
   const held = holdBack(close, damage);
   close.hp -= damage - held;
-  emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
   emit(game, { type: 'damage', hero: close.cls, amount: Math.round(damage - held), x: close.x, ...(held && { held: Math.round(held) }) });
   if (!onShield) return;
   emit(game, { type: 'block', hero: close.cls, x: close.x });
@@ -706,17 +816,18 @@ function clearDefeated(game) {
   game.monsters = game.monsters.filter((m) => m.hp > 0);
 
   for (const m of beaten) {
-    const base = MONSTERS[m.kind];
-    const grow = 1 + (game.stage - 1) * STAGE_GROWTH.reward;
-    const exp = monsterExp(m.kind, game.stage);
-    game.gold += Math.round(base.gold * grow);
     emit(game, { type: 'defeat', monster: m.id, kind: m.kind, x: m.x, dir: m.dir });
     poisonJumps(game, m);
+    if (game.raid) continue; // no gold, EXP or finds, and nothing for the chest
+    game.gold += Math.round(MONSTERS[m.kind].gold * (1 + (game.stage - 1) * STAGE_GROWTH.reward));
+    const exp = monsterExp(m.kind, game.stage);
     dropFrom(game, m);
     fillChest(game, Math.round(exp));
     reward(game, exp, 0.5); // fallen heroes still learn a little: half EXP
   }
-  if (!game.monsters.length && !game.waves.length) winFight(game);
+  if (game.raid) {
+    if (beaten.some((m) => m.boss)) winRaid(game);
+  } else if (!game.monsters.length && !game.waves.length) winFight(game);
 }
 
 // The item goes in the bag. Nobody puts it on by themselves. With a full bag it stays on the road.
@@ -817,7 +928,8 @@ function checkFalls(game) {
     game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0);
     emit(game, { type: 'fall', hero: hero.cls, x: hero.x });
   }
-  if (!standing(game).length) {
+  if (!standing(game).length && game.raid) loseRaid(game);
+  else if (!standing(game).length) {
     game.wipeIn = WIPE_PAUSE;
     game.wipes++;
     game.clock = game.began = null; // this try is over, so loading a save from this moment gives no time

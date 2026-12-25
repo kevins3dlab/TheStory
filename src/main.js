@@ -1,5 +1,5 @@
 // Joins everything up: log in, load the save, run the rules, draw, save again.
-import { newGame, changeLineup, enterStage, progressOf, tapSkill } from './rules/combat.js';
+import { newGame, changeLineup, enterStage, leaveRaid, progressOf, startRaid, tapSkill } from './rules/combat.js';
 import { callChest, chestPercent } from './rules/chest.js';
 import { everyone } from './rules/heroes.js';
 import { collect, startUpgrade } from './rules/kingdom.js';
@@ -53,6 +53,9 @@ const hud = createHud({
   onSkillMode() { game.auto = !game.auto; save(); },
   onChest: () => game && { state: callChest(game), percent: chestPercent(game) },
   onTap(cls, id) { if (game) tapSkill(game, cls, id); },
+  onLeave() { if (game && leaveRaid(game)) save(); },
+  onAgain(id, level) { if (game) startRaid(game, id, level); },
+  onBack() { if (game) leaveRaid(game); },
 });
 const gearActions = createGearActions(() => game, save);
 const onLineup = (change) => { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); };
@@ -69,6 +72,11 @@ const kingdomPage = createKingdomPage({
   onLayout(layout) { game.kingdom.layout = layout; save(); },
   onCollect() { const what = collect(game.kingdom); save(); return what; },
   onUpgrade(id) { const started = startUpgrade(game, id, saves.now()); save(); return started; },
+  onRaid(id, level) {
+    if (!game || !startRaid(game, id, level)) return;
+    save();
+    pages.close();
+  },
 });
 const heroesPage = createHeroesPage({ onLineup, onHero: (cls) => pages.open('heroes', cls) });
 const heroPage = createHeroPage({
@@ -109,7 +117,7 @@ function frame(now) {
   last = now;
   const events = playFrame(game, dt, { now: saves.now(), open: pages.now(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage] });
   nextFrame = requestAnimationFrame(frame);
-  if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join', 'built'].includes(e.type))) save();
+  if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join', 'built', 'raidwin', 'raiditem'].includes(e.type))) save();
 }
 
 // ---------- starting, pausing and logging out ----------

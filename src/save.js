@@ -7,9 +7,11 @@ import { CLASSES } from './data/classes.js';
 import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
-import { GOODS, WORKING, bagSize, buildingOf, campHolds, freshKingdom, isLayout, nextOf, storeHolds } from './rules/kingdom.js';
+import { RAIDS, REWARD } from './data/raids.js';
+import { GOODS, WORKING, bagSize, buildingOf, campHolds, freshKingdom, mendLayout, nextOf, startLevel, storeHolds } from './rules/kingdom.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { mayJoin } from './rules/heroes.js';
+import { freshRaids, openLevels } from './rules/raid.js';
 import { isTime } from './rules/stages.js';
 import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, replaceLostSkills, skillsOf } from './rules/team.js';
 
@@ -24,8 +26,9 @@ import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, replaceLostSkil
 // 11: the rogue is there from the start. An older page would throw the rogue away before stage 1-10 is cleared.
 // 12: also the witch and branches. An older page would throw both away.
 // 13: also the kingdom, and up to 80 items in the bag. An older page would throw away the kingdom and half of a big bag.
+// 14: also the Boss Gate and raids. An older page would throw both away, and put every building back to its first place.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -59,6 +62,7 @@ export function sanitise(raw, now = NaN) {
   // Version 4 had "all auto", which went before the Manual marks. Whoever used it keeps a squad that does everything.
   if (raw.auto === undefined && raw.autoAll === true) for (const hero of Object.values(out.heroes)) hero.manual = [];
   out.kingdom = cleanKingdom(raw.kingdom, now, Array.isArray(raw.bag) ? raw.bag.length : 0); // before the bag, because the Storehouse says how big that is
+  out.raids = cleanRaids(raw.raids, out.kingdom);
   cleanGear(raw, out);
   out.chest = cleanChest(raw.chest, out);
   return out;
@@ -69,7 +73,7 @@ export function sanitise(raw, now = NaN) {
 function cleanKingdom(saved, now, items) {
   const out = freshKingdom();
   const levels = isObject(saved?.levels) ? saved.levels : {};
-  for (const id of WORKING) out.levels[id] = whole(levels[id], 1, buildingOf(id).levels.length, 1);
+  for (const id of WORKING) out.levels[id] = whole(levels[id], startLevel(id), buildingOf(id).levels.length, startLevel(id));
   if (!(Number.isInteger(levels.store) && levels.store >= 1)) while (bagSize({ kingdom: out }) < items && out.levels.store < buildingOf('store').levels.length) out.levels.store++;
   // No building gets higher than the hall. If one is, the number of the hall is wrong: lowering the Storehouse could cost items.
   out.levels.hall = Math.max(...Object.values(out.levels));
@@ -79,7 +83,26 @@ function cleanKingdom(saved, now, items) {
     out.camps[good] = whole(saved.camps?.[good], 0, campHolds(out, good), 0);
   }
   out.work = cleanWork(saved.work, out, now);
-  if (isLayout(saved.layout)) for (const id of Object.keys(out.layout)) out.layout[id] = { x: saved.layout[id].x, y: saved.layout[id].y };
+  out.layout = mendLayout(saved.layout);
+  return out;
+}
+
+// Only levels that are open can have been won. A win without a good time still counts.
+function cleanRaids(saved, kingdom) {
+  const out = freshRaids();
+  for (const id of Object.keys(RAIDS)) {
+    const one = isObject(saved) && Object.hasOwn(saved, id) ? saved[id] : null;
+    if (!isObject(one)) continue;
+    const open = openLevels(kingdom, id);
+    out[id].wait = whole(one.wait, 0, REWARD.every, 0);
+    out[id].owed = whole(one.owed, 0, open, 0);
+    for (let level = 1; level <= open; level++) {
+      const wins = isObject(one.wins) && Object.hasOwn(one.wins, level) ? whole(one.wins[level], 0, 1e6, 0) : 0;
+      if (!wins) continue;
+      out[id].wins[level] = wins;
+      if (isObject(one.best) && Object.hasOwn(one.best, level) && isTime(one.best[level])) out[id].best[level] = one.best[level];
+    }
+  }
   return out;
 }
 

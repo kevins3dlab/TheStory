@@ -1,5 +1,6 @@
 // The words for the kingdom, shared by its page, the news and the bar. No rules and no numbers of our own in here.
 import { BAG_SIZE } from '../data/gear.js';
+import { RAIDS } from '../data/raids.js';
 import { buildingOf } from '../rules/kingdom.js';
 
 export const amount = (n) => Math.floor(n).toLocaleString('en');
@@ -21,6 +22,8 @@ export function timeWords(ms) {
 export function doesWords(id, level) {
   const { perMinute, holds, moreBag } = buildingOf(id).levels[level - 1];
   if (id === 'hall') return `the other buildings can go up to level ${level}`;
+  const raid = Object.values(RAIDS).find((one) => one.building === id);
+  if (raid) return `${raid.name} can be fought up to level ${level}`;
   if (id === 'store') return `${BAG_SIZE + moreBag} places in the bag, and room for ${amount(holds)} wood and ${amount(holds)} stone`;
   return `${perMinute} ${buildingOf(id).makes} a minute, and up to ${amount(holds)} can wait here`;
 }

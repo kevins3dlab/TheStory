@@ -4,6 +4,7 @@ import { SKILLS } from '../data/skills.js';
 import { emptyChest } from './chest.js';
 import { noGear } from './gear.js';
 import { freshKingdom } from './kingdom.js';
+import { freshRaids } from './raid.js';
 
 export const SLOTS = 4;
 
@@ -84,6 +85,7 @@ export const freshProgress = () => ({
   auto: true, // the squad button: Auto, or Manual when false
   chest: emptyChest(),
   kingdom: freshKingdom(),
+  raids: freshRaids(), // when the next full reward is ready, best times and wins
   lineup: [...STARTING_LINEUP],
   heroes: Object.fromEntries(STARTING_LINEUP.map((cls) => [cls, freshHero(cls)])),
 });

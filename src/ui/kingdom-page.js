@@ -4,6 +4,7 @@ import { backToFront, buildingAt, buildingOf, inTheWay, isFree, keepOnLand, move
 import { drawBuilding, tallOf } from './kingdom-art.js';
 import { createKingdomPanel } from './kingdom-panel.js';
 import { builtWords } from './kingdom-words.js';
+import { createRaidPanel } from './raid-panel.js';
 
 const $ = (id) => document.getElementById(id);
 const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
@@ -163,8 +164,8 @@ function drawLabels(ctx, labels, chosen) {
 // ---------- the page ----------
 
 // now(): the clock of the server. What the player does goes to the game through the others: onLayout(layout) keeps the places,
-// and onCollect and onUpgrade are explained in kingdom-panel.js.
-export function createKingdomPage({ now, onLayout, onCollect, onUpgrade }) {
+// onCollect and onUpgrade are explained in kingdom-panel.js, and onRaid(id, level) starts a boss raid.
+export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid }) {
   const root = $('kingdom-page');
   const canvas = $('kingdom-view');
   const ctx = canvas.getContext('2d');
@@ -179,6 +180,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade }) {
 
   const say = (words) => setText($('kingdom-say'), words);
   const panel = createKingdomPanel({ now, onCollect, onUpgrade, say });
+  const raids = createRaidPanel({ onStart: onRaid });
   const layoutNow = () => game.kingdom.layout;
   const placeWords = ({ x, y }) => `row ${y + 1}, column ${x + 1}`;
 
@@ -193,6 +195,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade }) {
     $('kingdom-upgrading').hidden = !!ghost;
     for (const { id } of BUILDINGS) $(`kingdom-pick-${id}`).setAttribute('aria-pressed', id === chosen);
     panel.show(game, chosen);
+    raids.show(game, chosen, !!ghost);
     drawn = '';
   }
 
@@ -329,6 +332,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade }) {
     game = current;
     if (root.hidden) return;
     panel.show(game, chosen);
+    raids.show(game, chosen, !!ghost);
     for (const e of events) if (e.type === 'built') panel.tell(builtWords(e));
     if (!canvas.clientWidth) return;
     const dots = Math.min(3, window.devicePixelRatio || 1);
@@ -354,6 +358,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade }) {
     chosen = 'hall';
     ghost = null;
     drawn = '';
+    raids.reset();
   }
 
   return { update, open, reset };

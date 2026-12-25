@@ -8,9 +8,11 @@ import { rageOf } from '../rules/levels.js';
 import { hasPassive, passiveOf } from '../rules/passives.js';
 import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
-import { found } from './gear-parts.js';
+import { found, nameOf } from './gear-parts.js';
 import { builtWords, bundleWords } from './kingdom-words.js';
 import { expOf } from './heroes-page.js';
+import { createRaidResult } from './raid-result.js';
+import { gainedWords, lostWords, raidTitle, tipWords, wonWords } from './raid-words.js';
 import { drawPassiveIcon, drawSkillIcon, keepDrawn } from './skill-icons.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,11 +38,17 @@ const chestReply = (state, percent) => ({
   bagfull: 'The chest holds an item, but the bag is full. Make room first.',
 })[state];
 
-export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
+// onLeave() leaves a raid. onAgain and onBack: see raid-result.js.
+export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAgain, onBack }) {
+  const result = createRaidResult({ onAgain, onBack });
   $('gauge').innerHTML = '<li></li>'.repeat(9) + '<li class="boss">Boss</li>';
   const pips = [...$('gauge').children];
   $('repeat').onclick = onRepeat;
   $('skill-mode').onclick = onSkillMode;
+  $('raid-leave').onclick = () => {
+    onLeave();
+    $('fight-title').focus({ preventScroll: true }); // the button goes away
+  };
   // onChest tells what the button was when it was pressed.
   $('chest').onclick = () => { const reply = onChest(); if (reply) setText($('news'), chestReply(reply.state, reply.percent)); };
   $('plates').addEventListener('click', (event) => {
@@ -160,6 +168,15 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
     if (e.type === 'stageclear') return `Stage ${stageName(e.stage)} cleared${e.time === null ? '' : ` in ${timeText(e.time)}`}${e.newBest ? ', a new best time' : ''}.`;
     if (e.type === 'lineup') return `New line-up: ${game.heroes.map((h) => CLASSES[h.cls].name).join(', ')}. The stage starts again.`;
     if (e.type === 'enter') return `The squad starts stage ${stageName(e.stage)}.`;
+    if (e.type === 'raidstart') return `The raid begins: ${raidTitle(e.id, e.level)}.`;
+    if (e.type === 'ringing') return 'It is about to ring! A daze or ice stops it.';
+    if (e.type === 'ringstop') return 'Stopped! It is dazed.';
+    if (e.type === 'shell') return 'It rang and put on its shell. Cracks break it, poison and bleeding go through.';
+    if (e.type === 'shellbreak') return 'The shell is broken. It takes more damage now.';
+    if (e.type === 'raidwin') return `${wonWords(e)} ${gainedWords(e.reward)}`;
+    if (e.type === 'raidlost') return `${lostWords(e)} ${tipWords(e, game.heroes, e.id)}`;
+    if (e.type === 'raidleft') return 'The squad left the raid and goes back to its stage.';
+    if (e.type === 'raiditem') return `There is room in the bag: your raid item is here, ${nameOf(e.item)}.`;
     if (e.type === 'chestaway') return 'The bag is full, so the chest waits until there is room.';
     if (e.type === 'wipe') {
       return e.stage > 1 && e.wipes % STUCK === 0 ? `Down ${e.wipes} times in a row. Try an earlier stage on the Map.`
@@ -198,6 +215,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
 
   // A different player's game starts: nothing from the last one may linger.
   function reset() {
+    result.reset();
     drops = [];
     chestShown = '';
     delete $('chest').dataset.state;
@@ -207,13 +225,20 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest }) {
   // seen: the fight is on the screen. If not, only the news and the gold are kept up to date.
   function update(game, events, seen = true) {
     setText($('gold'), game.gold.toLocaleString('en'));
+    result.update(game, events);
     if (seen) showFight(game, events);
     showNews(game, events);
   }
 
   function showFight(game, events) {
     if (order !== game.heroes.map((h) => h.cls).join()) buildPlates(game);
-    setText($('stage'), `Stage ${stageName(game.stage)}`);
+    setText($('stage'), game.raid ? raidTitle(game.raid.id, game.raid.level) : `Stage ${stageName(game.stage)}`);
+    // Repeat is about stages, so in a raid the way out takes its place.
+    if (!$('raid-leave').hidden !== !!game.raid || $('repeat').hidden !== !!game.raid) {
+      $('gauge').hidden = $('repeat').hidden = !!game.raid;
+      if (!game.raid && document.activeElement === $('raid-leave')) $('fight-title').focus({ preventScroll: true }); // a hidden button cannot keep the focus
+      $('raid-leave').hidden = !game.raid;
+    }
     setText($('repeat'), `Repeat: ${game.repeat ? 'on' : 'off'}`);
     $('repeat').setAttribute('aria-pressed', game.repeat);
     setText($('skill-mode'), `Skills: ${game.auto ? 'Auto' : 'Manual'}`);

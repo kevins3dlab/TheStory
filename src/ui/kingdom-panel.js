@@ -67,10 +67,11 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, say }) {
 
   function showUpgrade(game, work, ready) {
     const { kingdom } = game;
-    const level = kingdom.levels[chosen];
+    const level = kingdom.levels[chosen]; // undefined: comes later. 0: not built yet
+    const later = level === undefined;
     const next = nextOf(kingdom, chosen);
     const busy = work?.id === chosen;
-    setText($('kingdom-level'), level ? `Level ${level} of ${buildingOf(chosen).levels.length}` : 'Later');
+    setText($('kingdom-level'), later ? 'Later' : level ? `Level ${level} of ${buildingOf(chosen).levels.length}` : 'Not built yet');
     $('kingdom-level').classList.toggle('later', !level);
     $('kingdom-now').hidden = !level;
     $('kingdom-gives').hidden = $('kingdom-price').hidden = !next;
@@ -82,14 +83,14 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, say }) {
       $('kingdom-part').style.transform = `scaleX(${Math.round(work.part * 100) / 100})`;
     }
     const why = hurdle(game, chosen);
-    setText($('kingdom-why'), busy || !level || !why ? '' : ready.includes(chosen) ? 'Collect first. Enough is waiting at the camps.' : whyWords(why, work));
+    setText($('kingdom-why'), busy || later || !why ? '' : ready.includes(chosen) ? 'Collect first. Enough is waiting at the camps.' : whyWords(why, work));
     $('kingdom-upgrade').disabled = !!why;
     if (!next) return;
-    setText($('kingdom-gives'), `Next: ${doesWords(chosen, level + 1)}.`);
+    setText($('kingdom-gives'), `${level ? 'Next' : 'Then'}: ${doesWords(chosen, level + 1)}.`);
     $('kingdom-price').hidden = busy; // it is paid
     showCosts(game, next);
     setText($('kingdom-time'), `Takes ${timeWords(next.seconds * 1000)}.`);
-    setText($('kingdom-upgrade'), `Upgrade to level ${level + 1}`);
+    setText($('kingdom-upgrade'), level ? `Upgrade to level ${level + 1}` : 'Build');
   }
 
   // Called on every frame while the page is open. Only what has changed is touched.
@@ -102,7 +103,7 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, say }) {
     showUpgrade(game, work, ready);
     if (worked && !work) say(''); // "has started" is old news now
     worked = work?.id ?? null;
-    for (const one of WORKING) setText($(`kingdom-tag-${one}`), `Level ${game.kingdom.levels[one]}${work?.id === one ? ', in work' : ready.includes(one) ? ', ready ▲' : ''}`);
+    for (const one of WORKING) setText($(`kingdom-tag-${one}`), `${game.kingdom.levels[one] ? `Level ${game.kingdom.levels[one]}` : 'Not built'}${work?.id === one ? ', in work' : ready.includes(one) ? ', ready ▲' : ''}`);
   }
 
   return { show, tell, collectNow };

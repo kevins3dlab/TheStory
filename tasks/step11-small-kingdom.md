@@ -1,5 +1,5 @@
 # Step 11: A small real kingdom
-Status: OK by the owner. Part 1 (collect, upgrade, bag space, saved layout) is built and checked. Part 2 (Boss Gate and the first boss raid) is next.
+Status: done. Both parts are built and checked.
 Goal: the preview becomes real. You collect, upgrade buildings, and every upgrade opens something in the game. The first boss raid is the big reward.
 
 The numbers are a first guess. Measuring decides them.
@@ -59,3 +59,10 @@ Done when: a new player understands the first upgrade without help, there is alw
 - A saved layout without the new Boss Gate counts as odd and would go back to the start. Put the new building on a free spot instead.
 - The server believes the levels and resources the browser sends, as it does with gold. This has to change before players raid each other.
 - Late on there can be about 2 hours in which nothing can be started. The boss raid should fill that gap.
+
+## Results of part 2
+- Five raid levels, for heroes around level 20, 25, 30, 35 and 40. Numbers in src/data/raids.js.
+- All 20 teams of three were measured. Played by hand with fitting gear, 14 to 16 teams win without a fall at every level. Without daze, ice, cracks, poison, bleeding and strong healing a team lost every time.
+- Stopping the ringing is the strongest answer. Auto wins too, but with more falls.
+- Level 1 may be easy for a squad with very good gear. To watch when testers play.
+- Fixed after the check: the panel after a loss went away by itself, tips that were not true, words over the HP bar, rows of effects that hopped.

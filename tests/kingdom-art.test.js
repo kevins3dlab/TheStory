@@ -29,12 +29,19 @@ test('every building can be drawn at every level, low and while it is worked on'
 });
 
 test('each level of a working building looks different, and it never gets lower', () => {
-  for (const id of ['hall', 'lumber', 'quarry', 'store']) {
+  for (const id of ['hall', 'lumber', 'quarry', 'store', 'bossGate']) {
     const b = BUILDINGS.find((one) => one.id === id);
     const looks = [1, 2, 3, 4, 5].map((level) => drawn(b, { level }));
     assert.equal(new Set(looks).size, 5, id);
     for (let level = 2; level <= 5; level++) assert.ok(tallOf(b, level) > tallOf(b, level - 1), id);
   }
+});
+
+test('the Boss Gate starts as a ruin', () => {
+  const gate = BUILDINGS.find((one) => one.id === 'bossGate');
+  assert.ok(tallOf(gate, 0) < tallOf(gate, 1));
+  assert.notEqual(drawn(gate, { level: 0 }), drawn(gate, { level: 1 }));
+  assert.doesNotMatch(drawn(gate, { level: 0 }), /255,205,110/);
 });
 
 test('buildings that do nothing yet have no light', () => {

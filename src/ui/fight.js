@@ -5,7 +5,7 @@ import { MONSTERS } from '../data/monsters.js';
 import { maxHp, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { rageOf } from '../rules/levels.js';
 import { areaName, stageName } from '../rules/stages.js';
-import { drawBackdrop, drawForeground } from './backdrop.js';
+import { drawBackdrop, drawForeground, drawHall } from './backdrop.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
 import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, forgetPictures, glow } from './sprites.js';
 
@@ -145,6 +145,22 @@ export function createFightView(canvas) {
         add({ kind: 'stand', x: e.x, up: 30, life: 0.6 });
         if (!lessMotion.matches) shake = Math.max(shake, 0.7);
         break;
+      case 'raidstart': say('The Drowned Bell', `Level ${e.level}`, 2.6); break;
+      case 'ring':
+        add({ kind: 'toll', x: e.x, up: 70, life: 0.9 });
+        text(`ring ${e.monster}`, e.x + 118, GROUND - 120, 'DONG!', '#a8fff5', 30, 1.1);
+        if (!lessMotion.matches) shake = Math.max(shake, 1);
+        break;
+      case 'ringstop':
+        add({ kind: 'crack', x: e.x, up: 70, life: 0.5 });
+        text(`ring ${e.monster}`, e.x + 118, GROUND - 120, 'Stopped!', '#ffe08a', 24, 1.1);
+        break;
+      case 'shell': text(`shell ${e.monster}`, e.x + 118, GROUND - 88, 'Shell!', STEEL, 20, 1); break;
+      case 'shellbreak':
+        add({ kind: 'crack', x: e.x, up: 70, life: 0.7 });
+        text(`shell ${e.monster}`, e.x + 118, GROUND - 88, 'Broken open!', '#ffd27a', 25, 1.3);
+        if (!lessMotion.matches) shake = Math.max(shake, 0.8);
+        break;
       case 'dodge': moving(e.hero).slip = 1; text(`dodge ${e.hero}`, e.x, GROUND - 84, 'Dodge!', '#e9f7c4', 16, 0.7); break;
       case 'call': add({ kind: 'sprout', x: e.x, up: 18, size: e.kind === 'croaker' ? 2 : 1, life: 0.5 }); break;
       case 'helperattack': moving(`helper ${e.helper}`).swing = 1; break;
@@ -216,7 +232,7 @@ export function createFightView(canvas) {
 
     const scale = canvas.width / width;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    drawBackdrop(ctx, width, HEIGHT, GROUND, game.camera, time);
+    (game.raid ? drawHall : drawBackdrop)(ctx, width, HEIGHT, GROUND, game.camera, time);
 
     ctx.save();
     const jolt = shake * shake * SHAKE_SIZE;
@@ -246,15 +262,18 @@ export function createFightView(canvas) {
     for (const t of texts) if (isName(t)) drawText(t, game.camera);
     ctx.translate(0, GROUND + 8);
     for (const monster of crowd) drawMonsterBar(monster);
+    drawAllAilments(crowd, dt);
     for (const helper of helpers) hpBar(helper.x, 19, HELPERS[helper.kind].bar, helper.hp / helper.maxHp, VENOM);
     for (const hero of game.heroes) if (!hero.fallen) drawHeroBar(hero);
     for (const hero of game.heroes) if (hero.fallen) drawDown(hero, game.wipeIn > 0 ? WIPE_PAUSE - game.wipeIn : 0);
     ctx.translate(0, -GROUND - 8);
     for (const e of effects) if (e.kind === 'ring') drawRing(e);
     for (const t of texts) if (!isName(t)) drawText(t, game.camera);
+    ctx.translate(0, GROUND + 8);
+    for (const monster of crowd) if (monster.ringing) windUp(monster); // the one thing to act on, so no number covers it
     ctx.restore();
 
-    drawForeground(ctx, width, HEIGHT, game.camera, time);
+    if (!game.raid) drawForeground(ctx, width, HEIGHT, game.camera, time);
     if (game.wipeIn > 0) shade(0.45);
     if (fade > 0) shade(fade);
     if (banner) drawBanner();
@@ -298,7 +317,36 @@ export function createFightView(canvas) {
   function drawMonsterBar(monster) {
     const y = lane(monster) - MONSTERS[monster.kind].size - 14;
     hpBar(monster.x, y, monster.boss ? 120 : 28, monster.hp / monster.maxHp, '#e4634f');
-    drawAilments(monster, y - 11);
+  }
+
+  // The bell rings when this is full. A daze or ice stops it.
+  function windUp(monster) {
+    const { x, ringing: { left, all } } = monster;
+    const y = lane(monster) - MONSTERS[monster.kind].size - 48;
+    ctx.fillStyle = 'rgba(13,24,38,.82)';
+    ctx.beginPath(); ctx.roundRect(x - 78, y - 23, 156, 35, 8); ctx.fill();
+    hpBar(x, y, 104, 1 - left / all, '#6ff0e6');
+    label('It is about to ring!', x, y - 12, 14, '#c9fff8');
+  }
+
+  // Every row of effects gets a place of its own: not on another row, and not on the HP bar of a neighbour. The first monster keeps its place.
+  // It stays where it is while that is free, and glides, so the rows do not hop when monsters walk.
+  function drawAllAilments(crowd, dt) {
+    const barOf = (m) => lane(m) - MONSTERS[m.kind].size - 14;
+    const taken = crowd.map((m) => ({ of: m, x: m.x, half: (m.boss ? 60 : 14) + 2, top: barOf(m) - 2, bottom: barOf(m) + 7 }));
+    for (const monster of crowd.filter(suffers).sort((a, b) => a.id - b.id)) {
+      const half = widthOf(monster) / 2;
+      const home = barOf(monster) - 11;
+      const free = (up) => !taken.some((t) => t.of !== monster && Math.abs(t.x - monster.x) < t.half + half && home - up - 8 < t.bottom && home - up + 8 > t.top);
+      const row = (moving(monster.id).row ??= { up: 0, now: 0, free: 0 });
+      row.free = row.up && free(0) ? row.free + dt : 0; // back down only when there has been room for a while
+      if (row.free > 0.6) row.up = 0;
+      if (!free(row.up)) { row.up = 0; while (row.up < 80 && !free(row.up)) row.up += 5; }
+      row.now += (row.up - row.now) * Math.min(1, dt * 12);
+      const y = home - row.up;
+      taken.push({ of: null, x: monster.x, half, top: y - 8, bottom: y + 8 });
+      drawAilments(monster, home - row.now);
+    }
   }
 
   // A glow in the colour of the skill. The pose itself belongs to drawHero. With less motion only this glow is shown.
@@ -465,7 +513,7 @@ export function createFightView(canvas) {
     ctx.save();
     ctx.translate(0, -lunge * Math.min(16, away * 0.2));
     ctx.scale(-monster.dir, 1);
-    drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * 0.75 });
+    drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * (monster.kind === 'drownedBell' ? 0.35 : 0.75), ringing: monster.ringing ? 1 - monster.ringing.left / monster.ringing.all : 0, shell: !!monster.shell, open: monster.openFor > 0 });
     ctx.restore();
     if (monster.chilledFor > 0) glow(ctx, 0, -size / 2, size * 0.75, 0.55, '120,205,255');
     if (monster.hexFor > 0) { // pressed down by a plum light
@@ -579,6 +627,21 @@ export function createFightView(canvas) {
       sight(); ctx.lineWidth = 4; ctx.strokeStyle = TARGET; ctx.stroke();
       ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fillStyle = '#fff0c9'; ctx.fill();
     }),
+    // The wave of the bell: three rings that run over the whole road.
+    toll: (e, t) => at(e, t, () => {
+      const calm = lessMotion.matches;
+      glow(ctx, 0, 0, 120, 0.8 * (1 - t), '84,228,240');
+      for (let i = 0; i < 3; i++) {
+        const far = calm ? 90 + i * 60 : Math.max(0, t * 1.25 - i * 0.13) * 520;
+        if (!far) continue;
+        ctx.beginPath(); ctx.ellipse(0, 10, far, far * 0.42, 0, 0, 7);
+        ctx.lineWidth = (9 - i * 2) * (1 - t) + 1; ctx.strokeStyle = `rgba(160,255,246,${0.85 * (1 - t)})`; ctx.stroke();
+      }
+    }),
+    crack: (e, t) => at(e, t, () => {
+      glow(ctx, 0, 0, 90, 0.9 * (1 - t), '255,214,120');
+      splinters(18, 105, t, ['#8797a8', '#dbe8ee', '#b39a52'], 13);
+    }),
     shatter: (e, t) => at(e, t, () => {
       glow(ctx, 0, 0, e.radius * 0.8, 0.8 * (1 - t), '150,225,255');
       ctx.beginPath(); ctx.ellipse(0, e.up * 0.8, e.radius * (lessMotion.matches ? 0.8 : Math.sqrt(t)), 13, 0, 0, 7);
@@ -611,6 +674,7 @@ export function createFightView(canvas) {
   });
   const suffers = (monster) => !!monster && AILMENTS.some((one) => one.count(monster));
   const AILMENT_WIDTH = { counted: 34, once: 18 };
+  const widthOf = (monster) => AILMENTS.reduce((sum, one) => sum + (one.count(monster) ? (one.once ? AILMENT_WIDTH.once : AILMENT_WIDTH.counted) : 0), 0);
   function drawAilments(monster, y) {
     const here = AILMENTS.map((one) => ({ ...one, times: one.count(monster), wide: one.once ? AILMENT_WIDTH.once : AILMENT_WIDTH.counted })).filter((one) => one.times);
     let x = monster.x - here.reduce((sum, one) => sum + one.wide, 0) / 2;

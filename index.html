@@ -66,11 +66,18 @@
           <strong id="stage"></strong>
           <ol id="gauge" role="img"></ol>
         </div>
-        <div id="scene"><canvas id="view" role="img" aria-label="The squad walking through the night and fighting monsters"></canvas><p id="drops" aria-hidden="true" hidden></p></div>
+        <div id="scene"><canvas id="view" role="img" aria-label="The squad walking through the night and fighting monsters"></canvas><p id="drops" aria-hidden="true" hidden></p>
+          <div id="raid-result" role="group" aria-labelledby="raid-result-name" hidden>
+            <strong id="raid-result-name"></strong> <span id="raid-result-how"></span>
+            <p id="raid-result-more"></p>
+            <div><button id="raid-again" type="button">Again</button><button id="raid-back" type="button">Back to the stage</button></div>
+          </div>
+        </div>
         <div id="plates"></div>
         <div class="bar foot">
           <button id="skill-mode" type="button">Skills: Auto</button>
           <button id="repeat" type="button" aria-pressed="false">Repeat: off</button>
+          <button id="raid-leave" type="button" hidden>Leave the raid</button>
           <button id="chest" type="button" aria-disabled="true"><span id="chest-words">Chest 0%</span><i id="chest-fill"></i></button>
           <span id="chest-say" class="unseen" role="status"></span>
         </div>
@@ -149,6 +156,23 @@
           <h3 id="kingdom-name" tabindex="-1"></h3>
           <p class="hint"><i id="kingdom-spot"></i><span id="kingdom-group"></span> <b id="kingdom-level"></b></p>
           <p id="kingdom-about"></p>
+          <div id="raid" role="group" aria-labelledby="raid-name" hidden>
+            <h4 id="raid-name"></h4>
+            <ul>
+              <li>It rings: stop it with a daze or ice.</li>
+              <li>Then it wears a shell: crack it.</li>
+              <li>Poison and bleeding go right through.</li>
+            </ul>
+            <div id="raid-levels" role="group" aria-label="Level of the raid"></div>
+            <p id="raid-for"></p>
+            <p id="raid-best"></p>
+            <p id="raid-gives"></p>
+            <p id="raid-ready"></p>
+            <p id="raid-squad"></p>
+            <p id="raid-now"></p>
+            <button id="raid-start" type="button" class="primary">Start the raid</button>
+            <p class="hint">Trying costs nothing. The squad goes back to its stage afterwards.</p>
+          </div>
           <div id="kingdom-upgrading">
             <p id="kingdom-now"></p>
             <p id="kingdom-gives"></p>

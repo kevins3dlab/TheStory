@@ -35,7 +35,7 @@ export function createNav({ onGo }) {
         return el;
       }));
     }
-    setText($('strip-stage'), `Stage ${stageName(game.stage)}`);
+    setText($('strip-stage'), game.raid ? `Raid, level ${game.raid.level}` : `Stage ${stageName(game.stage)}`);
     for (const hero of game.heroes) {
       const { el, say, meter, fill } = bars[hero.cls];
       const part = hero.hp / maxHp(hero);

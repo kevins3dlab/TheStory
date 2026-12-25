@@ -33,7 +33,7 @@ The kingdom is about upgrading buildings, and upgrades unlock content. Which bui
 | Upgrade | Opens |
 |---|---|
 | Lantern Hall | new buildings, higher levels, new areas of land |
-| Boss Gate (new) | boss raids, one new boss with each level |
+| Boss Gate (built, step 11) | the raid on the Drowned Bell, a harder level of it with each level. More bosses later |
 | Forge | gear levels, then rerolls, then combining |
 | Storehouse | more bag space |
 | Heroes' Lodge | more passives to mix and match |
