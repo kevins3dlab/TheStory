@@ -56,7 +56,7 @@ export function createLanding({ saves, onPlay, paint = () => {} }) {
     $('landing-note').textContent = words;
     if (painted || !part) return; // not while the game is only loading
     painted = true;
-    paint($('landing-view'));
+    try { paint($('landing-view')); } catch (problem) { console.warn('No picture on the landing page:', problem); } // never in the way of logging in
   }
 
   function choose(id) {
