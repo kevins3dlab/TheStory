@@ -1,5 +1,5 @@
 // Joins everything up: log in, load the save, run the rules, draw, save again.
-import { newGame, changeLineup, enterStage, leaveRaid, progressOf, startRaid, tapSkill } from './rules/combat.js';
+import { newGame, changeLineup, enterStage, leaveRaid, progressOf, startRaid, tapSkill, tapUltimate } from './rules/combat.js';
 import { callChest, chestPercent } from './rules/chest.js';
 import { everyone } from './rules/heroes.js';
 import { collect, startUpgrade } from './rules/kingdom.js';
@@ -53,6 +53,7 @@ const hud = createHud({
   onSkillMode() { game.auto = !game.auto; save(); },
   onChest: () => game && { state: callChest(game), percent: chestPercent(game) },
   onTap(cls, id) { if (game) tapSkill(game, cls, id); },
+  onUltimate(cls) { if (game) tapUltimate(game, cls); },
   onLeave() { if (game && leaveRaid(game)) save(); },
   onAgain(id, level) { if (game) startRaid(game, id, level); },
   onBack() { if (game) leaveRaid(game); },

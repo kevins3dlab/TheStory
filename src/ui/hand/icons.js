@@ -67,9 +67,21 @@ const PICTURES = {
   croak: [POND, (c) => { hoop(c, 24, 42, 22, 5, 3, POND); put(c, 23, 46, 0, 0.520, () => paintHelper(c, 'croaker', 'strike')); drop(c, 6, 10, 3, 4, MUD); drop(c, 43, 9, 3, 5.400, MUD); }],
 };
 
+// The ultimates: one for each class, see data/ultimates.js.
+const ULT_PICTURES = {
+  skyfallSlam: [GOLD, (c) => { rays(c, [GOLD[1], GOLD[2], GOLD[3]], 24, 40); for (const s of [-1, 1]) { spike(c, 24 + s * 13, 46, 18, 5, s * 5, STEEL); spike(c, 24 + s * 20, 47, 11, 4, s * 5, GOLD); } poly(c, [[24, 45], [15, 32], [17, 10], [31, 10], [33, 32]], GOLD[0]); poly(c, [[24, 42], [17.5, 31], [19, 10], [24, 10]], '#ffffff'); poly(c, [[24, 42], [30.5, 31], [29, 10], [24, 10]], GOLD[3]); poly(c, [[7, 3], [12, 12], [36, 12], [41, 3], [32, 7], [16, 7]], GOLD[0]); poly(c, [[10, 5.5], [13, 10], [35, 10], [38, 5.5], [32, 8.5], [16, 8.5]], GOLD[2]); }],
+  thousandShadows: [VIOLET, (c) => { rays(c, [VIOLET[1], VIOLET[2]]); for (let i = 0; i < 6; i++) slit(c, 24, 24, -0.75 + i * 0.52, 24, 3.6, VIOLET); burst(c, 24, 24, 12, 8, [VIOLET[2], VIOLET[4], '#ffffff'], 0.2, 0.34, 1); weapon(c, 'dagger', 12, 38, -0.785, 0.62); }],
+  greatLantern: [FIRE, (c) => { for (const [x, h] of [[14, 24], [24, 32], [34, 24]]) put(c, x, 20, 0.35, 1, () => flame(c, 0, 0, h, 8, FIRE)); burst(c, 24, 28, 25, 10, [FIRE[1], FIRE[2], FIRE[3]], 0.2, 0.6, 1); put(c, 24, 28, 0.12, 1.25, () => lantern(c, 0, 0, 1)); }],
+  moonfall: [LIME, (c) => { blob(c, 31, 16, 15, 15, '#1d5a34'); blob(c, 31, 16, 13.5, 13.5, '#a4e88a'); blob(c, 29.5, 14.5, 11.5, 11.5, '#e2ffc4'); blob(c, 34, 18, 3, 2.6, '#a4e88a'); blob(c, 27, 10, 2, 1.8, '#a4e88a'); for (const [x, y] of [[8, 33], [19, 43], [36, 45]]) put(c, x, y, 2, 0.72, () => dart(c, 0, 0, 0, 20, LIME, 14)); }],
+  bloodMoon: [CRIMSON, (c) => { blob(c, 24, 21, 20, 20, '#2c0612'); blob(c, 24, 21, 18.5, 18.5, '#b01e30'); blob(c, 22.5, 19.5, 16, 16, '#e04038'); blob(c, 31, 12, 3, 2.6, '#b01e30'); for (const [x, h] of [[7, 14], [17, 19], [31, 19], [41, 14]]) flame(c, x, 48, h, 6, BLOOD); weapon(c, 'axe', 17, 35, -0.95, 0.5); }],
+  frogRain: [VENOM, (c) => { cloud(c, [[8, 6, 9], [22, 4, 11], [37, 6, 10]], POND); for (const [x, y] of [[6, 26], [43, 25], [40, 42]]) drop(c, x, y, 3, Math.PI / 2, VENOM); put(c, 21, 43, -0.12, 0.92, () => paintHelper(c, 'toadling', 'strike')); }],
+  greatBadger: [ICE, (c) => { rays(c, [ICE[1], ICE[2]]); for (const [x, h, l] of [[5, 26, -3], [43, 28, 3]]) spike(c, x, 48, h, 6, l, ICE); put(c, 13, 47, 0, 0.98, () => paintHelper(c, 'badger', 'idle')); snowflake(c, 9, 10, 6, 0.4, ICE[0], '#ffffff', 1.8); }],
+};
+
 // The background: deep in the colour of the skill, with one flat beam of light.
-export function paintHandIcon(ctx, shape) {
-  const [cols, draw] = PICTURES[shape];
+export const paintUltIcon = (ctx, id) => paintHandIcon(ctx, id, ULT_PICTURES);
+export function paintHandIcon(ctx, shape, from = PICTURES) {
+  const [cols, draw] = from[shape];
   ctx.save();
   ctx.scale(0.5, 0.5);
   ctx.fillStyle = cols[0]; ctx.fillRect(0, 0, 48, 48);

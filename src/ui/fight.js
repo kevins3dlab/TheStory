@@ -3,6 +3,7 @@ import { lookAt } from '../data/looks.js';
 import { CHEST } from '../data/chest.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
+import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { maxHp, RAID_CHOICE, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { rageOf } from '../rules/levels.js';
 import { hasPassive } from '../rules/passives.js';
@@ -13,6 +14,7 @@ import { hoop, spike } from './hand/brushes.js';
 import { RAMPS } from './hand/skills.js';
 import { bubble, drop, MORE_RAMPS } from './hand/skills-more.js';
 import { drawAmbush, drawStore, PAIRS } from './hand/pairs.js';
+import { drawKindLight, echoes, ULTS } from './hand/ultimates.js';
 import { drawEmber, drawEmberFront, forgetEmber } from './hand/ember.js';
 import { drawForest, drawForestFront, forgetForest } from './hand/forest.js';
 import { drawMeadow, drawMeadowFront, forgetMeadow } from './hand/meadow.js';
@@ -55,6 +57,8 @@ const BUBBLES = 7; // poison, from the first bubble on a monster to the most of 
 const HELPERS = { toadling: { shadow: 17, bar: 21 }, croaker: { shadow: 40, bar: 56 }, badger: { shadow: 26, bar: 34 } };
 const COLD = '#9fdcff'; // Burr and the traps
 const SCENT = '#ffbe7a';
+const ULT_NAME = 1.3; // seconds that the name of an ultimate is shown
+const ULT_FLASH = 0.16;
 const TWIN_TIME = 0.3; // the shadow at the monster
 // The numbers of what works together, see hand/pairs.js.
 const PAIR_NUMBERS = { shockwave: ['#ffd765', 23], shieldburst: ['#c8ecff', 18], twin: ['#c9a8ff', 14] };
@@ -90,6 +94,9 @@ export function createFightView(canvas) {
   let shake = 0;
   let motion = {}; // per hero or monster: how far through a swing or flash they are
   let banner = null;
+  let ult = null; // the ultimate that goes on: what the view has to remember about it, see runOf
+  let dark = null; // the night that falls over the world meanwhile: { color, strength, far }
+  let flashing = null; // one flash when a big blow lands: { color, left }
   const lying = new Set(); // the bosses that are knocked down
   let fade = 0;
   let look = null; // what the heroes wear, from looks.js
@@ -120,8 +127,8 @@ export function createFightView(canvas) {
   // Floating words. The same key within a short time adds up in one number, so a crowd does not bury the screen in digits.
   const KEEP_ADDING = 0.4;
   const halfWidth = (t) => (String(t.words).length + (t.crit ? 0.6 : 0)) * t.size * (isNumber(t) ? 0.35 : 0.29) + 3; // number() is wider than label()
-  function text(key, x, y, words, color, size, life = 0.8, crit = false) {
-    const same = texts.find((t) => t.key === key && t.age < KEEP_ADDING);
+  function text(key, x, y, words, color, size, life = 0.8, crit = false, adding = KEEP_ADDING) {
+    const same = texts.find((t) => t.key === key && t.age < adding);
     if (same) {
       if (typeof words === 'number') same.words += words;
       else same.words = words;
@@ -163,6 +170,12 @@ export function createFightView(canvas) {
         if (visualOf(e.skill).shake && !lessMotion.matches) shake = Math.max(shake, visualOf(e.skill).shake);
         break;
       case 'damage':
+        if (e.ult) { // all blows on a monster add up in one huge number
+          const y = GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 46 : 0, 118) + (ULTS[e.ult].low ? 40 : 0);
+          text(`ult ${e.monster}`, e.x, y, e.amount, ULTS[e.ult].color, ULTS[e.ult].size, 1.3, false, 1);
+          moving(e.monster).flash = 1;
+          break;
+        }
         if (e.bleed) { // no flash, and a red number of its own
           text(`bleed ${e.monster}`, e.x + 10, GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 24 - ROW, e.amount, BLOOD, 17, 0.8);
           break;
@@ -197,6 +210,9 @@ export function createFightView(canvas) {
           text(`hit ${e.monster} ${e.skill ?? ''}`, e.x, y, e.amount, e.skill ? `rgb(${visualOf(e.skill).color})` : '#d9d3c4', e.skill ? 19 : 13, e.skill ? 0.9 : 0.6);
         }
         break;
+      case 'ultimate': ult = { id: e.id, from: null, to: null, cuts: [], middle: e.toX, next: e.toX }; break;
+      case 'ulthit': ultHits(e); break;
+      case 'ultend': ult = null; break;
       case 'cost': text(`cost ${e.hero}`, e.x, GROUND - 74, `-${e.amount} HP`, '#ff7a6b', 15); break;
       case 'stand':
         text(`stand ${e.hero}`, e.x, GROUND - 96, 'Not yet!', '#ff8a5c', 21, 1.2);
@@ -291,8 +307,61 @@ export function createFightView(canvas) {
       case 'stageclear': tidy(game); say(`Stage ${stageName(e.stage)} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${stageName(game.stage)}`); break;
       case 'enter': tidy(game); say(`Stage ${stageName(e.stage)}`, areaName(e.stage)); break;
       case 'wipe': say('The lanterns went out...', 'Trying again', 2); break;
-      case 'restart': tidy(game); effects = []; texts = []; shake = 0; motion = {}; fade = 1; break;
+      case 'restart': tidy(game); ult = null; effects = []; texts = []; shake = 0; motion = {}; fade = 1; break;
     }
+  }
+
+  // ---------- ultimates: the drawings are in hand/ultimates.js ----------
+  function ultHits({ id, x, toX, n, last, radius }) {
+    const { life, shake: jolt, color } = ULTS[id];
+    if (ult) { ult.cuts[n] = toX; Object.assign(ult, { from: x, to: toX }); }
+    const stays = id === 'thousandShadows' && !last; // these cuts wait for the end
+    add({ kind: 'ulthit', id, x: toX, from: x, n, last, radius, side: Math.sign(toX - x) || 1, life: stays ? ULTIMATES[id].last.at - ULTIMATES[id].first - n * ULTIMATES[id].every : last ? Math.max(life, 0.9) : life });
+    if (lessMotion.matches) return;
+    shake = Math.max(shake, last || jolt < 1 ? jolt : 0.25);
+    if (last && jolt === 1) flashing = { color, left: ULT_FLASH };
+  }
+
+  // Everything a drawing needs to know: the state from the rules, and where the next blow will most likely land.
+  function runOf(game) {
+    if (!game.ulting) return null;
+    const { id, hero: cls, hits } = game.ulting;
+    if (ult?.id !== id) ult = { id, from: null, to: null, cuts: [], middle: game.ulting.toX, next: game.ulting.toX }; // it began while another page was open
+    const hero = game.heroes.find((h) => h.cls === cls);
+    const near = game.monsters.filter((m) => m.hp > 0 && Math.abs(m.x - hero.x) <= ULTIMATE.reach).sort((a, b) => Math.abs(a.x - hero.x) - Math.abs(b.x - hero.x));
+    if (near.length) {
+      ult.middle = (near.find((m) => m.boss) ?? near[0]).x;
+      ult.next = near.reduce((a, b) => ((hits[b.id] ?? 0) < (hits[a.id] ?? 0) ? b : a)).x;
+    }
+    return { ...game.ulting, ...ult, left: game.camera, wide: width, who: hero };
+  }
+
+  function drawUlt(run, part) {
+    if (!run || lessMotion.matches || !ULTS[run.id][part]) return;
+    ctx.save();
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ULTS[run.id][part](ctx, run, run.who);
+    ctx.restore();
+  }
+
+  // The world gets dark in the colour of the ultimate, and light again after it.
+  function nightFalls(run, dt) {
+    if (run) dark = { night: ULTS[run.id].night, far: Math.min(1, (dark?.far ?? 0) + dt * 6) };
+    else if (dark && (dark.far -= dt * 3) <= 0) dark = null;
+    if (!dark) return;
+    ctx.fillStyle = `rgba(${dark.night[0]},${dark.night[1] * dark.far})`;
+    ctx.fillRect(0, 0, width, HEIGHT);
+  }
+
+  function sayUltimate({ id, at: since }) {
+    if (since > ULT_NAME || banner) return;
+    const calm = lessMotion.matches;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, since * 9, (ULT_NAME - since) * 4);
+    ctx.translate(width / 2, 40);
+    if (!calm) ctx.scale(1 + 0.5 * Math.max(0, 1 - since / 0.14), 1 + 0.5 * Math.max(0, 1 - since / 0.14));
+    label(ULTIMATES[id].name, 0, 0, 31, '#fff3d6');
+    ctx.restore();
   }
 
   let impacts = 0; // gives two arrows in a row a different height
@@ -350,15 +419,19 @@ export function createFightView(canvas) {
     fade = Math.max(0, fade - dt * 1.8);
     if (banner && (banner.age += dt) > banner.life) banner = null;
     dress(game, dt);
+    const run = runOf(game);
+    if (flashing && (flashing.left -= dt) <= 0) flashing = null;
 
     const scale = canvas.width / width;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     const [behind, before] = game.raid ? HALL : SCENES[(areaOf(game.stage) - 1) % SCENES.length];
     behind(ctx, width, HEIGHT, GROUND, game.camera, time, lessMotion.matches);
+    nightFalls(run, dt);
 
     ctx.save();
     const jolt = shake * shake * SHAKE_SIZE;
     ctx.translate(-game.camera + Math.sin(time * 71) * jolt, GROUND + 8 + Math.sin(time * 83) * jolt);
+    drawUlt(run, 'sky');
     drawSkills(true);
     for (const e of effects) if (e.kind === 'puff') drawPuff(e);
     // Behind the squad, so it never covers anybody.
@@ -375,11 +448,16 @@ export function createFightView(canvas) {
     // Behind all heroes, so it covers nobody's face.
     for (const hero of game.heroes) if (!hero.fallen && hasPassive(hero, 'shadowTwin')) drawShadowTwin(hero);
     // Last place first, so 1st place is drawn in front.
-    for (const hero of [...game.heroes].reverse()) if (!hero.fallen) drawOneHero(hero);
-    for (const helper of helpers) if (helper.kind !== 'croaker') drawOneHelper(helper);
+    // Whoever does the ultimate comes last, in front of everybody. Burr is part of the one of the hunter.
+    const busy = run && !lessMotion.matches ? run.who : null;
+    if (game.light) for (const { x, fallen } of game.heroes) if (!fallen) shineOn(x, game.light);
+    for (const hero of [...game.heroes].reverse()) if (!hero.fallen && hero !== busy) drawOneHero(hero);
+    for (const helper of helpers) if (helper.kind !== 'croaker' && !(busy && ULTIMATES[run.id].rides && helper.kind === 'badger')) drawOneHelper(helper);
+    if (busy) drawBusy(run);
     for (const e of effects) if (e.kind === 'block') drawBlock(e, game.heroes.find((h) => h.cls === e.hero));
     for (const shot of game.shots) if (!(shot.wait > 0)) drawOneShot(shot);
     drawSkills(false);
+    drawUlt(run, 'over');
     for (const e of effects) if (HITS[e.kind]) HITS[e.kind](e, e.age / e.life);
     // Everything the player has to read comes last, so no effect can hide it. Skill names stay behind the HP bars.
     const isName = (t) => t.key.startsWith('name');
@@ -404,6 +482,13 @@ export function createFightView(canvas) {
     before(ctx, width, HEIGHT, game.camera, time, lessMotion.matches);
     if (game.wipeIn > 0) shade(0.45);
     if (fade > 0) shade(fade);
+    if (flashing) {
+      ctx.globalAlpha = (flashing.left / ULT_FLASH) * 0.45;
+      ctx.fillStyle = flashing.color;
+      ctx.fillRect(0, 0, width, HEIGHT);
+      ctx.globalAlpha = 1;
+    }
+    if (run) sayUltimate(run);
     if (banner) drawBanner();
   }
 
@@ -537,9 +622,34 @@ export function createFightView(canvas) {
     ctx.restore();
   }
 
-  function drawOneHero(hero) {
+  function shineOn(x, { left, all }) {
+    ctx.save();
+    ctx.translate(x, 0);
+    drawKindLight(ctx, left / all, lessMotion.matches ? 0.4 : time);
+    ctx.restore();
+  }
+
+  // The hero of the ultimate, wherever that is now. The shadow stays on the road.
+  function drawBusy(run) {
+    const hero = run.who;
+    for (const { x, y, dir, alpha } of echoes(run).reverse()) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y); ctx.scale(dir * 1.1, 1.1);
+      drawTwin(ctx, hero.cls, { swing: 0.7, look });
+      ctx.restore();
+    }
+    const place = ULTS[run.id].place(run, hero.x);
+    drawUlt(run, 'mount');
+    if (!place.hidden) drawOneHero({ ...hero, x: place.x, dir: place.dir ?? hero.dir }, place);
+  }
+
+  // place: from an ultimate, see drawBusy.
+  function drawOneHero(hero, place = null) {
     const pose = moving(hero.cls);
-    const { swing, cast, flash } = pose;
+    const { flash } = pose;
+    const swing = place?.swing ?? (place?.cast ? 0 : pose.swing);
+    const cast = place?.cast ?? (place?.swing ? 0 : pose.cast);
     ctx.save();
     ctx.translate(hero.x, 0);
     glow(ctx, 0, -28, 62, 0.22);
@@ -548,7 +658,9 @@ export function createFightView(canvas) {
     if (hero.store) drawStore(ctx, hero.store.part, lessMotion.matches ? 0 : time);
     shadow(20);
     ctx.save();
+    if (place) ctx.translate(0, place.y);
     ctx.scale(hero.dir, 1);
+    if (place) { ctx.rotate(place.turn ?? 0); ctx.scale(place.size ?? 1, place.size ?? 1); }
     if (hero.storm && !lessMotion.matches && Math.sin(time * 20) < 0) ctx.scale(-1, 1); // goes on spinning
     const slip = lessMotion.matches ? 0 : Math.sin((pose.slip ?? 0) * Math.PI);
     if (slip) { // a pale shape stays where the hit went
@@ -559,7 +671,7 @@ export function createFightView(canvas) {
       ctx.translate(-16 * slip, -4 * slip);
       ctx.rotate(-0.16 * slip);
     }
-    castGlow(pose);
+    if (!place) castGlow(pose);
     drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : hero.storm ? 0.4 : cast, flash: flash * 0.6, look, calm: lessMotion.matches });
     if (hero.ambush) drawAmbush(ctx, lessMotion.matches ? 0 : time);
     ctx.restore();
@@ -861,6 +973,8 @@ export function createFightView(canvas) {
 
   for (const kind of Object.keys(PAIRS)) HITS[kind] = (e, t) => at({ x: e.x, up: 0 }, t, () => PAIRS[kind](ctx, e, lessMotion.matches ? 0.45 : t));
 
+  HITS.ulthit = (e, t) => at({ x: e.x, up: 0 }, t, () => ULTS[e.id].hit(ctx, e, lessMotion.matches ? 0.4 : t));
+
   // What a monster suffers from, in a row above its HP bar: one small picture for each effect, and how many times it stacks.
   // Later effects only need a line in here. over: fine lines on top. once: it does not add up, so there is no number.
   const AILMENTS = [
@@ -1038,6 +1152,7 @@ export function createFightView(canvas) {
     texts = [];
     shake = 0;
     motion = {};
+    ult = dark = flashing = null;
     banner = null;
     look = null;
     fade = 1;

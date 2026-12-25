@@ -4,7 +4,7 @@ import { CLASSES } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
 import { SKILL_VISUALS } from '../data/skill-visuals.js';
 import { paintGear } from './hand/gear.js';
-import { HAND_ICONS } from './hand/icons.js';
+import { HAND_ICONS, paintUltIcon } from './hand/icons.js';
 
 const TAU = Math.PI * 2;
 const INK = '#0d111b';
@@ -76,6 +76,10 @@ const PASSIVE_ICONS = {
 export function drawSkillIcon(canvas, id) {
   const { shape, color, accent } = SKILL_VISUALS[id];
   paintIcon(canvas, ICONS[shape], color, accent, BACK[ownerOf(id)]);
+}
+
+export function drawUltIcon(canvas, id) {
+  paintUltIcon(sheet(canvas, 40), id);
 }
 
 // Passives are round, so nobody takes them for a skill that can be tapped.

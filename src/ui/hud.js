@@ -2,18 +2,20 @@
 import { CLASSES } from '../data/classes.js';
 import { PASSIVES } from '../data/passives.js';
 import { SKILLS } from '../data/skills.js';
+import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { maxHp, raidOver } from '../rules/combat.js';
 import { chestPercent, chestState } from '../rules/chest.js';
 import { rageOf } from '../rules/levels.js';
 import { hasPassive, passivesOf } from '../rules/passives.js';
 import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
+import { inUltimate, isReady, ultimateOf, ultimateOfClass } from '../rules/ultimates.js';
 import { found, nameOf } from './gear-parts.js';
 import { builtWords, bundleWords } from './kingdom-words.js';
 import { expOf } from './heroes-page.js';
 import { createRaidResult } from './raid-result.js';
 import { gainedWords, lostWords, raidTitle, tipWords, wonWords } from './raid-words.js';
-import { drawPassiveIcon, drawSkillIcon, keepDrawn } from './skill-icons.js';
+import { drawPassiveIcon, drawSkillIcon, drawUltIcon, keepDrawn } from './skill-icons.js';
 
 const $ = (id) => document.getElementById(id);
 const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
@@ -39,7 +41,7 @@ const chestReply = (state, percent) => ({
 })[state];
 
 // onLeave() leaves a raid. onAgain and onBack: see raid-result.js.
-export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAgain, onBack }) {
+export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, onLeave, onAgain, onBack }) {
   const result = createRaidResult({ onAgain, onBack });
   $('gauge').innerHTML = '<li></li>'.repeat(9) + '<li class="boss">Boss</li>';
   const pips = [...$('gauge').children];
@@ -54,6 +56,8 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAg
   $('plates').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-skill]');
     if (button) onTap(button.dataset.cls, button.dataset.skill);
+    const big = event.target.closest('button[data-ult]');
+    if (big) onUltimate(big.dataset.ult);
   });
   let plates = {};
   let order = '';
@@ -67,7 +71,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAg
     $('plates').replaceChildren(...[...game.heroes].reverse().map((h) => {
       const el = document.createElement('div');
       el.className = 'plate';
-      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="passive" hidden>${passivesOf(h.cls).map(() => '<canvas aria-hidden="true" hidden></canvas>').join('')}<span class="unseen"></span></span><span class="state"></span></div><div class="meter"><i></i><b></b></div><div class="meter exp"><i></i></div><span class="exp-say unseen"></span><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>`;
+      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="passive" hidden>${passivesOf(h.cls).map(() => '<canvas aria-hidden="true" hidden></canvas>').join('')}<span class="unseen"></span></span><span class="state"></span></div><div class="meter"><i></i><b></b></div><div class="meter exp"><i></i></div><span class="exp-say unseen"></span><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>${ultButton(h.cls)}`;
       const slots = [...el.querySelectorAll('.icons li')].map((li) => ({
         el: li, id: null, button: li.querySelector('button'), canvas: li.querySelector('canvas'), order: li.querySelector('b'), say: li.querySelector('.say'), empty: li.querySelector('.none'),
       }));
@@ -75,13 +79,45 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAg
         slot.button.setAttribute('aria-describedby', slot.say.id = `say-${h.cls}-${i}`);
         slot.canvas.addEventListener('contextrestored', () => { if (slot.id) drawSkillIcon(slot.canvas, slot.id); });
       });
-      plates[h.cls] = { slots, el, state: el.querySelector('.state'), meter: el.querySelector('.meter'), fill: el.querySelector('i'), light: el.querySelector('.meter b'), lit: '', passive: el.querySelector('.passive'), learned: null, exp: el.querySelector('.exp'), expFill: el.querySelector('.exp i'), expSay: el.querySelector('.exp-say'), glowUntil: 0, glows: false };
+      const big = el.querySelector('.ult');
+      if (big) keepDrawn(big.querySelector('canvas'), (c) => drawUltIcon(c, ultimateOfClass(h.cls)));
+      plates[h.cls] = { ult: big && { button: big, time: big.querySelector('.time'), say: el.querySelector('.ult-say'), part: -1, state: '' }, slots, el, state: el.querySelector('.state'), meter: el.querySelector('.meter'), fill: el.querySelector('i'), light: el.querySelector('.meter b'), lit: '', passive: el.querySelector('.passive'), learned: null, exp: el.querySelector('.exp'), expFill: el.querySelector('.exp i'), expSay: el.querySelector('.exp-say'), glowUntil: 0, glows: false };
       return el;
     }));
   }
 
   // The buttons are made once for each place. Only what is on them changes, so a tap or the keyboard never loses its button.
   const skillSlot = (cls) => `<li class="empty"><button type="button" data-cls="${cls}" hidden><canvas aria-hidden="true"></canvas><i></i><b aria-hidden="true"></b><span class="hand" aria-hidden="true">M</span></button><span class="say" hidden></span><span class="none unseen">Empty slot</span></li>`;
+
+  // The big button of the ultimate. It is there from the start, so everybody knows that something is coming.
+  function ultButton(cls) {
+    const id = ultimateOfClass(cls);
+    if (!id) return '';
+    return `<button type="button" class="ult" data-ult="${cls}" aria-label="${ULTIMATES[id].name}, ultimate" title="${ULTIMATES[id].name}" aria-describedby="ult-${cls}"><i></i><canvas aria-hidden="true"></canvas><span class="name" aria-hidden="true">${ULTIMATES[id].name}</span><b class="time" aria-hidden="true"></b></button><span id="ult-${cls}" class="ult-say" hidden></span>`;
+  }
+
+  // The gauge fills in the 50 seconds of fighting that it takes. In steps, so it is not touched on every frame.
+  function showUltimate({ ult }, h, game) {
+    if (!ult) return;
+    const { button, time, say } = ult;
+    const learned = !!ultimateOf(h);
+    const goes = inUltimate(game, h);
+    const ready = isReady(h) && !h.fallen;
+    const part = !learned || goes ? 0 : Math.floor(h.ult.charge * 100) / 100;
+    if (part !== ult.part) button.style.setProperty('--full', ult.part = part);
+    const at = ULTIMATES[ultimateOfClass(h.cls)].level;
+    setText(time, !learned ? `Lv ${at}` : goes ? '' : ready ? (h.ult.wanted ? 'Next!' : 'Ready!') : `${Math.ceil((1 - h.ult.charge) * ULTIMATE.charge)}s`);
+    const state = [learned, goes, ready, h.ult.wanted > 0].join();
+    if (state === ult.state) return;
+    ult.state = state;
+    button.classList.toggle('locked', !learned);
+    button.classList.toggle('goes', goes);
+    button.classList.toggle('ready', ready);
+    button.classList.toggle('wanted', h.ult.wanted > 0);
+    button.setAttribute('aria-disabled', !ready);
+    button.setAttribute('aria-pressed', h.ult.wanted > 0);
+    say.textContent = !learned ? `Learned at level ${at}` : goes ? 'Going off now' : h.ult.wanted ? 'Waiting to go off' : ready ? 'Ready' : 'Filling up while the squad fights';
+  }
 
   function fillSlot(slot, id) {
     Object.assign(slot, { id, left: -1, lit: 0, state: '' });
@@ -263,6 +299,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onChest, onLeave, onAg
     for (const h of game.heroes) {
       const { el, state, meter, fill } = plates[h.cls];
       showSkills(plates[h.cls], h, game);
+      showUltimate(plates[h.cls], h, game);
       showExp(plates[h.cls], h);
       showPassive(plates[h.cls], h);
       showLight(plates[h.cls], h);
