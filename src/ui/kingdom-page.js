@@ -81,7 +81,7 @@ export function placeLabels(view, layout, chosen, measure, levels = {}, signs = 
 // On which sides of a wall the wall goes on: back left, back right, front right, front left.
 function joinsOf(layout, id) {
   const { x, y } = layout[id];
-  return [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([a, b]) => { const next = buildingAt(layout, x + a, y + b); return !!next && (buildingOf(next).wall || next === 'gate'); });
+  return [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([a, b]) => { const next = buildingAt(layout, x + a, y + b); return !!next && !!buildingOf(next).wall; });
 }
 
 function shape(ctx, points) {

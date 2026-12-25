@@ -251,15 +251,6 @@ const ART = {
       for (const [x, y, z] of [[0.42, 1.7, 0.12], [0.68, 1.84, 0.12], [0.58, 1.78, 0.32]]) p.ball(x, y, z, 2.9, SLATE);
     },
   },
-  gate: {
-    tall: () => 1.6,
-    draw(p) {
-      p.box(0.04, 0.04, 0.96, 0.96, 0, 1.08, STONE, { tex: 'stone' });
-      p.door('left', 0.96, 0.22, 0.78, 0.84); p.door('right', 0.96, 0.22, 0.78, 0.84);
-      p.box(-0.02, -0.02, 1.02, 1.02, 1.06, 1.16, SLATE);
-      p.hip(0.02, 0.02, 0.98, 0.98, 1.16, 0.42, RED);
-    },
-  },
   wall: {
     tall: () => 1.1,
     // joins: on which sides more wall stands: at the back left, back right, front right and front left.

@@ -52,14 +52,17 @@ export function isLayout(raw) {
 // A layout from a save, repaired if possible. Buildings that are newer than the save get a free place, as close as possible to their own,
 // and nothing else moves. If anything else is wrong, or there is no free place, everything goes back to the start.
 export function mendLayout(raw) {
-  const keep = Object.fromEntries(BUILDINGS.map(({ id }) => [id, { x: raw?.[id]?.x, y: raw?.[id]?.y }]));
+  const keep = Object.fromEntries(BUILDINGS.map(({ id, was }) => { const at = raw?.[id] ?? raw?.[was]; return [id, { x: at?.x, y: at?.y }]; }));
   if (isLayout(keep)) return keep;
   const away = { x: -LAND, y: -LAND }; // in nobody's way
   const newer = BUILDINGS.filter((b) => b.since);
+  const wished = Object.fromEntries(newer.map(({ id }) => [id, keep[id]]));
   for (const { id } of newer) keep[id] = away;
   const old = BUILDINGS.filter((b) => !b.since);
   if (!old.every(({ id }) => isFree(keep, id, keep[id].x, keep[id].y))) return startLayout();
+  for (const { id } of newer) if (isFree(keep, id, wished[id].x, wished[id].y)) keep[id] = wished[id]; // this one is fine where it is
   for (const b of newer) {
+    if (keep[b.id] !== away) continue;
     const spots = Array.from({ length: LAND * LAND }, (_, i) => ({ x: i % LAND, y: Math.floor(i / LAND) })).filter(({ x, y }) => isFree(keep, b.id, x, y));
     if (!spots.length) return startLayout();
     const far = ({ x, y }) => Math.hypot(x - b.x, y - b.y);

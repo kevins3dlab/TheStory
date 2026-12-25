@@ -57,7 +57,7 @@ test('places: taken, free, on its own old place, off the land', () => {
   assert.equal(inTheWay(layout, 'forge', 6, 6), 'hall');
   assert.equal(move(layout, 'forge', 6, 6), layout);
   assert.ok(isFree(layout, 'hall', 5, 5), 'its own place is not in the way');
-  assert.ok(!isFree(layout, 'watchtower', -1, 0) && !isFree(layout, 'hall', 10, 0) && !isFree(layout, 'gate', 2.5, 0));
+  assert.ok(!isFree(layout, 'watchtower', -1, 0) && !isFree(layout, 'hall', 10, 0) && !isFree(layout, 'watchtower', 2.5, 0));
   assert.deepEqual([keepOnLand('hall', 20, -3), keepOnLand('hall', 1.4, 2.6)], [{ x: 9, y: 0 }, { x: 1, y: 3 }]);
   const after = move(layout, 'watchtower', 11, 11);
   assert.deepEqual([buildingAt(after, 11, 11), buildingAt(after, 9, 9), buildingAt(layout, 9, 9), buildingAt(layout, 7, 7), buildingAt(layout, 8, 8)], ['watchtower', null, 'watchtower', 'hall', null]);
@@ -88,7 +88,7 @@ test('the picture: a place goes to the screen and back, a finger finds the block
       const back = toLand(view, ...toScreen(view, x, y));
       assert.ok(Math.abs(back[0] - x) < 1e-9 && Math.abs(back[1] - y) < 1e-9);
     }
-    for (const b of BUILDINGS.filter((one) => !one.wall)) { // the gate hides the roof of one wall piece
+    for (const b of BUILDINGS.filter((one) => !one.wall)) {
       const { x, y } = layout[b.id];
       const roof = toScreen(view, x + b.size / 2, y + b.size / 2, tallOf(b));
       assert.equal(buildingUnder(view, layout, ...roof), b.id);
@@ -288,7 +288,7 @@ test('a sign shows what can be upgraded and how long the work still takes, and t
 test('all walls share one button, and every press shows the next one', (t) => {
   const { part, pick, text } = setup(t);
   assert.doesNotMatch(part('kingdom-list').innerHTML, /kingdom-pick-wall\d/);
-  const seen = Array.from({ length: 9 }, () => { pick('walls'); return text('name'); });
-  assert.deepEqual([seen[0], seen[7], seen[8]], ['Wall 1', 'Wall 8', 'Wall 1']);
-  assert.deepEqual([part('kingdom-pick-walls').attributes['aria-pressed'], text('tag-walls')], ['true', '1 of 8']);
+  const seen = Array.from({ length: 10 }, () => { pick('walls'); return text('name'); });
+  assert.deepEqual([seen[0], seen[8], seen[9]], ['Wall 1', 'Wall 9', 'Wall 1']);
+  assert.deepEqual([part('kingdom-pick-walls').attributes['aria-pressed'], text('tag-walls')], ['true', '1 of 9']);
 });

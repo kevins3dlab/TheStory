@@ -62,7 +62,7 @@ Enough challenge and waiting that people come back, but never the very long wait
 | Forge | Works on gear: combine, rerolls |
 | Watchtower | Shoots arrows at attackers |
 | Ember Cannon | Slow, strong shots at groups on the ground |
-| Wall, Gate | Slow attackers down and lead them past the towers |
+| Walls (no gate, attackers break through) | Slow attackers down and lead them past the towers |
 
 ## First warriors (proposal, names are drafts)
 Each kind is good at one thing, so the mix matters.
