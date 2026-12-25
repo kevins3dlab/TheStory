@@ -888,6 +888,8 @@ function spinsOn(game, hero, dt) {
   const { storm } = hero;
   if (game.chest.here) { // nobody is left to hit
     hero.storm = null;
+    hero.castIn = Math.min(hero.castIn, 0.6); // no longer busy with it
+    hero.attackIn = Math.min(hero.attackIn, AFTER_SKILL);
     return;
   }
   storm.left -= dt;

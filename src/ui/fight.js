@@ -372,6 +372,8 @@ export function createFightView(canvas) {
     // The giant stands behind the squad, the small ones before it. So everybody can be seen.
     const helpers = game.helpers ?? [];
     for (const helper of helpers) if (helper.kind === 'croaker') drawOneHelper(helper);
+    // Behind all heroes, so it covers nobody's face.
+    for (const hero of game.heroes) if (!hero.fallen && hasPassive(hero, 'shadowTwin')) drawShadowTwin(hero);
     // Last place first, so 1st place is drawn in front.
     for (const hero of [...game.heroes].reverse()) if (!hero.fallen) drawOneHero(hero);
     for (const helper of helpers) if (helper.kind !== 'croaker') drawOneHelper(helper);
@@ -520,23 +522,22 @@ export function createFightView(canvas) {
     ctx.beginPath(); ctx.ellipse(0, 2, 34 - cast * 10, 8 - cast * 2, 0, 0, 7); ctx.stroke();
   }
 
-  // The shadow of the rogue. It stands behind its owner, thin, and jumps to whatever it cuts. In the smoke it is solid.
+  // The shadow of the rogue stays close behind its owner and copies every cut a moment later. In the smoke it is solid and leaps at the monster itself.
   function drawShadowTwin(hero) {
     const { dash = 0, at: place = 0, dir = 1 } = moving('twin');
     const solid = hero.twinFor > 0;
     const calm = lessMotion.matches;
-    const jumps = dash > 0 && !calm;
+    const jumps = solid && dash > 0 && !calm;
     ctx.save();
-    ctx.globalAlpha = solid ? 0.92 : jumps ? 0.62 : 0.45;
-    ctx.translate(jumps ? place - dir * 30 : hero.x - hero.dir * 24, jumps ? 0 : -3);
+    ctx.globalAlpha = solid ? 0.95 : dash > 0 ? 0.85 : 0.7;
+    ctx.translate(jumps ? place - dir * 30 : hero.x - hero.dir * 15, jumps ? 0 : -13);
     if (solid) glow(ctx, 0, -28, 48, 0.55, '154,98,244');
-    ctx.scale(jumps ? dir : hero.dir, 1);
-    drawTwin(ctx, hero.cls, { time: calm ? 0 : time - 0.12 + hero.cls.length, walking: hero.moving && !jumps, swing: jumps ? dash : 0, look });
+    ctx.scale((jumps ? dir : hero.dir) * 1.13, 1.13);
+    drawTwin(ctx, hero.cls, { time: calm ? 0 : time - 0.12 + hero.cls.length, walking: hero.moving && !jumps, swing: calm ? 0 : dash, look });
     ctx.restore();
   }
 
   function drawOneHero(hero) {
-    if (hasPassive(hero, 'shadowTwin')) drawShadowTwin(hero);
     const pose = moving(hero.cls);
     const { swing, cast, flash } = pose;
     ctx.save();

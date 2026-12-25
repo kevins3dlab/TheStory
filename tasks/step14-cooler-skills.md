@@ -1,5 +1,5 @@
 # Step 14: Cooler skills, and two more for every hero
-Status: the owner told us to go on (2026-12-25). Part 1 is being built.
+Status: part 1 is done (2026-12-25). Next are the ultimates (step 23), then parts 2 and 3.
 Goal: every hero gets what makes the hunter so much fun: parts that work together, and a moment that feels powerful.
 
 All names and numbers are first guesses. Measuring decides.

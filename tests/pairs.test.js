@@ -432,3 +432,13 @@ test('the words have the real numbers and fit a phone', () => {
   says('callToadlings', `${HELPERS.toadling.bursts.poison} poison`);
   says('heavyHex', 'jumps');
 });
+
+test('a storm that is cut short leaves the berserker free at once', () => {
+  const game = newGame({ ...freshProgress(), stage: 25, cleared: 25, heroes: heroesAt(35), lineup: ['berserker', 'rogue', 'mage', 'fighter'] });
+  const hero = game.heroes[0];
+  Object.assign(hero, { storm: { skill: 'redStorm', turns: 4, next: 1, left: 1.4, all: 1.4, x: 0 }, castIn: 1.4, attackIn: 1.4 });
+  game.chest.here = { x: hero.x + 60, hits: 0, dropIn: 0 };
+  step(game, DT);
+  assert.equal(hero.storm, null);
+  assert.ok(hero.castIn <= 0.6 && hero.attackIn < 1);
+});

@@ -56,7 +56,7 @@ export const SKILLS = {
   moonArrow: { cls: 'archer', name: 'Moon Arrow', level: 32, cd: 16, kind: 'strike', power: 6, speed: 460, about: 'An arrow of moonlight.' },
 
   weakSpot: { cls: 'rogue', name: 'Weak Spot', level: 1, cd: 8, kind: 'strike', power: 1.6, crit: true, cracks: 1, shatters: true, about: 'Always critical. Makes 1 crack: 5% armor gone for 10s, up to 5 cracks. Bursts ice for 100% of the hit.' },
-  smokeCloak: { cls: 'rogue', name: 'Smoke Cloak', level: 6, cd: 12, kind: 'guard', amount: 0.6, time: 3, ambush: 2, solid: 4, about: 'Take 60% less damage for 3s. The next hit is critical and opens 2 wounds. Makes Shadow Twin solid for 4s.' },
+  smokeCloak: { cls: 'rogue', name: 'Smoke Cloak', level: 6, cd: 12, kind: 'guard', amount: 0.6, time: 3, ambush: 2, solid: 4, about: 'Take 60% less damage for 3s. The next hit is critical. With Open Wounds it opens 2 wounds, and Shadow Twin gets solid for 4s.' },
   bladeSpin: { cls: 'rogue', name: 'Blade Spin', level: 12, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits everything nearby.' },
   flurry: { cls: 'rogue', name: 'Flurry', level: 20, cd: 12, kind: 'strike', power: 0.8, hits: 5, about: 'Five cuts in a row, each can be critical.' },
   lightsOut: { cls: 'rogue', name: 'Lights Out', level: 30, cd: 16, kind: 'strike', power: 3.5, crit: true, about: 'One huge hit, always critical.' },
