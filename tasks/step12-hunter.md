@@ -69,3 +69,9 @@ Today the squad goes back to its stage about 2 seconds after a raid, while the p
 - **Found by the check and fixed:** on Auto, ready ice could let the Drowned Bell ring when a Puddlekin that had just thawed stood in front of it, Winter Ground cut the longer chill of the mage short, and Heavy Bolt could very rarely push a monster past a hero.
 - **After a raid** the heroes stand still for the 10 seconds. If nobody chooses, the panel stays and its button says "Close".
 - Winter Ground is not on the bar by itself at level 30, because all four places are full by then.
+
+## Right after going live: tougher (owner, 2026-12-24)
+The hunter is a favourite, but felt a little weak, and so did the witch once the tank is down.
+- A bolt that follows the scent gives 3% of max HP back to the hunter and 6% to Burr. Every bite of a toad gives the witch 0.8% back.
+- The hunter has 104 HP (+11 a level), the witch 93 (+10). Burr has 110% of the hunter's HP (was 85%), a toadling 85% of the witch's (was 70%), Old Croaker 160% (was 130%).
+- Measured: the hunter alone against a boss and its helpers stands about 25 to 30% longer. All squads with the hunter or the witch do the same or better at bosses, apart from small ups and downs. Fighter, witch and hunter now win nearly always at 3-10 at level 40 in Rare gear, so the next areas have to be the new wall.

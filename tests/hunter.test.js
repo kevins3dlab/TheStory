@@ -524,3 +524,35 @@ test('Heavy Bolt never pushes a monster past a hero', () => {
   assert.equal(of(run(game, 1), 'push').length, 0);
   assert.equal(monster.x, x);
 });
+
+// ---------- the hunter and Burr keep each other up ----------
+
+test('a bolt that follows the scent heals the hunter and Burr. One without a scent heals nobody', () => {
+  const { heal, petHeal } = PASSIVES.huntingTogether;
+  for (const bitten of [false, true]) {
+    const { game, hero, burr, monsters: [monster] } = alone();
+    hero.hp = maxHp(hero) / 2;
+    burr.hp = burr.maxHp / 2;
+    if (bitten) monster.scentFor = 5;
+    const events = shoot(game, hero);
+    close(hero.hp, maxHp(hero) * (0.5 + (bitten ? heal : 0)), 'hunter');
+    close(burr.hp, burr.maxHp * (0.5 + (bitten ? petHeal : 0)), 'Burr');
+    assert.deepEqual([of(events, 'heal').length, of(events, 'helperheal').length], bitten ? [1, 1] : [0, 0]);
+  }
+});
+
+test('that healing never goes above full HP, and wakes nobody who is down', () => {
+  const full = alone();
+  full.monsters[0].scentFor = 5;
+  shoot(full.game, full.hero);
+  assert.deepEqual([full.hero.hp, full.burr.hp], [maxHp(full.hero), full.burr.maxHp]);
+  const { game, hero, burr, monsters: [monster] } = alone({ friends: true });
+  monster.scentFor = 5;
+  hero.attackIn = 0;
+  run(game, DT); // the bolt is on its way
+  Object.assign(hero, { fallen: true, hp: 0, reviveIn: 1e9 });
+  burr.hp = 0;
+  const events = run(game, 0.6);
+  assert.equal(of(events, 'damage').length, 1);
+  assert.deepEqual([hero.hp, game.helpers.length, of(events, 'heal').length, of(events, 'helperheal').length], [0, 0, 0, 0]);
+});

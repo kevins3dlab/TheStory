@@ -191,6 +191,7 @@ export function createFightView(canvas) {
       case 'crack': add({ kind: 'crack', x: e.x, up: heartOf(monster), size: monster?.boss ? 1.6 : 1, life: 0.6 }); break;
       case 'mark': add({ kind: 'mark', x: e.x, up: heartOf(monster), life: 0.6 }); break;
       case 'shatter': add({ kind: 'shatter', x: e.x, up: heartOf(monster), radius: e.radius, life: 0.7 }); break;
+      case 'helperheal': if (e.amount) text(`heal ${e.helper}`, e.x, GROUND - 58, `+${e.amount}`, '#9bea94', 13); break;
       case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
       case 'defeat': delete motion[e.monster]; add({ kind: 'puff', x: e.x, monster: e.kind, dir: e.dir, life: 0.6 }); break;
       case 'chesthit': moving('chest').flash = 1; break;

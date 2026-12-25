@@ -458,3 +458,16 @@ test('squads without the witch play exactly as before: same luck, same fights', 
     assert.equal(createHash('sha256').update(seen.join()).digest('hex').slice(0, 16), was, line);
   }
 });
+
+test('every bite of a helper gives the witch a little HP back, but not when she is down', () => {
+  for (const down of [false, true]) {
+    const { game, hero } = alone({ equipped: ['callToadlings'], friends: true });
+    cast(game, hero, 0);
+    hero.hp = maxHp(hero) / 2;
+    if (down) Object.assign(hero, { fallen: true, hp: 0, reviveIn: 1e9 });
+    const before = hero.hp;
+    const bites = of(run(game, 3), 'helperattack').length;
+    assert.ok(bites > 2);
+    close(hero.hp - before, down ? 0 : bites * maxHp(hero) * PASSIVES.slowVenom.sip);
+  }
+});

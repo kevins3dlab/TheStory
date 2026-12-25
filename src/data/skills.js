@@ -64,9 +64,9 @@ export const SKILLS = {
   barbedBolts: { cls: 'hunter', name: 'Barbed Bolts', level: 20, cd: 11, kind: 'strike', power: 1.1, hits: 3, onIce: 0.3, about: 'Three heavy bolts. They do 30% more damage to a frozen or chilled monster.' },
   winterGround: { cls: 'hunter', name: 'Winter Ground', level: 30, cd: 20, kind: 'area', power: 3, radius: 130, freeze: true, chill: 3, about: 'Ice breaks out under a whole group: damage, and it freezes for 3s. A boss is chilled: 40% slower for 3s.' },
 
-  callToadlings: { cls: 'witch', name: 'Call Toadlings', level: 1, cd: 12, kind: 'call', helper: 'toadling', count: 2, about: 'Two toadlings fight along for 12s, with 70% of her HP and 40% of her attack. Monsters attack them too.' },
+  callToadlings: { cls: 'witch', name: 'Call Toadlings', level: 1, cd: 12, kind: 'call', helper: 'toadling', count: 2, about: 'Two toadlings fight along for 12s, with 85% of her HP and 40% of her attack. Monsters attack them too.' },
   bubblingBrew: { cls: 'witch', name: 'Bubbling Brew', level: 6, cd: 8, kind: 'area', power: 1.3, radius: 90, speed: 420, poison: 2, about: 'A flask bursts over a group: damage and 2 poison each.' },
   heavyHex: { cls: 'witch', name: 'Heavy Hex', level: 12, cd: 12, kind: 'strike', power: 0.8, hex: true, about: 'A small hit. The monster does 25% less damage for 6s. Works on bosses too.' },
   boilOver: { cls: 'witch', name: 'Boil Over', level: 20, cd: 12, kind: 'boil', seconds: 8, stays: 0.5, from: 6, about: 'All poison on a monster goes off at once, worth 8s of it. Half of it stays. By itself only with 6 poison or more.' },
-  oldCroaker: { cls: 'witch', name: 'Old Croaker', level: 30, cd: 20, kind: 'call', helper: 'croaker', count: 1, power: 3, radius: 120, about: 'A giant toad jumps on a group and stays for 10s as a wall, with 130% of her HP.' },
+  oldCroaker: { cls: 'witch', name: 'Old Croaker', level: 30, cd: 20, kind: 'call', helper: 'croaker', count: 1, power: 3, radius: 120, about: 'A giant toad jumps on a group and stays for 10s as a wall, with 160% of her HP.' },
 };

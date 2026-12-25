@@ -34,12 +34,12 @@ export const CLASSES = {
   },
   witch: {
     name: 'Witch', about: 'Calls toadlings to stand in front, and poisons whole groups.', unlock: 10,
-    hp: 85, hpUp: 9, atk: 9, atkUp: 1.9, range: 185, attackEvery: 1.2, shot: 'spore',
+    hp: 93, hpUp: 10, atk: 9, atkUp: 1.9, range: 185, attackEvery: 1.2, shot: 'spore',
     strong: { id: 'thornSpit', name: 'Thorn Spit', cd: 5, power: 2, speed: 560, about: 'one sharp shot' },
   },
   hunter: {
     name: 'Hunter', about: 'Shoots slowly and hard, with traps and a badger that fights along.', unlock: 15, pet: 'badger',
-    hp: 95, hpUp: 10, atk: 10.5, atkUp: 2.05, range: 170, attackEvery: 1.5, shot: 'bolt',
+    hp: 104, hpUp: 11, atk: 10.5, atkUp: 2.05, range: 170, attackEvery: 1.5, shot: 'bolt',
     strong: { id: 'heavyBolt', name: 'Heavy Bolt', cd: 5, power: 2, push: 40, about: 'one heavy bolt that pushes a normal monster back' },
   },
   berserker: {

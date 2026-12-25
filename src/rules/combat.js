@@ -665,11 +665,13 @@ function land(game, targetId, x, hit) {
   // With nobody left to hit, a single shot ends quietly.
   if (skill && (radius || game.monsters.some((m) => m.id === targetId && m.hp > 0))) emit(game, { type: 'impact', skill, x, radius, monster: targetId });
   let hardest = 0; // the most that got through to one monster. A critical hit heals by it once, also when it hits a group
+  let followed = false; // whether a bolt found the scent of the pet
   let dealt = 0; // only what the monsters still had, so hitting harder than needed heals nothing extra
   const reached = game.monsters.filter((m) => m.hp > 0 && (radius ? Math.abs(m.x - x) <= radius : m.id === targetId));
   for (const m of reached) {
     const found = hit.follows && m.scentFor > 0;
     const through = getsThrough(m, damage * (found ? follow(m) : 1) * (hit.onIce && onIce(m) ? 1 + hit.onIce : 1));
+    followed ||= found;
     hardest = Math.max(hardest, through);
     dealt += Math.min(m.hp, through);
     m.hp -= through;
@@ -685,7 +687,21 @@ function land(game, targetId, x, hit) {
     const { critHealMost, healPerSecond } = heroStats(hero);
     healWithin(game, hero, Math.min(hardest * critHeal, maxHp(hero) * critHealMost) + dealt * drain, hero.healed, healPerSecond);
   }
+  if (followed) feedsBoth(game, by);
   return reached.length > 0;
+}
+
+// Hunting Together: the hunter and the pet both get HP back. Whoever is down gets nothing.
+function feedsBoth(game, cls) {
+  const hero = game.heroes.find((h) => h.cls === cls);
+  const { heal: part, petHeal } = PASSIVES.huntingTogether;
+  if (!hero.fallen) heal(game, hero, maxHp(hero) * part);
+  const pet = petOf(game, hero);
+  if (!pet || pet.hp <= 0) return;
+  const gained = Math.min(pet.maxHp - pet.hp, pet.maxHp * petHeal);
+  if (gained <= 0) return;
+  pet.hp += gained;
+  emit(game, { type: 'helperheal', helper: pet.id, x: pet.x, amount: Math.round(gained) });
 }
 
 // damage: of the hit that broke the ice, before armor and mark. A burst only hurts: it leaves nothing behind and heals nobody.
@@ -764,7 +780,10 @@ function helpersAct(game, dt) {
     const target = nearest(game.monsters.filter((m) => m.hp > 0), helper.x);
     if (!helperActs(helper, target, front, place, dt)) return;
     emit(game, { type: 'helperattack', helper: helper.id, kind: helper.kind, x: helper.x, monster: target.id });
-    land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk, by: helper.owner, venom: helper.venom, poison: helper.venom ? 1 : 0, scents: !!HELPERS[helper.kind].scents });
+    const bitten = land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk, by: helper.owner, venom: helper.venom, poison: helper.venom ? 1 : 0, scents: !!HELPERS[helper.kind].scents });
+    const owner = game.heroes.find((h) => h.cls === helper.owner);
+    const sip = passive(owner, 'slowVenom')?.sip;
+    if (bitten && sip && !owner.fallen) heal(game, owner, maxHp(owner) * sip);
   });
 }
 
