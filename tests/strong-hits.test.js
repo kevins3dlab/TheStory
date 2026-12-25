@@ -18,7 +18,7 @@ const run = (game, seconds) => {
 // One hero without skills in front of a tough and harmless monster. The others are out of the way.
 function alone(cls, equipped = []) {
   const start = sanitise({ stage: 21, cleared: 20, heroes: Object.fromEntries(ALL.map((one) => [one, { level: 30 }])) });
-  start.lineup = [cls, ...ALL.filter((one) => one !== cls)].slice(0, 3);
+  start.lineup = [cls, ...ALL.filter((one) => one !== cls)].slice(0, 4);
   start.heroes[cls].equipped = [...equipped, null, null, null, null].slice(0, SLOTS);
   const game = newGame(start, () => 0.99);
   for (const h of game.heroes.slice(1)) Object.assign(h, { fallen: true, hp: 0, reviveIn: 1e9 });

@@ -56,4 +56,7 @@ export const CLASSES = {
 // critHealMost: the most one critical hit heals. healPerSecond: the most all healing by damage gives within any second. Both are parts of max HP.
 export const LUCK = { critChance: 0, critPower: 2, critHeal: 0, critHealMost: 0.05, healPerSecond: 0.2, rage: 0, drain: 0, drainRage: 0 };
 
-export const STARTING_LINEUP = ['fighter', 'mage', 'archer'];
+// How many heroes fight together. Everything counts with this number.
+export const SQUAD = 4;
+// 1st place first.
+export const STARTING_LINEUP = ['fighter', 'rogue', 'mage', 'archer'];

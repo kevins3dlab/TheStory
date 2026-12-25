@@ -13,7 +13,7 @@ test('missing or broken saves start fresh', () => {
 
 test('a good save comes back unchanged', () => {
   const progress = freshProgress();
-  Object.assign(progress, { stage: 4, fight: 7, gold: 123, repeat: true, lineup: ['archer', 'mage', 'fighter'] });
+  Object.assign(progress, { stage: 4, fight: 7, gold: 123, repeat: true, lineup: ['archer', 'mage', 'fighter', 'rogue'] });
   progress.heroes.fighter = { cls: 'fighter', level: 6, exp: 10, equipped: [null, 'standFirm', 'shieldBump', null], manual: ['shieldBump', 'standFirm'], gear: { ...noGear(), hat: { id: 3, type: 'hat', tier: 2, rank: 'epic' } } };
   progress.bag = [{ id: 1, type: 'bow', tier: 8, rank: 'legendary' }];
   progress.nextItem = 9;
@@ -39,18 +39,18 @@ test('unknown, locked, borrowed and doubled skills are removed', () => {
 
 test('odd shapes never crash the game', () => {
   const odd = [
-    { lineup: ['mage', 'mage', 'mage'], heroes: [] }, { lineup: 5, heroes: null }, { heroes: { fighter: 'x', mage: { equipped: 'x' } } },
+    { lineup: ['mage', 'mage', 'mage', 'mage'], heroes: [] }, { lineup: 5, heroes: null }, { heroes: { fighter: 'x', mage: { equipped: 'x' } } },
     { heroes: { archer: { equipped: [{}, 3, null, '__proto__'] }, dragon: {} } }, JSON.parse('{"__proto__":{"stage":9}}'),
   ];
   for (const raw of odd) {
     const clean = sanitise(raw);
     assert.deepEqual(clean.lineup, freshProgress().lineup);
-    assert.deepEqual(Object.keys(clean.heroes), ['fighter', 'mage', 'archer']);
+    assert.deepEqual(Object.keys(clean.heroes), ['fighter', 'rogue', 'mage', 'archer']);
     step(newGame(clean), 0.1);
   }
 });
 
-test('a version 1 save keeps everything and starts with an empty bag', () => {
+test('a version 1 save keeps everything, gets the rogue and starts with an empty bag', () => {
   const old = {
     stage: 11, fight: 4, gold: 4321, repeat: true, lineup: ['mage', 'fighter', 'archer'],
     heroes: Object.fromEntries(['fighter', 'mage', 'archer'].map((cls) => [cls, { cls, level: 25, exp: 600, equipped: [null, null, null, null] }])),
@@ -63,7 +63,9 @@ test('a version 1 save keeps everything and starts with an empty bag', () => {
     delete hero.gear;
     delete hero.manual;
   }
-  assert.deepEqual(rest, old);
+  const { rogue, ...heroes } = rest.heroes;
+  assert.deepEqual({ ...rest, heroes }, { ...old, lineup: ['rogue', 'mage', 'fighter', 'archer'] });
+  assert.deepEqual([rogue.level, rogue.exp], [24, 0], 'one level under the others');
 });
 
 test('bad items are dropped, misplaced ones go to the bag, and cleaning twice changes nothing', () => {

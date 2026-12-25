@@ -31,8 +31,11 @@ function wipe(game) {
   if (!game.monsters.length) spawnFight(game);
   const [one] = game.monsters;
   for (const h of game.heroes) h.castIn = 9; // nobody dazes them first
+  const luck = game.random;
+  game.random = () => 0.99; // and nobody dodges
   game.monsters = game.heroes.map((h) => ({ ...one, hp: 1e9, x: h.x, atk: 1e9, attackIn: 0, stunFor: 0 }));
   step(game, DT);
+  game.random = luck;
   assert.ok(game.wipeIn > 0);
   return takeEvents(game).findLast((e) => e.type === 'wipe');
 }
@@ -103,7 +106,7 @@ test('the best time is kept, and only a faster one replaces it', () => {
 test('a wipe, a new line-up and entering start the time again', () => {
   const ways = {
     wipe(game) { wipe(game); run(game, WIPE_PAUSE); },
-    lineup(game) { changeLineup(game, ['archer', 'mage', 'fighter']); },
+    lineup(game) { changeLineup(game, ['archer', 'mage', 'fighter', 'rogue']); },
     enter(game) { enterStage(game, 2); },
   };
   for (const [name, start] of Object.entries(ways)) {

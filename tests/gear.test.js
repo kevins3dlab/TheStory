@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLASSES } from '../src/data/classes.js';
 import { BAG_SIZE, GEAR, GEAR_SLOTS, RANKS, TIERS } from '../src/data/gear.js';
-import { MAX_STAGE, MONSTERS } from '../src/data/monsters.js';
+import { FOUR, MAX_STAGE, MONSTERS } from '../src/data/monsters.js';
 import { changeGear, maxHp, newGame, progressOf, spawnFight, step, takeEvents } from '../src/rules/combat.js';
 import {
   betterFor, bonusOf, canWear, compare, dismantle, goldFor, isWeaker, noGear, putInBag, rollDrop, strengthOf, takeOff, tierAt, weakerItems, wear, wearBest,
@@ -59,7 +59,7 @@ test('the same luck gives the same drops, a boss always drops, and bosses give b
   assert.ok(normal.length > 80 && normal.length < 220, `${normal.length} of 4000`);
   const good = (list) => list.filter((d) => d.rank !== 'rare').length / list.length;
   assert.ok(good(boss) > good(normal));
-  assert.equal(new Set(boss.map((d) => d.type)).size, 6);
+  assert.equal(new Set(boss.map((d) => d.type)).size, 7);
   assert.deepEqual(rollDrop(1, true, () => 1), { type: 'sword', tier: 1, rank: 'rare' }, 'odd luck is still a real item');
 });
 
@@ -217,11 +217,13 @@ test('balance: early stages are safe, no gear stalls, and gear gets past the wal
     const plain = simulate({ minutes: 150, lineup });
     // Without gear, 1-4 may be lost twice. It was once before levels needed 15% more EXP (step 2d).
     assert.ok(plain.rows.slice(0, 4).every((r) => r.wipes <= (r.stage < 4 ? 0 : 2)), `${lineup} stages 1 to 4`);
-    assert.ok((plain.rows[4] ?? plain.unfinished).wipes >= 1, `${lineup} stage 5 is a struggle`);
+    const fifth = plain.rows[4] ?? plain.unfinished;
+    assert.ok(fifth.wipes >= 1 || fifth.falls >= 2, `${lineup} stage 5 is a struggle`);
     const lucky = simulate({ minutes: 150, lineup, gear: true });
     assert.ok(lucky.rows.slice(0, 4).every((r) => r.wipes === 0), `${lineup} stages 1 to 4 with gear`);
-    // Without gear nobody clears 1-10. It was 1-8 until Pinning Shot, which dazes a boss, came at level 8 (step 7).
-    assert.ok(lucky.unfinished.stage >= plain.unfinished.stage + 4 && plain.unfinished.stage <= 10, `${lineup}: stage ${lucky.unfinished.stage} with gear, ${plain.unfinished.stage} without`);
+    // Without gear hardly anybody clears 1-10. It was 1-8 until Pinning Shot, which dazes a boss, came at level 8 (step 7),
+    // and nobody until there were four heroes (step 16).
+    assert.ok(lucky.unfinished.stage >= plain.unfinished.stage + 4 && plain.unfinished.stage <= 12, `${lineup}: stage ${lucky.unfinished.stage} with gear, ${plain.unfinished.stage} without`);
     assert.equal(lucky.topLevelAt, null, 'level 60 takes longer than this');
   }
 });
@@ -268,8 +270,9 @@ test('monsters grow as planned, and some bosses are stronger', () => {
     spawnFight(game);
     while (fight === 9 && !game.monsters.some((m) => m.boss)) { game.monsters = []; step(game, 0.1); }
     const m = fight === 9 ? game.monsters.find((one) => one.boss) : game.monsters[0];
-    return { ...m, now: [m.maxHp, Number(m.atk.toFixed(1))] };
+    return { ...m, all: m.maxHp, maxHp: m.maxHp / FOUR, atk: m.atk / FOUR, now: [Math.round(m.maxHp / FOUR), Number((m.atk / FOUR).toFixed(1))] };
   };
+  assert.deepEqual([first(1, 0).all, first(1, 9).all], [Math.round(30 * FOUR), Math.round(405 * FOUR)], 'four heroes: everybody has more. The rest is without that');
   // The small one, stages 1, 3, 5 and 29.
   assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0).now), [[30, 2.4], [75, 5.8], [133, 9.4], [9572, 193.8]]);
   // Every boss grows as Old Stump did when it stood at the end of every stage: these were its numbers on 1, 5, 10, 20 and 30.

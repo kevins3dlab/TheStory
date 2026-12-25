@@ -12,8 +12,8 @@ import { MAX_STAGE } from '../src/data/monsters.js';
 import { freshProgress } from '../src/rules/team.js';
 
 export const LINEUPS = [
-  ['fighter', 'mage', 'archer'], ['fighter', 'archer', 'mage'], ['mage', 'fighter', 'archer'],
-  ['mage', 'archer', 'fighter'], ['archer', 'fighter', 'mage'], ['archer', 'mage', 'fighter'],
+  ['fighter', 'rogue', 'mage', 'archer'], ['rogue', 'fighter', 'archer', 'mage'], ['mage', 'fighter', 'rogue', 'archer'],
+  ['mage', 'archer', 'fighter', 'rogue'], ['archer', 'fighter', 'mage', 'rogue'], ['archer', 'mage', 'rogue', 'fighter'],
 ];
 
 // Is there something to shoot at: a monster within archer range of a standing hero?
@@ -63,7 +63,7 @@ function bestFarm(game, dt) {
 // farm: Repeat on for the best of the 5 highest cleared stages, and one try at the next stage for every new level.
 // chests: open every chest as soon as it is full. false: never open one.
 // until: stop when the whole squad has this level. untilCleared: stop when this stage is cleared.
-// bring: { lineup, level }. Changes to this line-up as soon as all three have joined and the squad has this level.
+// bring: { lineup, level }. Changes to this line-up as soon as all of them have joined and the squad has this level.
 // Then brought tells when, at which levels, and after how many more hours the newcomer was within 1 level of the best in the squad.
 // uneven: steps differ a little in length, as on a real screen. Without it every try with the same squad goes exactly the same.
 // fell: how often each hero fell.

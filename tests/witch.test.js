@@ -38,7 +38,7 @@ const heroes = (levels) => Object.fromEntries(Object.entries(levels).map(([cls, 
 }));
 // The witch only does what a test asks for, in front of harmless monsters of these kinds. friends: the others stand there too, and do nothing.
 function alone({ equipped = [], kinds = ['mossling'], at = [100, 130, 160], level = 40, hp = 1e9, friends = false, random = () => 0.99 } = {}) {
-  const progress = sanitise({ stage: 11, cleared: 20, lineup: ['witch', 'mage', 'archer'], heroes: heroes({ fighter: level, mage: level, archer: level, witch: level }) });
+  const progress = sanitise({ stage: 11, cleared: 20, lineup: ['witch', 'mage', 'archer', 'fighter'], heroes: heroes({ fighter: level, mage: level, archer: level, witch: level }) });
   progress.heroes.witch.equipped = [...equipped, null, null, null, null].slice(0, 4);
   const game = newGame(progress, random);
   const [hero, ...others] = game.heroes;
@@ -62,7 +62,7 @@ const poison = (monster, count, power = 10) => addPoison(monster, Array(count).f
 // ---------- joining ----------
 
 test('clearing 1-10 brings the witch once: one level under the weakest, in Rare gear of that area, with a branch', () => {
-  const game = newGame(sanitise({ stage: 10, cleared: 9, fight: 9, heroes: heroes({ fighter: 14, mage: 12, archer: 13, rogue: 9 }) }), seeded(1));
+  const game = newGame(sanitise({ stage: 10, cleared: 9, fight: 9, heroes: heroes({ fighter: 14, mage: 12, archer: 13, rogue: 13 }) }), seeded(1));
   const win = () => {
     spawnFight(game);
     game.waves = [];
@@ -81,7 +81,7 @@ test('clearing 1-10 brings the witch once: one level under the weakest, in Rare 
 });
 
 test('an old save that has cleared 1-10 gets her at the next start, and nobody loses anything', () => {
-  assert.equal(SAVE_VERSION, 15);
+  assert.equal(SAVE_VERSION, 16);
   const old = { stage: 14, cleared: 13, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'witch' }]);
@@ -95,8 +95,8 @@ test('an old save that has cleared 1-10 gets her at the next start, and nobody l
 test('before 1-10 she is taken out of a save, and her gear goes to the bag', () => {
   const all = heroes({ fighter: 9, mage: 8, archer: 7, witch: 30 });
   all.witch.gear = { ...noGear(), weapon: { id: 5, type: 'branch', tier: 8, rank: 'rare' } };
-  const clean = sanitise({ stage: 10, cleared: 9, lineup: ['witch', 'mage', 'archer'], heroes: all });
-  assert.deepEqual([clean.heroes.witch, clean.lineup, clean.bag.map((i) => i.type)], [undefined, ['fighter', 'mage', 'archer'], ['branch']]);
+  const clean = sanitise({ stage: 10, cleared: 9, lineup: ['witch', 'mage', 'archer', 'fighter'], heroes: all });
+  assert.deepEqual([clean.heroes.witch, clean.lineup, clean.bag.map((i) => i.type)], [undefined, ['fighter', 'rogue', 'mage', 'archer'], ['branch']]);
 });
 
 test('branches only drop once she is here', () => {
@@ -407,7 +407,7 @@ test('with the best gear at level 60 her helpers alone do not carry her through 
   const all = heroes({ fighter: 60, mage: 60, archer: 60, witch: 60 });
   all.witch.gear = Object.fromEntries([['weapon', 'branch'], ['gloves', 'gloves'], ['hat', 'hat'], ['shoes', 'shoes']].map(([slot, type], i) => [slot, { id: i + 1, type, tier: 8, rank: 'legendary' }]));
   all.witch.equipped = ['callToadlings', 'oldCroaker', 'heavyHex', 'bubblingBrew'];
-  const game = newGame(sanitise({ stage: 30, cleared: 30, repeat: true, lineup: ['witch', 'mage', 'archer'], heroes: all }), seeded(3));
+  const game = newGame(sanitise({ stage: 30, cleared: 30, repeat: true, lineup: ['witch', 'mage', 'archer', 'fighter'], heroes: all }), seeded(3));
   let falls = 0;
   for (let t = 0; t < 1200; t += 1 / 20) {
     for (const h of game.heroes.slice(1)) Object.assign(h, { fallen: true, hp: 0, reviveIn: 99 });
@@ -444,9 +444,11 @@ test('the words have the real numbers and fit a phone', (t) => {
 // and made again, for 1-10, with the game as it was before every stage had its own boss. 1-10 kept its monsters and its boss.
 // Only what drops may differ, because branches are now among the finds. If other numbers of the game are changed on purpose, make new ones.
 // The boss event says since then which boss it is, so that is left out.
+// Made once more for four heroes. With three heroes and without the factor FOUR, the old numbers still came out.
+// The two with the archer in 2nd place were made again when heroes who get up no longer stop off the screen.
 const BEFORE = {
-  'fighter,mage,archer': '9bc62c7bc62363b5', 'fighter,archer,rogue': 'd718d7e2a11a5428', 'fighter,berserker,rogue': '64924b5a36e4771b',
-  'rogue,mage,archer': '066007631a531474', 'berserker,mage,archer': 'e017e4ef6fedb485', 'berserker,rogue,mage': '3d38ea8ce8945a42',
+  'fighter,rogue,mage,archer': 'b4989e7f09c1841e', 'fighter,berserker,rogue,mage': '91e0db6073a43707', 'berserker,rogue,mage,archer': '0d0402be2dc23876',
+  'fighter,archer,rogue,berserker': '5a92ae89fc5edca5', 'mage,archer,fighter,berserker': 'b50ba4b686f3b936',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {

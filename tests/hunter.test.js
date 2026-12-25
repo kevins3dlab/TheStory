@@ -38,7 +38,7 @@ const everybody = (level) => heroes(Object.fromEntries(Object.keys(CLASSES).map(
 const burrOf = (game) => game.helpers.find((h) => h.kind === 'badger');
 // The hunter only does what a test asks for, in front of harmless monsters of these kinds that stand still. Burr stands there and does not bite.
 // friends: the others stand there too, and do nothing.
-function alone({ equipped = [], kinds = ['mossling'], at = [100, 130, 160], level = 40, hp = 1e9, friends = false, lineup = ['hunter', 'mage', 'archer'] } = {}) {
+function alone({ equipped = [], kinds = ['mossling'], at = [100, 130, 160], level = 40, hp = 1e9, friends = false, lineup = ['hunter', 'mage', 'archer', 'fighter'] } = {}) {
   const progress = sanitise({ stage: 16, cleared: 20, lineup, heroes: everybody(level) });
   progress.heroes.hunter.equipped = [...equipped, null, null, null, null].slice(0, 4);
   const game = newGame(progress, () => 0.99);
@@ -72,7 +72,7 @@ function shoot(game, hero, seconds = 0.6) {
 // ---------- joining ----------
 
 test('clearing 2-5 brings the hunter once: one level under the weakest, in Rare gear of that area, with a crossbow', () => {
-  const game = newGame(sanitise({ stage: 15, cleared: 14, fight: 9, heroes: heroes({ fighter: 18, mage: 16, archer: 17, rogue: 15, witch: 15 }) }), seeded(1));
+  const game = newGame(sanitise({ stage: 15, cleared: 14, fight: 9, heroes: heroes({ fighter: 18, mage: 16, archer: 17, rogue: 17, witch: 15 }) }), seeded(1));
   const win = () => {
     spawnFight(game);
     game.waves = [];
@@ -92,15 +92,15 @@ test('clearing 2-5 brings the hunter once: one level under the weakest, in Rare 
 });
 
 test('an old save past 2-5 gets the hunter right away, once. Before 2-5 the hunter is taken out, and the gear goes to the bag', () => {
-  assert.equal(SAVE_VERSION, 15, 'an older page would throw the hunter away');
+  assert.equal(SAVE_VERSION, 16, 'an older page would throw the hunter away');
   const old = { stage: 18, cleared: 17, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13, witch: 13 }) };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'hunter' }]);
   assert.deepEqual(takeEvents(newGame(sanitise(copy(progressOf(game))))), []);
   const all = heroes({ fighter: 9, mage: 8, archer: 7, hunter: 30 });
   all.hunter.gear = { ...noGear(), weapon: { id: 5, type: 'crossbow', tier: 8, rank: 'rare' } };
-  const clean = sanitise({ stage: 15, cleared: 14, lineup: ['hunter', 'mage', 'archer'], heroes: all });
-  assert.deepEqual([clean.heroes.hunter, clean.lineup, clean.bag.map((i) => i.type)], [undefined, ['fighter', 'mage', 'archer'], ['crossbow']]);
+  const clean = sanitise({ stage: 15, cleared: 14, lineup: ['hunter', 'mage', 'archer', 'fighter'], heroes: all });
+  assert.deepEqual([clean.heroes.hunter, clean.lineup, clean.bag.map((i) => i.type)], [undefined, ['fighter', 'rogue', 'mage', 'archer'], ['crossbow']]);
 });
 
 test('crossbows only drop once the hunter is here', () => {
@@ -123,7 +123,7 @@ test('Burr is there from the start of every stage, line-up, raid and after a cle
   one('restart');
   enterStage(game, 3);
   one('another stage');
-  changeLineup(game, ['mage', 'hunter', 'archer']);
+  changeLineup(game, ['mage', 'hunter', 'archer', 'fighter']);
   one('line-up');
   game.kingdom.levels.bossGate = 1;
   assert.ok(startRaid(game, 'drownedBell', 1));
@@ -141,7 +141,7 @@ test('Burr is there from the start of every stage, line-up, raid and after a cle
     assert.deepEqual(game.traps, []);
   }
   close(burrOf(game).maxHp, Math.round(heroStats(hero).maxHp * BURR.hp));
-  changeLineup(game, ['mage', 'fighter', 'archer']);
+  changeLineup(game, ['mage', 'fighter', 'archer', 'rogue']);
   assert.deepEqual(game.helpers, []);
   assert.ok(!('helpers' in progressOf(game)), 'not saved');
 });
@@ -157,7 +157,7 @@ test('Burr runs along, bites with a part of the attack, and its time never runs 
 });
 
 test('Burr does not count towards the three helpers of the witch and is never sent away for them', () => {
-  const { game, others, burr } = alone({ lineup: ['hunter', 'witch', 'mage'], friends: true, at: [60] });
+  const { game, others, burr } = alone({ lineup: ['hunter', 'witch', 'mage', 'archer'], friends: true, at: [60] });
   const witch = others.find((h) => h.cls === 'witch');
   witch.equipped = ['callToadlings', null, null, null];
   for (let i = 0; i < 3; i++) {
@@ -450,7 +450,7 @@ test('the Powder Flask bursts the ice of a trap, and on Auto the ice comes first
 });
 
 test('mage and hunter together: normal monsters are not frozen most of the time, and nobody for ever', () => {
-  const game = newGame(sanitise({ stage: 16, cleared: 20, repeat: true, lineup: ['fighter', 'mage', 'hunter'], heroes: everybody(32) }), seeded(5));
+  const game = newGame(sanitise({ stage: 16, cleared: 20, repeat: true, lineup: ['fighter', 'rogue', 'mage', 'hunter'], heroes: everybody(32) }), seeded(5));
   game.heroes[2].equipped = ['frostTrap', 'winterGround', 'getThemBurr', 'barbedBolts'];
   let [ice, all, longest] = [0, 0, 0];
   const since = {};
@@ -492,7 +492,7 @@ test('the words have the real numbers and fit a phone', (t) => {
 
 test('by itself, ice stops a bell that rings behind a monster that has just thawed', () => {
   for (const id of ['frostTrap', 'winterGround']) for (const rings of [false, true]) {
-    const progress = sanitise({ stage: 20, cleared: 30, lineup: ['hunter', 'fighter', 'archer'], heroes: everybody(36), kingdom: { levels: { hall: 5, lumber: 1, quarry: 1, store: 5, bossGate: 5 } } });
+    const progress = sanitise({ stage: 20, cleared: 30, lineup: ['hunter', 'fighter', 'archer', 'mage'], heroes: everybody(36), kingdom: { levels: { hall: 5, lumber: 1, quarry: 1, store: 5, bossGate: 5 } } });
     for (const hero of Object.values(progress.heroes)) hero.equipped = [null, null, null, null];
     progress.heroes.hunter.equipped[0] = id;
     const game = newGame(progress, () => 0.99);

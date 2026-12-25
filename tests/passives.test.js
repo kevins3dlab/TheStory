@@ -27,7 +27,7 @@ const of = (events, type) => events.filter((e) => e.type === type);
 // One hero, tough and harmless monsters, nobody else. at: how far away each monster is.
 function alone(cls, { level = 60, equipped = [], random = NEVER, at = [40], friends = false } = {}) {
   const progress = sanitise({ cleared: 20, stage: 11, heroes: { rogue: { level }, berserker: { level } } });
-  progress.lineup = [cls, ...['fighter', 'mage', 'archer'].filter((one) => one !== cls)].slice(0, 3);
+  progress.lineup = [cls, ...['fighter', 'mage', 'archer', 'rogue'].filter((one) => one !== cls)].slice(0, 4);
   Object.assign(progress.heroes[cls], { level, equipped: [...equipped, null, null, null, null].slice(0, 4) });
   const game = newGame(progress, random);
   const [hero, ...others] = game.heroes;
@@ -61,7 +61,7 @@ test('every class has one passive. Four come at level 10, Blood Thirst, Slow Ven
 });
 
 test('reaching level 10 tells it once, also with several levels at a time, and nothing about the bench', () => {
-  const progress = sanitise({ cleared: 10, stage: 11, heroes: { rogue: { level: 9 } } });
+  const progress = sanitise({ cleared: 10, stage: 11, lineup: ['fighter', 'mage', 'archer', 'witch'], heroes: { rogue: { level: 9 }, witch: { level: 9 } } });
   for (const hero of Object.values(progress.heroes)) Object.assign(hero, { level: 9, exp: expNeeded(9) - 1 });
   Object.assign(progress.heroes.mage, { level: 7, exp: expNeeded(7) + expNeeded(8) + expNeeded(9) });
   Object.assign(progress.heroes.archer, { level: 10, exp: expNeeded(10) - 1 });
@@ -71,7 +71,7 @@ test('reaching level 10 tells it once, also with several levels at a time, and n
   game.monsters[0].hp = 0;
   step(game, DT);
   const events = takeEvents(game);
-  assert.deepEqual([game.bench[0].level, game.heroes[2].level], [10, 11]);
+  assert.deepEqual([game.bench[0].cls, game.bench[0].level, game.heroes[2].level], ['rogue', 10, 11]);
   assert.deepEqual(of(events, 'passive'), [{ type: 'passive', hero: 'fighter', passive: 'shieldWall' }, { type: 'passive', hero: 'mage', passive: 'overflow' }]);
   assert.deepEqual(of(run(newGame(progressOf(game)), 0.1), 'passive'), [], 'not again after loading');
 });
@@ -415,7 +415,7 @@ test('the plate: a pale piece for the shield and a still icon once learned, only
   const game = newGame();
   const [hero] = game.heroes;
   hud.update(game, []);
-  const plate = part('plates').children[2];
+  const plate = part('plates').children[3];
   const [light, icon] = ['.meter b', '.passive'].map((what) => plate.querySelector(what));
   assert.deepEqual([light.style.transform, icon.hidden], ['scaleX(0)', true]);
   let writes = 0;

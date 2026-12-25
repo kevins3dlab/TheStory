@@ -8,7 +8,7 @@ import { SHATTER } from '../data/effects.js';
 import { PASSIVES } from '../data/passives.js';
 import { RAIDS, RING } from '../data/raids.js';
 import { SKILLS } from '../data/skills.js';
-import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BIG_BOSSES } from '../data/monsters.js';
+import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BIG_BOSSES, FOUR } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { breaksShell, crack, fadeEffects, follow, forceOf, freeze, getsThrough, hex, iceTakes, mark, noEffects, onIce, paceOf, putOnShell, scent, shatter } from './effects.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
@@ -354,7 +354,7 @@ function bring(game, kinds, more) {
   for (const kind of kinds) {
     const m = MONSTERS[kind];
     const big = m.boss && BIG_BOSSES[stage];
-    const grow = (key) => (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage) * (big ? big[key] : 1);
+    const grow = (key) => FOUR * (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage) * (big ? big[key] : 1);
     addMonster(game, kind, x, Math.round(m.hp * grow('hp')), m.atk * grow('atk'), more);
     x += m.room;
     if (m.boss) emit(game, { type: 'boss', kind });
@@ -419,9 +419,10 @@ function moveHeroes(game, dt) {
       continue;
     }
     const behind = front === null ? 0 : front - place(hero) - hero.x;
-    if (hero.returning && (front === null ? hero.x >= game.camera + LEAD : behind < 4)) hero.returning = false;
-
     const entering = hero.returning && hero.x < game.camera + OFFSCREEN;
+    // Never before the hero can be seen, also when the others stand so far back that the last place is off the screen.
+    if (hero.returning && !entering && (front === null ? hero.x >= game.camera + LEAD : behind < 4)) hero.returning = false;
+
     const onlyBehind = game.monsters.length > 0 && game.monsters.every((m) => m.x < hero.x);
     hero.moving = !targetOf(game, hero) && (entering || !onlyBehind);
     if (!hero.moving) continue;

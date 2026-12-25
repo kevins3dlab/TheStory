@@ -3,7 +3,7 @@
 // 2. createSaves: logs in, talks to the server and keeps a backup of each player in the browser.
 import { CHEST } from './data/chest.js';
 import { GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
-import { CLASSES } from './data/classes.js';
+import { CLASSES, SQUAD, STARTING_LINEUP } from './data/classes.js';
 import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
@@ -13,7 +13,7 @@ import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { mayJoin } from './rules/heroes.js';
 import { freshRaids, openLevels } from './rules/raid.js';
 import { isTime } from './rules/stages.js';
-import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, replaceLostSkills, skillsOf } from './rules/team.js';
+import { SLOTS, canUse, freshHero, freshProgress, growLineup, isValidLineup, replaceLostSkills, skillsOf, unlockSkills } from './rules/team.js';
 
 // Raise this when the shape of a save changes, and make sure sanitise can read the old ones.
 // 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. 3: also cleared, best and began.
@@ -28,8 +28,9 @@ import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, replaceLostSkil
 // 13: also the kingdom, and up to 80 items in the bag. An older page would throw away the kingdom and half of a big bag.
 // 14: also the Boss Gate and raids. An older page would throw both away, and put every building back to its first place.
 // 15: also the hunter and crossbows. An older page would throw both away.
+// 16: four heroes in the squad. An older page would throw the line-up away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -60,6 +61,10 @@ export function sanitise(raw, now = NaN) {
     if (isObject(saved) && mayJoin(cls, out.cleared)) out.heroes[cls] = cleanHero(cls, saved);
   }
   if (isValidLineup(raw.lineup, Object.keys(out.heroes))) out.lineup = [...raw.lineup];
+  else if (isValidLineup(raw.lineup, Object.keys(out.heroes), SQUAD - 1)) { // up to version 15 there were three
+    welcomeLate(raw, out);
+    out.lineup = growLineup(raw.lineup, out.heroes);
+  }
   // Version 4 had "all auto", which went before the Manual marks. Whoever used it keeps a squad that does everything.
   if (raw.auto === undefined && raw.autoAll === true) for (const hero of Object.values(out.heroes)) hero.manual = [];
   out.kingdom = cleanKingdom(raw.kingdom, now, Array.isArray(raw.bag) ? raw.bag.length : 0); // before the bag, because the Storehouse says how big that is
@@ -67,6 +72,15 @@ export function sanitise(raw, now = NaN) {
   cleanGear(raw, out);
   out.chest = cleanChest(raw.chest, out);
   return out;
+}
+
+// Up to version 10 the rogue could be missing. Like everybody who joins, the rogue comes one level under the weakest in the squad.
+function welcomeLate(raw, { heroes }) {
+  for (const cls of STARTING_LINEUP) {
+    if (raw.lineup.includes(cls) || (isObject(raw.heroes) && isObject(raw.heroes[cls]))) continue;
+    heroes[cls].level = Math.max(1, Math.min(...raw.lineup.map((one) => heroes[one].level)) - 1);
+    unlockSkills(heroes[cls], 1);
+  }
 }
 
 // Somebody without a kingdom gets a new one. Every part is checked by itself, so one odd number does not cost the rest.

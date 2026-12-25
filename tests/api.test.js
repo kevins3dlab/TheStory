@@ -445,7 +445,7 @@ test('a full bag and full gear fit in a save with plenty of room', async () => {
   const item = (type) => ({ id: next++, type, tier: 8, rank: 'legendary' });
   body.progress.kingdom.levels = { hall: 5, lumber: 5, quarry: 5, store: 5, bossGate: 5 };
   body.progress.bag = Array.from({ length: BAG_SIZE * 2 }, () => item('gloves'));
-  const weapons = { fighter: 'sword', mage: 'staff', archer: 'bow' };
+  const weapons = { fighter: 'sword', rogue: 'dagger', mage: 'staff', archer: 'bow' };
   for (const [cls, hero] of Object.entries(body.progress.heroes)) {
     for (const slot of Object.keys(GEAR_SLOTS)) hero.gear[slot] = item(slot === 'weapon' ? weapons[cls] : slot);
   }

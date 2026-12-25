@@ -143,17 +143,17 @@ test('nothing opens while nobody is logged in, and the next one starts at the fi
 
 // ---------- the plates under the fight ----------
 
-test('the plates stand like the squad in the fight: 3rd, 2nd, 1st place', (t) => {
+test('the plates stand like the squad in the fight: 1st place on the right', (t) => {
   const { part } = fakePage(t);
   part('gauge').children = [];
   const hud = createHud({});
   const names = () => part('plates').children.map((plate) => plate.innerHTML.match(/<strong>(\w+)/)[1]);
   const game = newGame();
   hud.update(game, []);
-  assert.deepEqual(names(), ['Archer', 'Mage', 'Fighter']);
-  changeLineup(game, ['mage', 'archer', 'fighter']);
+  assert.deepEqual(names(), ['Archer', 'Mage', 'Rogue', 'Fighter']);
+  changeLineup(game, ['mage', 'archer', 'fighter', 'rogue']);
   hud.update(game, []);
-  assert.deepEqual(names(), ['Fighter', 'Archer', 'Mage']);
+  assert.deepEqual(names(), ['Rogue', 'Fighter', 'Archer', 'Mage']);
 });
 
 test('the EXP bar on a plate: in step with the hero, only touched when it changed, and a short glow for a level', (t) => {
@@ -163,7 +163,7 @@ test('the EXP bar on a plate: in step with the hero, only touched when it change
   const game = newGame();
   const [hero] = game.heroes;
   hud.update(game, []);
-  const plate = part('plates').children[2];
+  const plate = part('plates').children[3];
   const [bar, fill, words] = ['.exp', '.exp i', '.exp-say'].map((what) => plate.querySelector(what));
   let writes = 0;
   fill.style = new Proxy({}, { set(o, name, value) { writes++; o[name] = value; return true; } });
@@ -208,9 +208,9 @@ test('the strip shows the stage and the HP of the squad, in words too', (t) => {
   game.heroes[1].hp = 0;
   game.heroes[1].fallen = true;
   nav.update(game, [], 'map');
-  const [, mage, fighter] = part('strip-squad').children; // 1st place on the right, as in the fight
-  assert.deepEqual([part('strip-stage').textContent, fighter.querySelector('.unseen').textContent, mage.querySelector('.unseen').textContent], ['Stage 2-2', '100% HP', 'fallen']);
-  assert.ok(mage.marks.has('down') && !fighter.marks.has('down'));
+  const [, , rogue, fighter] = part('strip-squad').children; // 1st place on the right, as in the fight
+  assert.deepEqual([part('strip-stage').textContent, fighter.querySelector('.unseen').textContent, rogue.querySelector('.unseen').textContent], ['Stage 2-2', '100% HP', 'fallen']);
+  assert.ok(rogue.marks.has('down') && !fighter.marks.has('down'));
 });
 
 test('marks on the bar: a new hero until the list is opened, better gear, and a full bag', (t) => {

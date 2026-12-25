@@ -1,5 +1,5 @@
 // Line-up and skill slots. A "hero" here only needs cls, level and equipped.
-import { CLASSES, STARTING_LINEUP } from '../data/classes.js';
+import { CLASSES, SQUAD, STARTING_LINEUP } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
 import { emptyChest } from './chest.js';
 import { noGear } from './gear.js';
@@ -13,10 +13,21 @@ export const skillsOf = (cls) => Object.keys(SKILLS).filter((id) => SKILLS[id].c
 export const canUse = (hero, id) =>
   Object.hasOwn(SKILLS, id) && SKILLS[id].cls === hero.cls && hero.level >= SKILLS[id].level;
 
-// Valid means three different heroes who have all joined. joined: their classes.
-export const isValidLineup = (lineup, joined) =>
-  Array.isArray(lineup) && lineup.length === 3 && new Set(lineup).size === 3 &&
+// Valid means a full squad of different heroes who have all joined. joined: their classes.
+export const isValidLineup = (lineup, joined, size = SQUAD) =>
+  Array.isArray(lineup) && lineup.length === size && new Set(lineup).size === size &&
   lineup.every((cls) => joined.includes(cls));
+
+// A line-up from when the squad had one place less gets the hero with the highest level from the bench.
+// Whoever fights close up goes in front of the first one who shoots, a shooter goes to the end. The others keep their order.
+// heroes: everybody who has joined, by class. lineup has to be a good one.
+export function growLineup(lineup, heroes) {
+  const bench = Object.keys(CLASSES).filter((cls) => heroes[cls] && !lineup.includes(cls));
+  const best = bench.reduce((a, b) => (heroes[b].level > heroes[a].level ? b : a));
+  const firstShooter = lineup.findIndex((cls) => CLASSES[cls].shot);
+  const place = CLASSES[best].shot || firstShooter < 0 ? lineup.length : firstShooter;
+  return [...lineup.slice(0, place), best, ...lineup.slice(place)];
+}
 
 // Puts a class in a place. If it already has one, whoever stood there swaps with it. If not, they go to the bench.
 export function placeInLineup(lineup, place, cls) {

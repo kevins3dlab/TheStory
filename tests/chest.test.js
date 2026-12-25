@@ -92,13 +92,13 @@ test('monsters of a lost try count, and a wipe, a stage or a line-up never empti
   wipe(game);
   play(game, has('restart'));
   enterStage(game, 4);
-  changeLineup(game, ['archer', 'mage', 'fighter']);
+  assert.ok(changeLineup(game, ['archer', 'mage', 'fighter', 'rogue']));
   assert.deepEqual(game.chest, before);
 });
 
-test('260 monsters are 10 to 13 minutes for a squad on its way', () => {
+test('260 monsters are 10 to 14 minutes for a squad on its way', () => {
   const { chestsOpened, hours } = simulate({ minutes: 300, gear: true });
-  assert.ok((hours * 60) / chestsOpened >= 9.5 && (hours * 60) / chestsOpened <= 13.5, `${(hours * 60) / chestsOpened} minutes`);
+  assert.ok((hours * 60) / chestsOpened >= 9.5 && (hours * 60) / chestsOpened <= 14.5, `${(hours * 60) / chestsOpened} minutes`);
 });
 
 // ---------- asking for it ----------
@@ -149,7 +149,7 @@ test('it pays every hero a fifth of the EXP, also a fallen one, gives one item o
   const events = play(game, has('chestopen'));
   const { exp, item } = events.find((e) => e.type === 'chestopen');
   assert.equal(exp, Math.round(5003 * 0.2));
-  assert.deepEqual(game.heroes.map((h, i) => allExp(h) - before[i]), [exp, exp, exp]);
+  assert.deepEqual(game.heroes.map((h, i) => allExp(h) - before[i]), [exp, exp, exp, exp]);
   assert.deepEqual([game.bag, item.tier], [[item], 4]);
   assert.deepEqual([progressOf(game).chest, game.chest.called, game.chest.here], [EMPTY, false, null]);
   assert.deepEqual([game.gold, events.some((e) => e.type === 'defeat' || e.type === 'drop')], [gold, false], 'it is not a monster');
@@ -167,7 +167,7 @@ test('the item has the odds of a boss', () => {
   assert.ok(Math.abs(good - (100 - RANKS.rare.bossOdds)) < 7, `${good}% better than Rare`);
 });
 
-test('it takes 3 to 6 seconds in every line-up, at any level and with any gloves, and stays in front and on the screen', () => {
+test('it takes 2 to 6 seconds in every line-up, at any level and with any gloves, and stays in front and on the screen', () => {
   for (const lineup of LINEUPS) for (const level of [1, 50]) for (const seed of [1, 2, 3]) {
     const heroes = Object.fromEntries(lineup.map((cls, i) => [cls, { level, gear: level > 1 ? { gloves: { id: i + 1, type: 'gloves', tier: 8, rank: 'legendary' } } : {} }]));
     const game = start({ lineup, heroes, chest: FULL }, seed);
@@ -185,7 +185,7 @@ test('it takes 3 to 6 seconds in every line-up, at any level and with any gloves
       }
       return has('chestopen')(events);
     });
-    assert.ok(seconds >= 3 && seconds <= 6, `${lineup} level ${level}: ${seconds}`);
+    assert.ok(seconds >= 2 && seconds <= 6, `${lineup} level ${level}: ${seconds}`);
     assert.equal(hits, CHEST.hits);
   }
 });
@@ -373,7 +373,7 @@ test('the button: every state, and a reason for every press that does nothing', 
   const events = play(game, has('chestopen'));
   assert.deepEqual(show(events), ['Chest 0%', 'true', 'filling']);
   const { exp, item } = events.find((e) => e.type === 'chestopen');
-  assert.match(part('news').textContent, new RegExp(`Chest: ${exp} EXP for each hero, half on the bench\\. Found (Rare|Epic|Unique|Legendary) Twig`));
+  assert.match(part('news').textContent, new RegExp(`Chest: ${exp} EXP for each hero\\. Found (Rare|Epic|Unique|Legendary) Twig`));
   assert.equal(game.bag.at(-1), item);
 });
 

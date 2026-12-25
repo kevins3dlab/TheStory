@@ -104,7 +104,7 @@ test('a raid in the pause after a wipe: that stage still starts again', () => {
 });
 
 test('a new line-up, a stage from the map: the raid ends cleanly', () => {
-  for (const [what, act] of [['lineup', (g) => changeLineup(g, ['mage', 'rogue', 'witch'])], ['enter', (g) => enterStage(g, 2)]]) {
+  for (const [what, act] of [['lineup', (g) => changeLineup(g, ['mage', 'rogue', 'witch', 'fighter'])], ['enter', (g) => enterStage(g, 2)]]) {
     const { game } = inRaid();
     assert.ok(act(game));
     const events = takeEvents(game);
@@ -118,7 +118,7 @@ test('a new line-up, a stage from the map: the raid ends cleanly', () => {
 // ---------- the bell ----------
 
 test('it winds up, rings, hits everybody and puts on the shell', () => {
-  const { game, boss, quiet } = inRaid({ lineup: ['fighter', 'mage', 'witch'] });
+  const { game, boss, quiet } = inRaid({ lineup: ['fighter', 'mage', 'witch', 'archer'] });
   boss.atk = 10;
   game.helpers.push({ id: 900, kind: 'toadling', owner: 'witch', x: game.heroes[0].x, dir: 1, hp: 500, maxHp: 500, atk: 0, venom: 0, left: 99, attackIn: 99, moving: false });
   const [fighter, mage] = game.heroes;
@@ -174,7 +174,7 @@ test('the shell: cracks count more, enough of them break it, and then it lies op
   close(armorOf(boss), armor + SHELL.armor - CRACKS.each * SHELL.crackTimes);
   close(armorOf(boss, true), armor - CRACKS.each, 'under the shell');
 
-  const { game, boss: bell, quiet } = inRaid({ auto: false, lineup: ['fighter', 'berserker', 'mage'] });
+  const { game, boss: bell, quiet } = inRaid({ auto: false, lineup: ['fighter', 'berserker', 'mage', 'archer'] });
   putOnShell(bell);
   const events = [];
   for (const [cls, skill] of [['fighter', 'shieldBump'], ['berserker', 'recklessBlow']]) {
@@ -201,7 +201,7 @@ test('poison and bleeding go right through the shell, also what is added while i
   close(boss.poison.doses[0].perSecond, 10 * free * (1 + MARK.more));
 
   const wound = (shell) => {
-    const { game, boss: bell, quiet } = inRaid({ auto: false, lineup: ['rogue', 'mage', 'fighter'] });
+    const { game, boss: bell, quiet } = inRaid({ auto: false, lineup: ['rogue', 'mage', 'fighter', 'archer'] });
     if (shell) putOnShell(bell);
     const rogue = game.heroes[0];
     rogue.equipped = ['lightsOut', null, null, null];
@@ -378,10 +378,15 @@ test('played well, three different teams win without a fall. Without any answer 
     return 'too long';
   };
   const mage = ['warmGlow', 'frostNap', 'lanternCircle', 'sparkRing'];
-  assert.equal(play({ fighter: ['shieldBump', 'standFirm', 'secondWind', 'wideSweep'], mage, archer: ['pinningShot', 'longShot', 'arrowRain'] }), 0);
-  assert.equal(play({ berserker: ['bloodFeast', 'roar', 'recklessBlow', 'wildSwing'], witch: ['callToadlings', 'bubblingBrew', 'boilOver', 'heavyHex'], mage }), 0);
-  assert.equal(play({ rogue: ['weakSpot', 'smokeCloak', 'flurry', 'bladeSpin'], witch: ['callToadlings', 'bubblingBrew', 'boilOver', 'heavyHex'], mage }), 0);
-  assert.equal(play({ fighter: ['standFirm', 'wideSweep'], berserker: ['wildSwing'], archer: ['longShot', 'arrowRain'] }), 'lost');
+  const fighter = ['shieldBump', 'standFirm', 'secondWind', 'wideSweep'];
+  const rogue = ['weakSpot', 'smokeCloak', 'flurry', 'bladeSpin'];
+  const archer = ['pinningShot', 'longShot', 'arrowRain'];
+  const witch = ['callToadlings', 'bubblingBrew', 'boilOver', 'heavyHex'];
+  assert.equal(play({ fighter, mage, archer, witch }), 0);
+  assert.ok(play({ fighter, rogue, mage, archer }) <= 2, 'the starting squad wins too, but the fragile rogue may fall');
+  assert.equal(play({ berserker: ['bloodFeast', 'roar', 'recklessBlow', 'wildSwing'], witch, mage, archer }), 0);
+  assert.equal(play({ fighter, rogue, witch, mage }), 0);
+  assert.equal(play({ fighter: ['standFirm', 'wideSweep'], berserker: ['wildSwing'], rogue: ['bladeSpin'], archer: ['longShot', 'arrowRain'] }), 'lost');
 });
 
 // ---------- the save and the building ----------
@@ -461,7 +466,7 @@ test('the block on the Kingdom page', (t) => {
   assert.equal(part('raid').hidden, true);
   panel.show(game, 'bossGate', false);
   assert.deepEqual([part('raid').hidden, text('best'), text('ready')], [false, 'Best time 2:11.4. Won 3 times.', 'Full reward in 24 min of play.']);
-  assert.match(text('squad'), /^Your squad: Fighter 18, Mage 18, Archer 18\. Far too low/);
+  assert.match(text('squad'), /^Your squad: Fighter 18, Rogue 18, Mage 18, Archer 18\. Far too low/);
   assert.deepEqual([part('raid-start').disabled, part('raid-lock-2').hidden, part('raid-lock-3').hidden], [false, true, false]);
   assert.equal(part('raid-level-3').attributes['aria-label'], 'Level 3, opens with Boss Gate level 3');
   part('raid-start').onclick();

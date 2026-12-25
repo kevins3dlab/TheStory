@@ -36,7 +36,7 @@ test('two players keep separate progress, also after a restart', async () => {
   assert.equal((await again.load(bob.id)).progress.gold, 22);
   const list = await again.list();
   assert.deepEqual(list.map((p) => p.name).sort(), ['Ann', 'Bob']);
-  assert.deepEqual(list[0].levels, { fighter: 1, mage: 1, archer: 1 });
+  assert.deepEqual(list[0].levels, { fighter: 1, rogue: 1, mage: 1, archer: 1 });
 });
 
 test('names are tidied and checked, and never become part of a path', async () => {

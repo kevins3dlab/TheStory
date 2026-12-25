@@ -90,7 +90,7 @@ Each kind is good at one thing, so the mix matters.
 0. A preview without rules (tasks/step8-kingdom-preview.md): the buildings on the grid, to look at and move.
 1. A kingdom page with a grid, a town hall and 5 or 6 buildings to place and upgrade.
 2. Defences and walls, and a practice raid against a kingdom made by the game.
-3. Raids on friends' kingdoms: 3 heroes, 3 kinds of warriors, and the player's own use of skills.
+3. Raids on friends' kingdoms: 4 heroes, 3 kinds of warriors, and the player's own use of skills.
 4. Later: revenge, clans, wars, seasons.
 
 ## What has to change first

@@ -60,6 +60,9 @@ export const FIGHTS = [
 
 export const MAX_STAGE = 30; // 3 areas of 10, see docs/DESIGN.md
 export const STAGE_GROWTH = { hp: 0.75, atk: 0.7, reward: 0.25 }; // added per stage after the first
+// The numbers here were made for a squad of three. With four heroes the HP and the attack of all monsters and bosses are this many times as much.
+// EXP and gold stay as they are. The raid has its own numbers in raids.js.
+export const FOUR = 1.4;
 // Every stage after this one is also this many times harder. HP grows faster than attack, so later fights get longer, not deadlier at once.
 export const LATE_GROWTH = { from: 4, hp: 1.105, atk: 1.036 };
 export const LAST_GROWTH = { from: 20, hp: 1.02, atk: 1.055, exp: 1.055 }; // and on top of that in the last area, which also teaches more

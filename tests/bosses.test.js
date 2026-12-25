@@ -35,7 +35,7 @@ const everybody = (level) => Object.fromEntries(Object.keys(CLASSES).map((cls) =
 const quiet = (game) => { for (const h of game.heroes) Object.assign(h, { attackIn: 9, castIn: 9, strongIn: 9 }); };
 
 // The boss of a stage alone beside the squad. It has endless HP and does not bite, and the heroes do nothing, unless a test says so.
-function facing(id, { lineup = ['fighter', 'mage', 'archer'], level = 40, hp = 1e6 } = {}) {
+function facing(id, { lineup = ['fighter', 'rogue', 'mage', 'archer'], level = 40, hp = 1e6 } = {}) {
   const game = newGame(sanitise({ stage: stageOf(id), cleared: MAX_STAGE, repeat: true, lineup, heroes: everybody(level) }), () => 0.99);
   game.fight = 9;
   Object.assign(game, { waves: [[id]], waveIn: 0 });
@@ -94,7 +94,7 @@ test('a new small monster has exactly the numbers of the one whose job it takes'
 // ---------- the tricks ----------
 
 test('slam: it winds up, does nothing else, and then hits every hero and helper once', () => {
-  const { game, boss } = facing('theOverflow', { lineup: ['fighter', 'witch', 'hunter'] });
+  const { game, boss } = facing('theOverflow', { lineup: ['fighter', 'witch', 'hunter', 'mage'] });
   const { first, time, every, power } = TRICKS.slam;
   const before = run(game, first - 0.2, quiet);
   assert.equal(of(before, 'windup').length, 0);
@@ -107,7 +107,7 @@ test('slam: it winds up, does nothing else, and then hits every hero and helper 
   assert.deepEqual([of(wound, 'bite').length, of(wound, 'slam').length], [0, 0], 'busy');
   const landed = run(game, 0.4, (g) => { quiet(g); if (!boss.slamming) boss.attackIn = 1e9; });
   assert.equal(of(landed, 'slam').length, 1);
-  assert.deepEqual(of(landed, 'damage').filter((e) => e.hero).map((e) => e.hero), ['fighter', 'witch', 'hunter']);
+  assert.deepEqual(of(landed, 'damage').filter((e) => e.hero).map((e) => e.hero), ['fighter', 'witch', 'hunter', 'mage']);
   assert.deepEqual(of(landed, 'helperhurt').map((e) => e.amount), [10 * power], 'the badger too');
   assert.equal(boss.slamming, null);
   assert.equal(of(run(game, every - 0.5, quiet), 'windup').length, 0);
@@ -130,7 +130,7 @@ test('slam: a daze stops it, and ice does too, also on a boss that cannot be chi
 });
 
 test('slam: on Auto ice does not wait for the end of the last ice, and a trap goes right under the boss', () => {
-  for (const [lineup, cls, skill] of [[['fighter', 'mage', 'archer'], 'mage', 'frostNap'], [['fighter', 'mage', 'hunter'], 'hunter', 'frostTrap'], [['fighter', 'mage', 'hunter'], 'hunter', 'winterGround']]) {
+  for (const [lineup, cls, skill] of [[['fighter', 'rogue', 'mage', 'archer'], 'mage', 'frostNap'], [['fighter', 'rogue', 'mage', 'hunter'], 'hunter', 'frostTrap'], [['fighter', 'rogue', 'mage', 'hunter'], 'hunter', 'winterGround']]) {
     for (const slams of [false, true]) {
       const { game, boss } = facing('theOverflow', { lineup });
       for (const h of game.heroes) Object.assign(h, { equipped: [h.cls === cls ? skill : null, null, null, null], strongIn: 1e9, attackIn: 1e9 });
@@ -271,7 +271,7 @@ test('hide: it closes its cracks, sits still and takes much less, but poison and
 });
 
 test('hide: 2 cracks bring it out at once, 1 does not', () => {
-  const { game, boss } = facing('pinch', { lineup: ['fighter', 'rogue', 'mage'] });
+  const { game, boss } = facing('pinch', { lineup: ['fighter', 'rogue', 'mage', 'archer'] });
   boss.trickIn = 0;
   run(game, 0.1, quiet);
   cast(game, 'rogue', 'weakSpot');
@@ -285,7 +285,7 @@ test('hide: 2 cracks bring it out at once, 1 does not', () => {
 test('heat: a step at a time up to its limit, faster with each, and ice or a hex takes it all away', () => {
   const { every, each, most } = TRICKS.heat;
   for (const [cls, skill] of [['mage', 'frostNap'], ['witch', 'heavyHex']]) {
-    const { game, boss } = facing('cinderStag', { lineup: ['fighter', 'mage', 'witch'] });
+    const { game, boss } = facing('cinderStag', { lineup: ['fighter', 'rogue', 'mage', 'witch'] });
     const steps = of(run(game, every * (most + 2) + 1, quiet), 'heat').map((e) => e.count);
     assert.deepEqual([steps, boss.heat], [[1, 2, 3, 4, 5], most]);
     boss.attackIn = 0;
@@ -336,9 +336,9 @@ test('a restart, another stage, a wipe or a raid leaves nothing of a trick behin
 
 test('every boss can be beaten, with only a few events of its trick each second, and by a hero alone as well', () => {
   const TYPES = ['windup', 'slam', 'slamstop', 'calls', 'rage', 'mend', 'hide', 'hideout', 'heat', 'cooled'];
-  for (const id of STAGE_BOSSES) for (const size of [3, 1]) {
+  for (const id of STAGE_BOSSES) for (const size of [4, 1]) {
     const stage = stageOf(id);
-    const game = newGame(sanitise({ stage, cleared: MAX_STAGE, repeat: true, lineup: ['fighter', 'mage', 'witch'], heroes: everybody(60) }), seeded(stage));
+    const game = newGame(sanitise({ stage, cleared: MAX_STAGE, repeat: true, lineup: ['fighter', 'rogue', 'mage', 'witch'], heroes: everybody(60) }), seeded(stage));
     game.heroes = game.heroes.slice(0, size);
     game.fight = 9;
     let tricks = 0;

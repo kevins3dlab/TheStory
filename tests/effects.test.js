@@ -25,7 +25,7 @@ const run = (game, seconds) => {
 // One hero who only does what a test asks for, in front of harmless monsters of these kinds.
 function alone(cls, { equipped = [], kinds = ['oldStump'], at = [40, 100], level = 60, random = () => 0.99 } = {}) {
   const progress = sanitise({ cleared: 20, stage: 11, heroes: { rogue: { level }, berserker: { level }, hunter: { level } } });
-  progress.lineup = [cls, ...['fighter', 'mage', 'archer'].filter((one) => one !== cls)].slice(0, 3);
+  progress.lineup = [cls, ...['fighter', 'mage', 'archer', 'rogue'].filter((one) => one !== cls)].slice(0, 4);
   Object.assign(progress.heroes[cls], { level, equipped: [...equipped, null, null, null, null].slice(0, 4) });
   const game = newGame(progress, random);
   const [hero, ...others] = game.heroes;
@@ -376,7 +376,7 @@ test('an old bar with a skill that is learned later now: another one takes its p
   assert.deepEqual(old('mage', 15, ['warmGlow', 'lanternCircle', null, 'sparkRing']).equipped, ['warmGlow', 'frostNap', null, 'sparkRing']);
   assert.deepEqual(old('archer', 14, ['arrowRain', 'longShot', 'pinningShot', null]).equipped, ['arrowRain', 'longShot', 'pinningShot', null], 'nothing changes');
   assert.deepEqual(old('archer', 7, ['longShot', 'arrowRain', null, null]).equipped, ['longShot', null, null, null], 'nothing left to put there');
-  assert.equal(SAVE_VERSION, 15, 'an older page must not save over the new skill levels, or throw the hunter away');
+  assert.equal(SAVE_VERSION, 16, 'an older page must not save over the new skill levels, or throw the hunter away');
 });
 
 test('the Manual mark of a skill that is gone goes with it, and the result reads the same again', () => {
@@ -391,7 +391,7 @@ test('the Manual mark of a skill that is gone goes with it, and the result reads
 test('a dodged hit does nothing, and only the rogue dodges', () => {
   assert.deepEqual(Object.keys(CLASSES).filter((cls) => CLASSES[cls].dodge), ['rogue']);
   for (const cls of Object.keys(CLASSES)) {
-    const game = newGame({ ...freshProgress(), lineup: [cls, ...['fighter', 'mage', 'archer'].filter((c) => c !== cls)].slice(0, 3), cleared: 20, heroes: Object.fromEntries(Object.keys(CLASSES).map((c) => [c, freshHero(c)])) }, () => 0);
+    const game = newGame({ ...freshProgress(), lineup: [cls, ...['fighter', 'mage', 'archer', 'rogue'].filter((c) => c !== cls)].slice(0, 4), cleared: 20, heroes: Object.fromEntries(Object.keys(CLASSES).map((c) => [c, freshHero(c)])) }, () => 0);
     let dodged = 0;
     for (let i = 0; i < 900; i++) {
       step(game, 1 / 30);

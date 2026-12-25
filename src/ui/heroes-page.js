@@ -1,4 +1,4 @@
-// The Heroes page: the squad with its three places, and the bench as a grid of small portraits.
+// The Heroes page: the squad with its four places, and the bench as a grid of small portraits.
 // Portraits are only drawn again when somebody joins or changes place. Levels and EXP change in place, so many heroes stay cheap.
 import { CLASSES } from '../data/classes.js';
 import { betterFor } from '../rules/gear.js';
@@ -10,7 +10,7 @@ import { drawPortrait } from './fight.js';
 
 const $ = (id) => document.getElementById(id);
 const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
-export const PLACES = ['1st', '2nd', '3rd'];
+export const PLACES = ['1st', '2nd', '3rd', '4th'];
 
 export const expOf = (hero) => (hero.level >= MAX_LEVEL ? { words: 'Top level', part: 1 } : { words: `EXP ${hero.exp}/${expNeeded(hero.level)}`, part: hero.exp / expNeeded(hero.level) });
 

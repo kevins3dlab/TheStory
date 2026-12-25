@@ -26,7 +26,7 @@ const run = (game, seconds) => {
 // The rogue at level 60 with these skills, badly hurt, beside tough and harmless monsters. The others are out of the way.
 function alone(equipped = [], { random = NEVER, monsters = 1, level = 60, cls = 'rogue' } = {}) {
   const start = sanitise({ cleared: 10, stage: 11, heroes: { rogue: { level } } });
-  start.lineup = [cls, 'mage', 'archer'];
+  start.lineup = [cls, ...['mage', 'archer', 'fighter', 'rogue'].filter((one) => one !== cls)].slice(0, 4);
   Object.assign(start.heroes[cls], { level, equipped: [...equipped, null, null, null, null].slice(0, 4) });
   const game = newGame(start, random);
   for (const h of game.heroes.slice(1)) Object.assign(h, { fallen: true, hp: 0, reviveIn: 1e9 });
@@ -160,7 +160,7 @@ test('the numbers of a hero hold everything a build may change, and nobody else 
 
 test('a squad without a rogue uses exactly as much luck as before: only for drops', () => {
   let asked = 0;
-  const game = newGame(undefined, () => { asked++; return 0.99; });
+  const game = newGame(sanitise({ stage: 1, cleared: 10, lineup: ['fighter', 'mage', 'archer', 'witch'], heroes: { witch: {} } }), () => { asked++; return 0.99; });
   const beaten = run(game, 60).filter((e) => e.type === 'defeat').length;
   assert.ok(beaten > 10);
   assert.equal(asked, beaten);
@@ -179,7 +179,7 @@ test('Smoke Cloak takes 60% off for 3 seconds, and shows its own smoke', () => {
 });
 
 test('two close-up heroes stand behind each other, and both hit', () => {
-  for (const lineup of [['fighter', 'rogue', 'mage'], ['rogue', 'mage', 'fighter']]) {
+  for (const lineup of [['fighter', 'rogue', 'mage', 'archer'], ['rogue', 'mage', 'archer', 'fighter']]) {
     const game = newGame(sanitise({ cleared: 10, stage: 11, lineup, heroes: { rogue: {} } }), NEVER);
     spawnFight(game);
     game.waves = [];
@@ -187,7 +187,7 @@ test('two close-up heroes stand behind each other, and both hit', () => {
     const attacks = new Set(run(game, 12).filter((e) => e.type === 'attack').map((e) => e.hero));
     const [front, back] = game.heroes.filter((h) => !CLASSES[h.cls].shot);
     assert.ok(front.x - back.x > 40, `${front.x - back.x}`);
-    assert.equal(attacks.size, 3);
+    assert.equal(attacks.size, 4);
   }
 });
 
@@ -224,22 +224,22 @@ test('joining is said in the fight window and in the news line, and heroes on th
   const { part } = fakePage(t);
   part('gauge').children = [];
   const hud = createHud({ onRepeat() {}, onSkillMode() {}, onTap() {}, onChest() {} });
-  const game = newGame(sanitise({ cleared: 9, stage: 10 }));
-  hud.update(game, [{ type: 'stageclear', stage: 9, time: null }, ...takeEvents(game)]);
-  assert.equal(part('news').textContent, 'The Rogue joined. Open Heroes to bring them into the squad.');
-  assert.equal(changeLineup(game, ['rogue', 'mage', 'archer']), true);
+  const game = newGame(sanitise({ cleared: 10, stage: 11 }));
+  hud.update(game, [{ type: 'stageclear', stage: 10, time: null }, ...takeEvents(game)]);
+  assert.equal(part('news').textContent, 'The Witch joined. Open Heroes to bring them into the squad.');
+  assert.equal(changeLineup(game, ['rogue', 'witch', 'mage', 'archer']), true);
   hud.update(game, takeEvents(game));
-  assert.equal(part('news').textContent, 'New line-up: Rogue, Mage, Archer. The stage starts again.', 'nobody waits on the bench any more');
+  assert.equal(part('news').textContent, 'New line-up: Rogue, Witch, Mage, Archer. The stage starts again.', 'nobody waits on the bench any more');
   hud.update(game, [{ type: 'chestopen', exp: 100, item: { type: 'hat', tier: 1, rank: 'rare' } }]);
   assert.match(part('news').textContent, /100 EXP for each hero, half on the bench\. Found/);
 });
 
-test('the news: a new game names the rogue once, and clearing a stage that brings nobody tells of the stage and the find only', (t) => {
+test('the news: a new game names nobody, and clearing a stage that brings nobody tells of the stage and the find only', (t) => {
   const { part } = fakePage(t);
   part('gauge').children = [];
   const hud = createHud({ onRepeat() {}, onSkillMode() {}, onTap() {}, onChest() {} });
   hud.update(newGame(), takeEvents(newGame()));
-  assert.equal(part('news').textContent, 'The Rogue joined. Open Heroes to bring them into the squad.');
+  assert.doesNotMatch(part('news').textContent, /joined/);
   const game = newGame(sanitise({ stage: 9, cleared: 8, fight: 9 }));
   spawnFight(game);
   game.waves = [];
@@ -278,7 +278,7 @@ const picked = (part) => [...part('lineup').innerHTML.matchAll(/value="(\w+)" se
 
 test('the Heroes page: a dark shape first, and then a card, without rebuilding the drop-downs', (t) => {
   const { part, page, game } = heroPages(t, { cleared: 19, stage: 20 });
-  assert.deepEqual(cards(part), ['card archer', 'card mage', 'card fighter', 'card rogue', 'card witch', 'card hunter', 'shape berserker']);
+  assert.deepEqual(cards(part), ['card archer', 'card mage', 'card rogue', 'card fighter', 'card witch', 'card hunter', 'shape berserker']);
   assert.match(part('bench').innerHTML, /Clear 2-10 to meet the Berserker/);
   assert.doesNotMatch(part('bench').innerHTML, /to meet the Rogue/);
   assert.ok(part('lineup').innerHTML.includes('rogue') && !part('lineup').innerHTML.includes('berserker'));
@@ -290,9 +290,9 @@ test('the Heroes page: a dark shape first, and then a card, without rebuilding t
   game().monsters[0].hp = 0;
   step(game(), DT);
   page();
-  assert.deepEqual(cards(part), ['card archer', 'card mage', 'card fighter', 'card rogue', 'card witch', 'card hunter', 'card berserker']);
+  assert.deepEqual(cards(part), ['card archer', 'card mage', 'card rogue', 'card fighter', 'card witch', 'card hunter', 'card berserker']);
   assert.equal(part('lineup').innerHTML, before);
-  for (const i of [0, 1, 2]) assert.equal(part(`place-${i}`).innerHTML, '<option value="berserker">Berserker</option>');
+  for (const i of [0, 1, 2, 3]) assert.equal(part(`place-${i}`).innerHTML, '<option value="berserker">Berserker</option>');
   game().heroes[0].level++;
   page();
   assert.deepEqual([part('lineup').innerHTML, part('place-0').innerHTML.match(/berserker/g).length], [before, 1]);
@@ -302,15 +302,16 @@ test('the page of a hero: bringing somebody in, and starting over while a hero i
   const { part, open, press, game, use, backs } = heroPages(t, { cleared: 20, stage: 21 });
   open('rogue');
   assert.match(part('hero-about').textContent, /strong hit by itself, Quick Cuts: two fast cuts\. Dodges 30% of all hits\. 25% of hits are critical/);
-  assert.equal([...part('hero-bring').innerHTML.matchAll(/data-do="bring"/g)].length, 3);
+  open('witch');
+  assert.equal([...part('hero-bring').innerHTML.matchAll(/data-do="bring"/g)].length, 4);
   press('bring', 1);
-  assert.deepEqual([game().heroes.map((h) => h.cls), picked(part)], [['fighter', 'rogue', 'archer'], ['archer', 'rogue', 'fighter']], '1st place is on the right');
-  assert.deepEqual(cards(part), ['card archer', 'card rogue', 'card fighter', 'card mage', 'card witch', 'card hunter', 'card berserker']);
+  assert.deepEqual([game().heroes.map((h) => h.cls), picked(part)], [['fighter', 'witch', 'mage', 'archer'], ['archer', 'mage', 'witch', 'fighter']], '1st place is on the right');
+  assert.deepEqual(cards(part), ['card archer', 'card mage', 'card witch', 'card fighter', 'card rogue', 'card hunter', 'card berserker']);
   assert.deepEqual([part('hero-bring').hidden, part('hero-bring').innerHTML, part('hero-level').textContent], [true, '', 'Level 1, 2nd place']);
   assert.doesNotMatch(['lineup', 'squad', 'bench', 'hero-tab', 'hero-tabs'].map((id) => part(id).innerHTML).join(), /style=/);
   open('berserker');
   use(newGame());
-  assert.deepEqual([cards(part).slice(-4), picked(part), backs.length], [['card rogue', 'shape witch', 'shape hunter', 'shape berserker'], ['archer', 'mage', 'fighter'], 1], 'back to the list, because the berserker is gone');
+  assert.deepEqual([cards(part).slice(-4), picked(part), backs.length], [['card fighter', 'shape witch', 'shape hunter', 'shape berserker'], ['archer', 'mage', 'rogue', 'fighter'], 1], 'back to the list, because the berserker is gone');
   assert.ok(!part('lineup').innerHTML.includes('berserker'));
   assert.equal(Object.keys(progressOf(game()).heroes).length, 4);
 });
@@ -333,12 +334,12 @@ test('the page of a hero: only the open tab is built, and the strong hit is not 
 
 test('the bench: small portraits that are not built again when levels go up', (t) => {
   const { part, page, game } = heroPages(t, { cleared: 10, stage: 11 });
-  assert.ok(!part('squad').innerHTML.includes('rogue') && part('bench').innerHTML.includes('card-rogue'));
+  assert.ok(!part('squad').innerHTML.includes('witch') && part('bench').innerHTML.includes('card-witch'));
   part('bench').innerHTML = 'as it was';
   game().bench[0].level = 33;
   page();
-  assert.deepEqual([part('bench').innerHTML, part('level-rogue').textContent, part('better-rogue').hidden], ['as it was', 'Level 33', true]);
-  game().bag.push({ id: 900, type: 'dagger', tier: 8, rank: 'epic' });
+  assert.deepEqual([part('bench').innerHTML, part('level-witch').textContent, part('better-witch').hidden], ['as it was', 'Level 33', true]);
+  game().bag.push({ id: 900, type: 'branch', tier: 8, rank: 'epic' });
   page();
-  assert.deepEqual([part('better-rogue').hidden, part('better-fighter').hidden], [false, true]);
+  assert.deepEqual([part('better-witch').hidden, part('better-fighter').hidden], [false, true]);
 });

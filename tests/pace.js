@@ -6,12 +6,12 @@
 // A third number starts everybody at that level on stage 2-10 with Epic gear of its tier: node tests/pace.js 48 2 45
 // More tables, with a number of runs:
 // node tests/pace.js orders 3   every order of every squad, from level 15 on 2-1 with Rare gear: hours until 2-9 is cleared
-// node tests/pace.js rogue 3    squads that bring the rogue in, up to level 30
+// node tests/pace.js witch 3    squads that bring the witch in, up to level 30
 // node tests/pace.js berserker 3   the same for the berserker
-// node tests/pace.js falls 3    who falls how often in 1st place, with the mage and the archer behind them
+// node tests/pace.js falls 3    who falls how often in 1st place, with the mage, the archer and the witch behind them
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { CLASSES } from '../src/data/classes.js';
+import { CLASSES, SQUAD } from '../src/data/classes.js';
 import { GEAR, GEAR_SLOTS } from '../src/data/gear.js';
 import { canWear, tierAt } from '../src/rules/gear.js';
 import { mayJoin } from '../src/rules/heroes.js';
@@ -39,7 +39,7 @@ function strongSquad(level, stage = 20, rank = 'epic', { tier = tierAt(stage), w
   return progress;
 }
 
-const word = ['orders', 'rogue', 'berserker', 'falls'].find((one) => one === process.argv[2]);
+const word = ['orders', 'witch', 'berserker', 'falls'].find((one) => one === process.argv[2]);
 const [hours = 72, runs = 2, level = 0, until = Infinity] = word ? [150, Number(process.argv[3]) || 3] : process.argv.slice(2, 6).map(Number);
 const chests = process.argv[6] !== 'never';
 const players = process.argv[7] ? [process.argv[7]] : Object.keys(PLAYERS);
@@ -65,7 +65,8 @@ if (process.send) {
   });
 } else if (word === 'orders') {
   const all = Object.keys(CLASSES);
-  const orders = all.flatMap((a) => all.flatMap((b) => all.map((c) => [a, b, c]))).filter((order) => new Set(order).size === 3);
+  const longer = (orders) => orders.flatMap((order) => all.filter((cls) => !order.includes(cls)).map((cls) => [...order, cls]));
+  const orders = Array.from({ length: SQUAD }).reduce(longer, [[]]);
   const done = await playAll(orders.flatMap((lineup) => eachSeed({ lineup, options: { lineup, back: 2, untilCleared: 19, progress: strongSquad(15, 11, 'rare', { with: lineup }) } })));
   const table = orders.map((lineup) => {
     const all = done.filter((r) => r.lineup.join() === lineup.join()).map((r) => (r.rows.some((row) => row.stage === 19) ? r.played : Infinity)).sort((a, b) => a - b);
@@ -82,7 +83,7 @@ if (process.send) {
   ];
   const fronts = ['fighter', 'rogue', 'berserker'];
   const jobs = spots.flatMap(({ what, squad: [level, stage, rank, more] }) => fronts.flatMap((front) => eachSeed({ what, front, options: {
-    lineup: [front, 'mage', 'archer'], minutes: 180, gear: false, chests: false, progress: { ...strongSquad(level, stage, rank, { ...more, with: fronts }), repeat: true },
+    lineup: [front, 'mage', 'archer', 'witch'], minutes: 180, gear: false, chests: false, progress: { ...strongSquad(level, stage, rank, { ...more, with: [...fronts, 'witch'] }), repeat: true },
   } })));
   const done = await playAll(jobs);
   const perHour = (r, cls) => (r.fell[cls] ?? 0) / r.played;
@@ -94,10 +95,10 @@ if (process.send) {
   })) })));
 } else if (word) {
   const plans = word === 'berserker' ? [
-    { lineup: ['berserker', 'mage', 'archer'] }, { lineup: ['archer', 'fighter', 'berserker'] },
+    { lineup: ['berserker', 'rogue', 'mage', 'archer'] }, { lineup: ['archer', 'mage', 'fighter', 'berserker'] },
   ] : [
-    { lineup: ['fighter', 'rogue', 'mage'] }, { lineup: ['archer', 'fighter', 'rogue'] }, { lineup: ['rogue', 'mage', 'archer'] },
-    { lineup: ['fighter', 'rogue', 'mage'], level: 20 }, { lineup: ['fighter', 'rogue', 'mage'], level: 25 },
+    { lineup: ['fighter', 'rogue', 'mage', 'witch'] }, { lineup: ['fighter', 'rogue', 'witch', 'archer'] }, { lineup: ['rogue', 'mage', 'witch', 'archer'] },
+    { lineup: ['fighter', 'rogue', 'mage', 'witch'], level: 20 }, { lineup: ['fighter', 'rogue', 'mage', 'witch'], level: 25 },
   ];
   const done = await playAll(plans.flatMap((bring, i) => eachSeed({ i, options: { lineup: LINEUPS[0], back: 2, until: 30, bring } })));
   console.log(`Starts as ${nameOf(LINEUPS[0])}. Every run is one row.`);

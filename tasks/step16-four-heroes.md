@@ -1,5 +1,5 @@
 # Step 16: four heroes in the squad
-Status: approved (owner, 2026-12-25), in work.
+Status: done 2026-12-25: built, measured and checked.
 
 ## Why
 With three places, the healer and the hero who freezes or dazes leave one place for a fun hero. Four places make more combinations possible.
@@ -27,3 +27,10 @@ With three places, the healer and the hero who freezes or dazes leave one place 
 
 ## Later
 The Heroes' Lodge was going to open the fourth place. It needs another reward now, for example who defends the kingdom.
+
+## How it turned out
+- Monsters and bosses have 1.4 times the HP and the attack (FOUR in src/data/monsters.js). The raid has about 1.5 times the HP and 1.4 times the attack. EXP and gold stay the same.
+- Level 10, 20 and 30 after 0.5, 10 and 54 hours of play, as before. The first hour gets one or two stages further.
+- 2-10 is won more often than before (78% against 59%, averaged over all squads), 3-10 about as often (37% against 33%).
+- Squads without mage and witch: fighter, berserker, rogue and hunter win 72% at 3-10 with Rare gear. Four of the five measured ones win 86% or more with Epic gear.
+- The EXP bar in the fight is a thin line of 2 pixels on a lighter ground (owner's choice).

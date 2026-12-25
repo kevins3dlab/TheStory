@@ -22,12 +22,12 @@ test('data makes sense: a strong hit and 5 skills per class, 10 fights with a bo
   }
 });
 
-test('line-ups need three different heroes who have joined', () => {
-  const joined = ['fighter', 'mage', 'archer'];
-  assert.ok(isValidLineup(['archer', 'fighter', 'mage'], joined));
-  assert.equal(isValidLineup(['archer', 'fighter', 'rogue'], joined), false);
-  assert.ok(isValidLineup(['archer', 'fighter', 'rogue'], [...joined, 'rogue']));
-  for (const bad of [null, 'abc', [], ['fighter', 'mage'], ['mage', 'mage', 'archer'], ['fighter', 'mage', 'toString'], [1, 2, 3]]) {
+test('line-ups need four different heroes who have joined', () => {
+  const joined = ['fighter', 'rogue', 'mage', 'archer'];
+  assert.ok(isValidLineup(['archer', 'fighter', 'mage', 'rogue'], joined));
+  assert.equal(isValidLineup(['archer', 'fighter', 'rogue', 'witch'], joined), false);
+  assert.ok(isValidLineup(['archer', 'fighter', 'rogue', 'witch'], [...joined, 'witch']));
+  for (const bad of [null, 'abcd', [], ['fighter', 'mage', 'rogue'], ['fighter', 'mage', 'mage', 'archer'], ['fighter', 'rogue', 'mage', 'toString'], [1, 2, 3, 4], [...joined, 'fighter']]) {
     assert.equal(isValidLineup(bad, joined), false);
   }
 });

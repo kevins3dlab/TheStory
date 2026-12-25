@@ -1,8 +1,8 @@
 # Design notes
 
 ## Squad and combat
-- Classes: melee fighter, archer, mage (healer and damage), the rogue (all four from the start, three of them fight), the witch, who joins after 1-10, the hunter, who joins after 2-5, and the berserker, who joins after 2-10. Levels to 60; skills unlock by level.
-- Three fight, the others wait on the bench with half of the EXP. A squad hero 3 or more levels behind the best one there gets double EXP (step 3).
+- Classes: melee fighter, archer, mage (healer and damage), the rogue (all four from the start, and all of them fight), the witch, who joins after 1-10, the hunter, who joins after 2-5, and the berserker, who joins after 2-10. Levels to 60; skills unlock by level.
+- Four fight, the others wait on the bench with half of the EXP. A squad hero 3 or more levels behind the best one there gets double EXP (step 3).
 - Critical hits do double damage. The rogue's also heal, with a limit for each hit and for each second.
 - Rage: the less HP the berserker has, the harder the hits, up to 80% more. Blood Thirst gives a part of all damage back as HP, also with a limit for each second.
 - Every class has one passive, a talent that is always on (step 6): Shield Wall, Overflow, Piercing, Open Wounds, Slow Venom, Hunting Together and Blood Thirst. Four are learned at level 10, Slow Venom, Hunting Together and Blood Thirst are there from the start. The level decides, so nothing is saved. Numbers: src/data/passives.js.
@@ -38,7 +38,7 @@
   - Fight, Escape and the back button close a page. Small marks show what needs attention.
   - A button for something new only comes when there is something behind it.
 - Fight: stage name, wave gauge ending in boss, HP and EXP bars, skill bars, Auto or Manual, repeat, chest and news. It fits on a phone from 320 px wide without scrolling.
-- Heroes: the squad with its three places (3rd, 2nd, 1st from left to right, as they walk in the fight), then the bench as a grid of small portraits, then dark shapes for heroes who can still be earned. A tap opens the page of one hero with tabs: Gear, Skills, Passives, and later Look.
+- Heroes: the squad with its four places (4th, 3rd, 2nd, 1st from left to right, as they walk in the fight), then the bench as a grid of small portraits, then dark shapes for heroes who can still be earned. A tap opens the page of one hero with tabs: Gear, Skills, Passives, and later Look.
 - Rerolls: Before and After, with Keep old and Keep new buttons.
 - Combine: 9 of one tier make 1 of the next (8 tiers). Items show tier number and rank border.
 - Dismantle: like Combine, deletes items for gold.

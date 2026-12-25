@@ -14,18 +14,18 @@ export const REWARD = { every: 3600, small: 0.15 };
 
 // building: its level is how many levels of the raid are open. boss: its look, name and speed are in monsters.js.
 // helpers: who comes when the boss is down to each of these parts of its HP, and how many. hp: a part of the boss's HP. atk: a part of its attack.
-// levels: heroes: the hero level it is made for. hp, atk: of the boss. wood, stone, gold: the full reward.
+// levels: made for four heroes. heroes: the hero level it is made for. hp, atk: of the boss. wood, stone, gold: the full reward.
 //   tier and odds: the item. The odds are weights for each rank.
 export const RAIDS = {
   drownedBell: {
     name: 'The Drowned Bell', building: 'bossGate', boss: 'drownedBell',
     helpers: { kind: 'puddlekin', at: [0.75, 0.5, 0.25], count: [2, 2, 3], hp: 0.02, atk: 0.3 },
     levels: [
-      { heroes: 20, hp: 125000, atk: 200, wood: 300, stone: 300, gold: 20000, tier: 6, odds: { epic: 70, unique: 25, legendary: 5 } },
-      { heroes: 25, hp: 200000, atk: 280, wood: 500, stone: 500, gold: 40000, tier: 7, odds: { epic: 70, unique: 25, legendary: 5 } },
-      { heroes: 30, hp: 300000, atk: 410, wood: 900, stone: 900, gold: 80000, tier: 8, odds: { epic: 65, unique: 28, legendary: 7 } },
-      { heroes: 35, hp: 450000, atk: 560, wood: 1400, stone: 1400, gold: 150000, tier: 8, odds: { epic: 40, unique: 45, legendary: 15 } },
-      { heroes: 40, hp: 600000, atk: 740, wood: 2000, stone: 2000, gold: 250000, tier: 8, odds: { epic: 15, unique: 55, legendary: 30 } },
+      { heroes: 20, hp: 190000, atk: 280, wood: 300, stone: 300, gold: 20000, tier: 6, odds: { epic: 70, unique: 25, legendary: 5 } },
+      { heroes: 25, hp: 300000, atk: 390, wood: 500, stone: 500, gold: 40000, tier: 7, odds: { epic: 70, unique: 25, legendary: 5 } },
+      { heroes: 30, hp: 450000, atk: 575, wood: 900, stone: 900, gold: 80000, tier: 8, odds: { epic: 65, unique: 28, legendary: 7 } },
+      { heroes: 35, hp: 675000, atk: 785, wood: 1400, stone: 1400, gold: 150000, tier: 8, odds: { epic: 40, unique: 45, legendary: 15 } },
+      { heroes: 40, hp: 900000, atk: 1035, wood: 2000, stone: 2000, gold: 250000, tier: 8, odds: { epic: 15, unique: 55, legendary: 30 } },
     ],
   },
 };

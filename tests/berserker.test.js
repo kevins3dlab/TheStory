@@ -20,7 +20,7 @@ import { createHeroesPage } from '../src/ui/heroes-page.js';
 import { seeded } from './simulate.js';
 
 const DT = 1 / 60;
-const START = ['fighter', 'mage', 'archer'];
+const START = ['fighter', 'rogue', 'mage', 'archer'];
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what ?? ''} ${a}, not ${b}`);
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const item = (id, type = 'hat', tier = 1, rank = 'rare') => ({ id, type, tier, rank });
@@ -41,7 +41,7 @@ const still = (game, x, more = {}) => ({ ...game.monsters[0], id: 900 + x, x, hp
 
 // One hero with this part of their HP beside tough and harmless monsters. The others are out of the way.
 function alone(equipped = [], { part = 1, monsters = 1, cls = 'berserker', hp = 1e9 } = {}) {
-  const game = squad([cls, ...START].slice(0, 3));
+  const game = squad([cls, ...START.filter((one) => one !== cls)].slice(0, 4));
   const [hero] = game.heroes;
   hero.equipped = [...equipped, null, null, null, null].slice(0, 4);
   hero.level = 60;
@@ -252,7 +252,7 @@ test('an old save: Hot Soup becomes Blood Feast in the same place, with the same
 
 // ---------- three close-up heroes ----------
 
-const ORDERS = [['fighter', 'rogue', 'berserker'], ['berserker', 'fighter', 'rogue'], ['rogue', 'berserker', 'fighter']];
+const ORDERS = [['fighter', 'rogue', 'berserker', 'mage'], ['berserker', 'mage', 'fighter', 'rogue'], ['mage', 'rogue', 'berserker', 'fighter']];
 
 test('three close-up heroes stand behind each other, and all reach monsters and the chest', () => {
   for (const lineup of ORDERS) {
@@ -260,12 +260,12 @@ test('three close-up heroes stand behind each other, and all reach monsters and 
     spawnFight(game);
     game.waves = [];
     game.monsters = [still(game, 700)];
-    assert.equal(new Set(run(game, 12).filter((e) => e.type === 'attack').map((e) => e.hero)).size, 3);
-    const [a, b, c] = game.heroes.map((h) => h.x);
+    assert.equal(new Set(run(game, 12).filter((e) => e.type === 'attack').map((e) => e.hero)).size, 4);
+    const [a, b, c] = game.heroes.filter((h) => h.cls !== 'mage').map((h) => h.x);
     assert.ok(a - b > 42 && b - c > 42, `${a}, ${b}, ${c}: wider than an HP bar`);
     game.monsters = [];
     game.chest.here = { id: 77, x: a + 150, hits: -1000, dropIn: 0 };
-    assert.equal(new Set(run(game, 6).filter((e) => e.type === 'attack').map((e) => e.hero)).size, 3, 'the chest');
+    assert.equal(new Set(run(game, 6).filter((e) => e.type === 'attack').map((e) => e.hero)).size, 4, 'the chest');
   }
 });
 
@@ -278,7 +278,7 @@ test('the reach of a close-up hero counts only close-up heroes in front', () => 
 });
 
 test('with the front hero down the next one steps up, and whoever comes back does not stand on the same spot', () => {
-  const game = squad(['fighter', 'berserker', 'mage']);
+  const game = squad(['fighter', 'berserker', 'mage', 'archer']);
   const [fighter, berserker] = game.heroes;
   Object.assign(fighter, { fallen: true, hp: 0, reviveIn: 14 });
   spawnFight(game);
@@ -294,8 +294,8 @@ test('with the front hero down the next one steps up, and whoever comes back doe
 // ---------- joining, EXP and gear ----------
 
 test('clearing 2-10 brings the berserker: one level under the weakest, in Rare gear of that area', () => {
-  const game = newGame(sanitise({ stage: 20, cleared: 19, fight: 9, lineup: START, heroes: heroes({ fighter: 22, mage: 20, archer: 23, rogue: 9, witch: 9, hunter: 9 }) }), seeded(1));
-  assert.deepEqual(classes(game.bench), ['rogue', 'witch', 'hunter']);
+  const game = newGame(sanitise({ stage: 20, cleared: 19, fight: 9, lineup: START, heroes: heroes({ fighter: 22, mage: 20, archer: 23, rogue: 21, witch: 9, hunter: 9 }) }), seeded(1));
+  assert.deepEqual(classes(game.bench), ['witch', 'hunter']);
   spawnFight(game);
   game.waves = [];
   game.monsters.length = 1;
@@ -308,10 +308,10 @@ test('clearing 2-10 brings the berserker: one level under the weakest, in Rare g
 });
 
 test('an old save far enough gets everybody at once, one time, with a number of its own for every item', () => {
-  const old = { stage: 24, cleared: 23, lineup: START, heroes: heroes({ fighter: 25, mage: 24, archer: 26 }), bag: [item(3)], nextItem: 4 };
+  const old = { stage: 24, cleared: 23, lineup: ['fighter', 'mage', 'archer'], heroes: heroes({ fighter: 25, mage: 24, archer: 26 }), bag: [item(3)], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
-  assert.deepEqual(takeEvents(game).filter((e) => e.type === 'join').map((e) => e.hero), ['rogue', 'witch', 'hunter', 'berserker']);
-  assert.deepEqual(game.bench.map((h) => h.level), [23, 23, 23, 23]);
+  assert.deepEqual(takeEvents(game).filter((e) => e.type === 'join').map((e) => e.hero), ['witch', 'hunter', 'berserker']);
+  assert.deepEqual([classes(game.heroes), find(game, 'rogue').level, game.bench.map((h) => h.level)], [START, 23, [22, 22, 22]]);
   const ids = [...game.bag, ...everyone(game).flatMap((h) => Object.values(h.gear))].filter(Boolean).map((i) => i.id);
   assert.deepEqual([ids.length, new Set(ids).size], [13, 13]);
   assert.deepEqual(find(game, 'rogue').gear, noGear(), 'whoever had to be earned brings gear, the rogue does not');
@@ -322,17 +322,17 @@ test('an old save far enough gets everybody at once, one time, with a number of 
 test('a berserker without 2-10 cleared is taken out and the gear goes to the bag', () => {
   const all = heroes({ fighter: 9, mage: 8, archer: 7, rogue: 9, witch: 9, hunter: 9, berserker: 50 });
   all.berserker.gear = { ...noGear(), weapon: item(5, 'axe', 8), hat: item(6) };
-  const clean = sanitise({ stage: 15, cleared: 19, lineup: ['berserker', 'rogue', 'mage'], heroes: all, nextItem: 9 });
-  assert.deepEqual([Object.keys(clean.heroes), clean.lineup, clean.bag.map((i) => i.id)], [[...START, 'rogue', 'witch', 'hunter'], START, [5, 6]]);
-  assert.deepEqual(classes(newGame(clean).bench), ['rogue', 'witch', 'hunter']);
-  const allowed = sanitise({ stage: 15, cleared: 20, lineup: ['berserker', 'rogue', 'mage'], heroes: all });
-  assert.deepEqual([allowed.lineup, allowed.heroes.berserker.gear.weapon.id], [['berserker', 'rogue', 'mage'], 5]);
+  const clean = sanitise({ stage: 15, cleared: 19, lineup: ['berserker', 'rogue', 'mage', 'witch'], heroes: all, nextItem: 9 });
+  assert.deepEqual([Object.keys(clean.heroes), clean.lineup, clean.bag.map((i) => i.id)], [[...START, 'witch', 'hunter'], START, [5, 6]]);
+  assert.deepEqual(classes(newGame(clean).bench), ['witch', 'hunter']);
+  const allowed = sanitise({ stage: 15, cleared: 20, lineup: ['berserker', 'rogue', 'mage', 'witch'], heroes: all });
+  assert.deepEqual([allowed.lineup, allowed.heroes.berserker.gear.weapon.id], [['berserker', 'rogue', 'mage', 'witch'], 5]);
 });
 
 test('axes drop only with a berserker, and nobody else sees any other drop before that', () => {
   const drops = (joined) => { const luck = seeded(4); return Array.from({ length: 3000 }, () => rollDrop(9, true, luck, joined).type); };
-  assert.ok(!drops(START).includes('axe') && !drops([...START, 'rogue']).includes('axe'));
-  const share = drops([...START, 'rogue', 'berserker']).filter((type) => type === 'axe').length / 3000;
+  assert.ok(!drops(START).includes('axe') && !drops([...START, 'witch']).includes('axe'));
+  const share = drops([...START, 'berserker']).filter((type) => type === 'axe').length / 3000;
   assert.ok(share > 0.07 && share < 0.11, String(share));
 });
 
@@ -351,7 +351,7 @@ test('the double EXP never carries a hero past the best one, also when the best 
     find(game, 'mage').level = 9;
     if (fallen) find(game, fallen).fallen = true;
     const total = (h) => h.exp + Array.from({ length: h.level - 1 }, (_, i) => expNeeded(i + 1)).reduce((a, b) => a + b, 0);
-    find(game, 'archer').level = 1;
+    find(game, 'archer').level = find(game, 'rogue').level = 1;
     const gap = total(find(game, 'fighter')) - total(find(game, 'mage'));
     shareExp(game, Math.round(gap * 1.5), share);
     assert.ok(total(find(game, 'mage')) <= total(find(game, 'fighter')), `${fallen} fell`);
@@ -390,7 +390,7 @@ test('the page: the news about two, and the light around the HP bar', (t) => {
   const { part } = fakePage(t);
   part('gauge').children = [];
   const hud = createHud({ onRepeat() {}, onSkillMode() {}, onTap() {}, onChest() {} });
-  const game = squad(['berserker', 'mage', 'archer']);
+  const game = squad(['berserker', 'fighter', 'mage', 'archer']);
   const set = [];
   hud.update(game, [{ type: 'join', hero: 'rogue' }, { type: 'join', hero: 'berserker' }]);
   assert.equal(part('news').textContent, 'The Rogue and the Berserker joined. Open Heroes to bring them into the squad.');
@@ -399,10 +399,10 @@ test('the page: the news about two, and the light around the HP bar', (t) => {
   for (const h of game.heroes) h.hp = maxHp(h) / 2;
   hud.update(game, []);
   hud.update(game, []);
-  assert.deepEqual(set, [[2, '--rage', 0.5]], 'once, and only for the berserker');
+  assert.deepEqual(set, [[3, '--rage', 0.5]], 'once, and only for the berserker');
   Object.assign(game.heroes[0], { fallen: true, hp: 0, reviveIn: 5 });
   hud.update(game, []);
-  assert.deepEqual(set.at(-1), [2, '--rage', 0], 'no light around the bar of a fallen hero');
+  assert.deepEqual(set.at(-1), [3, '--rage', 0], 'no light around the bar of a fallen hero');
 });
 
 test('the pages of heroes: the dark shape, the numbers, and the reach of whoever stands further back', (t) => {
@@ -418,14 +418,14 @@ test('the pages of heroes: the dark shape, the numbers, and the reach of whoever
   };
   list.update(game);
   assert.match(part('bench').innerHTML, /Clear 2-10 to meet the Berserker/);
-  game = squad(['fighter', 'rogue', 'berserker']);
+  game = squad(['fighter', 'rogue', 'berserker', 'mage']);
   assert.match(choose('berserker'), /range 152\..*up to 80% more damage/);
   assert.doesNotMatch(part('hero-about').textContent, /Blood Thirst/, 'that is on the Passives tab');
   assert.match(choose('rogue'), /range 106\./);
   assert.match(choose('fighter'), /range 60\./);
-  changeLineup(game, ['berserker', 'rogue', 'mage']);
+  changeLineup(game, ['berserker', 'rogue', 'mage', 'archer']);
   assert.match(choose('berserker'), /range 60\./);
-  assert.equal([...part('lineup').innerHTML.matchAll(/<option value="berserker"/g)].length, 3);
+  assert.equal([...part('lineup').innerHTML.matchAll(/<option value="berserker"/g)].length, 4);
 });
 
 test('the bag page notices when somebody on the bench changes gear', (t) => {
