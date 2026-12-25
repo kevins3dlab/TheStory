@@ -1,5 +1,5 @@
 # Step 15: The monk
-Status: plan, waiting for the owner's OK. Nothing is built yet.
+Status: plan, brought up to date on 2026-12-25 (stagger bar, ultimates, 7 skills). Waiting for the owner's OK. Nothing is built yet.
 Goal: the first hero who is all about control: knocks monsters off balance until they topple.
 
 All names and numbers are first guesses. Measuring decides.
@@ -10,27 +10,36 @@ All names and numbers are first guesses. Measuring decides.
 - **Not a second rogue.** The rogue lives from lucky hits on one monster. The monk hits many times and decides who may stand.
 
 ## Passive: Off Balance
-- Every third hit of the monk takes some balance from a monster. You see it as small rings under its feet.
-- At 5 rings it topples: a normal monster lies on the ground for 2 seconds, a boss takes 15% more damage from everybody for 4 seconds.
-- When a monster topples, the monk gets some HP back.
-- This becomes the base for the stagger bar of the bosses (backlog 7).
+- Every third hit of the monk puts a ring under the feet of a monster.
+- A normal monster with 5 rings topples: it lies on the ground for 2 seconds, and the monk gets some HP back.
+- A boss has no rings of its own, because it has the stagger bar. There every ring fills a part of that bar. So there is one bar to watch, not two.
 
-## Skills
+## Skills: seven, as for everybody
 | Skill | From level | What it does |
 |---|---|---|
 | Rising Palm | 1 | Throws one monster into the air. 2 rings. |
 | Staff Sweep | 6 | Trips a group. 1 ring each. |
-| Flowing Step | 12 | Runs through the monsters to the furthest one and dodges everything for a moment. |
+| Flowing Step | 12 | Runs through the monsters to the furthest one, dodges everything for a moment, and comes back. |
+| Echo Palm | 16 | One blow, and its echo runs on through everybody behind. The more rings a monster has, the harder it hits. |
 | Deep Breath | 20 | Heals the monk and whoever is most hurt, a little each. |
-| Hundred Palms | 30 | Many very fast hits, and a last one that pushes everything away. |
+| Still Water | 26 | Stands calm for 3 seconds: every hit on the monk is turned aside and answered with a blow and a ring. |
+| Falling Mountain | 30 | The staff comes down on a whole group. Everybody with 3 rings or more topples at once. |
 
 Strong hit: **Bead Strike**, a hard blow with a ring at once.
 
+**Ultimate, from level 15: Hundred Palms.** Big hands of light strike from every side, faster and faster, and a last one pushes everything away. A single boss gets all of them. The bar fills faster with every ring and every monster that topples.
+
 ## How the monk works with the others
-- Fighter, berserker, archer: a daze adds a ring, so everybody who dazes helps to topple.
+- Fighter, berserker, archer: a daze adds a ring on normal monsters, so everybody who dazes helps to topple.
 - Hunter: toppled monsters lie on the trap. Witch: her poison keeps ticking on whoever lies there.
-- Everybody: a toppled boss is the moment for the big hits.
+- Everybody: the monk fills the stagger bar faster than anybody else, and a boss that lies down is the moment for the big hits.
 
 ## What to watch
 - Toppled, frozen and dazed one after the other must not hold a monster for ever, so all of them share one short break.
-- The Drowned Bell can be stopped by a daze. Toppling should do that too, but not all the time.
+- The Drowned Bell can be stopped by a daze. A knockdown does that already, so the monk needs no rule of its own.
+- The monk must not be needed for bosses. Every squad fills the bar, the monk only does it best, and pays for it with less damage.
+- Bars that players chose stay as they are, and the bosses are measured again with all squads, now 70 instead of 35.
+
+## Parts
+1. The rules, the drawings and the balance, in one go like the hunter. The monk joins after 3-5.
+2. Then look at how testers use the skills, and adjust.

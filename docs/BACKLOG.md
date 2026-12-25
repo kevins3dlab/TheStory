@@ -17,14 +17,16 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 2. (Done and live since 2026-12-25) The whole game hand-drawn (tasks/step19-hand-drawn.md, style chosen by the owner on 2026-12-25): heroes, monsters, bosses, shots, skills and their icons, backgrounds, then the town and the menus. The skills of point 3 come after its part 2, so nothing is drawn twice
 3. Cooler skills with the shadow of the rogue (tasks/step14-cooler-skills.md), together with the practice mode (21)
    - Right after its part 1: **ultimates**, one for every hero, with a bar that fills by fighting (idea of a reviewer, OK of the owner 2026-12-25; plan: tasks/step23-ultimates.md). Every new hero gets one too
-4. The desert (step 13, part 2), then the monk (tasks/step15-monk.md)
-5. Gear worth hunting for: bonus lines (sub stats) and armor families (6), with the Hunt (21) in the same step, so drop rates are set once. Then gear levels (8), rerolls (9), themed dungeons for the materials (10), and boss dungeons with accessories: rings, earrings, face (11)
-6. The Chanter, the Stormguard and the chain fighter, in between where they fit
-7. The whole kingdom, with raiding friends, shields and revenge (18 and 21)
+4. **The monk** (tasks/step15-monk.md)
+5. **The next piece of the kingdom** (18; plan still to write), because it is the main game
+6. **Gear worth hunting for:** bonus lines (sub stats) and armor families (6), with the Hunt (21) in the same step, so drop rates are set once. Then gear levels (8), rerolls (9), themed dungeons for the materials (10), and boss dungeons with accessories: rings, earrings, face (11)
+7. From here on in turns: one new class (Chanter, Stormguard, chain fighter), then a piece of the kingdom, up to raiding friends, shields and revenge (18 and 21)
+8. In between where they fit: the practice mode (21) and the desert (step 13, part 2)
 
-**To talk about** (owner, 2026-12-25, order not decided yet):
-- After the skills at level 26, the other classes next? Proposal: one class at a time, the monk first, and a piece of the kingdom between two classes.
-- **Not too many skills, or new players get lost.** Proposal: 7 skills for each hero is the limit. More choice comes from gear and passives. A new player starts with one skill for each hero, and every new one is shown when it is learned.
+**Rules for skills** (agreed with the owner, 2026-12-25), so new players do not get lost:
+- 7 skills for each hero is the limit, 4 places on the bar. More choice comes from gear and passives.
+- One class at a time, never several at once.
+- The game fills empty places on the bar by itself, and Auto plays them. Nobody has to study anything at the start. Choosing well only matters later, when the bosses get harder.
 
 Everything else keeps its place in the list below.
 
