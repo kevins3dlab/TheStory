@@ -1,4 +1,4 @@
-// Shows the skill effects. The drawings are in hand/skills.js and hand/skills-more.js. Colours and timing come from data/skill-visuals.js.
+// Shows the skill effects. The drawings are in hand/skills.js, hand/skills-more.js and hand/skills-new.js. Colours and timing come from data/skill-visuals.js.
 // Each shape can have these parts, all drawn with the ground at y = 0 and up being negative:
 //   cast  - at the hero, when the skill is used       castUnder - the same, but behind everybody
 //   shot  - what flies                                hit, hitUnder - where it lands
@@ -8,8 +8,9 @@
 import { SKILL_VISUALS } from '../data/skill-visuals.js';
 import { STARTER_SHAPES } from './hand/skills.js';
 import { MORE_SHAPES } from './hand/skills-more.js';
+import { NEW_SHAPES } from './hand/skills-new.js';
 
-export const SHAPES = { ...STARTER_SHAPES, ...MORE_SHAPES }; // the four starters, and the heroes who join later
+export const SHAPES = { ...STARTER_SHAPES, ...MORE_SHAPES, ...NEW_SHAPES }; // the four starters, the heroes who join later, and the skills at level 16
 
 export const visualOf = (id) => SKILL_VISUALS[id];
 export const partOf = (id, part) => SHAPES[SKILL_VISUALS[id].shape][part];
