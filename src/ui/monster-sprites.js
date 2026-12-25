@@ -7,7 +7,7 @@ const CRAB = '#c8694a';
 const MUD = '#6d5a48';
 beast('crab claw', (b) => { // the joint is at (0, 0), the claw reaches to the left
   b.line('M2 0 Q-6 -5 -9 1', lineOf(CRAB), 7); b.line('M2 0 Q-6 -5 -9 1', CRAB, 4.6);
-  b.solid('M-7 5 Q-6 -8 -17 -12 Q-29 -13 -32 -3 L-24 -4 L-21 -1 L-30 2 Q-26 11 -15 10 Q-8 10 -7 5 Z', '#dd7d55', { sh: 3.2, li: 1.4, rim: 0, inside: () => { b.oval(-15, -6, 4.5, 2, '#ffd2a0', 0.7, -0.2); b.line('M-12 6 l3 -2 M-16 7.500 l2 -2.500', '#8c3d35', 1.2); } });
+  b.solid('M-7 5 Q-6 -8 -17 -12 Q-29 -13 -32 -3 L-24 -4 L-21 -1 L-30 2 Q-26 11 -15 10 Q-8 10 -7 5 Z', '#dd7d55', { sh: 3.2, li: 1.4, rim: 0, inside: () => { b.oval(-15, -6, 4.5, 2, '#ffd2a0', 0.7, -0.2); b.line('M-12 6 l3 -2 M-16 7.500 l2 -2.500 M-20 8 l1 -2.500 M-26 -9 L-22 -7 M-10 -3 L-8 0', '#7a2f2c', 0.8); b.line('M-13 -9 L-17 -4 L-14 -1', '#5a1f24', 0.8); } });
   teeth(b, [[-27, -3.5, -0.7], [-23, -2.5, -0.6]], 3, '#fff0d8');
 });
 beast('crab leg', (b) => { const d = 'M0 0 Q7 -7 11 0 L13 8'; b.line(d, lineOf(CRAB), 5); b.line(d, '#b0553f', 2.8); });
@@ -18,6 +18,7 @@ faces('mudCrab', (b, dazed) => {
     inside: () => {
       b.fill('M-24 -10 Q0 -16 24 -10 L22 0 H-22 Z', '#eda873', 0.75);
       for (const [x, y, r] of [[8, -19, 2.4], [14, -15, 1.6], [2, -21, 1.4]]) b.oval(x, y, r, r * 0.8, '#8c3d35', 0.55);
+      b.line('M-21 -15 Q-10 -20 0 -20 M10 -9 L15 -7 M-19 -7 L-14 -5 M17 -20 L20 -16', '#7a2f2c', 0.65, 0.8); b.line('M-20 -16 Q-12 -24 0 -25', '#ffcf9e', 0.5, 0.7); for (const [x, y] of [[-16, -18], [-12, -20], [5, -16], [11, -12], [18, -12]]) b.oval(x, y, 0.6, 0.6, '#7a2f2c');
     },
   });
   b.solid(hanging([[-9, 5], [-3, 8], [4, 4], [11, 9], [18, 5]], -24, false), MUD, { sh: 1.6, li: 0.8, rim: 0, lw: 1.1 }); // mud that dried on
@@ -32,17 +33,17 @@ faces('mudCrab', (b, dazed) => {
 const FEATHER = '#6f8fa6';
 beast('heron leg', (b) => { const d = 'M0 0 L3 12 L-1 25 M-1 25 L-7 27 M-1 25 L4 27'; b.line(d, '#2a2430', 3.8); b.line(d, '#d59a4e', 1.9); });
 beast('heron wing', (b) => {
-  b.solid('M-9 -5 Q4 -13 17 -4 L31 7 L22 6 L26 13 L16 9 L17 15 L7 9 Q-6 8 -9 -5 Z', '#56748e', { sh: 3, li: 1.2, rim: 0.9, inside: () => b.line('M-3 -1 Q8 -3 20 5 M-1 3 Q8 3 15 9', '#33465e', 1.3) });
+  b.solid('M-9 -5 Q4 -13 17 -4 L31 7 L22 6 L26 13 L16 9 L17 15 L7 9 Q-6 8 -9 -5 Z', '#56748e', { sh: 3, li: 1.2, rim: 0.9, inside: () => { b.line('M-3 -1 Q8 -3 20 5 M-1 3 Q8 3 15 9 M2 -6 Q12 -6 24 3 M-5 1 Q4 0 12 5 M-4 5 Q3 5 9 9', '#263850', 0.75); b.line('M0 -7 Q10 -9 18 -3 M-2 0 Q8 -1.500 18 5', '#a9c4d6', 0.4, 0.7); } });
 });
 beast('heron body', (b) => {
-  b.solid('M-13 -4 Q-14 -15 0 -16 Q15 -14 24 2 Q10 11 -3 9 Q-12 6 -13 -4 Z', FEATHER, { sh: 4, li: 1.4, rim: 1, inside: () => b.fill('M-14 -2 Q-4 3 2 10 H-14 Z', '#d6e2dc', 0.8) });
+  b.solid('M-13 -4 Q-14 -15 0 -16 Q15 -14 24 2 Q10 11 -3 9 Q-12 6 -13 -4 Z', FEATHER, { sh: 4, li: 1.4, rim: 1, inside: () => { b.fill('M-14 -2 Q-4 3 2 10 H-14 Z', '#d6e2dc', 0.8); b.line('M-10 0 L-9 4 M-7 2 L-6 6 M-3 4 L-2 8 M-11 -5 L-10 -1', '#8fa3a8', 0.6); } });
 });
 faces('heronHead', (b, dazed) => { // the lower end of the neck is at (0, 0)
   const neck = 'M1 2 Q13 -9 3 -18 Q-4 -25 1 -33';
   b.line(neck, lineOf(FEATHER), 9); b.line(neck, FEATHER, 6.6); b.line('M-1 1 Q10 -9 1 -18 Q-6 -25 -1 -32', '#dfe9e2', 2);
   b.solid('M4 -38 Q14 -43 25 -39 Q16 -37 21 -33 Q13 -36 7 -33 Z', '#2b3a55', { sh: 1, li: 0.7, rim: 0.7, lw: 1 }); // crest
   b.solid('M-9 -32 Q-10 -42 1 -42 Q10 -41 9 -33 Q5 -28 -3 -28 Q-8 -29 -9 -32 Z', '#dfe8e4', { sh: 2.2, li: 1, rim: 0 });
-  b.solid('M-8 -36 L-33 -29.500 L-8 -31.500 Z', '#f0b04a', { sh: 1, li: 0.8, rim: 0, lw: 1.1 });
+  b.solid('M-8 -36 L-33 -29.500 L-8 -31.500 Z', '#f0b04a', { sh: 1, li: 0.8, rim: 0, lw: 1.1, inside: () => b.line('M-10 -33.500 L-28 -30', '#7a4a1c', 0.5) });
   b.solid('M-8 -31.500 L-28 -28.500 L-7 -28 Z', '#c97f38', { sh: 0.8, li: 0, rim: 0, lw: 1.1 });
   evilEye(b, -3.5, -35.5, 3.6, 1, { dazed, color: '#ff5f4a', rgb: GLOW.ember });
   b.line('M-9 -40 L1 -37.500', '#2b3a55', 2.4);
@@ -55,7 +56,7 @@ beast('snail shell', (b) => {
     sh: 5, li: 1.8, rim: 1.2,
     inside: () => {
       b.line('M5 -13 Q3 -19 9 -19.500 Q16 -19 15.500 -11.500 Q13 -4 4 -5 Q-6 -7 -5 -17 Q-2 -28 9 -28', '#453f33', 2.4);
-      b.line('M6 -14 Q4 -18 9 -18.500 Q14.500 -18 14.500 -12', '#c9bd72', 1, 0.8);
+      b.line('M6 -14 Q4 -18 9 -18.500 Q14.500 -18 14.500 -12', '#c9bd72', 0.8, 0.8); b.line('M-12 -8 Q-13 -18 -8 -24 M-9 -5 Q-10 -12 -7 -18 M18 -4 Q22 -10 21 -18 M22 -5 Q25 -12 24 -20 M-2 -4 L4 -2 M10 -3 L16 -3', '#453f33', 0.65, 0.85); b.line('M20 -26 L17 -22 L20 -19 L18 -16', '#2c281f', 0.8);
     },
   });
   b.solid(hanging([[-9, 9], [-2, 5], [6, 10], [14, 6], [22, 11]], -29, true), '#5f9244', { sh: 2.6, li: 1.3, rim: 0.8 });
@@ -79,9 +80,9 @@ beast('fox tail', (b) => { // the root is at (0, 0), it stands up behind
 });
 beast('fox leg', (b) => b.solid('M-3.500 -5 L3.500 -5 L2.500 4 L-5 4 Q-5 1 -2.500 0 Z', '#3b3444', { sh: 1.4, li: 0, rim: 0, lw: 1.1 }));
 faces('ashCub', (b, dazed) => {
-  b.solid('M-8 -20 Q8 -25 18 -16 Q22 -8 15 -5 H-8 Q-14 -11 -8 -20 Z', ASH, { sh: 3.4, li: 1.3, rim: 1, inside: () => b.line('M4 -17 l4 3 l-3 4 M12 -15 l2 4', '#ff7a30', 1.5) });
+  b.solid('M-8 -20 Q8 -25 18 -16 Q22 -8 15 -5 H-8 Q-14 -11 -8 -20 Z', ASH, { sh: 3.4, li: 1.3, rim: 1, inside: () => { for (let i = 0; i < 18; i++) b.line(`M${-8 + (i * 7) % 25} ${-20 + (i * 5) % 14} l2.500 1.400`, i % 3 ? '#38323f' : '#b3abbd', 0.5, 0.8); b.line('M4 -17 l4 3 l-3 4 M12 -15 l2 4', '#ff7a30', 1.3); b.line('M4 -17 l4 3 l-3 4 M12 -15 l2 4', '#ffe08a', 0.45); } });
   for (const [x, lean] of [[-20, -4], [-3, 5]]) b.solid(`M${x - 5} -28 L${x + lean} -45 L${x + 7} -29 Z`, ASH, { sh: 1.8, li: 1, rim: 0.7, inside: () => b.fill(`M${x - 1.5} -29 L${x + lean} -40 L${x + 4} -29 Z`, '#ff8a4a') });
-  b.solid(`M-22 -31 Q-11 -37 1 -30 Q6 -24 2 -18 L6 -14 L-2 -14 Q-8 -8 -16 -9 L-32 -14 Q-32 -18 -27 -19 Q-26 -27 -22 -31 Z`, ASH, { sh: 3.6, li: 1.4, rim: 0, inside: () => b.fill('M-34 -17 Q-20 -20 -10 -13 L-6 -6 H-34 Z', '#d9d0d2', 0.95) });
+  b.solid(`M-22 -31 Q-11 -37 1 -30 Q6 -24 2 -18 L6 -14 L-2 -14 Q-8 -8 -16 -9 L-32 -14 Q-32 -18 -27 -19 Q-26 -27 -22 -31 Z`, ASH, { sh: 3.6, li: 1.4, rim: 0, inside: () => { b.fill('M-34 -17 Q-20 -20 -10 -13 L-6 -6 H-34 Z', '#d9d0d2', 0.95); b.line('M-14 -33 l1.500 3 M-10 -34 l1 3 M-6 -33 l1 3 M-1 -29 l0 3 M1 -25 l0 3 M-4 -18 l1 3 M-9 -15 l2 2.500 M-13 -13 l2 2', '#38323f', 0.55, 0.85); } });
   b.oval(-31, -16, 2.1, 1.7, '#1c1424');
   b.line('M-28 -11.500 Q-19 -9.500 -13 -13', '#2a1a2c', 1.4);
   teeth(b, [[-24, -11.6, -0.8], [-18, -11.4, -0.8]], 2.6);
@@ -95,7 +96,7 @@ beast('tar foot', (b) => b.solid('M-26 1 Q-24 -7 -15 -6 Q-8 -10 0 -7 Q10 -10 16 
 faces('tarling', (b, dazed) => {
   b.solid('M-20 0 Q-26 -13 -17 -24 Q-13 -29 -11 -36 Q-7 -41 -3 -35 Q0 -31 5 -33 Q9 -41 14 -35 Q15 -29 18 -23 Q26 -11 20 0 Q0 4 -20 0 Z', TAR, {
     sh: 5, li: 2, rim: 1.2, rimColor: '#ff8a3c', light: '#8b79a8',
-    inside: () => { b.shine(0, 0, 22, GLOW.ember, 0.75); b.fill('M-16 -13 Q-18 -23 -11 -28 Q-13 -20 -12 -13 Z', '#ffffff', 0.4); for (const [x, y, r] of [[13, -9, 3], [16, -18, 1.8], [8, -4, 1.8]]) { b.oval(x, y, r, r, '#ff8d35'); b.oval(x - 0.6, y - 0.6, r * 0.5, r * 0.5, '#ffe89a'); } },
+    inside: () => { b.shine(0, 0, 22, GLOW.ember, 0.75); b.fill('M-16 -13 Q-18 -23 -11 -28 Q-13 -20 -12 -13 Z', '#ffffff', 0.28); b.line('M-18 -2 L-14 -6 L-15 -10 M20 -4 L16 -7 L18 -12 M10 -26 L12 -22 L9 -19', '#ff7a2c', 1); b.line('M-18 -2 L-14 -6 L-15 -10 M20 -4 L16 -7 L18 -12 M10 -26 L12 -22 L9 -19', '#ffe08a', 0.35); b.line('M-2 -34 Q2 -27 10 -29 M-8 -30 Q-5 -26 -1 -27', '#8b79a8', 0.6, 0.7); for (const [x, y, r] of [[13, -9, 3], [16, -18, 1.8], [8, -4, 1.8]]) { b.oval(x, y, r, r, '#ff8d35'); b.oval(x - 0.6, y - 0.6, r * 0.5, r * 0.5, '#ffe89a'); } },
   });
   evilEye(b, -11, -19, 4.4, -1, { dazed, color: '#ffa030', rgb: GLOW.ember });
   evilEye(b, 3.5, -19, 5, 1, { dazed, color: '#ffa030', rgb: GLOW.ember });
@@ -110,7 +111,7 @@ beast('beetle shell', (b) => {
   b.shine(7, -15, 26, GLOW.ember, 0.4);
   b.solid('M-12 -6 Q-13 -27 6 -31 Q28 -29 28 -8 Q20 -3 6 -3 Z', IRON, {
     sh: 5, li: 2, rim: 1.4, rimColor: '#ff9a4a', light: '#a79db4',
-    inside: () => { b.line('M7 -31 Q3 -17 7 -3 M-9 -14 L-1 -19 L2 -12 M13 -26 L15 -18 L24 -15 M12 -10 L18 -11 L20 -5', '#ff7a2c', 2.2); b.line('M7 -31 Q3 -17 7 -3 M-9 -14 L-1 -19 L2 -12 M13 -26 L15 -18 L24 -15', '#ffdc7a', 0.8); },
+    inside: () => { b.line('M7 -31 Q3 -17 7 -3 M-9 -14 L-1 -19 L2 -12 M13 -26 L15 -18 L24 -15 M12 -10 L18 -11 L20 -5', '#ff7a2c', 2.2); b.line('M7 -31 Q3 -17 7 -3 M-9 -14 L-1 -19 L2 -12 M13 -26 L15 -18 L24 -15', '#ffdc7a', 0.7); for (const [x, y] of [[-6, -9], [-3, -23], [10, -27], [20, -21], [24, -9], [11, -6]]) { b.oval(x, y, 0.9, 0.9, '#1b1622'); b.oval(x - 0.25, y - 0.25, 0.4, 0.4, '#b9b0c6'); } b.line('M-10 -20 L-6 -17 M17 -27 L20 -24 M1 -8 L3 -5 M22 -13 L25 -12', '#1b1622', 0.6); },
   });
 });
 faces('beetleHead', (b, dazed) => {
@@ -132,7 +133,10 @@ faces('bogmaw', (b, dazed) => {
     inside: () => {
       b.fill('M-70 -10 Q-10 -26 66 -4 V14 H-70 Z', '#cdbf8c', 0.85);
       for (const [x, y, r] of [[30, -58, 8], [46, -42, 6], [16, -70, 5], [48, -22, 5], [30, -36, 4], [-4, -76, 5]]) b.oval(x, y, r, r * 0.7, '#3c5a4c', 0.75);
-      b.line('M22 -48 Q34 -34 26 -16 M34 -44 Q44 -32 38 -16', '#2c4540', 2.2);
+      b.line('M22 -48 Q34 -34 26 -16 M34 -44 Q44 -32 38 -16', '#223631', 1.5);
+      for (let i = 0; i < 40; i++) { const x = -20 + ((i * 37) % 82), y = -78 + ((i * 23) % 58); b.line(`M${x - 2.500} ${y} q2.500 3 5 0`, i % 4 ? '#2f4a42' : '#b4cf98', 0.6, 0.6); } // scales
+      b.line('M46 -62 L52 -50 M50 -64 L56 -53', '#c98a78', 1, 0.8); // old scars
+      b.line('M-50 0 Q-20 -8 10 -4 M-56 -6 Q-20 -15 20 -9', '#8d7f58', 0.7, 0.7);
     },
   });
   // The mouth, wide enough for a cart
@@ -152,7 +156,7 @@ faces('bogmaw', (b, dazed) => {
 // ---------- The Cinder Stag: burnt wood that still walks, with a crown of fire ----------
 const CHAR = '#4a3746';
 beast('stag leg', (b) => { // the hip is at (0, 0)
-  b.solid('M-8 -4 Q-9 14 -4 24 L-7 44 L-9 56 H4 L3 44 L6 24 Q10 10 8 -4 Z', CHAR, { sh: 3, li: 1.4, rim: 1, rimColor: '#ff9a4a', light: '#8d6f84', inside: () => b.line('M-1 4 L2 16 L-1 26 L1 40', '#ff7a2c', 1.8) });
+  b.solid('M-8 -4 Q-9 14 -4 24 L-7 44 L-9 56 H4 L3 44 L6 24 Q10 10 8 -4 Z', CHAR, { sh: 3, li: 1.4, rim: 1, rimColor: '#ff9a4a', light: '#8d6f84', inside: () => { b.line('M-6 0 L-2 22 L-5 44 M5 2 L3 22 M-6 48 L0 50', '#1f1420', 0.8); b.line('M-1 4 L2 16 L-1 26 L1 40', '#ff7a2c', 1.7); b.line('M-1 4 L2 16 L-1 26 L1 40', '#ffd66a', 0.6); } });
   b.solid('M-10 52 H5 L6 60 H-12 Z', '#1f1624', { sh: 1, li: 0.8, rim: 0, light: '#6a5668' });
 });
 beast('stag antlers', (b) => { // between the ears at (0, 0)
@@ -172,7 +176,7 @@ beast('stag body', (b) => {
   b.shine(8, -8, 58, GLOW.ember, 0.3);
   b.solid('M-34 -26 Q-14 -34 10 -29 Q34 -31 45 -16 Q52 2 42 14 Q22 11 6 14 Q-16 21 -32 12 Q-42 -8 -34 -26 Z', CHAR, {
     sh: 9, li: 2.2, rim: 1.8, rimColor: '#ff9a4a', light: '#94748a', paint: b.fade(-32, 20, '#66495a', '#4a3746', '#2c1f30'),
-    inside: () => { const d = 'M-28 -2 L-16 -9 L-10 3 L4 -3 L8 9 M12 -22 L20 -11 L34 -13 L38 0 M-6 -28 L-2 -17 L8 -14'; b.line(d, '#ff6f26', 3.4); b.line(d, '#ffd66a', 1.2); },
+    inside: () => { const d = 'M-28 -2 L-16 -9 L-10 3 L4 -3 L8 9 M12 -22 L20 -11 L34 -13 L38 0 M-6 -28 L-2 -17 L8 -14'; b.line('M-34 -14 Q-20 -22 0 -22 M-34 6 Q-20 12 0 8 M18 -24 Q34 -24 42 -12 M12 10 Q28 6 42 8 M-22 -26 Q-8 -30 8 -26 M-10 12 Q4 14 12 4', '#1f1420', 0.9); b.line('M-32 -16 Q-20 -24 0 -24 M20 -26 Q34 -25 41 -14', '#b08aa0', 0.5, 0.6); b.line(d, '#ff6f26', 2.800); b.line(d, '#ffd66a', 1); },
   });
   b.solid(hanging([[40, 10], [46, 16], [51, 9]], -18, false), '#2c1f30', { sh: 1, li: 0.8, rim: 0 });
 });
@@ -182,7 +186,7 @@ faces('stagHead', (b, dazed) => { // the lower end of the neck is at (0, 0)
   b.solid('M10 -43 Q24 -51 32 -44 Q22 -35 11 -36 Z', CHAR, { sh: 1.8, li: 1, rim: 0.8 });
   b.solid('M-16 -45 Q-29 -53 -36 -47 Q-29 -37 -17 -38 Z', '#5a4354', { sh: 1.8, li: 1, rim: 0 });
   b.solid('M-19 -48 Q-3 -56 11 -47 Q15 -36 5 -27 L-13 -8 Q-24 -4 -30 -10 Q-32 -18 -25 -27 Q-24 -40 -19 -48 Z', '#664b5a', { sh: 5, li: 2, rim: 0, light: '#a8879a', inside: () => b.fill('M-34 -20 Q-20 -22 -12 -10 L-14 0 H-34 Z', '#2c1f30', 0.8) });
-  b.solid('M-15 -50 L-4 -53 L4 -48 L-6 -24 L-15 -18 Z', '#d8cdb4', { sh: 2.6, li: 1.2, rim: 0, inside: () => b.line('M-7 -46 L-9 -30', '#8d7f74', 1.4) }); // a plate of bare bone
+  b.solid('M-15 -50 L-4 -53 L4 -48 L-6 -24 L-15 -18 Z', '#d8cdb4', { sh: 2.6, li: 1.2, rim: 0, inside: () => b.line('M-7 -46 L-9 -30 M-11 -46 L-7 -40 L-10 -36 M-1 -46 L-4 -38', '#7d6f64', 0.8) }); // a plate of bare bone
   b.oval(-27.5, -14.5, 1.6, 2.4, '#120a16'); b.oval(-21, -13, 1.4, 2.1, '#120a16');
   b.line('M-28 -8 Q-19 -6 -11 -14', '#120a16', 1.8);
   const look = { dazed, color: '#ff8420', core: '#fff0a0', rgb: GLOW.ember };

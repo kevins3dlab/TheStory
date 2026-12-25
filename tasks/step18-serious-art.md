@@ -12,10 +12,11 @@ The owner wants art that kids like and adults find cool, a balance between goofy
 ## Parts
 - [x] Seven heroes with new attacks (approved by the owner on 2026-12-25, the legs of the rogue fixed)
 - [x] All monsters and bosses get the same light and lines
-- [ ] Lantern Forest: Mossling, Puddlekin, Cinder Bat, Bramblehog in detail, with attacks that use the whole body
-- [ ] Sunken Meadow: Mud Crab, Marsh Heron, Bog Snail
-- [ ] Ember Wood: Ash Cub, Tarling, Coal Beetle
-- [ ] The big ones: Old Stump, Bogmaw, Cinder Stag, Drowned Bell
+- [x] Lantern Forest: Mossling, Puddlekin, Cinder Bat, Bramblehog in detail, with attacks that pull back first and then strike
+- [x] Sunken Meadow: Mud Crab, Marsh Heron, Bog Snail
+- [x] Ember Wood: Ash Cub, Tarling, Coal Beetle
+- [x] The big ones: Old Stump, Bogmaw, Cinder Stag
+- [ ] The Drowned Bell: finer detail
 - [ ] Every other boss gets something of its own, not only a bigger monster with a hat: scars, armor, colours, a weapon
 - [ ] Helpers (toads, Burr), the chest, backgrounds, kingdom buildings and icons, where they do not fit any more
 - [ ] Worn gear changes how a hero looks (together with the armor families, see the backlog)

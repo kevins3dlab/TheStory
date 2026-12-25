@@ -1470,7 +1470,7 @@ beast('moss light', (b) => {
 beast('moss light out', (b) => b.solid('M0 -1 Q5.500 2.500 4 6.500 Q2.500 9.500 0 9.500 Q-2.500 9.500 -4 6.500 Q-5.500 2.500 0 -1 Z', '#75705c', { sh: 1.4, li: 0, rim: 0, lw: 1.1 }));
 faces('mossling', (b, dazed) => {
   // A big stone jaw with an underbite, wider than the head
-  b.solid('M-22 -12 L-17 -18 L12 -18 L20.500 -12 L19 -4 L12 -0.500 L-13 -0.500 L-21 -4 Z', STONE, { sh: 3.4, li: 1.2, rim: 0, inside: () => b.line('M13 -10 L10 -6 L12 -2 M-17 -4 L-14 -6', '#4d4049', 1.1) });
+  b.solid('M-22 -12 L-17 -18 L12 -18 L20.500 -12 L19 -4 L12 -0.500 L-13 -0.500 L-21 -4 Z', STONE, { sh: 3.4, li: 1.2, rim: 0, inside: () => { b.line('M13 -10 L10 -6 L12 -2 M-17 -4 L-14 -6 M-20 -11 L-17 -8 L-18 -5 M5 -4 L7 -2 M16 -14 L14 -11', '#3a2f3a', 0.7); b.line('M13.700 -9.500 L10.800 -5.800 M-19.300 -10.500 L-16.300 -7.600 M-10 -2.500 L-4 -2', '#d8cbb8', 0.4, 0.7); b.fill('M12 -2 Q16 -6 21 -5 V1 H12 Z', '#5d7f3a', 0.7); } });
   b.solid('M-18 -24 H14 V-10 Q-3 -7.500 -18 -10 Z', '#4a4048', { sh: 0, li: 0, rim: 0, lw: 0 }); // deep shade under the moss
   b.fill('M-18.500 -11.500 Q-4 -9 13 -11.500 L11 -7 Q-3 -5 -16.500 -7 Z', '#24121f');
   teeth(b, [[-15, -6.8, 1.25], [-8.5, -6, 0.7], [-2.500, -5.8, 0.7], [3.5, -6, 0.7], [9.5, -6.8, 1.25]], 4.6);
@@ -1480,10 +1480,11 @@ faces('mossling', (b, dazed) => {
   b.solid('M-21.500 -19 Q-23 -37 -1 -38 Q23 -38 23.500 -13 Q24 -5 20.500 -2 Q19 -6 17 -7 Q17 -11 13.500 -12.500 Q14 -18 11.500 -20.500 Q7 -23.500 3 -21 Q-0.500 -17 -4 -16.500 Q-7 -18 -10 -21.500 Q-15 -24.500 -21.500 -19 Z', MOSS, {
     sh: 5.5, li: 1.8, rim: 1,
     inside: () => { // a few big tufts, no scribble
-      for (const [x, y] of [[-12, -30], [-1, -32], [10, -30], [4, -25.5], [17, -21], [15.5, -14]]) b.line(`M${x - 3} ${y} Q${x - 1.500} ${y + 3.500} ${x} ${y + 0.800} Q${x + 1.500} ${y + 3.500} ${x + 3} ${y}`, '#467f39', 1.4);
+      for (const [x, y] of [[-12, -30], [-1, -32], [10, -30], [4, -25.5], [17, -21], [15.5, -14]]) b.line(`M${x - 3} ${y} Q${x - 1.500} ${y + 3.500} ${x} ${y + 0.800} Q${x + 1.500} ${y + 3.500} ${x + 3} ${y}`, '#2f5f2a', 0.9);
+      for (let i = 0; i < 26; i++) { const x = -19 + pick(i) * 40, y = -36 + pick(i + 40) * 26; b.line(`M${x} ${y} q${pick(i + 9) - 0.5} 1.500 ${pick(i + 3) * 2 - 1} 3`, i % 3 ? '#3f7433' : '#b5dc72', 0.5, 0.75); } // single strands
     },
   });
-  b.solid('M9 -36 L13 -44.500 L18 -38 L22.500 -39.500 L22 -28 L14 -29 Z', STONE, { sh: 2.4, li: 1.2, rim: 0 }); // stones on its back
+  b.solid('M9 -36 L13 -44.500 L18 -38 L22.500 -39.500 L22 -28 L14 -29 Z', STONE, { sh: 2.4, li: 1.2, rim: 0, inside: () => { b.line('M13 -43 L15 -37 L12 -32 M18 -37 L20 -31', '#3a2f3a', 0.7); b.line('M13.800 -42 L15.700 -37', '#d8cbb8', 0.4, 0.7); } }); // stones on its back
 });
 
 // ---------- Puddlekin: a small wave with a lily pad for a helmet ----------
@@ -1503,7 +1504,7 @@ faces('puddlekin', (b, dazed) => {
       b.oval(3, -8, 15, 9, '#1b5583', 0.45);
       b.line('M9 -7 L17 -10 M11 -9.500 L12 -5 M14 -11 L15 -6 M17 -10 L20 -13 M17 -10 L20 -7', '#bdeef0', 1, 0.65); // a swallowed fish
       for (const [x, y, r] of [[13, -20, 2.2], [16, -26, 1.3], [-16, -8, 1.5], [9, -16, 1]]) b.line(`M${x + r} ${y} a${r} ${r} 0 1 0 0 0.010`, '#d8fff8', 0.8);
-      b.fill('M-18 -13 Q-20 -25 -13 -31 Q-15 -22 -14 -13 Z', '#ffffff', 0.6);
+      b.fill('M-18 -13 Q-20 -25 -13 -31 Q-15 -22 -14 -13 Z', '#ffffff', 0.45); b.line('M-19 -5 Q-10 -2 -2 -4 T17 -4 M-16 -1 Q-6 1 4 -1 T18 -1', '#a8f0ee', 0.5, 0.6); b.line('M18 -24 Q21 -14 18 -4', '#8fe4ea', 0.7, 0.6); b.fill('M-20 0 Q-16 -6 -10 -1 Q-4 -5 2 0 Q10 -5 18 0 V4 H-20 Z', '#123f66', 0.35);
     },
   });
   const look = { dazed, color: '#fff08a', core: '#ffffff', dark: '#0e2c44' };
@@ -1515,7 +1516,7 @@ faces('puddlekin', (b, dazed) => {
   // Lily pad, pulled down over the brow
   b.solid('M-25 -25 Q-22 -38 2 -42 Q24 -42 25 -31 Q24 -26 14 -25 L9 -31 L6 -24 Q-10 -20 -25 -25 Z', '#5f9f3f', {
     sh: 3.4, li: 1.6, rim: 1.1,
-    inside: () => { b.line('M6 -34 L-22 -27 M6 -34 L-12 -38 M6 -34 L23 -31', '#41803a', 1.1); b.oval(-9, -35, 5, 1.6, '#e2f7a0', 0.7, -0.25); },
+    inside: () => { b.line('M6 -34 L-22 -27 M6 -34 L-12 -38 M6 -34 L23 -31 M6 -34 L-5 -24 M6 -34 L8 -41 M-8 -30.500 L-13 -26 M-10 -29.800 L-17 -30.500', '#2f6a2f', 0.7); b.line('M-21 -28.500 Q-8 -40 4 -40.500', '#c8ec8a', 0.45, 0.7); b.fill('M16 -36 L20 -34 L17 -32 Z M-18 -27 L-15 -25 L-19 -24.500 Z', '#7a5a34', 0.8); b.oval(-9, -35, 5, 1.6, '#e2f7a0', 0.7, -0.25); },
   });
 });
 beast('water lily', (b) => {
@@ -1528,7 +1529,7 @@ const COAL = '#6f4a98';
 beast('bat wing', (b) => { // the root is at (0, 0), the wing points left
   b.solid('M2 -5 Q-12 -20 -24 -19 L-37 -12 Q-31 -8 -32 0 Q-26 -3 -22 5 Q-17 -1 -12 8 Q-7 2 1 6 Z', '#7a3f86', {
     sh: 3, li: 0, rim: 0, paint: b.fade(-18, 8, '#5a2f7c', '#a4467a', '#f0793c'),
-    inside: () => b.line('M-24 -19 Q-28 -9 -32 0 M-24 -19 Q-22 -6 -22 5 M-24 -19 Q-14 -8 -12 8', '#33184e', 1.5),
+    inside: () => { b.line('M-24 -19 Q-28 -9 -32 0 M-24 -19 Q-22 -6 -22 5 M-24 -19 Q-14 -8 -12 8', '#33184e', 1.1); b.line('M-29 -12 L-26 -5 M-19 -10 L-17 -2 M-11 -9 L-8 1 M-25 -9 L-24 -1', '#ffb04a', 0.45, 0.6); },
   });
   b.line('M-32 0 Q-26 -3 -22 5 Q-17 -1 -12 8 Q-7 2 1 6', '#ffb04a', 1.3);
   b.line('M2 -3 Q-12 -19 -24 -19 L-36 -12', '#22112f', 4.4); b.line('M2 -3 Q-12 -19 -24 -19 L-36 -12', '#8a5cae', 2.4);
@@ -1539,7 +1540,7 @@ faces('cinderBat', (b, dazed) => {
   for (const s of [-1, 1]) b.solid(`M${s * 3} -9 Q${s * 5} -20 ${s * 15} -29 Q${s * 20} -16 ${s * 13} -4 Z`, COAL, { sh: 2.6, li: 1.2, rim: 1, inside: () => b.fill(`M${s * 7} -10 Q${s * 8} -18 ${s * 14} -24 Q${s * 16} -14 ${s * 11} -6 Z`, '#ff8a3c') });
   b.solid(shag(0, 0, 14, 12.5, 15, 4.5, 9), COAL, {
     sh: 5, li: 1.4, rim: 1.2,
-    inside: () => b.fill('M-16 -2 Q-2 10 13 -2 Q8 14 -2 13 Q-13 13 -16 -2 Z', '#9a6cc0', 0.8), // lighter muzzle
+    inside: () => { b.fill('M-16 -2 Q-2 10 13 -2 Q8 14 -2 13 Q-13 13 -16 -2 Z', '#9a6cc0', 0.8); for (let i = 0; i < 34; i++) { const x = -14 + pick(i) * 28, y = -12 + pick(i + 50) * 24; b.line(`M${x} ${y} l${x * 0.08} 2.400`, i % 3 ? '#3c2358' : '#b48ad8', 0.5, 0.8); } }, // lighter muzzle, single hairs
   });
   const look = { dazed, color: '#ff8a2a', core: '#ffe680', rgb: GLOW.ember };
   evilEye(b, -8.5, -1.5, 4.7, -1, look);
@@ -1553,7 +1554,7 @@ beast('bat foot', (b) => { b.line('M0 0 V4 M0 4 L-3 7 M0 4 L0 8 M0 4 L3 7', '#22
 
 // ---------- Bramblehog: a boar with a thicket on its back ----------
 const thorn = (b, x, y, turn, long, color, tip) => b.at(x, y, turn, () => {
-  b.solid(`M-4.500 2 Q-2.500 ${-long * 0.5} 2.500 ${-long} Q3.500 ${-long * 0.45} 4.500 2 Z`, color, { sh: 1.8, li: tip ? 1 : 0, rim: 0, inside: () => tip && b.fill(`M-2 ${-long * 0.78} L6 ${-long * 0.68} V${-long - 2} H-2 Z`, tip) });
+  b.solid(`M-4.500 2 Q-2.500 ${-long * 0.5} 2.500 ${-long} Q3.500 ${-long * 0.45} 4.500 2 Z`, color, { sh: 1.8, li: tip ? 1 : 0, rim: 0, inside: () => { if (!tip) return; b.fill(`M-2 ${-long * 0.78} L6 ${-long * 0.68} V${-long - 2} H-2 Z`, tip); b.line(`M0.500 0 Q0.500 ${-long * 0.5} 2.200 ${-long}`, '#2a4522', 0.6, 0.8); } });
 });
 beast('hog thorns', (b) => {
   b.solid('M-13 -24 Q-10 -36 6 -36 Q24 -34 28 -18 Q30 -8 24 -4 L10 -6 Z', '#33502f', { sh: 3, li: 0, rim: 1 });
@@ -1571,13 +1572,13 @@ beast('hog leg', (b) => {
 faces('bramblehog', (b, dazed) => {
   b.solid('M20 -6 Q22 -26 4 -29 Q-16 -33 -24 -23 L-32 -17 Q-35 -10 -30 -6 Q-22 -2 0 -2 Q17 -2 20 -6 Z', '#cc8850', {
     sh: 5, li: 1.4, rim: 0,
-    inside: () => { b.line('M4 -20 l5 2.500 M11 -14 l5 2.500 M1 -12 l5 2.500', '#9a5c38', 1.3); b.fill('M-14 -2 Q0 -9 16 -2 V4 H-14 Z', '#e8bd84', 0.6); b.fill('M-36 -18 Q-22 -17 -17 -10 Q-15 -4 -20 0 H-36 Z', '#e8b27c', 0.9); },
+    inside: () => { for (let i = 0; i < 46; i++) { const x = -26 + pick(i) * 46, y = -28 + pick(i + 60) * 24; b.line(`M${x} ${y} l3 1.300`, i % 4 ? '#8a4f30' : '#f0c088', 0.55, 0.75); } b.line('M-6 -14 l4 3 M-4 -15.500 l4 3', '#7c3f34', 0.8); b.fill('M-14 -2 Q0 -9 16 -2 V4 H-14 Z', '#e8bd84', 0.6); b.fill('M-36 -18 Q-22 -17 -17 -10 Q-15 -4 -20 0 H-36 Z', '#e8b27c', 0.9); },
   });
   b.solid('M-9 -27 L-6 -38 L1 -27 Q-2 -22 -9 -27 Z', '#a8663c', { sh: 1.8, li: 1, rim: 0.8, inside: () => b.fill('M-6 -26 L-5 -33 L-1 -26 Z', '#d98a72') });
   b.solid('M-28 -18 Q-35 -18 -35 -11.500 Q-34 -6.500 -29 -7 Q-25 -11 -28 -18 Z', '#d9776a', { sh: 1.4, li: 0.9, rim: 0, lw: 1.2 });
   b.oval(-31.8, -13.6, 0.9, 1.5, '#4a1c24'); b.oval(-30.8, -10, 0.8, 1.2, '#4a1c24');
   b.line('M-29 -6.500 Q-20 -3.500 -11 -8', '#3c1c1e', 1.5);
-  b.solid('M-24 -6 Q-28 -10 -27.500 -18 Q-22 -13 -19 -6.500 Z', '#fff0cf', { sh: 1.4, li: 0, rim: 0, lw: 1.1 }); // tusk
+  b.solid('M-24 -6 Q-28 -10 -27.500 -18 Q-22 -13 -19 -6.500 Z', '#f3e3bf', { sh: 1.4, li: 0, rim: 0, lw: 1.1, inside: () => b.line('M-24.500 -8 L-22 -9 M-25.500 -10.500 L-23.300 -11.500', '#8e7a5e', 0.5) }); // tusk
   b.solid('M-15 -6.500 Q-18 -9 -18 -14 Q-13.500 -11 -12 -7.500 Z', '#fff0cf', { sh: 1, li: 0, rim: 0, lw: 1 });
   const look = { dazed, color: '#ffd23e' };
   evilEye(b, -23, -20.5, 3.4, -1, look);
@@ -1603,11 +1604,11 @@ faces('oldStump', (b, dazed) => {
     sh: 11, li: 2.4, rim: 2,
     inside: () => {
       b.fill('M18 -100 Q34 -60 20 0 H60 V-110 Z', '#4a2c38', 0.45);
-      b.line('M-38 -48 Q-31 -24 -37 -4 M-30 -20 Q-27 -10 -30 0 M12 -20 Q9 -8 14 2 M24 -92 Q30 -60 24 -28 Q22 -14 28 0 M34 -84 Q38 -56 33 -30 M-22 -14 Q-18 -6 -20 2', '#41252f', 2);
+      b.line('M-38 -48 Q-31 -24 -37 -4 M-30 -20 Q-27 -10 -30 0 M12 -20 Q9 -8 14 2 M24 -92 Q30 -60 24 -28 Q22 -14 28 0 M34 -84 Q38 -56 33 -30 M-22 -14 Q-18 -6 -20 2', '#2f1a24', 1.4); b.line('M-41 -70 Q-36 -52 -40 -32 M-34 -56 Q-28 -40 -32 -28 M20 -90 Q25 -74 21 -58 M29 -88 Q34 -62 29 -34 M39 -80 Q41 -60 37 -44 M-26 -10 Q-23 -4 -25 2 M4 -12 Q2 -4 6 2 M18 -14 Q17 -6 21 1 M-10 -12 Q-8 -4 -11 2', '#4a2c30', 0.7); b.line('M36 -58 q3 -4 5 0 q-2 4 -5 0 M-41 -14 q3 -4 6 0 q-3 4 -6 0', '#2f1a24', 0.9);
       b.line('M-36 -47 Q-29 -24 -35 -4 M26 -91 Q32 -60 26 -28 M36 -83 Q40 -56 35 -30', '#c08c5c', 1.1, 0.8);
     },
   });
-  for (const d of ['M-46 -58 L-38 -52 L-37 -34 L-44 -24 L-45 -40 Z', 'M26 -58 L41 -66 L42 -46 L37 -34 L30 -40 Z', 'M18 -28 L34 -30 L40 -12 L30 -4 L20 -12 Z', 'M-34 -18 L-20 -22 L-14 -8 L-22 2 L-36 -2 Z']) b.solid(d, PLATE, { sh: 3, li: 1.4, rim: 1.2 });
+  for (const d of ['M-46 -58 L-38 -52 L-37 -34 L-44 -24 L-45 -40 Z', 'M26 -58 L41 -66 L42 -46 L37 -34 L30 -40 Z', 'M18 -28 L34 -30 L40 -12 L30 -4 L20 -12 Z', 'M-34 -18 L-20 -22 L-14 -8 L-22 2 L-36 -2 Z']) b.solid(d, PLATE, { sh: 3, li: 1.4, rim: 1.2, inside: () => b.line('M-44 -54 L-41 -30 M-40 -50 L-39 -36 M30 -56 L33 -42 M36 -60 L38 -42 M22 -24 L25 -10 M31 -26 L33 -10 M-28 -18 L-29 -4 M-22 -18 L-21 -4', '#5c3636', 0.7) });
   // Hollow eyes under one heavy brow
   for (const [x, out, w] of [[-23, -1, 12], [11, 1, 13]]) {
     b.solid(`M${x + out * w} -76 L${x - out * w} -66 Q${x - out * w * 0.8} -53 ${x} -53 Q${x + out * w * 1.1} -55 ${x + out * w} -76 Z`, '#1a0d18', { sh: 0, li: 0, rim: 0, lw: 2.4 });
@@ -1616,7 +1617,7 @@ faces('oldStump', (b, dazed) => {
     b.fill(`M${x + out * 7} -70 L${x - out * 7} -64 Q${x - out * 4} -57 ${x} -57 Q${x + out * 7} -58 ${x + out * 7} -70 Z`, '#ffab2e');
     b.oval(x, -61.5, 3.4, 3.2, '#fff6c4');
   }
-  b.solid('M-44 -82 L-30 -86 L-6 -70 L20 -88 L38 -84 L36 -76 L22 -74 L-1 -59 L-11 -59 L-28 -72 L-43 -73 Z', PLATE, { sh: 4, li: 1.8, rim: 0, inside: () => b.line('M-36 -80 L-12 -65 M30 -80 L4 -65', '#5c3636', 1.5) });
+  b.solid('M-44 -82 L-30 -86 L-6 -70 L20 -88 L38 -84 L36 -76 L22 -74 L-1 -59 L-11 -59 L-28 -72 L-43 -73 Z', PLATE, { sh: 4, li: 1.8, rim: 0, inside: () => { b.line('M-36 -80 L-12 -65 M30 -80 L4 -65 M-38 -76 L-24 -71 M34 -77 L20 -75 M-20 -78 L-8 -68', '#4a2a2e', 0.8); b.line('M-35 -79 L-11.500 -64 M29.500 -79 L4 -64', '#dba873', 0.45, 0.7); } });
   b.solid('M-9 -60 L-1 -60 L2 -46 L-6 -42 L-13 -47 Z', PLATE, { sh: 3, li: 1.2, rim: 0 }); // nose
   // Splintered mouth with a fire far inside
   b.solid('M-34 -44 L-24 -40 L-15 -43 L-5 -38 L6 -42 L15 -38 L27 -44 Q25 -20 10 -15 L0 -18 L-10 -14 Q-32 -20 -34 -44 Z', '#1a0d18', { sh: 0, li: 0, rim: 0, lw: 2.2, inside: () => b.shine(-4, -22, 22, GLOW.ember, dazed ? 0.3 : 0.9) });
@@ -1852,11 +1853,13 @@ export const MONSTER_MOVES = {
 
 // dazed: dizzy eyes and a limp body. Give it the same time every frame and it stands still.
 export function drawMonster(ctx, kind, { time = 0, swing = 0, flash = 0, dazed = false, ...state }) {
-  const reach = Math.sin(swing * Math.PI);
+  // An attack: pull back a little, strike with the whole body, ease back.
+  const p = 1 - swing;
+  const reach = swing > 0 ? between(-0.32 * smooth(0, 0.14, p), 1, smooth(0.14, 0.32, p)) * (1 - smooth(0.46, 1, p)) : 0;
   const look = BOSS_LOOKS[kind];
   ctx.save();
   if (look) ctx.scale(look.size, look.size);
-  ctx.translate(-reach * (kind === 'oldStump' || look ? 5 : 8), 0);
+  ctx.translate(-reach * (kind === 'oldStump' || look ? 6 : 11), 0);
   const plain = puppet(ctx, flash);
   MONSTER_MOVES[look?.like ?? kind]({
     k: look?.strong ? puppet(ctx, flash, look) : plain, ctx, time: look ? time * 0.45 : time, reach, dazed, d: dazed ? ' dazed' : '',
