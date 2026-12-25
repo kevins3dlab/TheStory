@@ -1,5 +1,5 @@
 # Step 19: The whole game hand-drawn
-Status: the owner chose the style on 2026-12-25 (sample A, hand-drawn, not pixels) and gave the OK to start part 1. Parts 1, 2 and 3 are drawn.
+Status: the owner chose the style on 2026-12-25 (sample A, hand-drawn, not pixels) and gave the OK to start part 1. Parts 1 to 5 are drawn.
 Why: friends of the owner said the look of today is too computer made, and that they cannot unsee it.
 Goal: heroes, monsters, bosses, helpers, shots, skills, backgrounds, the town, menus and icons look as if one person drew them all.
 
@@ -51,6 +51,11 @@ The owner saw the leg of the rogue grow long at the end of the attack. The reaso
    - [x] Everybody breathes, crouches, stretches into a strike and gives way when hit (life.js)
    - [x] The old drawings and the paper puppets are gone; only the Drowned Bell is still one, until part 5
 5. **The town and the raid:** all buildings with their levels, ground, walls and paths, the Drowned Bell and its hall.
+   - [x] Drawn (2026-12-25): all 14 kinds of buildings, five levels each for the ones that work, the ruin of the Boss Gate and the scaffold (town.js, made with the tools in town-kit.js). Buildings for later are paler and have no light
+   - [x] The land (land.js): an island in a lake. Paths find their way from the hall to every building by themselves, also after something was moved. Walls join, with small towers at corners and ends
+   - [x] The Drowned Bell (beast-bell.js) in all poses, with its shell and broken open, and the sunken hall (hall.js). No paper puppet is left
+   - [x] The bar over a hero in the fight is only there below half HP (owner). The display under the fight always shows it
+   - Measured: the picture of the kingdom is drawn again only when something changes, no longer every second of a long upgrade
 6. **Menus:** login, fight screen, Heroes, Bag, Map, Upgrades, Kingdom. Frames, buttons, bars, and icons for gear, passives and the menu. Text stays large and easy to read.
 
 Until all parts are done, old and new stand next to each other in some places. That is the price for being able to play each part early.

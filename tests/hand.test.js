@@ -11,6 +11,7 @@ import { lifeOf, MOST } from '../src/ui/hand/life.js';
 import { arms, GIVE } from '../src/ui/hand/beast-kit.js';
 import { drawForest, drawForestFront } from '../src/ui/hand/forest.js';
 import { drawEmber, drawEmberFront } from '../src/ui/hand/ember.js';
+import { drawHall, drawHallFront } from '../src/ui/hand/hall.js';
 import { drawMeadow, drawMeadowFront } from '../src/ui/hand/meadow.js';
 import { LOOKS, lookAt } from '../src/data/looks.js';
 import { lengths } from '../src/ui/hand/body.js';
@@ -55,12 +56,12 @@ test('the Lantern gear comes with the last stage of the first area', () => {
   assert.equal(lookAt(30).id, 'lantern');
 });
 
-test('the monsters and bosses of all three areas are drawn by hand, in every pose', () => {
+test('the monsters and bosses of all three areas and of the raid are drawn by hand, in every pose', () => {
   for (const kind of Object.keys(BEASTS)) {
     assert.ok(MONSTERS[kind], `${kind} is a monster of the game`);
-    for (const pose of Object.keys(BEAST_POSES)) {
+    for (const pose of Object.keys(BEAST_POSES)) for (const state of BEASTS[kind].states ?? ['']) {
       const { ctx, count } = fakeCanvas();
-      paintBeast(ctx, kind, pose);
+      paintBeast(ctx, kind, pose, state);
       assert.ok(count.drawn > 20, `${kind} ${pose} is drawn`);
       assert.equal(count.open, 0, `${kind} ${pose} puts the canvas back`);
     }
@@ -107,7 +108,7 @@ test('everybody who fights along is drawn by hand, in every pose', () => {
   assert.equal(helperPoseAt({ swing: 0.7 }), 'strike');
 });
 
-for (const [name, back, front] of [['forest', drawForest, drawForestFront], ['meadow', drawMeadow, drawMeadowFront], ['ember wood', drawEmber, drawEmberFront]]) test(`the ${name} goes on for ever and is painted only once`, () => {
+for (const [name, back, front] of [['forest', drawForest, drawForestFront], ['meadow', drawMeadow, drawMeadowFront], ['ember wood', drawEmber, drawEmberFront], ['sunken hall', drawHall, drawHallFront]]) test(`the ${name} goes on for ever and is painted only once`, () => {
   const { ctx, count } = fakeCanvas();
   back(ctx, 760, 300, 246, 0, 0);
   const painted = made.length;

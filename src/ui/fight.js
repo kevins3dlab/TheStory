@@ -6,7 +6,7 @@ import { MONSTERS } from '../data/monsters.js';
 import { maxHp, RAID_CHOICE, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { rageOf } from '../rules/levels.js';
 import { areaName, areaOf, stageName } from '../rules/stages.js';
-import { drawHall } from './backdrop.js';
+import { drawHall, drawHallFront, forgetHall } from './hand/hall.js';
 import { drawIceBlock, drawJaws, drawShelterArc, drawSpark, drawSplinter, drawStar } from './hand/props.js';
 import { hoop, spike } from './hand/brushes.js';
 import { RAMPS } from './hand/skills.js';
@@ -64,13 +64,16 @@ const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [42, -34], hunter: [
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
 
 // What is behind and in front of the fight in each area.
+const HALL = [drawHall, drawHallFront];
 const SCENES = [[drawForest, drawForestFront], [drawMeadow, drawMeadowFront], [drawEmber, drawEmberFront]];
 
 function tidy(game) {
   tidyPictures();
-  if (areaOf(game.stage) !== 1) forgetForest();
-  if (areaOf(game.stage) !== 2) forgetMeadow();
-  if (areaOf(game.stage) !== 3) forgetEmber();
+  const area = game.raid ? 'hall' : areaOf(game.stage); // only the background that is needed now keeps its pictures
+  if (area !== 'hall') forgetHall();
+  if (area !== 1) forgetForest();
+  if (area !== 2) forgetMeadow();
+  if (area !== 3) forgetEmber();
 }
 
 export function createFightView(canvas) {
@@ -187,7 +190,7 @@ export function createFightView(canvas) {
         add({ kind: 'stand', x: e.x, up: 30, life: 0.6 });
         if (!lessMotion.matches) shake = Math.max(shake, 0.7);
         break;
-      case 'raidstart': say('The Drowned Bell', `Level ${e.level}`, 2.6); break;
+      case 'raidstart': tidy(game); say('The Drowned Bell', `Level ${e.level}`, 2.6); break;
       case 'ring':
         add({ kind: 'toll', x: e.x, up: 70, life: 0.9 });
         text(`ring ${e.monster}`, e.x + 118, GROUND - 120, 'DONG!', '#a8fff5', 30, 1.1);
@@ -320,8 +323,8 @@ export function createFightView(canvas) {
 
     const scale = canvas.width / width;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    const [behind, before] = SCENES[(areaOf(game.stage) - 1) % SCENES.length];
-    (game.raid ? drawHall : behind)(ctx, width, HEIGHT, GROUND, game.camera, time, lessMotion.matches);
+    const [behind, before] = game.raid ? HALL : SCENES[(areaOf(game.stage) - 1) % SCENES.length];
+    behind(ctx, width, HEIGHT, GROUND, game.camera, time, lessMotion.matches);
 
     ctx.save();
     const jolt = shake * shake * SHAKE_SIZE;
@@ -366,7 +369,7 @@ export function createFightView(canvas) {
     }
     ctx.restore();
 
-    if (!game.raid) before(ctx, width, HEIGHT, game.camera, time, lessMotion.matches);
+    before(ctx, width, HEIGHT, game.camera, time, lessMotion.matches);
     if (game.wipeIn > 0) shade(0.45);
     if (fade > 0) shade(fade);
     if (banner) drawBanner();
@@ -393,8 +396,10 @@ export function createFightView(canvas) {
     ctx.beginPath(); ctx.roundRect(x - w / 2 + 1.5, y + 0.8, w * Math.min(1, part) - 3, 1.4, 0.7); ctx.fill();
   }
 
+  // Only for a hero in danger: below half. The display under the fight always shows the HP of everybody.
   function drawHeroBar(hero) {
     const part = hero.hp / maxHp(hero);
+    if (part >= 0.5) return;
     const { anger } = rageOf(hero);
     if (anger > 0.05) { // a light around the bar. The bar itself stays as it is
       glow(ctx, hero.x, 11.5, 34, anger * 0.8, RAGE);

@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDINGS } from '../src/data/kingdom.js';
-import { drawBuilding, tallOf } from '../src/ui/kingdom-art.js';
+import { buildingAt, buildingOf, move, startLayout } from '../src/rules/kingdom.js';
+import { drawLand, pathsOf } from '../src/ui/hand/land.js';
+import { drawBuilding, tallOf } from '../src/ui/hand/town.js';
+
+globalThis.Path2D = class { constructor(d) { assert.doesNotMatch(d, /--|NaN|undefined/, `a broken path: ${d}`); this.d = d; } };
 
 // A canvas that writes down what is drawn.
 function paper() {
@@ -24,7 +28,7 @@ const drawn = (b, state) => { const { ctx, seen, open } = paper(); drawBuilding(
 
 test('every building can be drawn at every level, low and while it is worked on', () => {
   for (const b of BUILDINGS) for (let level = 1; level <= 5; level++) {
-    for (const state of [{ level }, { level, later: true }, { level, low: true }, { level, work: 0 }, { level, work: 1, time: 3 }]) assert.ok(drawn(b, state).length > 100, b.id);
+    for (const state of [{ level }, { level, later: true }, { level, low: true }, { level, work: 0 }, { level, work: 1 }]) assert.ok(drawn(b, state).length > 100, b.id);
   }
 });
 
@@ -46,4 +50,33 @@ test('the Boss Gate starts as a ruin', () => {
 
 test('buildings that do nothing yet have no light', () => {
   for (const b of BUILDINGS) assert.doesNotMatch(drawn(b, { later: true }), /#ffdc8a|#ffc650|255,205,110/, b.id);
+});
+
+test('walls: straight on, corners and ends look different', () => {
+  const wall = BUILDINGS.find((b) => b.wall);
+  const looks = [[1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 1], [1, 0, 0, 0], [0, 0, 0, 0]].map((joins) => drawn(wall, { joins }));
+  assert.equal(new Set(looks).size, looks.length);
+});
+
+test('paths lead from the hall to every building, wherever they stand, and never through one', () => {
+  let layout = startLayout();
+  for (const [id, x, y] of [[null], ['forge', 0, 0], ['watchtower', 11, 11], ['hall', 0, 4]]) {
+    if (id) layout = move(layout, id, x, y);
+    const { at, steps } = pathsOf(layout);
+    for (const key of at) assert.equal(buildingAt(layout, ...key.split(',').map(Number)), null, key);
+    const ends = steps.map(([from]) => from); // where a path touches a building
+    for (const one of Object.keys(layout).filter((o) => !buildingOf(o).wall)) {
+      const { x: bx, y: by } = layout[one], { size } = buildingOf(one);
+      assert.ok(ends.some(([ex, ey]) => ex >= bx && ex <= bx + size && ey >= by && ey <= by + size), `${one} has a path`);
+    }
+  }
+});
+
+test('the land can be drawn, also while a building is moved', () => {
+  for (const moving of [false, true]) {
+    const { ctx, seen, open } = paper();
+    drawLand(ctx, { ...view, width: 400, height: 300 }, startLayout(), moving);
+    assert.equal(open(), 0);
+    assert.ok(seen.length > 300);
+  }
 });

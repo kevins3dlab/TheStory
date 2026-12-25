@@ -9,7 +9,7 @@ export const GROUPS = {
 };
 
 // size: how many places wide and deep. x, y: the corner at the back where it starts. x runs down to the right, y down to the left.
-// short: the name where there is little room. How each one looks, and how tall it is: ui/kingdom-art.js.
+// short: the name where there is little room. How each one looks, and how tall it is: ui/hand/town.js.
 // later: it stands there and can be moved, but does nothing yet.
 // levels: only for buildings that work. The first entry is level 1, which everybody starts with, or level 0 if start says so: then it is a ruin
 //   that has to be built first. since: the save version it came with. In an older save it gets a free place.

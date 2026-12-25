@@ -381,6 +381,11 @@ test('rage lights up the hero and the bar, with less motion without the sparks',
   assert.ok(angry.drawn > quiet.drawn && quiet.drawn > frame(true, 1).drawn, `${calm.drawn}, ${angry.drawn}, ${quiet.drawn}`);
 });
 
+test('the bar over a hero is only there below half', () => {
+  const drawn = (part) => frame(true, 0.5, ({ heroes }) => { for (const h of heroes) h.hp = maxHp(h) * part; return []; }).drawn;
+  assert.ok(drawn(0.49) > drawn(0.51) + 1, 'the plates under the fight show the rest');
+});
+
 test('the price of Reckless Blow is shown, and two who join at once share the words', () => {
   assert.ok(frame(true, 0.5, ({ heroes: [h] }) => [{ type: 'cost', hero: 'berserker', amount: 77, x: h.x }]).words.includes('-77 HP'));
   const { words } = frame(true, 1, () => [{ type: 'join', hero: 'rogue' }, { type: 'join', hero: 'berserker' }]);

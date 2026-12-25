@@ -2,6 +2,7 @@
 // Each is a function (p, m): p is the pen, m says what the body does in this drawing.
 //   sq: pressed down a little (breathing), lean: turn of the body, arm: -1 pulled back to 1 all the way out, open: mouth, out: dazed
 import { pen } from './pen.js';
+import { drownedBell } from './beast-bell.js';
 import { EMBERS } from './beasts-ember.js';
 import { MEADOW } from './beasts-meadow.js';
 import { MOSS, DEEP_MOSS, OLD_MOSS, STONE, SLATE, WATER, PLUM, TIDE, LEAF, PETAL, BAT, EMBER, NIGHT, SOOT, FUR, RED_FUR, GREY_FUR, THORN, BONE, GOLD, CLOTH, WOOD, BARK, PIG, MOUTH, oval, ball, eyes, mouth, rock, cap, candle, crown, link, claws, leaf, spines, press, wing } from './beast-kit.js';
@@ -231,18 +232,19 @@ function oldStump(p, m) { // the old tree at the end of the road, with the lante
 }
 
 // scale: how much bigger it is shown. flies: it beats its wings and bobs up and down.
+// states: it also has other looks, each with all poses. hangs: it swings around a point this high up (before the scale).
 export const BEASTS = {
   mossling: { draw: mossling, scale: 0.86 }, puddlekin: { draw: puddlekin, scale: 0.92 }, cinderBat: { draw: cinderBat, scale: 0.94, flies: true }, bramblehog: { draw: bramblehog, scale: 0.9 },
   bigMoss: { draw: bigMoss, scale: 1.62 }, puddleDuke: { draw: puddleDuke, scale: 2.2 }, nightFlapper: { draw: nightFlapper, scale: 2.2, flies: true }, thornback: { draw: thornback, scale: 2.05 },
   grandfatherMoss: { draw: grandfatherMoss, scale: 1.85 }, theOverflow: { draw: theOverflow, scale: 2.35 }, sootMother: { draw: sootMother, scale: 2.15, flies: true }, bristleKing: { draw: bristleKing, scale: 1.85 },
   stoneJaw: { draw: stoneJaw, scale: 1.9 }, oldStump: { draw: oldStump, scale: 1.95 },
   ...MEADOW, ...EMBERS,
+  drownedBell: { draw: drownedBell, scale: 1.95, states: ['', 'shell', 'open'], hangs: 78 },
 };
-export const isBeast = (kind) => kind in BEASTS;
-export function paintBeast(ctx, kind, pose) {
+export function paintBeast(ctx, kind, pose, state = '') {
   const { draw, scale } = BEASTS[kind];
   ctx.save();
   ctx.scale(scale, scale);
-  draw(pen(ctx, { lw: scale > 1.2 ? 0.95 : 1.15 }), BEAST_POSES[pose]);
+  draw(pen(ctx, { lw: scale > 1.2 ? 0.95 : 1.15 }), { ...BEAST_POSES[pose], state });
   ctx.restore();
 }

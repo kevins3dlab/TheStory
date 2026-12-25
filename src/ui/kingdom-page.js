@@ -1,7 +1,8 @@
 // The Kingdom page: the picture of the land, choosing and moving buildings. The numbers and upgrades beside it: kingdom-panel.js.
 import { BUILDINGS, GROUPS, LAND } from '../data/kingdom.js';
 import { WORKING, backToFront, buildingAt, buildingOf, inTheWay, isFree, keepOnLand, move, readyToUpgrade, startLayout, workOf } from '../rules/kingdom.js';
-import { drawBuilding, tallOf } from './kingdom-art.js';
+import { drawLand } from './hand/land.js';
+import { drawBuilding, tallOf } from './hand/town.js';
 import { createKingdomPanel } from './kingdom-panel.js';
 import { builtWords, timeWords } from './kingdom-words.js';
 import { createRaidPanel } from './raid-panel.js';
@@ -77,6 +78,12 @@ export function placeLabels(view, layout, chosen, measure, levels = {}, signs = 
 
 // ---------- drawing ----------
 
+// On which sides of a wall the wall goes on: back left, back right, front right, front left.
+function joinsOf(layout, id) {
+  const { x, y } = layout[id];
+  return [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([a, b]) => { const next = buildingAt(layout, x + a, y + b); return !!next && (buildingOf(next).wall || next === 'gate'); });
+}
+
 function shape(ctx, points) {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -89,43 +96,16 @@ function fill(ctx, points, color) {
 }
 const square = (view, x, y, size, up = 0, by = 0) => [[x + by, y + by], [x + size - by, y + by], [x + size - by, y + size - by], [x + by, y + size - by]].map(([a, b]) => toScreen(view, a, b, up));
 
-function drawLand(ctx, view, layout) {
-  const { half } = view;
-  const [left, front, right] = [[0, LAND], [LAND, LAND], [LAND, 0]];
-  const under = half * 0.7;
-  const side = (a, b) => [toScreen(view, ...a), toScreen(view, ...b), toScreen(view, ...b).map((n, i) => n + i * under), toScreen(view, ...a).map((n, i) => n + i * under)];
-  fill(ctx, side(left, front), '#16283a');
-  fill(ctx, side(front, right), '#101d2a');
-  const [, topY] = toScreen(view, 0, 0);
-  const night = ctx.createLinearGradient(0, topY, 0, topY + LAND * half);
-  night.addColorStop(0, '#22405a');
-  night.addColorStop(1, '#2b4d63');
-  fill(ctx, square(view, 0, 0, LAND), night);
-
-  // Warm light around the Lantern Hall, flat on the land.
-  const { x, y } = layout.hall;
-  ctx.save();
-  shape(ctx, square(view, 0, 0, LAND));
-  ctx.clip();
-  ctx.translate(...toScreen(view, x + 1.5, y + 1.5));
-  ctx.scale(1, 0.5);
-  const glow = ctx.createRadialGradient(0, 0, half, 0, 0, half * 8);
-  glow.addColorStop(0, 'rgba(255, 196, 92, .6)');
-  glow.addColorStop(1, 'rgba(255, 196, 92, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(0, 0, half * 8, 0, 7); ctx.fill();
-  ctx.restore();
-
-  ctx.beginPath();
-  for (let i = 0; i <= LAND; i++) {
-    for (const [a, b] of [[[i, 0], [i, LAND]], [[0, i], [LAND, i]]]) {
-      ctx.moveTo(...toScreen(view, ...a));
-      ctx.lineTo(...toScreen(view, ...b));
-    }
+// Light on the ground around the building that is chosen.
+function drawChosen(ctx, view, { size }, { x, y }) {
+  const spot = square(view, x, y, size, 0, -0.1);
+  fill(ctx, spot, 'rgba(255, 236, 150, .75)');
+  ctx.lineJoin = 'round';
+  for (const [color, wide] of [['#6a3414', 5.5], ['#fff6b8', 3]]) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = wide;
+    ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(185, 215, 235, .16)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
 }
 
 // Where the building would go. Free: a full green line and a tick. Not free: a broken red line and a cross.
@@ -179,6 +159,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   let view = null;
   let labels = [];
   let drawn = ''; // what was drawn last: the size, the levels and the work. Empty: draw again
+  let shown = null; // the second that the sign shows
 
   // What can be used now comes first. The rest is folded away, and all walls share one button, because there will be many of them.
   const pick = ({ id, name, levels }) => `<li><button type="button" id="kingdom-pick-${id}" data-id="${id}">${name}${levels ? ` <small id="kingdom-tag-${id}"></small>` : ''}</button></li>`;
@@ -333,12 +314,13 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     ctx.setTransform(dots, 0, 0, dots, 0, 0);
     ctx.font = `bold ${width < 420 ? 12 : 13}px "Trebuchet MS", "Segoe UI", sans-serif`;
     ctx.lineJoin = 'round';
-    drawLand(ctx, view, layout);
+    drawLand(ctx, { ...land, width, height: view.height }, layout, !!ghost);
     for (const id of backToFront(layout)) {
       if (ghost && id === chosen) ctx.globalAlpha = 0.4; // it has not left yet
       const b = buildingOf(id);
+      if (!ghost && id === chosen) drawChosen(ctx, view, b, layout[id]);
       drawBuilding(ctx, land, b, layout[id], {
-        level: levels[id] ?? 1, later: !!b.later, low: !!ghost, work: work?.id === id ? work.part : null, time: performance.now() / 1000,
+        level: levels[id] ?? 1, later: !!b.later, low: !!ghost, work: work?.id === id ? work.part : null, joins: b.wall ? joinsOf(layout, id) : undefined,
       }); // low while moving, so no free place is hidden
       ctx.globalAlpha = 1;
     }
@@ -347,18 +329,12 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
       labels = []; // names would hide the free places
       return showSigns(work, []);
     }
-    shape(ctx, outline(view, buildingOf(chosen), layout[chosen], tallNow(buildingOf(chosen), levels)));
-    for (const [color, wide] of [['#15202c', 6], ['#fff3c9', 3]]) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = wide;
-      ctx.stroke();
-    }
     labels = placeLabels(view, layout, chosen, (words) => ctx.measureText(words).width, levels, signs);
     drawLabels(ctx, labels, chosen);
     showSigns(work, signs);
   }
 
-  // Called on every frame. It only draws when something changed, and once a second while a building is being worked on.
+  // Called on every frame. It only draws when something changed: the scaffold grows in 50 steps. The time on the sign goes on every second.
   function update(current, events = []) {
     game = current;
     if (root.hidden) return;
@@ -369,10 +345,11 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     const dots = Math.min(3, window.devicePixelRatio || 1);
     const work = workOf(game.kingdom, now());
     const signs = work ? [work.id] : readyToUpgrade(game);
-    const looks = [canvas.clientWidth, dots, signs, ...Object.values(game.kingdom.levels), work && `${work.id} ${Math.ceil(work.left / 1000)}`].join(' ');
-    if (looks === drawn) return;
-    drawn = looks;
-    draw(canvas.clientWidth, dots, work, signs);
+    const looks = [canvas.clientWidth, dots, signs, ...Object.values(game.kingdom.levels), work && `${work.id} ${Math.floor(work.part * 50)}`].join(' ');
+    const second = work && Math.ceil(work.left / 1000);
+    if (looks !== drawn) draw(canvas.clientWidth, dots, work, signs);
+    else if (second !== shown) showSigns(work, ghost ? [] : signs);
+    [drawn, shown] = [looks, second];
   }
 
   // Every visit starts with nothing being moved, and brings in what waits at the camps.

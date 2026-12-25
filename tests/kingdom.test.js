@@ -6,7 +6,7 @@ import { fakePage } from './fake-page.js';
 import { fakeCanvas } from './fake-canvas.js';
 import { BUILDINGS, GROUPS, LAND } from '../src/data/kingdom.js';
 import { WORKING, backToFront, buildingAt, collect, freshKingdom, inTheWay, isFree, keepOnLand, move, onLand, runKingdom, startLayout, startUpgrade } from '../src/rules/kingdom.js';
-import { tallOf } from '../src/ui/kingdom-art.js';
+import { tallOf } from '../src/ui/hand/town.js';
 import { buildingUnder, createKingdomPage, placeLabels, toLand, toScreen, viewOf } from '../src/ui/kingdom-page.js';
 
 // Every building on the land, and no place used twice.
@@ -224,7 +224,7 @@ test('the first upgrade: what is missing, collecting, the work, and the news whe
   play(0);
   assert.equal(count.drawn, before);
   play(1);
-  assert.ok(count.drawn > before, 'once a second while something is being built');
+  assert.ok(count.drawn > before, 'the scaffold grows');
   part('kingdom-upgrade').onclick();
   assert.equal(game.gold, 800, 'nothing is paid twice');
   play(29);
