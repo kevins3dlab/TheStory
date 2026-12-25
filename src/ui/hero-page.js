@@ -99,11 +99,13 @@ function aboutText(game, hero) {
   ].filter(Boolean).join(' ');
 }
 
-export function createHeroPage({ onLineup, onEquip, onUnequip, onManual, onTakeOff, onWearBest, onBack }) {
+export function createHeroPage({ onSwitch, onLineup, onEquip, onUnequip, onManual, onTakeOff, onWearBest, onBack }) {
   const root = $('hero-page');
   let chosen = null;
   let tab = Object.keys(TABS)[0]; // stays the same when another hero is opened, which helps with comparing
   let game = null;
+  let shownSwitch = '';
+  let marked = null; // whose portrait is marked in the row
   let shownHead = '';
   let shownTab = '';
   let drawn = null; // whose portrait it is
@@ -133,6 +135,7 @@ export function createHeroPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
     if (!button) return;
     const { do: action, value } = button.dataset;
     if (action === 'back') return onBack();
+    if (action === 'switch') return onSwitch(value);
     if (event.detail && !steady.look()) return; // the keyboard has no detail, and always knows its button
     if (action === 'equip') onEquip(chosen, value);
     if (action === 'takeOff') onTakeOff(chosen, value);
@@ -149,6 +152,32 @@ export function createHeroPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
     if (!active) return;
     const again = $(active);
     (again && !again.disabled ? again : $(otherwise)).focus({ preventScroll: true });
+  }
+
+  // One small portrait for everybody who has joined, the squad first. So nobody has to go back to the list to look at the next one.
+  function showSwitch() {
+    const all = everyone(game).map((h) => h.cls);
+    const now = all.join();
+    if (now !== shownSwitch) {
+      shownSwitch = now;
+      replace($('hero-switch'), all.map((cls) => `<li><button type="button" id="switch-${cls}" data-do="switch" data-value="${cls}"><canvas id="switch-face-${cls}" aria-hidden="true"></canvas><span class="unseen">${CLASSES[cls].name}</span><span id="switch-better-${cls}" class="better" hidden><span aria-hidden="true">▲</span><span class="unseen">, better gear in the bag</span></span></button></li>`).join(''), 'hero-title');
+      marked = null;
+      for (const cls of all) drawPortrait($(`switch-face-${cls}`), cls);
+    }
+    for (const cls of all) {
+      const none = !betterFor(game, cls).length;
+      if ($(`switch-better-${cls}`).hidden !== none) $(`switch-better-${cls}`).hidden = none;
+      const here = cls === chosen;
+      if ((marked === cls) === here) continue;
+      if (here) {
+        $(`switch-${cls}`).setAttribute('aria-current', 'true');
+        const row = $('hero-switch'); // on a small phone the row is wider than the screen
+        const { offsetLeft, offsetWidth } = $(`switch-${cls}`);
+        if (offsetLeft < row.scrollLeft || offsetLeft + offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = offsetLeft - row.clientWidth / 2;
+      }
+      else $(`switch-${cls}`).removeAttribute('aria-current');
+    }
+    marked = chosen;
   }
 
   function showHead(hero) {
@@ -179,6 +208,7 @@ export function createHeroPage({ onLineup, onEquip, onUnequip, onManual, onTakeO
     if (root.hidden) return steady.reset();
     const hero = everyone(game).find((h) => h.cls === chosen);
     if (!hero) return onBack(); // a new start: this hero has not joined yet
+    showSwitch();
     const head = JSON.stringify([chosen, hero.level, hero.gear, game.heroes.map((h) => h.cls)]);
     if (head !== shownHead) {
       shownHead = head;

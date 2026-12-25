@@ -247,3 +247,15 @@ test('the mark for the kingdom: an upgrade can start, also with what waits at th
   assert.equal(mark([], 'kingdom'), '');
   assert.equal(mark(), '');
 });
+
+test('from hero to hero: focus and scrolling stay, and one step back is the list', (t) => {
+  const { pages, press, back, screen, focus, history } = setup(t);
+  pages.start();
+  press('open-heroes', 'heroes');
+  press('card-mage', 'heroes', 'mage');
+  window.scrollY = 200;
+  press('switch-fighter', 'heroes', 'fighter');
+  assert.deepEqual([screen(), focus(), window.scrollY, history()], ['hero', 'switch-fighter', 200, ['', 'heroes', 'heroes/fighter']]);
+  back();
+  assert.deepEqual([screen(), focus()], ['heroes', 'card-mage']);
+});

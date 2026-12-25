@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { fakePage } from './fake-page.js';
 import { fakeCanvas } from './fake-canvas.js';
 import { BUILDINGS, GROUPS, LAND } from '../src/data/kingdom.js';
-import { backToFront, buildingAt, collect, freshKingdom, inTheWay, isFree, keepOnLand, move, onLand, runKingdom, startLayout, startUpgrade } from '../src/rules/kingdom.js';
+import { WORKING, backToFront, buildingAt, collect, freshKingdom, inTheWay, isFree, keepOnLand, move, onLand, runKingdom, startLayout, startUpgrade } from '../src/rules/kingdom.js';
 import { tallOf } from '../src/ui/kingdom-art.js';
 import { buildingUnder, createKingdomPage, placeLabels, toLand, toScreen, viewOf } from '../src/ui/kingdom-page.js';
 
@@ -260,4 +260,35 @@ test('opening the page collects by itself, and the layout is the one of the game
   page.open(game);
   assert.deepEqual([text('news'), game.kingdom.stock], ['Came in: 10 wood and 10 stone.', { wood: 10, stone: 10 }]);
   assert.deepEqual(game.kingdom.layout.watchtower, { x: 11, y: 11 });
+});
+
+test('a sign shows what can be upgraded and how long the work still takes, and the page opens on it', (t) => {
+  const { part, page, game, play, text } = setup(t);
+  const signs = () => WORKING.filter((id) => !part(`kingdom-sign-${id}`).hidden);
+  assert.deepEqual(signs(), []);
+  Object.assign(game, { gold: 1e6 });
+  Object.assign(game.kingdom.stock, { wood: 200, stone: 200 });
+  play(0);
+  assert.deepEqual(signs(), ['hall', 'bossGate']);
+  assert.equal(part('kingdom-sign-hall').textContent, '▲');
+  part('kingdom-upgrade').onclick();
+  play(10);
+  assert.deepEqual([signs(), part('kingdom-sign-hall').textContent, part('kingdom-sign-hall').className], [['hall'], '20 s', 'busy']);
+  play(20);
+  Object.assign(game.kingdom.stock, { wood: 200, stone: 200 });
+  page.open(game);
+  assert.ok(signs().length >= 3 && !signs().includes('hall'), 'the hall now needs more than fits');
+  assert.equal(part('kingdom-name').textContent, BUILDINGS.find((b) => b.id === signs()[0] || b.id === 'lumber').name);
+  part('kingdom-move').onclick();
+  play(0);
+  assert.deepEqual(signs(), [], 'nothing hides the free places');
+  assert.equal(text('say').length > 0, true);
+});
+
+test('all walls share one button, and every press shows the next one', (t) => {
+  const { part, pick, text } = setup(t);
+  assert.doesNotMatch(part('kingdom-list').innerHTML, /kingdom-pick-wall\d/);
+  const seen = Array.from({ length: 9 }, () => { pick('walls'); return text('name'); });
+  assert.deepEqual([seen[0], seen[7], seen[8]], ['Wall 1', 'Wall 8', 'Wall 1']);
+  assert.deepEqual([part('kingdom-pick-walls').attributes['aria-pressed'], text('tag-walls')], ['true', '1 of 8']);
 });

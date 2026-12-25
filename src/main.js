@@ -81,6 +81,7 @@ const kingdomPage = createKingdomPage({
 const heroesPage = createHeroesPage({ onLineup, onHero: (cls) => pages.open('heroes', cls) });
 const heroPage = createHeroPage({
   ...gearActions, onLineup,
+  onSwitch: (cls) => pages.open('heroes', cls),
   onBack: () => pages.back(),
   onEquip(cls, id) { equip(heroOf(cls), id); save(); },
   onManual(cls, id, manual) { setManual(heroOf(cls), id, manual); save(); },

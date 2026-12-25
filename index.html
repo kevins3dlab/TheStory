@@ -100,6 +100,7 @@
 
     <section id="hero-page" class="page" aria-labelledby="hero-title" hidden>
       <button type="button" id="hero-back" data-do="back">&lsaquo; All heroes</button>
+      <ul id="hero-switch" aria-label="Go to another hero"></ul>
       <div id="hero-head">
         <canvas id="hero-portrait" aria-hidden="true"></canvas>
         <div><h2 id="hero-title" tabindex="-1"></h2><p id="hero-level"></p>
@@ -151,7 +152,7 @@
         <p id="kingdom-next"></p>
       </div>
       <div id="kingdom-body">
-        <div id="kingdom-land"><canvas id="kingdom-view" role="img" aria-label="The land with its buildings, seen from above at an angle. All buildings are in the list on this page."></canvas></div>
+        <div id="kingdom-land"><canvas id="kingdom-view" role="img" aria-label="The land with its buildings, seen from above at an angle. All buildings are in the list on this page."></canvas><div id="kingdom-signs" aria-hidden="true"></div></div>
         <div id="kingdom-info">
           <h3 id="kingdom-name" tabindex="-1"></h3>
           <p class="hint"><i id="kingdom-spot"></i><span id="kingdom-group"></span> <b id="kingdom-level"></b></p>

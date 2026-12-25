@@ -1,9 +1,9 @@
 // The Kingdom page: the picture of the land, choosing and moving buildings. The numbers and upgrades beside it: kingdom-panel.js.
 import { BUILDINGS, GROUPS, LAND } from '../data/kingdom.js';
-import { backToFront, buildingAt, buildingOf, inTheWay, isFree, keepOnLand, move, startLayout, workOf } from '../rules/kingdom.js';
+import { WORKING, backToFront, buildingAt, buildingOf, inTheWay, isFree, keepOnLand, move, readyToUpgrade, startLayout, workOf } from '../rules/kingdom.js';
 import { drawBuilding, tallOf } from './kingdom-art.js';
 import { createKingdomPanel } from './kingdom-panel.js';
-import { builtWords } from './kingdom-words.js';
+import { builtWords, timeWords } from './kingdom-words.js';
 import { createRaidPanel } from './raid-panel.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +14,8 @@ const STEPS = { ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1], ArrowLe
 const TALLEST = Math.max(...BUILDINGS.flatMap((b) => (b.levels ?? [null]).map((_, i) => tallOf(b, i + 1))));
 const EDGE = 6;
 const LABEL = 17; // the height of a name
+const SIGN = 24; // the height of the sign above it: an arrow, or the time that is left
+const WALLS = BUILDINGS.filter((b) => b.wall).map((b) => b.id);
 
 // ---------- where things are on the screen ----------
 
@@ -49,8 +51,9 @@ export function buildingUnder(view, layout, px, py, levels = {}) {
 }
 
 // Which names fit without covering each other. The chosen one always gets its name.
-export function placeLabels(view, layout, chosen, measure, levels = {}) {
-  const others = backToFront(layout).filter((id) => id !== chosen && buildingOf(id).levels); // only those that do something, so the names do not hide the kingdom
+// signs: the buildings that also have a sign, which needs room above the name.
+export function placeLabels(view, layout, chosen, measure, levels = {}, signs = []) {
+  const others = backToFront(layout).filter((id) => id !== chosen && buildingOf(id).levels).sort((a, b) => signs.includes(b) - signs.includes(a)); // only those that do something, so the names do not hide the kingdom
   const attempt = (word) => {
     const placed = [];
     for (const id of [chosen, ...others]) {
@@ -61,8 +64,9 @@ export function placeLabels(view, layout, chosen, measure, levels = {}) {
       const [cx, cy] = toScreen(view, x + size / 2, y + size / 2, tallNow(buildingOf(id), levels));
       const left = Math.min(view.width - w - 1, Math.max(1, cx - w / 2));
       const spots = [cy - (size / 2) * view.half - LABEL - 1, cy - LABEL / 2, cy + (size / 2) * view.half];
-      const spot = spots.map((t) => ({ id, words, left, top: Math.min(view.height - LABEL - 1, Math.max(1, t)), w, h: LABEL }))
-        .find((a) => placed.every((b) => a.left >= b.left + b.w + 2 || b.left >= a.left + a.w + 2 || a.top >= b.top + b.h + 1 || b.top >= a.top + a.h + 1));
+      const above = signs.includes(id) ? SIGN : 0;
+      const spot = spots.map((t) => ({ id, words, left, top: Math.min(view.height - LABEL - 1, Math.max(1 + above, t)), w, h: LABEL, above }))
+        .find((a) => placed.every((b) => a.left >= b.left + b.w + 2 || b.left >= a.left + a.w + 2 || a.top - a.above >= b.top + b.h + 1 || b.top - b.above >= a.top + a.h + 1));
       if (spot) placed.push(spot);
     }
     return placed;
@@ -176,7 +180,12 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   let labels = [];
   let drawn = ''; // what was drawn last: the size, the levels and the work. Empty: draw again
 
-  $('kingdom-list').innerHTML = Object.entries(GROUPS).map(([group, { name }]) => `<div class="group"><h3 id="kingdom-group-${group}"><i class="spot ${group}"></i>${name}</h3><ul aria-labelledby="kingdom-group-${group}">${BUILDINGS.filter((b) => b.group === group).map((b) => `<li><button type="button" id="kingdom-pick-${b.id}" data-id="${b.id}">${b.name}${b.levels ? ` <small id="kingdom-tag-${b.id}"></small>` : ''}</button></li>`).join('')}</ul></div>`).join('');
+  // What can be used now comes first. The rest is folded away, and all walls share one button, because there will be many of them.
+  const pick = ({ id, name, levels }) => `<li><button type="button" id="kingdom-pick-${id}" data-id="${id}">${name}${levels ? ` <small id="kingdom-tag-${id}"></small>` : ''}</button></li>`;
+  const later = BUILDINGS.filter((b) => !b.levels && !b.wall);
+  $('kingdom-list').innerHTML = `<h3 id="kingdom-yours">Your buildings</h3><ul aria-labelledby="kingdom-yours">${BUILDINGS.filter((b) => b.levels).map(pick).join('')}</ul>
+    <details id="kingdom-later"><summary>For later (${later.length + 1})</summary><ul>${later.map(pick).join('')}<li><button type="button" id="kingdom-pick-walls" data-id="walls">Walls (${WALLS.length}) <small id="kingdom-tag-walls"></small></button></li></ul></details>`;
+  $('kingdom-signs').innerHTML = WORKING.map((id) => `<b id="kingdom-sign-${id}" hidden></b>`).join('');
 
   const say = (words) => setText($('kingdom-say'), words);
   const panel = createKingdomPanel({ now, onCollect, onUpgrade, say });
@@ -193,7 +202,9 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     $('kingdom-move').hidden = !!ghost;
     $('kingdom-moving').hidden = !ghost;
     $('kingdom-upgrading').hidden = !!ghost;
-    for (const { id } of BUILDINGS) $(`kingdom-pick-${id}`).setAttribute('aria-pressed', id === chosen);
+    for (const { id, wall } of BUILDINGS) if (!wall) $(`kingdom-pick-${id}`).setAttribute('aria-pressed', id === chosen);
+    $('kingdom-pick-walls').setAttribute('aria-pressed', !!b.wall);
+    setText($('kingdom-tag-walls'), b.wall ? `${WALLS.indexOf(b.id) + 1} of ${WALLS.length}` : '');
     panel.show(game, chosen);
     raids.show(game, chosen, !!ghost);
     drawn = '';
@@ -258,7 +269,8 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   $('kingdom-list').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-id]');
     if (!button) return;
-    choose(button.dataset.id);
+    const { id } = button.dataset;
+    choose(id === 'walls' ? WALLS[(WALLS.indexOf(chosen) + 1) % WALLS.length] : id); // every press shows the next wall
     // The picture and the Move button are above the list, so go there.
     $('kingdom-name').focus({ preventScroll: true });
     $('kingdom-land').scrollIntoView({ block: 'start' });
@@ -294,7 +306,25 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     }
   });
 
-  function draw(width, dots, work) {
+  // The signs lie over the picture, so they can move without drawing it again.
+  // A building whose name does not fit still gets its sign, right above the roof.
+  function showSigns(work, signs) {
+    for (const id of WORKING) {
+      const el = $(`kingdom-sign-${id}`);
+      el.hidden = !signs.includes(id);
+      if (el.hidden) continue;
+      const label = labels.find((l) => l.id === id);
+      const { x, y } = game.kingdom.layout[id];
+      const middle = buildingOf(id).size / 2;
+      const [cx, cy] = label ? [label.left + label.w / 2, label.top] : toScreen(view, x + middle, y + middle, tallNow(buildingOf(id), game.kingdom.levels));
+      const busy = work?.id === id;
+      el.className = busy ? 'busy' : 'ready';
+      setText(el, busy ? timeWords(work.left) : '▲');
+      Object.assign(el.style, { left: `${cx}px`, top: `${Math.max(1, cy - SIGN)}px` });
+    }
+  }
+
+  function draw(width, dots, work, signs) {
     const { layout, levels } = game.kingdom;
     view = viewOf(width);
     const land = { half: view.half, at: (...place) => toScreen(view, ...place) };
@@ -315,7 +345,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     if (ghost) {
       drawFootprint(ctx, view, buildingOf(chosen), ghost, isFree(layout, chosen, ghost.x, ghost.y));
       labels = []; // names would hide the free places
-      return;
+      return showSigns(work, []);
     }
     shape(ctx, outline(view, buildingOf(chosen), layout[chosen], tallNow(buildingOf(chosen), levels)));
     for (const [color, wide] of [['#15202c', 6], ['#fff3c9', 3]]) {
@@ -323,8 +353,9 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
       ctx.lineWidth = wide;
       ctx.stroke();
     }
-    labels = placeLabels(view, layout, chosen, (words) => ctx.measureText(words).width, levels);
+    labels = placeLabels(view, layout, chosen, (words) => ctx.measureText(words).width, levels, signs);
     drawLabels(ctx, labels, chosen);
+    showSigns(work, signs);
   }
 
   // Called on every frame. It only draws when something changed, and once a second while a building is being worked on.
@@ -337,10 +368,11 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     if (!canvas.clientWidth) return;
     const dots = Math.min(3, window.devicePixelRatio || 1);
     const work = workOf(game.kingdom, now());
-    const looks = [canvas.clientWidth, dots, ...Object.values(game.kingdom.levels), work && `${work.id} ${Math.ceil(work.left / 1000)}`].join(' ');
+    const signs = work ? [work.id] : readyToUpgrade(game);
+    const looks = [canvas.clientWidth, dots, signs, ...Object.values(game.kingdom.levels), work && `${work.id} ${Math.ceil(work.left / 1000)}`].join(' ');
     if (looks === drawn) return;
     drawn = looks;
-    draw(canvas.clientWidth, dots, work);
+    draw(canvas.clientWidth, dots, work, signs);
   }
 
   // Every visit starts with nothing being moved, and brings in what waits at the camps.
@@ -348,6 +380,9 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     game = current;
     ghost = null;
     panel.collectNow();
+    // Start with something that can be done. Whoever comes back to the Boss Gate wants the raid.
+    const ready = readyToUpgrade(game);
+    if (ready.length && !ready.includes(chosen) && !(chosen === 'bossGate' && game.kingdom.levels.bossGate)) chosen = ready[0];
     show();
     say('Tap a building to see what it does.');
     update(game);

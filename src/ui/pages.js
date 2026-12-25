@@ -42,7 +42,8 @@ export function createPages({ isHero, onShow = () => {} }) {
   function show(next) {
     const before = place;
     const inwards = next.length >= before.length && next.length > 0;
-    if (inwards) {
+    const sideways = nameOf(before) === 'hero' && nameOf(next) === 'hero'; // from hero to hero: scrolling and focus stay
+    if (inwards && !sideways) {
       openers[next.length] = document.activeElement?.id ?? '';
       if (next.length > before.length) scrolled[before.length] = window.scrollY;
     }
@@ -55,6 +56,7 @@ export function createPages({ isHero, onShow = () => {} }) {
       else $(`open-${each}`).removeAttribute('aria-current');
     }
     onShow(name, place.at(-1));
+    if (sideways) return;
     window.scrollTo(0, inwards ? 0 : scrolled[place.length] ?? 0);
     const opener = !inwards && before.length ? $(openers[place.length + 1] || `open-${name}`) : null;
     if (canFocus(opener)) opener.focus({ preventScroll: true });
