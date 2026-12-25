@@ -37,4 +37,4 @@ globalThis.document = {
   },
 };
 globalThis.DOMMatrix = class {};
-globalThis.Path2D = class { constructor() { return fakeCanvas().ctx; } };
+globalThis.Path2D = class { constructor(d) { if (typeof d === 'string') assert.ok(!/--|NaN|undefined/.test(d), `a broken path: ${d}`); return fakeCanvas().ctx; } };

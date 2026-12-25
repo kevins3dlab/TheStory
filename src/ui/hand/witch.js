@@ -1,7 +1,7 @@
 // The witch, drawn by hand: bent and wild where the mage is tall and tidy. The hat hangs forward, and mushrooms grow on it.
 // simple: a mossy hat and a branch with a light. lantern: a hat with an eye, and a crook of thorns that carries a lamp of poison.
 import { face } from './body.js';
-import { edge, gem, NIGHT, oval, strips, TRIM } from './bits.js';
+import { edge, gem, NIGHT, oval, TRIM } from './bits.js';
 
 const PLUM = ['#2a0c34', '#4e1c5c', '#793684', '#ac5cb0', '#e2a6da'];
 const DARK = ['#190a26', '#2c143e', '#48225e', '#6c3a86', '#a874c0'];

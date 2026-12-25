@@ -1,9 +1,9 @@
 // Every character is drawn here: small but powerful. Our own art, drawn in code, no image files.
 // All sprites have their feet at (0, 0). Heroes face right, monsters face left.
 //
-// How it works: every character is a paper puppet. Each part (a head, an arm, a sword) is painted once,
-// with all its shading, on a small canvas of its own. A frame then only moves and turns those pictures.
-// That allows rich shading and still draws fast.
+// How it works: heroes, helpers and the monsters of the first area are drawn by hand (see hand/): every pose is one finished picture.
+// The monsters of the later areas are still paper puppets: each part is painted once on a small canvas of its own.
+// A frame then only moves those pictures, so it draws fast.
 
 // The monsters of the later areas are in monster-sprites.js and use the tools from here.
 import { BOSS_LOOKS } from '../data/boss-looks.js';
@@ -16,7 +16,7 @@ import { paintPose, paintTrail, POSES, poseAt, SETS, TRAILS, trailAt } from './h
 // ---------- Colours ----------
 const CREAM = '#fff6e0';
 const OUTLINE = '#15141f';
-export const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', ice: '120,200,255', rose: '255,110,160', venom: '150,235,70' };
+export const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', ice: '120,200,255', venom: '150,235,70' };
 
 const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
 export const mix = (a, b, t) => `#${[0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
@@ -284,7 +284,7 @@ export function glow(ctx, x, y, r, strength = 0.5, rgb = '242,184,75') {
   ctx.globalAlpha = before;
 }
 
-export const beast = (name, paint) => { addPart(name, { paint: (b) => paint(soft(b, -1)), way: -1 }); };
+export const beast = (name, paint) => { addPart(name, { paint: (b) => paint(soft(b)), way: -1 }); };
 
 // ---------- The look of everybody ----------
 // Cute at first sight, cool when you look closer: thin dark lines, worn material, and soft light from the front above.
@@ -303,8 +303,8 @@ function spaceOf(d) {
   return box;
 }
 // deep: how dark the back gets, glint: how bright the front gets.
-// way: the side the light comes from. 1 for heroes, -1 for monsters.
-const soft = (b, way = 1) => ({
+// The light comes from the left, where the heroes are.
+const soft = (b) => ({
   ...b,
   solid(d, color, o = {}) {
     const { deep = 0.42, glint = 0.28, vol, inside, sh = 3, li = 1.1, rim = 1, lw = 1.3 } = o;
@@ -312,7 +312,7 @@ const soft = (b, way = 1) => ({
     b.solid(d, color, {
       ...o, sh: sh * 0.38, li: li && 0.5, rim: rim && 0.6, rimColor: o.rimColor ?? '#e0b880', lw: lw && Math.min(0.62, lw * 0.5), line: mix(color, INK, 0.72), // thin and coloured: the strong line goes around the whole character
       inside() {
-        const g = b.ctx.createLinearGradient(...(vol ?? (way > 0 ? [x2 - (x2 - x1) * 0.12, y1, x1 + (x2 - x1) * 0.2, y2] : [x1 + (x2 - x1) * 0.12, y1, x2 - (x2 - x1) * 0.2, y2])));
+        const g = b.ctx.createLinearGradient(...(vol ?? [x1 + (x2 - x1) * 0.12, y1, x2 - (x2 - x1) * 0.2, y2]));
         g.addColorStop(0, `rgba(255,250,235,${glint})`); g.addColorStop(0.42, 'rgba(120,130,150,0)'); g.addColorStop(1, `rgba(14,10,34,${deep})`);
         b.ctx.fillStyle = g; b.ctx.fillRect(-300, -300, 600, 600);
         inside?.();
@@ -328,7 +328,7 @@ const between = (a, b, t) => a + (b - a) * t;
 // The heroes drawn by hand: every drawing of a hero is one finished picture. They do not turn, so they need fewer dots.
 const HAND_SIZE = 0.8; // their size next to the others
 for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys(heroes)) for (const pose of POSES) {
-  addPart(`${cls} ${look} ${pose}`, { paint: (b) => paintPose(b.ctx, cls, look, pose), way: 1 });
+  addPart(`${cls} ${look} ${pose}`, { paint: (b) => paintPose(b.ctx, cls, look, pose), way: 1, room: 130 });
 }
 for (const cls of Object.keys(TRAILS)) for (const part of [1, 2]) addPart(`${cls} trail ${part}`, { paint: (b) => paintTrail(b.ctx, cls, part), way: 1 });
 function handHero(ctx, cls, look, pose, flash, trail = 0) {
