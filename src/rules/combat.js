@@ -2,10 +2,11 @@
 // Positions are world units. Heroes only ever add to x; the camera follows them.
 import { CHEST } from '../data/chest.js';
 import { CLASSES } from '../data/classes.js';
+import { SHATTER } from '../data/effects.js';
 import { SKILLS } from '../data/skills.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BIG_BOSSES } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
-import { crack, fadeEffects, getsThrough, mark, noEffects } from './effects.js';
+import { crack, fadeEffects, freeze, getsThrough, mark, noEffects, paceOf, shatter } from './effects.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { heroStats, monsterExp, rageOf } from './levels.js';
@@ -298,7 +299,7 @@ function heroActs(game, hero, dt) {
   if (hero.castIn <= 0) {
     // A chest is no target for skills, only for normal attacks. Heals still go off.
     const cast = (tapped) => (s) => s && !(hero.cooldowns[s] > 0) && castSkill(game, hero, s, atChest ? null : target, tapped);
-    const id = hero.wanted.find(cast(true)) ?? hero.equipped.filter((s) => goesByItself(game, hero, s)).find(cast(false));
+    const id = hero.wanted.find(cast(true)) ?? byItself(game, hero).find(cast(false));
     if (id) {
       hero.wanted = hero.wanted.filter((s) => s !== id);
       hero.cooldowns[id] = SKILLS[id].cd;
@@ -315,6 +316,12 @@ function heroActs(game, hero, dt) {
     emit(game, { type: 'attack', hero: hero.cls });
     launch(game, hero, target, { power: 1 });
   }
+}
+
+// The skills that go off without a tap, in the order of the bar. Only ice comes first, so the mage's own Spark Ring can burst it.
+function byItself(game, hero) {
+  const auto = hero.equipped.filter((id) => id && goesByItself(game, hero, id));
+  return [...auto.filter((id) => SKILLS[id].freeze), ...auto.filter((id) => !SKILLS[id].freeze)];
 }
 
 function strongHit(game, hero, target) {
@@ -413,7 +420,7 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
   const damage = atk * skill.power * power * (crit ? critPower : 1);
   const hit = {
     skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
-    cracks: skill.cracks ?? 0, marks: !!skill.mark, critHeal: crit ? critHeal : 0,
+    cracks: skill.cracks ?? 0, marks: !!skill.mark, freezes: !!skill.freeze, shatters: !!skill.shatters, critHeal: crit ? critHeal : 0,
   };
   hit.wounds = crit && !!passive(hero, 'openWounds');
   const kind = CLASSES[hero.cls].shot;
@@ -444,14 +451,14 @@ function moveShots(game, dt) {
   game.shots.push(...onwards.filter(Boolean));
 }
 
-// Piercing: the arrow flies on to the next monster behind, once, for a part of the damage. It does not daze, crack or mark. null: nobody is there.
+// Piercing: the arrow flies on to the next monster behind, once, for a part of the damage. It leaves nothing behind and bursts no ice. null: nobody is there.
 function pierced(game, shot) {
   const { share, reach } = shot.hit.pierce;
   const x = shot.aimX;
   const way = Math.sign(x - shot.fromX) || 1;
   const next = nearest(game.monsters.filter((m) => m.id !== shot.targetId && m.hp > 0 && (m.x - x) * way >= 0 && Math.abs(m.x - x) <= reach), x);
   if (!next) return null;
-  const hit = { ...shot.hit, damage: shot.hit.damage * share, stun: 0, cracks: 0, marks: false, critHeal: 0, pierce: null };
+  const hit = { ...shot.hit, damage: shot.hit.damage * share, stun: 0, cracks: 0, marks: false, freezes: false, shatters: false, critHeal: 0, pierce: null };
   return { ...shot, id: game.nextId++, x, fromX: x, aimX: next.x, targetId: next.id, hit, pierced: true };
 }
 
@@ -464,18 +471,18 @@ function nextTarget(game, shot) {
 }
 
 // Gives back whether a monster was hit. damage: before armor and mark, which can differ for every monster it hits.
-function land(game, targetId, x, { skill, damage, radius, stun, crit, critHeal, drain, by, wounds, cracks, marks }) {
+function land(game, targetId, x, hit) {
+  const { skill, damage, radius, stun, crit, critHeal, drain, by, wounds } = hit;
   if (game.chest.here?.id === targetId) {
     hitChest(game);
     return false;
   }
   // With nobody left to hit, a single shot ends quietly.
   if (skill && (radius || game.monsters.some((m) => m.id === targetId && m.hp > 0))) emit(game, { type: 'impact', skill, x, radius, monster: targetId });
-  let landed = false;
   let hardest = 0; // the most that got through to one monster. A critical hit heals by it once, also when it hits a group
   let dealt = 0; // only what the monsters still had, so hitting harder than needed heals nothing extra
-  for (const m of game.monsters) {
-    if (m.hp <= 0 || (radius ? Math.abs(m.x - x) > radius : m.id !== targetId)) continue;
+  const reached = game.monsters.filter((m) => m.hp > 0 && (radius ? Math.abs(m.x - x) <= radius : m.id === targetId));
+  for (const m of reached) {
     const through = getsThrough(m, damage);
     hardest = Math.max(hardest, through);
     dealt += Math.min(m.hp, through);
@@ -483,21 +490,34 @@ function land(game, targetId, x, { skill, damage, radius, stun, crit, critHeal, 
     m.stunFor = Math.max(m.stunFor, stun);
     if (wounds) openWound(m, through);
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit });
-    if (m.hp > 0) leaveBehind(game, m, cracks, marks);
-    landed = true;
   }
-  if (landed && (critHeal || drain)) {
+  if (hit.shatters) burstIce(game, reached, damage);
+  for (const m of reached) if (m.hp > 0) leaveBehind(game, m, hit);
+  if (reached.length && (critHeal || drain)) {
     const hero = game.heroes.find((h) => h.cls === by);
     const { critHealMost, healPerSecond } = heroStats(hero);
     healWithin(game, hero, Math.min(hardest * critHeal, maxHp(hero) * critHealMost) + dealt * drain, hero.healed, healPerSecond);
   }
-  return landed;
+  return reached.length > 0;
 }
 
-// After the damage, so a crack or a mark only counts from the next hit on.
-function leaveBehind(game, monster, cracks, marks) {
+// damage: of the hit that broke the ice, before armor and mark. A burst only hurts: it leaves nothing behind and heals nobody.
+function burstIce(game, reached, damage) {
+  const { burst, hurt } = shatter(reached, game.monsters);
+  for (const { id, x } of burst) emit(game, { type: 'shatter', monster: id, x, radius: SHATTER.reach });
+  for (const [m, share] of hurt) {
+    if (m.hp <= 0) continue;
+    const through = getsThrough(m, damage * share);
+    m.hp -= through;
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, burst: true });
+  }
+}
+
+// After the damage and the burst, so all of this only counts from the next hit on.
+function leaveBehind(game, monster, { cracks, marks, freezes }) {
   const { id, x } = monster;
   if (crack(monster, cracks)) emit(game, { type: 'crack', monster: id, x, count: monster.cracks });
+  if (freezes) freeze(monster);
   if (!marks) return;
   mark(monster);
   emit(game, { type: 'mark', monster: id, x });
@@ -519,6 +539,7 @@ function monsterActs(game, monster, dt) {
     monster.stunFor -= dt;
     return;
   }
+  dt *= paceOf(monster);
   monster.attackIn -= dt;
   const heroes = standing(game).filter((h) => h.hp > 0);
   const close = nearest(heroes, monster.x);
@@ -540,6 +561,13 @@ function monsterActs(game, monster, dt) {
   if (close.x !== monster.x) monster.dir = Math.sign(close.x - monster.x);
   if (monster.attackIn > 0) return;
   monster.attackIn = MONSTERS[monster.kind].attackEvery;
+  // A dodged hit does nothing at all. No luck is used up by heroes who cannot dodge.
+  const { dodge } = CLASSES[close.cls];
+  if (dodge && game.random() < dodge) {
+    emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
+    emit(game, { type: 'dodge', hero: close.cls, x: close.x });
+    return;
+  }
   // Guard works on what the shoes let through, so the two together never stop everything.
   const guarded = close.guardFor > 0;
   const wall = passive(close, 'shieldWall');

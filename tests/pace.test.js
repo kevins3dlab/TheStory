@@ -22,7 +22,7 @@ test('the update changes no level and no EXP, at every level and with the most E
       const { auto, chest, ...old } = freshProgress();
       for (const hero of Object.values(old.heroes)) { Object.assign(hero, { level, exp }); delete hero.manual; }
       const now = progressOf(newGame(sanitise(JSON.parse(JSON.stringify(old)))));
-      for (const hero of Object.values(now.heroes)) assert.deepEqual([hero.level, hero.exp], [level, exp]);
+      for (const cls of Object.keys(old.heroes)) assert.deepEqual([now.heroes[cls].level, now.heroes[cls].exp], [level, exp], cls); // the rogue is new here
     }
   }
 });

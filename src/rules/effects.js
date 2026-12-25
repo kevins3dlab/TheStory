@@ -1,9 +1,9 @@
-// Armor, cracks in it, and the mark of the archer. rules/combat.js decides when they happen.
-import { CRACKS, MARK } from '../data/effects.js';
+// Armor, cracks in it, the mark of the archer, and ice. rules/combat.js decides when they happen.
+import { CHILL, CRACKS, FREEZE, MARK, SHATTER } from '../data/effects.js';
 import { MONSTERS } from '../data/monsters.js';
 
 // How a monster starts a fight.
-export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0 });
+export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false });
 
 const fullArmor = (monster) => MONSTERS[monster.kind].armor ?? 0;
 // The part of every hit that the armor takes away right now.
@@ -24,7 +24,32 @@ export function mark(monster) {
   monster.markedFor = MARK.time;
 }
 
+// Whole ice around a normal monster, which also dazes it. A boss only gets slower. Doing it again renews both.
+export function freeze(monster) {
+  if (monster.boss) return Object.assign(monster, { chilledFor: CHILL.time, chillBurst: false });
+  return Object.assign(monster, { frozenFor: FREEZE.time, stunFor: Math.max(monster.stunFor, FREEZE.time) });
+}
+
+export const paceOf = (monster) => (monster.chilledFor > 0 ? 1 - CHILL.slower : 1);
+
+// Breaks the ice of the monsters that one hit reached. The daze stays. Gives back whose ice burst, and who is hurt by it:
+// a Map from monster to the part of the hit. Nobody is in it twice, so many blocks of ice together do not hurt more than one.
+// A boss that is hurt by the ice of somebody else keeps the burst of its own chill for later.
+export function shatter(hit, monsters) {
+  const burst = hit.filter((m) => m.frozenFor > 0);
+  const hurt = new Map(monsters.filter((m) => burst.some((ice) => Math.abs(ice.x - m.x) <= SHATTER.reach)).map((m) => [m, SHATTER.share]));
+  for (const ice of burst) ice.frozenFor = 0;
+  for (const boss of hit.filter((m) => m.chilledFor > 0 && !m.chillBurst && !hurt.has(m))) {
+    boss.chillBurst = true;
+    burst.push(boss);
+    hurt.set(boss, SHATTER.boss);
+  }
+  return { burst, hurt };
+}
+
 export function fadeEffects(monster, dt) {
+  monster.frozenFor = Math.max(0, monster.frozenFor - dt);
+  monster.chilledFor = Math.max(0, monster.chilledFor - dt);
   monster.markedFor = Math.max(0, monster.markedFor - dt);
   monster.cracksFor = Math.max(0, monster.cracksFor - dt);
   if (!monster.cracksFor) monster.cracks = 0;

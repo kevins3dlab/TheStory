@@ -16,16 +16,17 @@ const BEHIND = 3; // a squad hero this many levels under the best one there lear
 export const mayJoin = (cls, cleared) => cleared >= (CLASSES[cls].unlock ?? 0);
 
 // Everybody whose stage is cleared and who is not here yet goes to the bench. Gives back the new ones.
-// They come one level under the weakest in the squad, wearing Rare gear from the area that was cleared for them.
+// They come one level under the weakest in the squad. Whoever had to be won by clearing a stage wears Rare gear from that area.
+// Whoever is there from the start brings nothing, like the first squad.
 export function joinHeroes(game) {
   const here = everyone(game).map((h) => h.cls);
   const fresh = Object.keys(CLASSES).filter((cls) => mayJoin(cls, game.cleared) && !here.includes(cls)).map((cls) => {
     const hero = freshHero(cls);
     hero.level = Math.max(1, Math.min(...game.heroes.map((h) => h.level)) - 1);
     unlockSkills(hero, 1);
-    for (const slot of Object.keys(GEAR_SLOTS)) {
+    for (const slot of CLASSES[cls].unlock ? Object.keys(GEAR_SLOTS) : []) {
       const type = Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t }));
-      hero.gear[slot] = { id: game.nextItem++, type, tier: tierAt(CLASSES[cls].unlock ?? 1), rank: 'rare' };
+      hero.gear[slot] = { id: game.nextItem++, type, tier: tierAt(CLASSES[cls].unlock), rank: 'rare' };
     }
     return hero;
   });

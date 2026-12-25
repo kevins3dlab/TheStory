@@ -3,6 +3,7 @@
 // hpUp / atkUp: added for every level after the first.
 // shot: what flies through the air. Leave it out for close-up attacks.
 // unlock: the stage that has to be cleared before this hero joins. Leave it out for heroes who are there from the start.
+// dodge: part of all hits that miss this hero. For fragile heroes, who live by not being hit.
 // luck: what differs from LUCK below.
 // strong: the strong hit, a part of the automatic attacks. It goes off every cd seconds, whenever a monster is in reach.
 //   It is not a skill: it is never on the skill bar or in the skill list, and it also goes off on Manual.
@@ -24,7 +25,7 @@ export const CLASSES = {
     strong: { id: 'twinArrows', name: 'Twin Arrows', cd: 4, power: 1.1, hits: 2, about: 'two quick arrows' },
   },
   rogue: {
-    name: 'Rogue', about: 'Fast and fragile. Lives from lucky hits.', unlock: 10,
+    name: 'Rogue', about: 'Fast and fragile. Lives from lucky hits.', dodge: 0.3,
     hp: 95, hpUp: 10, atk: 8, atkUp: 1.6, range: 60, attackEvery: 0.6, luck: { critChance: 0.25, critHeal: 0.25 },
     strong: { id: 'quickCuts', name: 'Quick Cuts', cd: 4, power: 0.9, hits: 2, about: 'two fast cuts' },
   },

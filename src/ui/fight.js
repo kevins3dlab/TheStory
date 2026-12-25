@@ -16,6 +16,7 @@ const MAX_WIDTH = 760;
 const SWING_TIME = { usual: 0.32, rogue: 0.24, berserker: 0.5 }; // short enough to end before the next attack, also with the best gloves
 export const swingTime = (id) => SWING_TIME[id] ?? SWING_TIME.usual;
 const FLASH_TIME = 0.16;
+const SLIP_TIME = 0.35; // a quick step back and forward again
 const CAST_TIME = 0.35; // wind-up, then snap forward; over by the time the next attack can come
 const MAX_EFFECTS = 24; // the oldest make room for new ones
 const MAX_TEXTS = 18;
@@ -85,6 +86,7 @@ export function createFightView(canvas) {
       const hit = texts.find((o) => Math.abs(o.x - t.x) < halfWidth(o) + halfWidth(t) && Math.abs(o.y - rise(o) - t.y) < (o.size + t.size) / 2);
       if (!hit) break;
       t.y = hit.y - rise(hit) - (hit.size + t.size) / 2 - 1;
+      if (t.y < 14) Object.assign(t, { x: hit.x + halfWidth(hit) + halfWidth(t) + 2, y }); // full up to the top: go on beside it
     }
     t.y = Math.max(14, t.y);
     texts.push(t);
@@ -134,8 +136,9 @@ export function createFightView(canvas) {
         }
         break;
       case 'cost': text(`cost ${e.hero}`, e.x, GROUND - 74, `-${e.amount} HP`, '#ff7a6b', 15); break;
+      case 'dodge': moving(e.hero).slip = 1; text(`dodge ${e.hero}`, e.x, GROUND - 84, 'Dodge!', '#e9f7c4', 16, 0.7); break;
       case 'block': add({ kind: 'block', hero: e.hero, x: e.x, life: 0.4 }); break;
-      case 'crack': add({ kind: 'crack', x: e.x, up: heartOf(monster), size: 1 + e.count * 0.12, life: 0.55 }); break;
+      case 'crack': add({ kind: 'crack', x: e.x, up: heartOf(monster), size: monster?.boss ? 1.6 : 1, life: 0.6 }); break;
       case 'mark': add({ kind: 'mark', x: e.x, up: heartOf(monster), life: 0.6 }); break;
       case 'shatter': add({ kind: 'shatter', x: e.x, up: heartOf(monster), radius: e.radius, life: 0.7 }); break;
       case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
@@ -181,6 +184,7 @@ export function createFightView(canvas) {
     for (const key in motion) {
       motion[key].swing = Math.max(0, motion[key].swing - dt / swingTime(key));
       motion[key].flash = Math.max(0, motion[key].flash - dt / FLASH_TIME);
+      motion[key].slip = Math.max(0, (motion[key].slip ?? 0) - dt / SLIP_TIME);
       motion[key].cast = Math.max(0, motion[key].cast - dt / CAST_TIME);
     }
     for (const e of effects) e.age += dt;
@@ -292,6 +296,15 @@ export function createFightView(canvas) {
     shadow(20);
     ctx.save();
     ctx.scale(hero.dir, 1);
+    const slip = lessMotion.matches ? 0 : Math.sin((pose.slip ?? 0) * Math.PI);
+    if (slip) { // a pale shape stays where the hit went
+      ctx.save();
+      ctx.globalAlpha = 0.3;
+      drawHero(ctx, hero.cls, { time: STILL, walking: false, swing: 0, cast: 0, flash: 0.5 });
+      ctx.restore();
+      ctx.translate(-16 * slip, -4 * slip);
+      ctx.rotate(-0.16 * slip);
+    }
     castGlow(pose);
     drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : cast, flash: flash * 0.6 });
     ctx.restore();
@@ -380,8 +393,8 @@ export function createFightView(canvas) {
     ctx.scale(-monster.dir, 1);
     drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * 0.75 });
     ctx.restore();
+    if (monster.chilledFor > 0) glow(ctx, 0, -size / 2, size * 0.75, 0.55, '120,205,255');
     if (monster.frozenFor > 0) drawIce(size, monster.id);
-    else if (monster.chilledFor > 0) glow(ctx, 0, -size / 2, size * 0.75, 0.55, '120,205,255');
     if (dazed && !(monster.frozenFor > 0)) {
       ctx.fillStyle = '#f2b84b';
       for (let i = 0; i < 3; i++) {

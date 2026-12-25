@@ -15,6 +15,7 @@ import { seeded, simulate } from './simulate.js';
 
 const DT = 1 / 30;
 const START = ['fighter', 'mage', 'archer'];
+const FROM_START = [...START, 'rogue'];
 const item = (id, type = 'hat', tier = 1) => ({ id, type, tier, rank: 'rare' });
 const fullBag = () => Array.from({ length: BAG_SIZE }, (_, i) => item(i + 1));
 const find = (game, cls) => everyone(game).find((h) => h.cls === cls);
@@ -32,7 +33,8 @@ function save(levels, more = {}) {
   return { ...freshProgress(), heroes, ...more };
 }
 const four = (levels = {}, more = {}) => newGame(sanitise(save({ fighter: 15, mage: 15, archer: 15, rogue: 15, ...levels }, { stage: 11, cleared: 10, ...more })), seeded(1));
-const three = (levels = {}, more = {}) => newGame(sanitise(save({ fighter: 14, mage: 12, archer: 13, ...levels }, { stage: 10, cleared: 9, ...more })), seeded(1));
+// Just before the boss of 2-10: the berserker still has to be earned.
+const early = (levels = {}, more = {}) => newGame(sanitise(save({ fighter: 14, mage: 12, archer: 13, rogue: 9, ...levels }, { stage: 20, cleared: 19, ...more })), seeded(1));
 // The fight that is going on is won in the next step.
 const win = (game) => {
   spawnFight(game);
@@ -45,52 +47,96 @@ const win = (game) => {
 
 // ---------- joining ----------
 
-test('clearing 1-10 brings the rogue to the bench: one level under the weakest, in Rare gear of that area, skills equipped', () => {
-  const game = three({}, { fight: 9, bag: fullBag(), nextItem: 50 });
-  assert.deepEqual([game.bench, takeEvents(game).some((e) => e.type === 'join')], [[], false]);
-  const events = win(game);
-  assert.deepEqual(events.filter((e) => e.type === 'join'), [{ type: 'join', hero: 'rogue' }]);
-  assert.deepEqual([classes(game.heroes), classes(game.bench)], [START, ['rogue']], 'the line-up is not touched');
+test('a new game: the rogue is on the bench at once, on level 1, without gear, and it is said once', () => {
+  const game = newGame();
+  assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'rogue' }]);
+  assert.deepEqual([classes(game.heroes), classes(game.bench)], [START, ['rogue']], 'the same three fight');
   const [rogue] = game.bench;
-  assert.deepEqual([rogue.level, rogue.exp, rogue.equipped, rogue.manual], [11, 0, ['weakSpot', 'smokeCloak', null, null], []]);
-  assert.deepEqual(Object.values(rogue.gear).map((i) => [i.type, i.tier, i.rank]), [['dagger', 3, 'rare'], ['gloves', 3, 'rare'], ['hat', 3, 'rare'], ['shoes', 3, 'rare']]);
+  assert.deepEqual([rogue.level, rogue.exp, rogue.equipped, rogue.manual, rogue.gear], [1, 0, ['weakSpot', null, null, null], [], noGear()]);
+  assert.deepEqual([game.bag, game.nextItem], [[], 1]);
+  const again = reload(game);
+  assert.deepEqual([takeEvents(again), progressOf(again)], [[], progressOf(game)]);
+  assert.ok(changeLineup(game, ['rogue', 'mage', 'archer']), 'and may fight from the first minute');
+  assert.deepEqual(reload(game).heroes.map((h) => h.cls), ['rogue', 'mage', 'archer']);
+});
+
+test('a player who is not at 1-10 yet gets the rogue on loading, once, without gear, and nothing else changes', () => {
+  const old = save({ fighter: 7, mage: 6, archer: 8 }, { stage: 5, cleared: 6, gold: 77, bag: [item(3)], nextItem: 9, lineup: ['mage', 'archer', 'fighter'] });
+  const game = newGame(sanitise(copy(old)));
+  assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'rogue' }]);
+  const { heroes: { rogue, ...rest }, ...now } = progressOf(game);
+  assert.deepEqual([rogue.level, rogue.exp, rogue.equipped, rogue.gear], [5, 0, ['weakSpot', null, null, null], noGear()]);
+  const { heroes, ...same } = sanitise(copy(old));
+  assert.deepEqual(now, same);
+  for (const cls of START) assert.deepEqual({ cls, ...rest[cls] }, heroes[cls]);
+  assert.equal(takeEvents(reload(game)).length, 0);
+});
+
+test('whoever has the rogue already keeps everything: level, EXP, skills, gear and place', () => {
+  for (const lineup of [START, ['rogue', 'mage', 'archer']]) {
+    const old = save({ fighter: 15, mage: 14, archer: 16, rogue: 13 }, { stage: 12, cleared: 11, lineup, nextItem: 9 });
+    Object.assign(old.heroes.rogue, { exp: 5, equipped: [null, 'smokeCloak', 'weakSpot', 'bladeSpin'], manual: ['smokeCloak'], gear: { ...noGear(), weapon: item(5, 'dagger', 3), hat: item(6, 'hat', 3) } });
+    const clean = sanitise(copy(old));
+    const game = newGame(clean);
+    assert.deepEqual([takeEvents(game), progressOf(game).lineup], [[], lineup]);
+    const { cls, level, exp, equipped, manual, gear } = find(game, 'rogue');
+    assert.deepEqual({ cls, level, exp, equipped, manual, gear }, { cls: 'rogue', ...old.heroes.rogue });
+  }
+});
+
+test('clearing 1-10 brings nobody any more', () => {
+  const game = newGame(sanitise(save({ fighter: 14, mage: 12, archer: 13, rogue: 9 }, { stage: 10, cleared: 9, fight: 9 })), seeded(1));
+  const events = win(game);
+  assert.deepEqual([game.cleared, events.some((e) => e.type === 'stageclear'), events.some((e) => e.type === 'join')], [10, true, false]);
+  assert.deepEqual([classes(game.heroes), classes(game.bench)], [START, ['rogue']]);
+});
+
+test('whoever has to be earned comes to the bench: one level under the weakest in the squad, in Rare gear of that area, skills equipped', () => {
+  const game = early({}, { fight: 9, bag: fullBag(), nextItem: 50 });
+  assert.deepEqual([classes(game.bench), takeEvents(game).some((e) => e.type === 'join')], [['rogue'], false]);
+  const events = win(game);
+  assert.deepEqual(events.filter((e) => e.type === 'join'), [{ type: 'join', hero: 'berserker' }]);
+  assert.deepEqual([classes(game.heroes), classes(game.bench)], [START, ['rogue', 'berserker']], 'the line-up is not touched');
+  const one = find(game, 'berserker');
+  assert.deepEqual([one.level, one.exp, one.equipped, one.manual], [11, 0, ['wildSwing', 'bloodFeast', null, null], []]);
+  assert.deepEqual(Object.values(one.gear).map((i) => [i.type, i.tier, i.rank]), [['axe', 5, 'rare'], ['gloves', 5, 'rare'], ['hat', 5, 'rare'], ['shoes', 5, 'rare']]);
   const ids = [...game.bag, ...everyone(game).flatMap((h) => Object.values(h.gear))].filter(Boolean).map((i) => i.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(Math.max(...ids) < game.nextItem);
   assert.equal(game.bag.length, BAG_SIZE, 'no room in the bag is needed');
 });
 
-test('once and only once: not on 1-9, not on a second clear, not after a reload', () => {
-  const early = three({}, { stage: 9, cleared: 8, fight: 9 });
-  win(early);
-  assert.deepEqual([early.cleared, early.bench], [9, []]);
-  const game = three({}, { fight: 9, began: 60, repeat: true });
+test('once and only once: not on 2-9, not on a second clear, not after a reload', () => {
+  const before = early({}, { stage: 19, cleared: 18, fight: 9 });
+  win(before);
+  assert.deepEqual([before.cleared, classes(before.bench)], [19, ['rogue']]);
+  const game = early({}, { fight: 9, began: 60, repeat: true });
   win(game);
   Object.assign(game, { fight: 9, clock: 60 });
   assert.equal(win(game).some((e) => e.type === 'join'), false);
   const again = reload(game);
-  assert.deepEqual([classes(again.bench), takeEvents(again).some((e) => e.type === 'join')], [['rogue'], false]);
+  assert.deepEqual([classes(again.bench), takeEvents(again).some((e) => e.type === 'join')], [['rogue', 'berserker'], false]);
   assert.deepEqual(progressOf(again), progressOf(game));
 });
 
-test('an old save that has cleared 1-10 gets the rogue on loading, once, and nothing else changes', () => {
-  const old = save({ fighter: 20, mage: 21, archer: 22 }, { stage: 15, cleared: 17, gold: 77, bag: [item(3)], nextItem: 9, lineup: ['mage', 'archer', 'fighter'] });
+test('an old save that has cleared 2-10 gets the berserker on loading, once, and nothing else changes', () => {
+  const old = save({ fighter: 20, mage: 21, archer: 22, rogue: 18 }, { stage: 25, cleared: 27, gold: 77, bag: [item(3)], nextItem: 9, lineup: ['mage', 'archer', 'fighter'] });
   const game = newGame(sanitise(copy(old)));
   assert.equal(takeEvents(game).filter((e) => e.type === 'join').length, 1);
-  const { heroes: { rogue, ...rest }, nextItem, ...now } = progressOf(game);
-  assert.deepEqual([rogue.level, rogue.gear.weapon, nextItem], [19, { id: 9, type: 'dagger', tier: 3, rank: 'rare' }, 13]);
+  const { heroes: { berserker, ...rest }, nextItem, ...now } = progressOf(game);
+  assert.deepEqual([berserker.level, berserker.gear.weapon, nextItem], [19, { id: 9, type: 'axe', tier: 5, rank: 'rare' }, 13]);
   const { heroes, nextItem: before, ...same } = sanitise(copy(old));
   assert.deepEqual(now, same);
-  for (const cls of START) assert.deepEqual({ cls, ...rest[cls] }, heroes[cls]);
+  for (const cls of FROM_START) assert.deepEqual({ cls, ...rest[cls] }, heroes[cls]);
   assert.equal(takeEvents(reload(game)).length, 0);
 });
 
 test('nobody joins below level 1', () => {
-  const game = three({ mage: 1 }, { fight: 9 });
+  const game = early({ mage: 1 }, { fight: 9 });
   Object.assign(find(game, 'mage'), { level: 1, exp: 0, fallen: true });
   game.monsters = [];
-  game.cleared = 10;
-  assert.equal(newGame({ ...progressOf(game) }).bench[0].level, 1);
+  game.cleared = 20;
+  assert.equal(find(newGame({ ...progressOf(game) }), 'berserker').level, 1);
 });
 
 // ---------- the line-up ----------
@@ -118,8 +164,8 @@ test('a fallen hero who was sent to the bench comes back standing', () => {
 });
 
 test('nobody who has not joined can be put in the line-up, and nobody twice', () => {
-  const game = three();
-  for (const bad of [['fighter', 'rogue', 'archer'], ['fighter', 'dragon', 'archer'], ['mage', 'mage', 'archer']]) assert.equal(changeLineup(game, bad), false);
+  const game = early();
+  for (const bad of [['fighter', 'berserker', 'archer'], ['fighter', 'dragon', 'archer'], ['mage', 'mage', 'archer']]) assert.equal(changeLineup(game, bad), false);
   assert.deepEqual(classes(game.heroes), START);
 });
 
@@ -250,16 +296,16 @@ test('gear that somebody on the bench could use is not weaker', () => {
 });
 
 test('somebody who has not joined has no gear to change', () => {
-  const game = three({}, { bag: [item(1, 'dagger'), item(2)], nextItem: 3 });
-  assert.deepEqual([wear(game, 'rogue', 1), takeOff(game, 'rogue', 'hat'), betterFor(game, 'rogue'), wearBest(game, 'rogue')], [false, false, [], 0]);
+  const game = early({}, { bag: [item(1, 'axe'), item(2)], nextItem: 3 });
+  assert.deepEqual([wear(game, 'berserker', 1), takeOff(game, 'berserker', 'hat'), betterFor(game, 'berserker'), wearBest(game, 'berserker')], [false, false, [], 0]);
   assert.equal(game.bag.length, 2);
 });
 
-test('daggers only drop once the rogue is here, and no other drop changes before that', () => {
+test('daggers drop from the first stage, axes only once the berserker is here', () => {
   const drops = (joined) => { const luck = seeded(4); return Array.from({ length: 3000 }, () => rollDrop(9, true, luck, joined).type); };
   assert.ok(!drops(START).includes('dagger'));
   assert.deepEqual(drops(START), drops(undefined));
-  const share = drops([...START, 'rogue']).filter((type) => type === 'dagger').length / 3000;
+  const share = drops(FROM_START).filter((type) => type === 'dagger').length / 3000;
   assert.ok(share > 0.08 && share < 0.12, String(share));
   const found = (make) => { // in the game itself, from a boss and from a chest
     const types = { boss: new Set(), chest: new Set() };
@@ -276,38 +322,39 @@ test('daggers only drop once the rogue is here, and no other drop changes before
       for (let i = 0; i < 90 && game.chest.here; i++) step(game, DT);
       for (const e of [...seen, ...takeEvents(game)]) if (e.item) types[e.type === 'drop' ? 'boss' : 'chest'].add(e.item.type);
     }
-    return [types.boss.has('dagger'), types.chest.has('dagger')];
+    return ['dagger', 'axe'].map((type) => [types.boss.has(type), types.chest.has(type)]);
   };
-  assert.deepEqual([found(three), found(four)], [[false, false], [true, true]]);
+  const [no, yes] = [[false, false], [true, true]];
+  assert.deepEqual([found(() => newGame()), found(early), found(() => four({}, { stage: 21, cleared: 20 }))], [[yes, no], [yes, no], [yes, yes]]);
 });
 
 // ---------- saves ----------
 
-test('a rogue without 1-10 cleared is taken out, the gear goes to the bag, and nobody else loses anything', () => {
-  const heroes = save({ fighter: 9, mage: 8, archer: 7, rogue: 30 }).heroes;
-  heroes.rogue.gear = { ...noGear(), weapon: item(5, 'dagger', 8), hat: item(6) };
+test('a hero whose stage is not cleared is taken out, the gear goes to the bag, and nobody else loses anything', () => {
+  const heroes = save({ fighter: 9, mage: 8, archer: 7, rogue: 6, berserker: 30 }).heroes;
+  heroes.berserker.gear = { ...noGear(), weapon: item(5, 'axe', 8), hat: item(6) };
   heroes.mage.gear = { ...noGear(), hat: item(7) };
-  const clean = sanitise({ ...freshProgress(), stage: 4, cleared: 9, lineup: ['rogue', 'mage', 'archer'], heroes, bag: [item(1)], nextItem: 8 });
-  assert.deepEqual([Object.keys(clean.heroes), clean.lineup, clean.bag.map((i) => i.id)], [START, START, [1, 5, 6]]);
+  const clean = sanitise({ ...freshProgress(), stage: 4, cleared: 19, lineup: ['berserker', 'mage', 'archer'], heroes, bag: [item(1)], nextItem: 8 });
+  assert.deepEqual([Object.keys(clean.heroes), clean.lineup, clean.bag.map((i) => i.id)], [FROM_START, START, [1, 5, 6]]);
   assert.deepEqual([clean.heroes.fighter.level, clean.heroes.mage.gear.hat.id], [9, 7]);
   assert.deepEqual(sanitise(copy(clean)), clean);
   const packed = sanitise({ ...freshProgress(), stage: 4, heroes, bag: Array.from({ length: BAG_SIZE }, (_, i) => item(i + 10)) });
   assert.equal(packed.bag.length, BAG_SIZE);
   assert.ok(packed.bag.every((i) => i.id >= 10), 'the bag itself comes first');
-  assert.deepEqual(classes(newGame(clean).bench), []);
+  assert.deepEqual(classes(newGame(clean).bench), ['rogue']);
 });
 
-test('with 1-10 cleared the rogue may be in the line-up or on the bench', () => {
+test('with nothing cleared the rogue may be in the line-up or on the bench', () => {
   for (const lineup of [START, ['rogue', 'mage', 'archer']]) {
-    const good = sanitise(save({ fighter: 9, mage: 8, archer: 7, rogue: 6 }, { stage: 3, cleared: 10, lineup }));
+    const good = sanitise(save({ fighter: 9, mage: 8, archer: 7, rogue: 6 }, { stage: 1, cleared: 0, lineup }));
     assert.deepEqual([good.lineup, good.heroes.rogue.level], [lineup, 6]);
     assert.equal(newGame(good).bench.length, 1);
   }
-  const odd = sanitise({ ...save({ fighter: 9, mage: 8, archer: 7 }, { cleared: 10 }), lineup: ['rogue', 'mage', 'archer'] });
+  const odd = sanitise({ ...save({ fighter: 9, mage: 8, archer: 7 }), lineup: ['rogue', 'mage', 'archer'] });
   assert.deepEqual(odd.lineup, START, 'not in the save, so not in the line-up');
   assert.deepEqual(Object.keys(sanitise({ cleared: 30, heroes: { rogue: 'x', dragon: {} } }).heroes), START);
 });
 
 test('every class that has to be earned names a real boss stage', () => {
-  for (const [cls, { unlock }] of Object.entries(CLASSES)) assert.ok(START.includes(cls) ? unlock === undefined : unlock % 10 === 0, cls);
+  for (const [cls, { unlock }] of Object.entries(CLASSES)) assert.ok(FROM_START.includes(cls) ? unlock === undefined : unlock % 10 === 0, cls);
 });

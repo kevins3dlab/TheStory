@@ -1,14 +1,15 @@
-// What skills leave behind on a monster: cracks in its armor and the mark. Also what happens to old skill bars.
+// What skills leave behind on a monster: cracks in its armor, the mark and ice. Also what happens to old skill bars.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CRACKS, MARK } from '../src/data/effects.js';
+import { CHILL, CRACKS, FREEZE, MARK, SHATTER } from '../src/data/effects.js';
+import { CLASSES } from '../src/data/classes.js';
 import { MONSTERS } from '../src/data/monsters.js';
 import { PASSIVES } from '../src/data/passives.js';
 import { SKILLS } from '../src/data/skills.js';
-import { maxHp, newGame, progressOf, restartStage, spawnFight, step, takeEvents } from '../src/rules/combat.js';
-import { armorOf, crack, fadeEffects, getsThrough, mark, noEffects } from '../src/rules/effects.js';
+import { maxHp, newGame, progressOf, restartStage, spawnFight, step, takeEvents, tapSkill } from '../src/rules/combat.js';
+import { armorOf, crack, fadeEffects, freeze, getsThrough, mark, noEffects, paceOf } from '../src/rules/effects.js';
 import { heroStats, rageOf } from '../src/rules/levels.js';
-import { skillsOf } from '../src/rules/team.js';
+import { freshHero, freshProgress, skillsOf } from '../src/rules/team.js';
 import { SAVE_VERSION, sanitise } from '../src/save.js';
 
 const DT = 1 / 60;
@@ -92,7 +93,7 @@ test('without armor there is nothing to crack, and a second mark only starts the
 // ---------- in a fight ----------
 
 test('Shield Bump, Weak Spot and Reckless Blow crack armor, and only from the next hit on', () => {
-  for (const [cls, id, count] of [['fighter', 'shieldBump', 1], ['rogue', 'weakSpot', 1], ['berserker', 'recklessBlow', 2]]) {
+  for (const [cls, id, count] of [['fighter', 'shieldBump', 2], ['rogue', 'weakSpot', 1], ['berserker', 'recklessBlow', 2]]) {
     const { game, hero, monster } = alone(cls, { equipped: [id] });
     const atk = heroStats(hero).atk;
     const events = cast(game, hero, 0);
@@ -193,10 +194,149 @@ test('the chest has no armor and takes no effects, and new monsters start withou
   hero.attackIn = 0;
   const events = run(game, 2);
   assert.ok(of(events, 'chesthit').length > 0);
-  assert.equal(of(events, 'mark').length + of(events, 'crack').length, 0);
+  assert.equal(of(events, 'mark').length + of(events, 'crack').length + of(events, 'shatter').length, 0);
   restartStage(game);
   spawnFight(game);
-  for (const m of game.monsters) assert.deepEqual([m.cracks, m.cracksFor, m.markedFor], [0, 0, 0]);
+  for (const m of game.monsters) assert.deepEqual([m.cracks, m.cracksFor, m.markedFor, m.frozenFor, m.chilledFor], [0, 0, 0, 0, 0]);
+});
+
+// ---------- ice ----------
+
+// Everybody who can burst ice with one blow, and how hard that hit is before armor and mark.
+const bursters = [['mage', 'sparkRing'], ['mage', 'fallingStar'], ['archer', 'longShot'], ['rogue', 'weakSpot'], ['berserker', 'recklessBlow']];
+const power = (hero, id) => heroStats(hero).atk * SKILLS[id].power * (SKILLS[id].crit ? 2 : 1);
+const bursts = (events) => of(events, 'damage').filter((e) => e.burst);
+
+test('Frost Nap freezes normal monsters and only slows a boss, and never bursts its own ice', () => {
+  const { game, hero, monsters: [moss, boss] } = alone('mage', { equipped: ['frostNap'], kinds: ['mossling', 'oldStump'], at: [40, 60] });
+  for (const m of [moss, boss]) m.stunFor = 0;
+  const events = cast(game, hero, 0.4);
+  assert.ok(moss.frozenFor > FREEZE.time - 0.5 && moss.stunFor > FREEZE.time - 0.5 && moss.chilledFor === 0);
+  assert.ok(boss.chilledFor > CHILL.time - 0.5 && boss.stunFor <= 0 && boss.frozenFor === 0);
+  const again = cast(game, hero, 0.4);
+  assert.equal(of([...events, ...again], 'shatter').length, 0);
+  assert.ok(moss.frozenFor > FREEZE.time - 0.5, 'freezing again renews the ice');
+  run(game, FREEZE.time);
+  assert.deepEqual([moss.frozenFor, moss.stunFor <= 0], [0, true]);
+  assert.deepEqual([FREEZE, CHILL, SHATTER], [{ time: 3 }, { slower: 0.4, time: 8 }, { share: 1, boss: 1, reach: 80 }]);
+});
+
+test('a chilled boss walks and attacks slower, for its time only', () => {
+  const walked = (chilledFor) => {
+    const { game, monster } = alone('mage', { at: [200] });
+    Object.assign(monster, { stunFor: 0, chilledFor, attackIn: 1 });
+    const { x } = monster;
+    game.heroes[0].castIn = 1e9;
+    run(game, 0.5);
+    return [x - monster.x, 1 - monster.attackIn];
+  };
+  const [plain, slow] = [walked(0), walked(5)];
+  plain.forEach((amount, i) => close(slow[i], amount * (1 - CHILL.slower)));
+  const monster = { kind: 'oldStump', boss: true, ...noEffects() };
+  freeze(monster);
+  fadeEffects(monster, CHILL.time - 0.1);
+  assert.ok(paceOf(monster) < 1);
+  fadeEffects(monster, 0.1);
+  assert.equal(paceOf(monster), 1);
+});
+
+test('five skills burst ice: the whole hit again for everything close by, once, and the daze stays', () => {
+  assert.deepEqual(Object.keys(SKILLS).filter((id) => SKILLS[id].shatters).sort(), bursters.map(([, id]) => id).sort());
+  assert.deepEqual(Object.keys(SKILLS).filter((id) => SKILLS[id].freeze), ['frostNap']);
+  for (const [cls, id] of bursters) {
+    // The third one is out of reach of the ice, and the skill hits nobody but the first or everybody around it.
+    const { game, hero, monsters } = alone(cls, { equipped: [id], kinds: ['mossling', 'mossling', 'mossling'], at: [40, 40 + SHATTER.reach, 41 + 2 * SHATTER.reach], level: 9 });
+    monsters[0].frozenFor = 1e6;
+    const events = cast(game, hero, 1.2);
+    const burst = Math.round(power(hero, id) * SHATTER.share);
+    assert.deepEqual(of(events, 'shatter'), [{ type: 'shatter', monster: 500, x: monsters[0].x, radius: SHATTER.reach }], id);
+    assert.deepEqual(bursts(events), [0, 1].map((i) => ({ type: 'damage', monster: 500 + i, amount: burst, x: monsters[i].x, burst: true })), id);
+    assert.ok(monsters[0].frozenFor === 0 && monsters[0].stunFor > 1, id);
+    assert.equal(of(cast(game, hero, 1.2), 'shatter').length, 0, `${id}: every ice bursts once`);
+  }
+});
+
+test('other hits leave the ice whole, and so does an arrow that flies on', () => {
+  const { game, hero, monster } = alone('fighter', { equipped: ['wideSweep'], kinds: ['mossling'] });
+  monster.frozenFor = 1e6;
+  assert.equal(of([...blow(game, hero), ...cast(game, hero, 0)], 'shatter').length, 0);
+  const arrow = alone('archer', { equipped: ['longShot'], kinds: ['mossling', 'mossling'], at: [100, 220] });
+  arrow.monsters[1].frozenFor = 1e6;
+  const events = cast(arrow.game, arrow.hero, 1.5);
+  assert.deepEqual([of(events, 'damage').length, of(events, 'shatter').length, arrow.monsters[1].frozenFor > 1], [2, 0, true]);
+});
+
+test('several blocks of ice burst together, but each monster is hurt by it once, and a burst breaks no other ice', () => {
+  const { game, hero, monsters } = alone('mage', { equipped: ['sparkRing'], kinds: ['mossling', 'mossling', 'mossling'], at: [40, 70, 145] });
+  for (const m of monsters) m.frozenFor = 1e6;
+  const events = cast(game, hero, 0.5);
+  assert.deepEqual(of(events, 'shatter').map((e) => e.monster), [500, 501]);
+  assert.deepEqual(bursts(events).map((e) => e.monster), [500, 501, 502]);
+  assert.ok(monsters[2].frozenFor > 1, 'only hurt by the burst');
+});
+
+test('a chilled boss takes one burst for each chill, and it hurts nobody else', () => {
+  const { game, hero, monsters: [boss, moss] } = alone('rogue', { equipped: ['weakSpot'], kinds: ['oldStump', 'mossling'], at: [40, 60] });
+  freeze(boss);
+  const events = cast(game, hero, 0);
+  assert.deepEqual(of(events, 'shatter').map((e) => [e.monster, e.radius]), [[500, SHATTER.reach]]);
+  assert.deepEqual(bursts(events).map((e) => [e.monster, e.amount]), [[500, Math.round(power(hero, 'weakSpot') * SHATTER.boss * (1 - BOSS))]], 'the crack of the same hit does not count yet');
+  assert.deepEqual([moss.hp, boss.chilledFor > 1], [1e12, true], 'it stays slow');
+  assert.equal(of(cast(game, hero, 0), 'shatter').length, 0);
+  freeze(boss);
+  assert.equal(of(cast(game, hero, 0), 'shatter').length, 1);
+});
+
+test('a boss next to bursting ice is hurt once, and keeps the burst of its own chill for later', () => {
+  const { game, hero, monsters: [moss, boss] } = alone('mage', { equipped: ['sparkRing'], kinds: ['mossling', 'oldStump'], at: [40, 60] });
+  moss.frozenFor = 1e6;
+  freeze(boss);
+  const events = cast(game, hero, 0.5);
+  assert.deepEqual([of(events, 'shatter').length, bursts(events).map((e) => e.monster)], [1, [500, 501]]);
+  assert.deepEqual(of(cast(game, hero, 0.5), 'shatter').map((e) => e.monster), [501]);
+});
+
+test('ice also bursts when the hit defeats its monster, and every target has its own armor and mark', () => {
+  const { game, hero, monsters: [moss, hog, bat] } = alone('rogue', { equipped: ['weakSpot'], kinds: ['mossling', 'bramblehog', 'cinderBat'], at: [40, 60, 80] });
+  Object.assign(moss, { hp: 1, frozenFor: 2 });
+  mark(bat);
+  const events = cast(game, hero, 0);
+  const burst = power(hero, 'weakSpot') * SHATTER.share;
+  assert.equal(of(events, 'defeat').length, 1);
+  assert.deepEqual(bursts(events).map((e) => [e.monster, e.amount]), [[501, Math.round(burst * (1 - HOG))], [502, Math.round(burst * (1 + MARK.more))]]);
+  assert.deepEqual([hog, bat].map((m) => [m.wounds.length, m.cracks]), [[0, 0], [0, 0]], 'a burst leaves nothing behind');
+});
+
+test('a burst heals nobody, and a monster that falls to it is cleared and paid like any other', () => {
+  const healed = (frozenFor) => {
+    const { game, hero, monsters } = alone('berserker', { equipped: ['recklessBlow'], kinds: ['mossling', 'mossling'], at: [40, 60], level: 20 });
+    hero.hp = maxHp(hero) * 0.5;
+    monsters[0].hp = monsters[1].hp = 1000;
+    monsters[0].frozenFor = frozenFor;
+    return of(cast(game, hero, 0), 'heal');
+  };
+  assert.deepEqual(healed(2), healed(0));
+  const { game, hero, monsters } = alone('archer', { equipped: ['longShot'], kinds: ['mossling', 'mossling'], at: [40, 60], level: 9 });
+  monsters[0].frozenFor = 1e6;
+  monsters[1].hp = 1;
+  const { gold } = game;
+  assert.deepEqual(of(cast(game, hero), 'defeat').map((e) => e.monster), [501]);
+  assert.ok(game.gold > gold);
+});
+
+test('on Auto the mage freezes first and bursts the ice alone, wherever the skills are on the bar. Taps keep their order', () => {
+  for (const equipped of [['sparkRing', 'frostNap'], ['frostNap', 'sparkRing']]) {
+    const { game, monster } = alone('mage', { equipped, kinds: ['mossling'] });
+    monster.stunFor = 0;
+    const events = run(game, 2);
+    assert.deepEqual(of(events, 'skill').map((e) => e.skill), ['frostNap', 'sparkRing']);
+    assert.equal(of(events, 'shatter').length, 1);
+  }
+  const { game } = alone('mage', { equipped: ['frostNap', 'sparkRing'], kinds: ['mossling'] });
+  game.auto = false;
+  tapSkill(game, 'mage', 'sparkRing');
+  tapSkill(game, 'mage', 'frostNap');
+  assert.deepEqual(of(run(game, 2), 'skill').map((e) => e.skill), ['sparkRing', 'frostNap']);
 });
 
 // ---------- the texts ----------
@@ -206,6 +346,12 @@ test('the skill texts have the real numbers and are short enough for a phone', (
   const each = `${CRACKS.each * 100}%`;
   const most = `up to ${CRACKS.most} cracks`;
   says('shieldBump', `Dazes for ${SKILLS.shieldBump.stun}s`, `${BOSS * 100}% armor`, each, `${CRACKS.time}s`, most);
+  says('shieldBump', `makes ${SKILLS.shieldBump.cracks} cracks`);
+  const ice = `${SHATTER.share * 100}% of the hit`;
+  says('frostNap', `Freezes a group for ${FREEZE.time}s`, `${CHILL.slower * 100}% slower for ${CHILL.time}s`);
+  says('sparkRing', ice, 'chilled boss takes it too');
+  assert.equal(SHATTER.boss, SHATTER.share, 'the text says a boss takes the same');
+  for (const [, id] of bursters) says(id, 'Bursts ice', ice);
   says('weakSpot', each, `${CRACKS.time}s`, most);
   says('recklessBlow', `${SKILLS.recklessBlow.cost * 100}% of max HP`, `${CRACKS.each * SKILLS.recklessBlow.cracks * 100}% armor gone`, `${CRACKS.time}s`);
   says('pinningShot', `${SKILLS.pinningShot.stun}s`, `${MARK.more * 100}% more damage`, `${MARK.time}s`);
@@ -228,7 +374,7 @@ test('an old bar with a skill that is learned later now: another one takes its p
   assert.deepEqual(old('mage', 15, ['warmGlow', 'lanternCircle', null, 'sparkRing']).equipped, ['warmGlow', 'frostNap', null, 'sparkRing']);
   assert.deepEqual(old('archer', 14, ['arrowRain', 'longShot', 'pinningShot', null]).equipped, ['arrowRain', 'longShot', 'pinningShot', null], 'nothing changes');
   assert.deepEqual(old('archer', 7, ['longShot', 'arrowRain', null, null]).equipped, ['longShot', null, null, null], 'nothing left to put there');
-  assert.equal(SAVE_VERSION, 10, 'an older page must not save over the new skill levels');
+  assert.equal(SAVE_VERSION, 11, 'an older page must not save over the new skill levels, or throw the rogue away');
 });
 
 test('the Manual mark of a skill that is gone goes with it, and the result reads the same again', () => {
@@ -236,4 +382,21 @@ test('the Manual mark of a skill that is gone goes with it, and the result reads
   assert.deepEqual([hero.equipped, hero.manual], [['sparkRing', 'warmGlow', null, null], ['warmGlow']]);
   const once = sanitise({ stage: 11, cleared: 10, heroes: { mage: { level: 15, equipped: ['lanternCircle', 'warmGlow', null, null], manual: ['lanternCircle'] } } });
   assert.deepEqual(sanitise(JSON.parse(JSON.stringify(progressOf(newGame(once))))).heroes.mage, once.heroes.mage);
+});
+
+// ---------- dodging ----------
+
+test('a dodged hit does nothing, and only the rogue dodges', () => {
+  assert.deepEqual(Object.keys(CLASSES).filter((cls) => CLASSES[cls].dodge), ['rogue']);
+  for (const cls of Object.keys(CLASSES)) {
+    const game = newGame({ ...freshProgress(), lineup: [cls, ...['fighter', 'mage', 'archer'].filter((c) => c !== cls)].slice(0, 3), cleared: 20, heroes: Object.fromEntries(Object.keys(CLASSES).map((c) => [c, freshHero(c)])) }, () => 0);
+    let dodged = 0;
+    for (let i = 0; i < 900; i++) {
+      step(game, 1 / 30);
+      const events = takeEvents(game);
+      dodged += events.filter((e) => e.type === 'dodge' && e.hero === cls).length;
+      if (CLASSES[cls].dodge) assert.ok(!events.some((e) => e.type === 'damage' && e.hero === cls), cls);
+    }
+    if (!CLASSES[cls].dodge) assert.equal(dodged, 0, cls);
+  }
 });

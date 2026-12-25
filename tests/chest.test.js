@@ -373,7 +373,7 @@ test('the button: every state, and a reason for every press that does nothing', 
   const events = play(game, has('chestopen'));
   assert.deepEqual(show(events), ['Chest 0%', 'true', 'filling']);
   const { exp, item } = events.find((e) => e.type === 'chestopen');
-  assert.match(part('news').textContent, new RegExp(`Chest: ${exp} EXP for each hero\\. Found (Rare|Epic|Unique|Legendary) Twig`));
+  assert.match(part('news').textContent, new RegExp(`Chest: ${exp} EXP for each hero, half on the bench\\. Found (Rare|Epic|Unique|Legendary) Twig`));
   assert.equal(game.bag.at(-1), item);
 });
 

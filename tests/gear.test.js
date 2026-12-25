@@ -7,6 +7,7 @@ import { changeGear, maxHp, newGame, progressOf, spawnFight, step, takeEvents } 
 import {
   betterFor, bonusOf, canWear, compare, dismantle, goldFor, isWeaker, noGear, putInBag, rollDrop, strengthOf, takeOff, tierAt, weakerItems, wear, wearBest,
 } from '../src/rules/gear.js';
+import { everyone } from '../src/rules/heroes.js';
 import { heroStats } from '../src/rules/levels.js';
 import { GEAR_ICONS, drawGearIcon } from '../src/ui/gear-icons.js';
 import { swingTime } from '../src/ui/fight.js';
@@ -119,7 +120,7 @@ test('wear best takes the strongest that fits, and leaves other heroes alone', (
 });
 
 test('weaker means: everybody who could wear it already has something as good', () => {
-  const game = withBag(gear('hat', 2), gear('hat', 2), gear('hat', 1), gear('hat', 2), gear('sword', 3), gear('sword', 3), gear('sword', 4));
+  const game = withBag(gear('hat', 2), gear('hat', 2), gear('hat', 1), gear('hat', 2), gear('sword', 3), gear('sword', 3), gear('sword', 4), gear('hat', 2));
   assert.deepEqual(weakerItems(game), [], 'empty slots keep everything');
   wear(game, 'fighter', 5);
   assert.deepEqual(ids(weakerItems(game)), [6], 'an equal sword goes, a better one stays');
@@ -128,6 +129,8 @@ test('weaker means: everybody who could wear it already has something as good', 
   assert.equal(isWeaker(game, gear('hat', 1)), false, 'the archer has no hat');
   wear(game, 'archer', 3);
   assert.equal(isWeaker(game, gear('hat', 2)), false, 'the archer could use it');
+  assert.equal(isWeaker(game, gear('hat', 1)), false, 'the rogue on the bench has no hat');
+  wear(game, 'rogue', 8);
   assert.equal(isWeaker(game, gear('hat', 1)), true);
 });
 
@@ -268,13 +271,13 @@ test('monsters grow as planned, and some bosses are stronger', () => {
     return [m.maxHp, Number(m.atk.toFixed(1))];
   };
   // Mossling, stages 1, 3, 5 and 29. Old Stump, stages 1, 5, 10, 20 and 30.
-  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0)), [[30, 2.4], [75, 5.8], [132, 9.4], [8546, 193.8]]);
-  assert.deepEqual([1, 5, 10, 20, 30].map((stage) => first(stage, 9)), [[405, 21], [2049, 99.2], [8341, 218], [31218, 528.8], [147245, 1916.4]]);
+  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0)), [[30, 2.4], [75, 5.8], [133, 9.4], [9572, 193.8]]);
+  assert.deepEqual([1, 5, 10, 20, 30].map((stage) => first(stage, 9)), [[405, 21], [2059, 99.2], [8571, 218], [33567, 528.8], [165672, 1916.4]]);
 });
 
 test('shoes past the limit are no better than shoes at the limit', () => {
   const game = withBag(gear('shoes', 7, 'legendary'), gear('shoes', 8, 'legendary'));
-  for (const h of game.heroes) h.gear.shoes = game.bag[0];
+  for (const h of everyone(game)) h.gear.shoes = game.bag[0];
   assert.equal(compare(game.heroes[0], game.bag[1]), 0);
   assert.deepEqual([betterFor(game, 'fighter'), isWeaker(game, game.bag[1])], [[], true]);
 });

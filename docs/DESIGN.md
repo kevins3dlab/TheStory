@@ -1,7 +1,7 @@
 # Design notes
 
 ## Squad and combat
-- Classes: melee fighter, archer, mage (healer and damage), the rogue, who joins after stage 1-10, and the berserker, who joins after 2-10. Levels to 60; skills unlock by level.
+- Classes: melee fighter, archer, mage (healer and damage), the rogue (all four from the start, three of them fight), and the berserker, who joins after 2-10. Levels to 60; skills unlock by level.
 - Three fight, the others wait on the bench with half of the EXP. A squad hero 3 or more levels behind the best one there gets double EXP (step 3).
 - Critical hits do double damage. The rogue's also heal, with a limit for each hit and for each second.
 - Rage: the less HP the berserker has, the harder the hits, up to 80% more. Blood Thirst gives a part of all damage back as HP, also with a limit for each second.

@@ -149,7 +149,7 @@ test('on guard every hit lands on the shield, without using up luck, on top of g
 
 test('nobody else blocks, and below level 10 no luck is used up', () => {
   for (const [cls, level] of [['fighter', 9], ['mage', 60], ['archer', 60], ['rogue', 60], ['berserker', 60]]) {
-    const { game, hero } = alone(cls, { level, random: NO_LUCK });
+    const { game, hero } = alone(cls, { level, random: cls === 'rogue' ? () => 0.99 : NO_LUCK }); // the rogue needs luck to dodge
     quiet(hero);
     hero.guardFor = 0;
     const events = bite(game, hero, 1);

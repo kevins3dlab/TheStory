@@ -14,27 +14,28 @@
 // feast:  part of max HP the caster gets back, once for each use. With below it only goes off by itself under that part of HP.
 //         A tap does not mind
 // speed:  how fast it flies, for skills that should be slower than a normal shot
-// cracks: how many cracks it makes in the armor of a monster. mark: the monster takes more damage for a while. See effects.js
+// cracks: how many cracks it makes in the armor of a monster. mark: the monster takes more damage for a while.
+// freeze: turns monsters to ice, and a boss gets slower. shatters: bursts that ice. For all four see effects.js
 export const SKILLS = {
-  shieldBump: { cls: 'fighter', name: 'Shield Bump', level: 1, cd: 8, kind: 'strike', power: 1.2, stun: 1.2, cracks: 1, about: 'Dazes for 1.2s and cracks armor. A boss has 25% armor, which weakens every hit. A crack takes away 5% for 10s, up to 5 cracks.' },
+  shieldBump: { cls: 'fighter', name: 'Shield Bump', level: 1, cd: 8, kind: 'strike', power: 1.2, stun: 1.2, cracks: 2, about: 'Dazes for 1.2s and makes 2 cracks. Bosses have 25% armor, which weakens every hit. Each crack removes 5% for 10s, up to 5 cracks.' },
   standFirm: { cls: 'fighter', name: 'Stand Firm', level: 6, cd: 12, kind: 'guard', amount: 0.5, time: 4, about: 'Take half damage for 4 seconds.' },
   wideSweep: { cls: 'fighter', name: 'Wide Sweep', level: 12, cd: 7, kind: 'area', power: 1.8, radius: 90, about: 'Hits everything nearby.' },
   secondWind: { cls: 'fighter', name: 'Second Wind', level: 20, cd: 16, kind: 'heal', self: true, amount: 0.35, below: 0.5, about: 'Heals the fighter when badly hurt.' },
   groundShaker: { cls: 'fighter', name: 'Ground Shaker', level: 30, cd: 14, kind: 'area', power: 3.5, radius: 140, stun: 0.8, about: 'Shakes and dazes a whole group.' },
 
   warmGlow: { cls: 'mage', name: 'Warm Glow', level: 1, cd: 6, kind: 'heal', amount: 0.2, below: 0.7, about: 'Heals whoever is most hurt.' },
-  sparkRing: { cls: 'mage', name: 'Spark Ring', level: 6, cd: 8, kind: 'area', power: 1.6, radius: 80, about: 'Sparks hit a small group.' },
-  frostNap: { cls: 'mage', name: 'Frost Nap', level: 12, cd: 12, kind: 'area', power: 1, radius: 110, stun: 2, about: 'Chills a group to sleep.' },
+  sparkRing: { cls: 'mage', name: 'Spark Ring', level: 6, cd: 6, kind: 'area', power: 1.6, radius: 80, shatters: true, about: 'Sparks hit a small group. Bursts ice: 100% of the hit again for everything close by. A chilled boss takes it too.' },
+  frostNap: { cls: 'mage', name: 'Frost Nap', level: 12, cd: 12, kind: 'area', power: 1, radius: 110, freeze: true, about: 'Freezes a group for 3s. A boss is chilled: 40% slower for 8s. Spark Ring and other big hits burst the ice.' },
   lanternCircle: { cls: 'mage', name: 'Lantern Circle', level: 20, cd: 14, kind: 'healAll', amount: 0.18, below: 0.65, about: 'Heals the whole squad.' },
-  fallingStar: { cls: 'mage', name: 'Falling Star', level: 30, cd: 16, kind: 'area', power: 4.5, radius: 130, speed: 260, about: 'Drops a star on a group.' },
+  fallingStar: { cls: 'mage', name: 'Falling Star', level: 30, cd: 16, kind: 'area', power: 4.5, radius: 130, speed: 260, shatters: true, about: 'Drops a star on a group. Bursts ice: 100% of the hit again for everything close by.' },
 
-  longShot: { cls: 'archer', name: 'Long Shot', level: 1, cd: 7, kind: 'strike', power: 2.6, about: 'One careful, strong arrow.' },
+  longShot: { cls: 'archer', name: 'Long Shot', level: 1, cd: 7, kind: 'strike', power: 2.6, shatters: true, about: 'One careful, strong arrow. Bursts ice: 100% of the hit again for everything close by.' },
   pinningShot: { cls: 'archer', name: 'Pinning Shot', level: 8, cd: 10, kind: 'strike', power: 1.4, stun: 1.5, mark: true, about: 'Dazes for 1.5s and marks the monster: it takes 20% more damage from the whole squad for 8s.' },
   arrowRain: { cls: 'archer', name: 'Arrow Rain', level: 14, cd: 9, kind: 'area', power: 1.5, radius: 100, speed: 420, about: 'Arrows fall on a group.' },
   fireflyVolley: { cls: 'archer', name: 'Firefly Volley', level: 22, cd: 11, kind: 'strike', power: 0.8, hits: 5, about: 'Five glowing arrows.' },
   moonArrow: { cls: 'archer', name: 'Moon Arrow', level: 32, cd: 16, kind: 'strike', power: 6, speed: 460, about: 'An arrow of moonlight.' },
 
-  weakSpot: { cls: 'rogue', name: 'Weak Spot', level: 1, cd: 8, kind: 'strike', power: 1.6, crit: true, cracks: 1, about: 'Always critical. Cracks armor: each crack takes away 5% armor for 10s, up to 5 cracks.' },
+  weakSpot: { cls: 'rogue', name: 'Weak Spot', level: 1, cd: 8, kind: 'strike', power: 1.6, crit: true, cracks: 1, shatters: true, about: 'Always critical. Makes 1 crack: 5% armor gone for 10s, up to 5 cracks. Bursts ice for 100% of the hit.' },
   smokeCloak: { cls: 'rogue', name: 'Smoke Cloak', level: 6, cd: 12, kind: 'guard', amount: 0.6, time: 3, about: 'Take 60% less damage for 3 seconds.' },
   bladeSpin: { cls: 'rogue', name: 'Blade Spin', level: 12, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits everything nearby.' },
   flurry: { cls: 'rogue', name: 'Flurry', level: 20, cd: 12, kind: 'strike', power: 0.8, hits: 5, about: 'Five cuts in a row, each can be critical.' },
@@ -43,6 +44,6 @@ export const SKILLS = {
   wildSwing: { cls: 'berserker', name: 'Wild Swing', level: 1, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits a small group.' },
   bloodFeast: { cls: 'berserker', name: 'Blood Feast', level: 8, cd: 14, kind: 'strike', power: 1.8, feast: 0.25, below: 0.4, about: 'A heavy hit that gives back 25% of max HP. By itself only when badly hurt.' },
   roar: { cls: 'berserker', name: 'Roar', level: 12, cd: 12, kind: 'area', power: 1, radius: 100, stun: 1.2, about: 'Hurts and dazes everything nearby.' },
-  recklessBlow: { cls: 'berserker', name: 'Reckless Blow', level: 20, cd: 12, kind: 'strike', power: 4, cost: 0.12, above: 0.3, cracks: 2, about: 'A giant hit that costs 12% of max HP, but never the last of it. 2 cracks: 10% armor gone for 10s.' },
+  recklessBlow: { cls: 'berserker', name: 'Reckless Blow', level: 20, cd: 12, kind: 'strike', power: 4, cost: 0.12, above: 0.3, cracks: 2, shatters: true, about: 'A giant hit. Costs 12% of max HP, but never the last of it. 2 cracks: 10% armor gone for 10s. Bursts ice for 100% of the hit.' },
   redStorm: { cls: 'berserker', name: 'Red Storm', level: 30, cd: 16, kind: 'area', power: 3.6, radius: 120, about: 'Spins through a whole group.' },
 };

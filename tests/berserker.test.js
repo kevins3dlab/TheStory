@@ -309,7 +309,8 @@ test('an old save far enough gets both at once, one time, with a number of its o
   assert.deepEqual(takeEvents(game).filter((e) => e.type === 'join').map((e) => e.hero), ['rogue', 'berserker']);
   assert.deepEqual(game.bench.map((h) => h.level), [23, 23]);
   const ids = [...game.bag, ...everyone(game).flatMap((h) => Object.values(h.gear))].filter(Boolean).map((i) => i.id);
-  assert.deepEqual([ids.length, new Set(ids).size], [9, 9]);
+  assert.deepEqual([ids.length, new Set(ids).size], [5, 5]);
+  assert.deepEqual(find(game, 'rogue').gear, noGear(), 'only the berserker had to be earned, and brings gear');
   const again = newGame(sanitise(copy(progressOf(game))));
   assert.deepEqual([takeEvents(again), progressOf(again)], [[], progressOf(game)]);
 });
