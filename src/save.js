@@ -8,12 +8,13 @@ import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
 import { RAIDS, REWARD } from './data/raids.js';
+import { SKILLS } from './data/skills.js';
 import { GOODS, WORKING, bagSize, buildingOf, campHolds, freshKingdom, mendLayout, nextOf, startLevel, storeHolds, wallsAllowed } from './rules/kingdom.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { mayJoin } from './rules/heroes.js';
 import { freshRaids, openLevels } from './rules/raid.js';
 import { isTime } from './rules/stages.js';
-import { SLOTS, canUse, freshHero, freshProgress, growLineup, isValidLineup, replaceLostSkills, skillsOf, unlockSkills } from './rules/team.js';
+import { SLOTS, canUse, equip, freshHero, freshProgress, growLineup, isValidLineup, replaceLostSkills, skillsOf, unlockSkills } from './rules/team.js';
 
 // Raise this when the shape of a save changes, and make sure sanitise can read the old ones.
 // 1: levels, skills, stage and gold. 2: also bag, nextItem and gear for each hero. 3: also cleared, best and began.
@@ -31,8 +32,9 @@ import { SLOTS, canUse, freshHero, freshProgress, growLineup, isValidLineup, rep
 // 16: four heroes in the squad. An older page would throw the line-up away.
 // 17: no gate, one more wall. An older page would miss the gate and put every building back to its first place.
 // 18: four times the land, and a list of walls. An older page would put every building back to its first place.
+// 19: also the skills of level 16. An older page would throw them off the skill bar.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -48,7 +50,8 @@ const whole = (v, min, max, fallback) =>
 export const looksLikeProgress = (v) => isObject(v) && Number.isFinite(v.stage) && isObject(v.heroes);
 
 // now: the clock of the server in milliseconds. Leave it out where it is not known: then the time of an upgrade is not checked.
-export function sanitise(raw, now = NaN) {
+// version: of the save, if it can be an older one.
+export function sanitise(raw, now = NaN, version = SAVE_VERSION) {
   const out = freshProgress();
   if (!isObject(raw)) return out;
   out.stage = whole(raw.stage, 1, MAX_STAGE, 1);
@@ -60,7 +63,7 @@ export function sanitise(raw, now = NaN) {
   // Somebody whose stage is not cleared cannot be here. Whoever is missing joins when the game starts, see rules/heroes.js.
   for (const cls of Object.keys(CLASSES)) {
     const saved = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls] : null;
-    if (isObject(saved) && mayJoin(cls, out.cleared)) out.heroes[cls] = cleanHero(cls, saved);
+    if (isObject(saved) && mayJoin(cls, out.cleared)) out.heroes[cls] = cleanHero(cls, saved, version);
   }
   if (isValidLineup(raw.lineup, Object.keys(out.heroes))) out.lineup = [...raw.lineup];
   else if (isValidLineup(raw.lineup, Object.keys(out.heroes), SQUAD - 1)) { // up to version 15 there were three
@@ -191,7 +194,7 @@ function cleanGear(raw, out) {
 
 const newName = (id) => (id === 'hotSoup' ? 'bloodFeast' : id); // up to version 8
 
-function cleanHero(cls, saved) {
+function cleanHero(cls, saved, version) {
   const hero = freshHero(cls);
   hero.level = whole(saved.level, 1, MAX_LEVEL, 1);
   hero.exp = hero.level >= MAX_LEVEL ? 0 : whole(saved.exp, 0, expNeeded(hero.level) - 1, 0);
@@ -202,6 +205,8 @@ function cleanHero(cls, saved) {
       if (typeof id === 'string' && canUse(hero, id) && !hero.equipped.includes(id)) hero.equipped[slot] = id;
     }
     replaceLostSkills(hero, saved.equipped.map(newName));
+    // Whoever was above level 16 before there were skills for it gets the new one now, but only in a free place.
+    if (version < 19) for (const id of skillsOf(cls)) if (SKILLS[id].level === 16) equip(hero, id);
   }
   // Always in the same order, so the same settings are the same text.
   if (Array.isArray(saved.manual)) {
@@ -223,7 +228,7 @@ function store(getStorage, value, key) {
 
 // ---------- choosing a copy ----------
 
-const tidy = (progress, now) => JSON.stringify(sanitise(progress, now)); // same progress, same text
+const tidy = (progress, now, version) => JSON.stringify(sanitise(progress, now, version)); // same progress, same text
 
 // Chooses between the server's save and this browser's backup.
 // setAside: the backup lost, but holds something the server may not have.
@@ -231,14 +236,14 @@ export function chooseCopy(server, backup, now) {
   const useServer = (setAside) => ({ from: 'server', progress: server.progress, setAside });
   if (backup === null || backup === undefined) return useServer(false);
   if (!isObject(backup) || !(backup.version >= 1 && backup.version <= SAVE_VERSION) || !looksLikeProgress(backup.progress)) return useServer(true);
-  if (tidy(backup.progress, now) === tidy(server.progress, now)) return useServer(false);
+  if (tidy(backup.progress, now, backup.version) === tidy(server.progress, now)) return useServer(false);
   // The server only ever counts up. If this browser has seen a later save, the server went back to an older copy.
   // That may be damage or somebody restoring a copy on purpose, so ask: the player has to pick.
-  if (backup.baseRevision > server.revision) return { from: 'backup', progress: sanitise(backup.progress, now), setAside: false, ask: true };
+  if (backup.baseRevision > server.revision) return { from: 'backup', progress: sanitise(backup.progress, now, backup.version), setAside: false, ask: true };
   if (!backup.synced) {
     // If the same tab wrote the server's save, the backup follows on from it. The reply just got lost.
     const follows = isObject(server.writer) && server.writer.tab === backup.tab && backup.seq > server.writer.seq;
-    if (follows || backup.baseRevision === server.revision) return { from: 'backup', progress: sanitise(backup.progress, now), setAside: false };
+    if (follows || backup.baseRevision === server.revision) return { from: 'backup', progress: sanitise(backup.progress, now, backup.version), setAside: false };
   }
   return useServer(!backup.synced);
 }

@@ -209,7 +209,8 @@ for (const version of [1, 2, 3, 4, 5, 6, 7, 8]) test(`version ${version} saves a
   await fs.writeFile(previous(ann.id), old(10));
   const now = await players.load(ann.id);
   assert.deepEqual([now.version, now.progress.stage, now.progress.gold, now.progress.heroes.mage.level, now.progress.bag, now.progress.cleared], [SAVE_VERSION, 11, 20, 24, [], 10]);
-  assert.deepEqual(now.progress.heroes.fighter.equipped, ['secondWind', 'shieldBump', 'standFirm', 'wideSweep'], 'the strong hit leaves the bar');
+  assert.deepEqual(now.progress.heroes.fighter.equipped, ['shieldThrow', 'shieldBump', 'standFirm', 'wideSweep'], 'the strong hit leaves the bar');
+  assert.deepEqual(now.progress.heroes.mage.equipped, ['warmGlow', 'iceLantern', null, null], 'the skill of level 16 comes into a free place');
   assert.deepEqual([now.progress.auto, now.progress.chest], [true, { count: 0, exp: 0, stage: null }]);
 
   await assert.rejects(players.write(ann.id, { ...put(ann.revision, 99), version }), (e) => e.code === 'version' && /Reload the page/.test(e.message));

@@ -15,7 +15,7 @@
 - Pet (step 12): Burr the badger belongs to the hunter. A helper that stays, does not count towards the three, and comes back 10 seconds after a fall. Its bites leave a scent, and the next bolt there does 40% more.
 - Ice for two (step 12): a normal monster cannot be frozen again for 3 seconds after it thaws, so mage and hunter together cannot hold it for ever. By itself the hunter only freezes what is not in ice already.
 - Poison (step 10): every hit by the witch and her helpers adds one, up to 10. When the monster falls, half of it jumps to the two closest. It works faster on ice. Rules: src/rules/poison.js.
-- 4 places on the skill bar of each hero, and 5 skills to choose from, one of them from level 1.
+- 4 places on the skill bar of each hero, and 6 skills to choose from, one of them from level 1.
 - Every class also has a strong hit, such as Heavy Swing. It is a part of the automatic attacks, also on Manual, and never on the skill bar: nothing there may feel like the normal attack (step 4).
 - Team page: pick class for slot 1st, 2nd, 3rd (starting line-up). Classes unlock, not bought.
 - Each class attacks from its own range: melee up close, mage mid, archer far.

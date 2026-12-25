@@ -83,7 +83,7 @@ const old = (cls, level, equipped, manual = []) => sanitise({ stage: 21, cleared
 
 test('an old bar: the strong hit goes, the next free skill takes its place, and the others keep place and mark', () => {
   const { equipped, manual } = old('fighter', 40, ['shieldBump', 'heavySwing', 'wideSweep', 'standFirm'], ['heavySwing', 'wideSweep', 'secondWind']);
-  assert.deepEqual([equipped, manual], [['shieldBump', 'secondWind', 'wideSweep', 'standFirm'], ['wideSweep', 'secondWind']]);
+  assert.deepEqual([equipped, manual], [['shieldBump', 'shieldThrow', 'wideSweep', 'standFirm'], ['wideSweep', 'secondWind']]);
   for (const cls of ALL) {
     const { id } = CLASSES[cls].strong;
     const [a, b, c, d, e] = skillsOf(cls);

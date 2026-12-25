@@ -1,5 +1,5 @@
 # Step 14: Cooler skills, and two more for every hero
-Status: part 1 is done (2026-12-25). Next are the ultimates (step 23), then parts 2 and 3.
+Status: part 1 and the ultimates (step 23) are done. The rules of part 2 are built (2026-12-25), its drawings are next. Then part 3.
 Goal: every hero gets what makes the hunter so much fun: parts that work together, and a moment that feels powerful.
 
 All names and numbers are first guesses. Measuring decides.
@@ -34,7 +34,11 @@ This also brings more control (net, frog, pull, slow), more weakening (hex, swam
 
 ## Parts, each one goes live by itself
 1. What works together for the fighter, archer, mage and berserker, the four that need it most. Then the rogue and the witch.
-2. The seven skills at level 16.
+2. The seven skills at level 16. Numbers: src/data/skills.js. Decided while building:
+   - A net, a frog and a pull fill the stagger bar of a boss as much as one daze, but only a daze, ice or a knockdown stops a bell or a slam.
+   - Of several slows only the strongest counts. Small and Green cools a boss down like a hex.
+   - The camera does not follow a leap until the others have caught up, so nobody is left off the screen.
+   - Bosses from 2-9 on have more HP for it. On 2-9, 2-10, 3-5, 3-7 and 3-9 they also hit a little harder, because HP alone changed nothing there.
 3. The seven skills at level 26.
 
 ## What has to stay right

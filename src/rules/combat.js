@@ -1,10 +1,17 @@
 // Combat rules. No page, canvas, storage or clock in here, so tests can run them.
 // Positions are world units. Heroes only ever add to x; the camera follows them.
+// What the skills of level 16 tell the screen, besides the usual events skill, impact, damage and pull:
+//   { type: 'bounce', hero, skill, n, monster, x, toX }: Shield Throw goes on for the n-th time. It is a shot of kind 'shield', which first waits if x is toX
+//   { type: 'heroleap', hero, skill, x, toX }: the hero jumps. The blow lands in the same moment
+//   { type: 'gather', hero, skill, x, toX, trap }: Net Snare landed at x and pulls to toX. trap: onto a trap. Each monster has a pull event too
+//   { type: 'frog', monster, x, time } and { type: 'weaken', monster, x, time }: Small and Green on a normal monster, and on a boss
+//   game.fields: [{ id, skill, x, radius, left, all }]: every Ice Lantern that hangs. It is gone from the list when it ends
+// The seconds on a monster (heldFor, frogFor, weakFor, slowFor) are in rules/effects.js.
 import { CHEST } from '../data/chest.js';
 import { TRICKS } from '../data/bosses.js';
 import { CLASSES } from '../data/classes.js';
 import { HELPERS, HELPER_PLACE } from '../data/helpers.js';
-import { HEX, MARK, SHATTER } from '../data/effects.js';
+import { FROG, HEX, MARK, SHATTER } from '../data/effects.js';
 import { PASSIVES } from '../data/passives.js';
 import { RAIDS, RING } from '../data/raids.js';
 import { SKILLS } from '../data/skills.js';
@@ -12,7 +19,7 @@ import { STAGGER } from '../data/stagger.js';
 import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, MORE_HP, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
-import { breaksShell, crack, fadeEffects, follow, forceOf, freeze, getsThrough, hex, iceTakes, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter } from './effects.js';
+import { breaksShell, cannotWalk, crack, fadeEffects, follow, forceOf, freeze, getsThrough, hex, hold, iceTakes, makeFrog, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter, slowDown } from './effects.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { helperActs, makeRoom, newHelper, refit } from './helpers.js';
@@ -51,6 +58,7 @@ const RUSH_SPEED = 340; // monsters run in from far away, so there is less waiti
 const RUSH_UNTIL = 270; // and slow to a walk this close to a hero
 const TOUCH = 24; // a monster walks on until it is this close to a hero
 const AFTER_SKILL = 0.35; // seconds from a skill or a strong hit to the next normal attack, and from a strong hit to the next skill
+const IN_VIEW = 410; // this far from the left screen edge a hero can still be seen on every phone
 const LANDS_BEFORE = 40; // a helper who jumps on a group lands this far before its target
 const PLAIN_HIT = { skill: null, radius: 0, stun: 0, crit: false, critHeal: 0, drain: 0, cracks: 0, stagger: 0 }; // a blow that only hurts
 const BITE_ROWS = 1.9; // how many places back from the front a monster can still lunge from
@@ -73,7 +81,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => lasting({ ...progress.heroes[cls], cls })),
     bench: Object.keys(progress.heroes).filter((cls) => !progress.lineup.includes(cls)).map((cls) => lasting({ ...progress.heroes[cls], cls })),
-    monsters: [], helpers: [], traps: [], bursts: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
+    monsters: [], helpers: [], traps: [], fields: [], bursts: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
     ulting: null, light: null, // the ultimate that goes on and the light after one, see rules/ultimates.js
   };
   resetPositions(game);
@@ -117,6 +125,7 @@ function resetPositions(game) {
   game.monsters = [];
   game.helpers = [];
   game.traps = [];
+  game.fields = [];
   game.bursts = []; // shields of light that are gone and still have to burst
   game.waves = [];
   game.waveIn = 0;
@@ -126,7 +135,7 @@ function resetPositions(game) {
   game.wipeIn = 0;
   game.spawnIn = 0.25;
   game.heroes.forEach((hero, i) => Object.assign(hero, {
-    x: LEAD - i * GAP, dir: 1, hp: maxHp(hero), fallen: false, reviveIn: 0, returning: false,
+    x: LEAD - i * GAP, dir: 1, hp: maxHp(hero), fallen: false, reviveIn: 0, returning: false, leapt: false,
     moving: false, attackIn: 0, castIn: 0, ult: restUlt(hero.ult), ...rested(),
   }));
   for (const hero of game.heroes) bringPet(game, hero, LEAD + HELPER_PLACE.ahead);
@@ -285,6 +294,7 @@ function winRaid(game) {
   for (const { id, kind, x, dir } of game.monsters) emit(game, { type: 'defeat', monster: id, kind, x, dir });
   game.monsters = [];
   game.traps = [];
+  game.fields = [];
   Object.assign(raid, { won: true, endIn: RAID_CHOICE });
   const time = roundTime(raid.clock);
   emit(game, { type: 'raidwin', id: raid.id, level: raid.level, time, ...payRaid(game, raid, time) });
@@ -383,6 +393,7 @@ export function step(game, dt) {
   moveShots(game, dt);
   helpersAct(game, dt);
   trapsWait(game, dt);
+  fieldsWork(game, dt);
   shieldsBurst(game);
   for (const monster of game.monsters) bleeds(game, monster, dt);
   for (const monster of game.monsters) poisoned(game, monster, dt);
@@ -443,7 +454,7 @@ function waitToRevive(game, hero, dt) {
 
 function standUp(game, hero) {
   Object.assign(hero, {
-    fallen: false, reviveIn: 0, returning: true, hp: maxHp(hero), x: game.camera - OFFSCREEN, dir: 1, attackIn: 0, castIn: 0,
+    fallen: false, reviveIn: 0, returning: true, leapt: false, hp: maxHp(hero), x: game.camera - OFFSCREEN, dir: 1, attackIn: 0, castIn: 0,
   });
   emit(game, { type: 'revive', hero: hero.cls, x: hero.x });
 }
@@ -473,6 +484,7 @@ function moveHeroes(game, dt) {
   const front = group.length ? group.reduce((sum, h) => sum + h.x + place(h), 0) / group.length : null;
 
   for (const hero of heroes) {
+    if (hero.leapt && group.some((h) => h !== hero && h.x + GAP >= hero.x)) hero.leapt = false; // the others have caught up
     if (game.raid?.won && !hero.returning) { // they rest where the boss fell
       hero.moving = false;
       continue;
@@ -584,13 +596,21 @@ function castSkill(game, hero, id, target, tapped) {
     standing(game).forEach((h) => healBySkill(game, hero, h, skill));
     return true;
   }
+  if (skill.far && !skill.reach) target = farTarget(game, hero, skill);
   if (!target) return false;
+  if (skill.group && !tapped && !isCrowd(game, target.x, skill)) return false;
   if (skill.seeks) target = nearest(game.monsters.filter((m) => m.hp > 0 && m.markedFor > 0 && Math.abs(m.x - hero.x) <= rangeOf(game, hero)), hero.x) ?? target;
   if (skill.kind === 'trap') {
     const place = trapPlace(game, skill);
     if (!place || game.traps.length || (!tapped && !worthIce(place.monster))) return false;
     used({ toX: place.x, targets: [place.monster.id] });
     game.traps.push({ id: game.nextId++, x: place.x, left: skill.time, radius: skill.radius, step: skill.step, hit: hitOf(game, hero, skill, id) });
+    return true;
+  }
+  if (skill.kind === 'field') {
+    used({ toX: target.x, targets: [target.id] });
+    const { time, radius, slow, bossSlow } = skill;
+    game.fields.push({ id: game.nextId++, skill: id, x: target.x, left: time, all: time, radius, slow, bossSlow, next: 1, hit: { ...hitOf(game, hero, skill, id), quiet: true } });
     return true;
   }
   if (skill.kind === 'pet') {
@@ -618,6 +638,15 @@ function castSkill(game, hero, id, target, tapped) {
     hero.twinFor = passive(hero, 'shadowTwin') ? skill.solid ?? 0 : 0;
     return true;
   }
+  if (skill.leaps) {
+    const toX = landingOf(game, hero, target, skill);
+    if (Math.abs(target.x - toX) > skill.radius) return false; // too far off the screen
+    used({ toX, targets: [target.id] });
+    emit(game, { type: 'heroleap', hero: hero.cls, skill: id, x: hero.x, toX });
+    if (toX > hero.x) Object.assign(hero, { x: toX, leapt: true });
+    strike(game, hero, { id: target.id, x: toX }, skill, id);
+    return true;
+  }
   used({ toX: target.x, targets: [target.id] });
   if (skill.kind === 'call') {
     callHelpers(game, hero, target, skill, id);
@@ -642,6 +671,30 @@ function castSkill(game, hero, id, target, tapped) {
     emit(game, { type: 'cost', hero: hero.cls, amount: Math.round(cost), x: hero.x });
   }
   return true;
+}
+
+const alive = (game, x, reach) => game.monsters.filter((m) => m.hp > 0 && Math.abs(m.x - x) <= reach);
+
+// The closest one, or for a frog the strongest normal one, and a boss only if there is no other.
+function farTarget(game, hero, { far, frog, leaps, radius }) {
+  if (hero.returning && hero.x < game.camera + OFFSCREEN) return null;
+  const near = alive(game, hero.x, far).filter((m) => !leaps || m.x >= hero.x - radius); // nobody jumps back
+  const strongest = frog ? near.filter((m) => !m.boss).reduce((a, b) => (a && a.maxHp >= b.maxHp ? a : b), null) : null;
+  return strongest ?? nearest(near, hero.x);
+}
+
+// Whether it is worth it for a skill that waits for a group.
+function isCrowd(game, x, { group, radius, gathers }) {
+  const near = alive(game, x, radius);
+  return near.length >= group || near.some((m) => m.boss) || !!(gathers && trapNear(game, x, gathers));
+}
+
+const middleOf = (monsters) => { const xs = monsters.map((m) => m.x); return (Math.min(...xs) + Math.max(...xs)) / 2; };
+
+// Where a leap ends: in the middle of the group, but in front of every boss, and where the hero can be seen.
+function landingOf(game, hero, target, { radius }) {
+  const bosses = game.monsters.filter((m) => m.boss && m.hp > 0 && m.x > hero.x).map((m) => m.x - m.touch);
+  return Math.max(hero.x, Math.min(middleOf(alive(game, target.x, radius)), game.camera + IN_VIEW, ...bosses));
 }
 
 // With Overflow, a part of every heal and all that is above full HP becomes a shield of light.
@@ -684,7 +737,7 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
   const hit = hitOf(game, hero, skill, id, atChest ? 0 : hero.ambush); // a chest does not use the ambush up
   if (!atChest) hero.ambush = 0;
   hit.way = Math.sign(target.x - hero.x) || 1;
-  const kind = CLASSES[hero.cls].shot;
+  const kind = skill.flies ?? CLASSES[hero.cls].shot;
   // Of several bolts only the first one follows the scent.
   hit.follows = !!kind && !hit.radius && !hit.scents && !wait && !!passive(hero, 'huntingTogether');
   if (!kind || skill.helper || skill.kind === 'pet') {
@@ -713,7 +766,7 @@ function hitOf(game, hero, skill, id, ambush = 0) {
   hit.venom = venomOf(hero, atk);
   hit.poison = hit.venom ? skill.poison ?? 1 : 0;
   hit.hexes = !!skill.hex;
-  hit.wounds = crit && passive(hero, 'openWounds') ? Math.max(1, ambush) : 0; // how many
+  hit.wounds = passive(hero, 'openWounds') ? Math.max(skill.wounds ?? 0, crit ? Math.max(1, ambush) : 0) : 0; // how many
   hit.seeks = !!skill.seeks;
   hit.pierce = CLASSES[hero.cls].shot && !hit.radius ? passive(hero, 'piercing') : null;
   hit.push = skill.push ?? 0;
@@ -721,6 +774,10 @@ function hitOf(game, hero, skill, id, ambush = 0) {
   hit.chill = skill.chill;
   hit.onIce = skill.onIce ?? 0;
   hit.scents = skill.kind === 'pet';
+  hit.bounces = skill.bounces;
+  hit.holds = skill.holds;
+  hit.frog = skill.frog;
+  hit.gathers = skill.gathers;
   return hit;
 }
 
@@ -739,6 +796,7 @@ function moveShots(game, dt) {
       return true;
     }
     if (land(game, shot.targetId, shot.aimX, shot.hit) && shot.hit.pierce) onwards.push(pierced(game, shot));
+    if (shot.hit.bounces) onwards.push(bounced(game, shot));
     return false;
   });
   game.shots.push(...onwards.filter(Boolean));
@@ -762,6 +820,20 @@ function pierced(game, shot) {
   return { ...shot, id: game.nextId++, x, fromX: x, aimX: next.x, targetId: next.id, hit, pierced: true };
 }
 
+// Shield Throw goes on to whoever was hit least, so a single monster gets every hit. It crits every time or never. had: the ids of all it has hit. null: that was all.
+function bounced(game, shot) {
+  const { hit, aimX: x, targetId } = shot;
+  const { count, reach, cracks, wait } = hit.bounces;
+  const had = [...(shot.had ?? []), targetId];
+  if (had.length > count) return null;
+  const times = (m) => had.filter((id) => id === m.id).length;
+  const [next] = alive(game, x, reach).sort((a, b) => times(a) - times(b) || (a.id === targetId) - (b.id === targetId) || Math.abs(a.x - x) - Math.abs(b.x - x));
+  if (!next) return null;
+  emit(game, { type: 'bounce', hero: shot.owner, skill: hit.skill, n: had.length, monster: next.id, x, toX: next.x });
+  const again = next.id === targetId;
+  return { ...shot, id: game.nextId++, x, fromX: x, aimX: next.x, targetId: next.id, wait: again ? wait : 0, had, hit: { ...hit, cracks: times(next) < cracks ? hit.cracks : 0 } };
+}
+
 // The target is already beaten: fly on to the closest one ahead. Skills that hit an area keep their spot.
 function nextTarget(game, shot) {
   if (shot.hit.radius) return null;
@@ -778,7 +850,7 @@ function land(game, targetId, x, hit) {
     return false;
   }
   // With nobody left to hit, a single shot ends quietly.
-  if (skill && (radius || game.monsters.some((m) => m.id === targetId && m.hp > 0))) emit(game, { type: 'impact', skill, x, radius, monster: targetId });
+  if (skill && !hit.quiet && (radius || game.monsters.some((m) => m.id === targetId && m.hp > 0))) emit(game, { type: 'impact', skill, x, radius, monster: targetId });
   let hardest = 0; // the most that got through to one monster. A critical hit heals by it once, also when it hits a group
   let followed = false; // whether a bolt found the scent of the pet
   let dealt = 0; // only what the monsters still had, so hitting harder than needed heals nothing extra
@@ -801,6 +873,7 @@ function land(game, targetId, x, hit) {
   if (hit.shatters) burstIce(game, reached, damage, hit.ult);
   for (const m of reached) if (m.hp > 0 && windsUp(m) && (stun || hit.freezes)) silence(game, m);
   for (const m of reached) if (m.hp > 0) leaveBehind(game, m, hit);
+  if (hit.gathers) gather(game, reached, x, hit);
   if (reached.length && (critHeal || drain)) {
     const hero = game.heroes.find((h) => h.cls === by);
     const { critHealMost, healPerSecond } = heroStats(hero);
@@ -837,7 +910,7 @@ function burstIce(game, reached, damage, ult) {
 }
 
 // After the damage and the burst, so all of this only counts from the next hit on.
-function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, venom, scents, push, way, chill, stun, stagger, ult }) {
+function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, venom, scents, push, way, chill, stun, stagger, ult, holds, frog }) {
   const { id, x, cracks: before } = monster;
   if (crack(monster, cracks)) emit(game, { type: 'crack', monster: id, x, count: monster.cracks });
   if (breaksShell(monster)) shellBreaks(game, monster);
@@ -855,7 +928,12 @@ function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, ven
     hex(monster);
     emit(game, { type: 'hex', monster: id, x });
   }
-  const event = trickBreaks(monster, hexes || iced);
+  if (holds) hold(monster, holds);
+  if (frog) {
+    makeFrog(monster, frog);
+    emit(game, { type: monster.boss ? 'weaken' : 'frog', monster: id, x, time: frog });
+  }
+  const event = trickBreaks(monster, hexes || frog || iced);
   if (event) showTrick(game, monster, event);
   if (!marks) return;
   mark(monster);
@@ -904,19 +982,31 @@ function shieldsBurst(game) {
   }
 }
 
-// Normal monsters come closer to the hero, never past anybody of the squad, and each keeps its room behind the one before.
-function pullIn(game, hero, monsters, by) {
+// Normal monsters come closer to the hero, or to another place, never past anybody of the squad, and each keeps its room behind the one before.
+function pullIn(game, hero, monsters, by, to = hero.x) {
+  let closest = null; // the ones from the left keep their room to it too
   for (const side of [1, -1]) {
-    let last = null;
-    for (const m of monsters.filter((one) => (one.x - hero.x) * side > 0).sort((a, b) => (a.x - b.x) * side)) {
-      const before = Math.max(...standing(game).map((h) => h.x * side).filter((x) => x <= m.x * side)) + TOUCH;
+    let last = closest;
+    for (const m of monsters.filter((one) => (one.x - to) * side > 0 || (side > 0 && one.x === to)).sort((a, b) => (a.x - b.x) * side)) {
+      const before = Math.max(to * side, Math.max(...standing(game).map((h) => h.x * side).filter((x) => x <= m.x * side)) + TOUCH);
       const stop = last ? Math.max(before, last.x * side + (MONSTERS[last.kind].room + MONSTERS[m.kind].room) / 2) : before;
       const { x } = m;
       m.x = Math.min(x * side, Math.max(x * side - by, stop)) * side;
       last = m;
+      closest ??= m;
       if (m.x !== x) emit(game, { type: 'pull', hero: hero.cls, monster: m.id, x, toX: m.x });
     }
   }
+}
+
+// Net Snare: all the way onto the trap, or to the middle of whom it hit. A trap there closes in the same moment, see trapsWait.
+function gather(game, reached, x, { skill, by, gathers }) {
+  const group = reached.filter((m) => m.hp > 0 && !m.boss);
+  if (!group.length) return;
+  const trap = trapNear(game, x, gathers);
+  const toX = trap?.x ?? middleOf(group);
+  emit(game, { type: 'gather', hero: by, skill, x, toX, trap: !!trap });
+  pullIn(game, game.heroes.find((h) => h.cls === by), group, Infinity, toX);
 }
 
 // The storm of the berserker: one more turn around whoever is in reach now, with the rage of now.
@@ -1166,6 +1256,22 @@ function trapsWait(game, dt) {
   game.traps = game.traps.filter((trap) => trap.left > 0);
 }
 
+const trapNear = (game, x, reach) => nearest(game.traps.filter((trap) => Math.abs(trap.x - x) <= reach), x);
+
+// ---------- fields: what hangs over the road ----------
+
+function fieldsWork(game, dt) {
+  for (const field of game.fields) {
+    for (const m of alive(game, field.x, field.radius)) slowDown(m, m.boss ? field.bossSlow : field.slow);
+    field.left -= dt;
+    field.next -= dt;
+    if (field.next > 1e-9) continue;
+    field.next += 1;
+    land(game, null, field.x, field.hit);
+  }
+  game.fields = game.fields.filter((field) => field.left > 1e-9);
+}
+
 // ---------- monsters ----------
 
 // Also when the rogue has fallen. Nobody is healed by it. A monster that falls to it is cleared like any other.
@@ -1219,7 +1325,8 @@ function monsterActs(game, monster, dt) {
   if (dazed) monster.stunFor -= dt; // also while it is down, so the two never add up
   if (dazed || isDown(monster)) return;
   dt *= paceOf(monster);
-  monster.attackIn -= dt * (game.raid ? hurryOf(game.raid) : temperOf(monster));
+  const frog = monster.frogFor > 0;
+  if (!frog) monster.attackIn -= dt * (game.raid ? hurryOf(game.raid) : temperOf(monster));
   const foes = [...standing(game), ...game.helpers].filter((one) => one.hp > 0);
   const lure = foes.find((one) => one.luresFor > 0 && Math.abs(one.x - monster.x) <= monster.reach);
   const close = lure ?? nearest(foes, monster.x);
@@ -1231,9 +1338,9 @@ function monsterActs(game, monster, dt) {
   if (away > monster.touch && !lure) {
     // Walk left. Only turn round if everybody is already behind.
     monster.dir = foes.some((h) => h.x <= monster.x) ? -1 : 1;
-    const room = roomAhead(game, monster);
+    const room = cannotWalk(monster) ? 0 : roomAhead(game, monster);
     if (room > 0) {
-      const speed = away > RUSH_UNTIL ? RUSH_SPEED : MONSTERS[monster.kind].speed;
+      const speed = away > RUSH_UNTIL ? RUSH_SPEED : MONSTERS[monster.kind].speed * (frog ? FROG.pace : 1);
       const x = monster.x + monster.dir * Math.min(room, speed * dt);
       monster.x = monster.dir < 0 ? Math.max(x, Math.min(monster.x, game.camera + OFFSCREEN + 10)) : x;
       return;
@@ -1241,7 +1348,7 @@ function monsterActs(game, monster, dt) {
     if (away > monster.reach) return; // waiting behind the others for a turn
   }
   if (close.x !== monster.x) monster.dir = Math.sign(close.x - monster.x);
-  if (monster.attackIn > 0) return;
+  if (monster.attackIn > 0 || frog) return;
   monster.attackIn = MONSTERS[monster.kind].attackEvery;
   emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
   // A dodged hit does nothing at all. No luck is used up by heroes who cannot dodge.
@@ -1364,6 +1471,7 @@ function hitChest(game) {
 function winFight(game) {
   game.spawnIn = 0.25;
   game.traps = [];
+  game.fields = [];
   petsRest(game);
   if (game.fight < 9) {
     for (const hero of standing(game)) heal(game, hero, maxHp(hero) * REST_HEAL);
@@ -1421,7 +1529,7 @@ function checkFalls(game) {
     hero.ult.wanted = 0;
     Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, moving: false, guardFor: 0, shield: null, wanted: [], ...noPairs() });
     // Arrows already flying still land, but a fallen hero cannot let go of any more.
-    game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0);
+    game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0 || shot.had);
     emit(game, { type: 'fall', hero: hero.cls, x: hero.x });
   }
   if (!standing(game).length && game.raid) loseRaid(game);
@@ -1434,8 +1542,10 @@ function checkFalls(game) {
 }
 
 // Eases towards the front hero and never goes back, so a fall cannot jerk the view.
+// It does not follow a leap until the others have caught up, or those who shoot from behind would be left off the screen.
 function moveCamera(game, dt) {
-  const heroes = standing(game);
+  const together = standing(game).filter((h) => !h.leapt);
+  const heroes = together.length ? together : standing(game);
   if (!heroes.length) return;
   const goal = Math.max(...heroes.map((h) => h.x)) - LEAD;
   game.camera += Math.max(0, goal - game.camera) * Math.min(1, 4 * dt);

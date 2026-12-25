@@ -8,8 +8,9 @@
 import { SKILL_VISUALS } from '../data/skill-visuals.js';
 import { STARTER_SHAPES } from './hand/skills.js';
 import { MORE_SHAPES } from './hand/skills-more.js';
+import { STAND_IN_SHAPES } from './stand-ins.js';
 
-export const SHAPES = { ...STARTER_SHAPES, ...MORE_SHAPES }; // the four starters, and the heroes who join later
+export const SHAPES = { ...STAND_IN_SHAPES, ...STARTER_SHAPES, ...MORE_SHAPES }; // the four starters, and the heroes who join later
 
 export const visualOf = (id) => SKILL_VISUALS[id];
 export const partOf = (id, part) => SHAPES[SKILL_VISUALS[id].shape][part];
