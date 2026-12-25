@@ -1,0 +1,48 @@
+# Step 11: A small real kingdom
+Status: plan, waiting for OK.
+Goal: the preview becomes real. You collect, upgrade buildings, and every upgrade opens something in the game. The first boss raid is the big reward.
+
+The numbers are a first guess. Measuring decides them.
+
+## What is real in this step
+| Building | What it does now |
+|---|---|
+| Lantern Hall | Its level is the highest level for all others. Levels 1 to 5 |
+| Lumber Camp | Makes wood |
+| Stone Quarry | Makes stone |
+| Storehouse | Holds more wood and stone. Each level gives 10 more places in the bag, from 40 up to 80 |
+| Boss Gate (new) | Level 1 opens the first boss raid. Later levels make it harder, with better rewards |
+
+- The other buildings stand there as they do now, marked "Later". They still can be moved.
+- The layout is saved now, so a kingdom stays the way it was built.
+
+## Collecting
+- Wood and stone come in while you play, like EXP. They pile up at the camps, and one tap collects them. Full camps stop, but the storehouse gets everything by itself when you open the kingdom, so nothing is lost by forgetting to tap.
+- Bosses in the stages drop a bundle of wood or stone too. So playing well is faster than waiting.
+- Gold from the stages pays a part of every upgrade.
+
+## Upgrading
+- One building at a time. It keeps doing its job meanwhile, and the work goes on while you are away.
+- Waiting: level 2 about 30 seconds, level 3 about 5 minutes, level 4 about 45 minutes, level 5 about 3 hours. Never days.
+- Before you pay, you see what it costs, how long it takes and what it opens.
+- An upgraded building looks different: taller, with more lanterns.
+
+## The first boss raid
+- **The Drowned Bell**: an old bronze bell from a sunken tower, carried by something that lives inside. Our own boss, in a flooded hall instead of the forest road.
+- Needs the Boss Gate and about hero level 20. Your three heroes, skills on Auto or by hand.
+- It asks for an effect, not for a class. When it rings, it puts on a thick shell of armor. Cracks break the shell, freeze or daze stops the ringing, and poison and bleeding go right through.
+- With the right team and gear nobody has to fall. With the wrong setup it is a wall.
+- Trying costs nothing and has no daily limit. A win gives stone, wood, gold and one very good piece of gear. The full reward comes once each hour of play, a small one always.
+
+## How it is made safe
+- Resources, buildings and layout go into the save. Finish times use the clock of the server, so changing the clock of a phone does not help.
+- Building rules stay apart from the drawing, as in the fight, so real raids between players can be built on them.
+
+## Parts, each goes live on its own
+1. Collecting, upgrading, saved layout, bag space.
+2. The Boss Gate and the Drowned Bell.
+
+## Not in this step
+Army, towers, attacking friends, the forge, more passives. They follow in KINGDOM.md.
+
+Done when: a new player understands the first upgrade without help, there is always something to do next, level 30 still takes 48 to 72 hours, the raid can be won without a fall by at least three different teams, everything fits at 320 px, old saves lose nothing, all tests pass, and the checker passes it.
