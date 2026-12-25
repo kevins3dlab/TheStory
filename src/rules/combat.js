@@ -58,6 +58,7 @@ const RUSH_SPEED = 340; // monsters run in from far away, so there is less waiti
 const RUSH_UNTIL = 270; // and slow to a walk this close to a hero
 const TOUCH = 24; // a monster walks on until it is this close to a hero
 const AFTER_SKILL = 0.35; // seconds from a skill or a strong hit to the next normal attack, and from a strong hit to the next skill
+const REAR = 20; // and the camera never comes closer than this to whoever stands furthest back
 const IN_VIEW = 410; // this far from the left screen edge a hero can still be seen on every phone
 const LANDS_BEFORE = 40; // a helper who jumps on a group lands this far before its target
 const PLAIN_HIT = { skill: null, radius: 0, stun: 0, crit: false, critHeal: 0, drain: 0, cracks: 0, stagger: 0 }; // a blow that only hurts
@@ -1547,6 +1548,8 @@ function moveCamera(game, dt) {
   const together = standing(game).filter((h) => !h.leapt);
   const heroes = together.length ? together : standing(game);
   if (!heroes.length) return;
-  const goal = Math.max(...heroes.map((h) => h.x)) - LEAD;
+  // Whoever shoots from behind may stand still while the others are far ahead after a leap.
+  const last = Math.min(...standing(game).filter((h) => !h.returning).map((h) => h.x)) - REAR;
+  const goal = Math.min(last, Math.max(...heroes.map((h) => h.x)) - LEAD);
   game.camera += Math.max(0, goal - game.camera) * Math.min(1, 4 * dt);
 }

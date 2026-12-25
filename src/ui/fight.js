@@ -383,7 +383,7 @@ export function createFightView(canvas) {
     for (const e of effects) {
       if (e.kind !== 'skill' || e.age < 0) continue;
       ctx.save();
-      ctx.translate(e.x + ((e.toX ?? e.x) - e.x) * Math.min(1, (e.age / e.life) * 2.5), 0);
+      ctx.translate(e.x + ((e.toX ?? e.x) - e.x) * (lessMotion.matches ? 1 : Math.min(1, (e.age / e.life) * 2.5)), 0);
       drawPart(ctx, e.skill, under ? `${e.part}Under` : e.part, { ...e, t: e.age / e.life, time }, lessMotion.matches);
       ctx.restore();
     }

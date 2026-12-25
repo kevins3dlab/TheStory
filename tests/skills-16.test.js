@@ -404,3 +404,22 @@ test('a save with the new skills on the bar reads back the same', () => {
   assert.deepEqual(copy(sanitise(copy(saved)).heroes), copy(Object.fromEntries(Object.entries(saved.heroes).map(([cls, h]) => [cls, { cls, ...h }]))));
   assert.ok(Object.values(saved.heroes).every((h) => h.manual.length === 1 && h.equipped.includes(h.manual[0])));
 });
+
+test('after a leap nobody who shoots from behind is left off the screen, however long the fight goes on', () => {
+  for (const [stage, seed] of [[27, 1], [27, 2], [22, 3], [18, 4]]) {
+    const heroes = Object.fromEntries(['fighter', 'berserker', 'archer', 'witch', 'mage', 'rogue', 'hunter'].map((cls) => {
+      const hero = Object.assign(freshHero(cls), { level: 30 });
+      unlockSkills(hero, 1);
+      if (cls === 'berserker') hero.equipped = ['leap', 'roar', 'bloodFeast', 'recklessBlow'];
+      return [cls, hero];
+    }));
+    const game = newGame(sanitise({ stage, cleared: 30, repeat: true, heroes, lineup: ['fighter', 'berserker', 'archer', 'witch'] }), seeded(seed));
+    let leaps = 0;
+    for (let i = 0; i < 180 * 30; i++) {
+      step(game, 1 / 30);
+      leaps += takeEvents(game).filter((e) => e.type === 'heroleap').length;
+      for (const h of game.heroes) if (!h.fallen && !h.returning) assert.ok(h.x > game.camera, `${h.cls} on stage ${stage} after ${(i / 30).toFixed(0)}s`);
+    }
+    assert.ok(leaps > 2);
+  }
+});

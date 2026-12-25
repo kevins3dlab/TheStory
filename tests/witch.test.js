@@ -454,9 +454,10 @@ test('the words have the real numbers and fit a phone', (t) => {
 // And for the ultimates (step 23). Without them, the old ones still came out.
 // And when their bar began to fill by fighting instead of in 50 seconds.
 // And for the skills of level 16 (step 14, part 2), which are on the bar of everybody here. With the bars from before, the old ones still came out.
+// Three with the berserker once more, when the camera learned to keep whoever stands furthest back in view after a leap. Without Leap nothing changed.
 const BEFORE = {
-  'fighter,rogue,mage,archer': 'deabd3f16ad0c07e', 'fighter,berserker,rogue,mage': 'fb058f08ab4c3f01', 'berserker,rogue,mage,archer': '725a56fc208c5cc4',
-  'fighter,archer,rogue,berserker': 'f767d3d27ded2357', 'mage,archer,fighter,berserker': '13b82f7032524b68',
+  'fighter,rogue,mage,archer': 'deabd3f16ad0c07e', 'fighter,berserker,rogue,mage': 'fa19377ce92c6fc1', 'berserker,rogue,mage,archer': '725a56fc208c5cc4',
+  'fighter,archer,rogue,berserker': '1f6662ee79285d84', 'mage,archer,fighter,berserker': 'f69f5298a446e53d',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {
