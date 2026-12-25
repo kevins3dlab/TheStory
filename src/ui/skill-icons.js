@@ -13,7 +13,7 @@ const WOOD = '#a5683c';
 const GRIP = '#6b4028';
 
 // The corner and the frame, one colour for each class.
-const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8' };
+const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8', witch: '#5f8f3a' };
 const ownerOf = (id) => SKILLS[id]?.cls ?? Object.keys(CLASSES).find((cls) => CLASSES[cls].strong.id === id);
 
 // Pens. s: filled shape with a dark outline. n: the same without the outline, for details. l: a line with a dark outline. t: a line without it.
@@ -37,6 +37,13 @@ const arrow = (p, x, y, turn, size = 1, head = STEEL, feathers = 1) => p.at(x, y
   p.l('M0 -6 V9', '#e6cf9f', 1.5);
   p.s('M0 -11.5 L4 -3.8 L0 -5.5 L-4 -3.8 Z', head);
   p.s('M0 5 L3.3 7.5 V11.5 L0 9.5 L-3.3 11.5 V7.5 Z', feathers);
+});
+const bubble = (p, x, y, r, color) => { p.d(x, y, r, color); p.n(`M${x - r * 0.6} ${y - r * 0.1} Q${x - r * 0.5} ${y - r * 0.7} ${x + r * 0.1} ${y - r * 0.7} Q${x - r * 0.3} ${y - r * 0.4} ${x - r * 0.6} ${y - r * 0.1} Z`, '#ffffff'); };
+// The head of a toad, from the front.
+const toad = (p, x, y, size, color) => p.at(x, y, 0, size, () => {
+  p.s('M-9 2 Q-9 -3 -6 -4 Q-6 -8.500 -3.500 -8.500 Q-1 -8.500 -1 -5 H1 Q1 -8.500 3.500 -8.500 Q6 -8.500 6 -4 Q9 -3 9 2 Q8 7 0 7 Q-8 7 -9 2 Z', color);
+  p.n('M-7.500 3 Q0 5.500 7.500 3 Q6 6.200 0 6.200 Q-6 6.200 -7.500 3 Z', '#e6dca4'); p.t('M-7.500 2 Q0 4.500 7.500 2', INK, 1.2);
+  p.d(-3.5, -5, 1.7, '#ffd34a'); p.d(3.5, -5, 1.7, '#ffd34a'); p.t('M-6 -7 L-1.500 -5.500 M6 -7 L1.500 -5.500', INK, 1.4);
 });
 const heart = (p, x, y, size, color) => p.at(x, y, 0, size, () => {
   p.s('M0 8 Q-9.5 1.5 -8 -4 Q-5 -9 0 -4 Q5 -9 8 -4 Q9.5 1.5 0 8 Z', color); p.n('M-6 -3.5 Q-5 -6 -2.5 -5 Q-5 -3.5 -5 -0.5 Z', '#ffffff');
@@ -106,6 +113,13 @@ export const ICONS = {
   },
   reckless: (p) => { p.s('M12 23 L8.5 19.5 L2 21 L5 15.5 L1.5 11 L7.5 11 L9.5 6 L13 10.5 L19 8.5 L17.5 14 L22.5 17.5 L16.5 18.5 Z', 1); p.n('M11.5 20 L8 17 L8.5 13.5 L12.5 13 L15.5 15.5 Z', 2); axe(p, 13.5, 9.5, 2.5, 0.82); p.s('M20.5 1.5 Q23 5 21.8 6.5 Q20.5 7.7 19.2 6.5 Q18 5 20.5 1.5 Z', '#ff5a66'); },
   storm: (p) => { p.l('M2 10.5 Q12 15 22 10', 1, 2.6); p.l('M5 15 Q12 18.5 18.5 14.5', 2, 1.9); p.l('M8 19 Q12 21 15.5 18.5', 1, 2.2); p.d(12, 22, 1.1, 2); axe(p, 11, 7, 1.4, 0.78); },
+  // Witch
+  thorn: (p) => { p.s('M2 22 Q9 18 11 12 Q15 5 22.5 1.5 Q20 10 14 14.5 Q9 19 2 22 Z', 1); p.n('M12.5 12.5 Q16 6.500 22 2 Q19.500 9.500 14 13.500 Z', '#8d4aa6'); p.s('M8 14 L4 11.500 L10 11 Z', 1); p.s('M13.500 16.500 L14.500 21 L10 18.500 Z', 1); },
+  toads: (p) => { p.t('M1.500 21.500 Q12 18 22.500 21.500', 2, 1.5); toad(p, 8, 8, 0.7, 1); toad(p, 14.5, 14.5, 0.85, 1); },
+  brew: (p) => { p.s('M9 2.500 H15 V8.500 Q21.500 11 21 16.500 Q19.500 22 12 22 Q4.500 22 3 16.500 Q2.500 11 9 8.500 Z', '#dff3e2'); p.n('M4 14.500 Q8 12.500 12 14.500 Q16 16.500 20 14 Q20.500 21 12 21 Q3.500 21 4 14.500 Z', 1); p.s('M8 1.500 H16 V4.500 H8 Z', WOOD); bubble(p, 9, 17.5, 1.7, 2); bubble(p, 15, 18.5, 1.2, 2); bubble(p, 19.5, 5, 1.6, 1); },
+  hex: (p) => { p.s('M1.500 9 Q12 -1.500 22.500 9 Q12 18.500 1.500 9 Z', 1); p.n('M4 9 Q12 1.500 20 9 Q12 16 4 9 Z', '#f8e8ff'); p.d(12, 8.700, 3.600, '#7a2f9c'); p.n('M11.200 5.500 H12.800 V12 H11.200 Z', INK); p.l('M6 17 V21 M12 18.500 V22.500 M18 17 V21', 2, 1.7); },
+  boil: (p) => { p.s('M2 23 Q1 17.500 6 18 Q8 15 12 17.500 Q16 15 18 18 Q23 17.500 22 23 Z', 1); bubble(p, 8, 11.5, 3.6, 1); bubble(p, 16.5, 8.5, 4.4, 1); bubble(p, 9.5, 4, 1.9, 2); p.l('M16.500 1 V2.500 M23 4 L21.800 5 M10 1 L10.300 1.300', 2, 1.3); },
+  croak: (p) => { for (const y of [19, 22]) p.t(`M${y - 18} ${y} Q12 ${y + 2.5} ${42 - y} ${y}`, 2, 1.4); toad(p, 12, 11.500, 1.2, 1); p.n('M6 13 L7.200 16.800 L8.800 14 Z M18 13 L16.800 16.800 L15.200 14 Z', '#ffffff'); },
 };
 
 const PASSIVE_ICONS = {
@@ -124,6 +138,10 @@ const PASSIVE_ICONS = {
   } },
   bloodThirst: { cls: 'berserker', color: '205,34,58', accent: '255,200,190', draw: (p) => {
     p.s('M12 2.5 Q20 11 18.5 16 Q16.5 21 12 21 Q7.5 21 5.5 16 Q4 11 12 2.5 Z', 1); p.n('M8 13 Q7.5 17 10.5 18.8 Q9 16 8 13 Z', 2); axe(p, 12.5, 13.5, 0.4, 0.55);
+  } },
+  slowVenom: { cls: 'witch', color: '150,225,60', accent: '248,255,190', draw: (p) => {
+    p.s('M12 2.5 Q19 10.500 17.8 15 Q16 19.500 12 19.500 Q8 19.500 6.200 15 Q5 10.500 12 2.5 Z', 1); p.n('M9.500 11 L11 12.200 L9.500 13.400 L8.300 12.200 Z M14.500 11 L15.700 12.200 L14.500 13.400 L13 12.200 Z M9.800 16 Q12 14.500 14.200 16 L13.600 17 Q12 16 10.400 17 Z', INK);
+    bubble(p, 19, 17.500, 1.900, 2); bubble(p, 5, 6, 1.500, 2);
   } },
 };
 

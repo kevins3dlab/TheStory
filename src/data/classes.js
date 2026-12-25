@@ -31,6 +31,11 @@ export const CLASSES = {
     hp: 95, hpUp: 10, atk: 8, atkUp: 1.6, range: 60, attackEvery: 0.6, luck: { critChance: 0.25, critHeal: 0.25 },
     strong: { id: 'quickCuts', name: 'Quick Cuts', cd: 4, power: 0.9, hits: 2, about: 'two fast cuts' },
   },
+  witch: {
+    name: 'Witch', about: 'Calls toadlings to stand in front, and poisons whole groups.', unlock: 10,
+    hp: 85, hpUp: 9, atk: 9, atkUp: 1.9, range: 185, attackEvery: 1.2, shot: 'spore',
+    strong: { id: 'thornSpit', name: 'Thorn Spit', cd: 5, power: 2, speed: 560, about: 'one sharp shot' },
+  },
   berserker: {
     name: 'Berserker', about: 'Slow and heavy. Most dangerous when badly hurt.', unlock: 20,
     hp: 118, hpUp: 12, stand: { time: 3, every: 30, heal: 0.15 }, atk: 12, atkUp: 2.3, range: 60, attackEvery: 1.15, luck: { rage: 0.8, drain: 0.05, drainRage: 0.2, healPerSecond: 0.035 },

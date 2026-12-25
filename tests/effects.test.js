@@ -362,7 +362,7 @@ test('the skill texts have the real numbers and are short enough for a phone', (
 const old = (cls, level, equipped, manual = []) => sanitise({ stage: 11, cleared: 10, heroes: { [cls]: { level, equipped, manual } } }).heroes[cls];
 
 test('the skills of every class are in the order in which they are learned', () => {
-  for (const cls of ['fighter', 'mage', 'archer', 'rogue', 'berserker']) {
+  for (const cls of Object.keys(CLASSES)) {
     const levels = skillsOf(cls).map((id) => SKILLS[id].level);
     assert.deepEqual(levels, [...levels].sort((a, b) => a - b), cls);
   }
@@ -374,7 +374,7 @@ test('an old bar with a skill that is learned later now: another one takes its p
   assert.deepEqual(old('mage', 15, ['warmGlow', 'lanternCircle', null, 'sparkRing']).equipped, ['warmGlow', 'frostNap', null, 'sparkRing']);
   assert.deepEqual(old('archer', 14, ['arrowRain', 'longShot', 'pinningShot', null]).equipped, ['arrowRain', 'longShot', 'pinningShot', null], 'nothing changes');
   assert.deepEqual(old('archer', 7, ['longShot', 'arrowRain', null, null]).equipped, ['longShot', null, null, null], 'nothing left to put there');
-  assert.equal(SAVE_VERSION, 11, 'an older page must not save over the new skill levels, or throw the rogue away');
+  assert.equal(SAVE_VERSION, 12, 'an older page must not save over the new skill levels, or throw the witch away');
 });
 
 test('the Manual mark of a skill that is gone goes with it, and the result reads the same again', () => {

@@ -7,6 +7,7 @@ export const GEAR = {
   bow: { name: 'Bow', many: 'Bows', slot: 'weapon', cls: 'archer', weight: 1 },
   dagger: { name: 'Dagger', many: 'Daggers', slot: 'weapon', cls: 'rogue', weight: 1 }, // weapons of a class only drop once that hero is here: daggers from the start
   axe: { name: 'Axe', many: 'Axes', slot: 'weapon', cls: 'berserker', weight: 1 }, // after 2-10
+  branch: { name: 'Branch', many: 'Branches', slot: 'weapon', cls: 'witch', weight: 1 }, // after 1-10
   gloves: { name: 'Gloves', many: 'Gloves', slot: 'gloves', weight: 2 },
   hat: { name: 'Hat', many: 'Hats', slot: 'hat', weight: 2 },
   shoes: { name: 'Shoes', many: 'Shoes', slot: 'shoes', weight: 2 },

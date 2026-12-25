@@ -7,7 +7,7 @@ import { rageOf } from '../rules/levels.js';
 import { areaName, stageName } from '../rules/stages.js';
 import { drawBackdrop, drawForeground } from './backdrop.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
-import { drawChest, drawHero, drawFallen, drawMonster, drawOpenChest, drawShot, forgetPictures, glow } from './sprites.js';
+import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, forgetPictures, glow } from './sprites.js';
 
 const HEIGHT = 300; // world units from top to bottom
 const GROUND = 246;
@@ -27,12 +27,16 @@ const RAGE = '255,84,40';
 const BLOOD = '#ff5a72';
 const STEEL = '#c3d3e2';
 const TARGET = '#ffa53d';
+const VENOM = '#b4f25a';
+const HEX = '#c98be6';
+const BUBBLES = 7; // poison, from the first bubble on a monster to the most of them
+const HELPERS = { toadling: { shadow: 17, bar: 21 }, croaker: { shadow: 40, bar: 56 } };
 const ICE = '#8fdcff';
 const LIGHT = '190,232,255'; // the shield of light, see Overflow in data/passives.js
 const ROW = 18; // room for the row of effects above an HP bar, so numbers do not cover it
 const SHIELD_FADES = 1.5; // seconds
 const STILL = 0.4; // the moment at which dazed and beaten monsters are drawn
-const MUZZLE = { archer: [28, -17], mage: [27, -57] }; // where shots leave the bow and the staff
+const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [36, -50] }; // where shots leave the bow and the staff
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
 
 export function createFightView(canvas) {
@@ -142,6 +146,16 @@ export function createFightView(canvas) {
         if (!lessMotion.matches) shake = Math.max(shake, 0.7);
         break;
       case 'dodge': moving(e.hero).slip = 1; text(`dodge ${e.hero}`, e.x, GROUND - 84, 'Dodge!', '#e9f7c4', 16, 0.7); break;
+      case 'call': add({ kind: 'sprout', x: e.x, up: 18, size: e.kind === 'croaker' ? 2 : 1, life: 0.5 }); break;
+      case 'helperattack': moving(`helper ${e.helper}`).swing = 1; break;
+      case 'helperhurt': moving(`helper ${e.helper}`).flash = 1; break;
+      case 'helpergone': delete motion[`helper ${e.helper}`]; add({ kind: 'gone', x: e.x, helper: e.kind, life: 0.5 }); break;
+      case 'poisontick': text(`poison ${e.monster}`, e.x - 12, GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 24 - ROW, e.amount, VENOM, 16, 0.8); break;
+      case 'spread': add({ kind: 'spread', x: e.x, up: 26, to: e.to - e.x, life: 0.55 }); break;
+      case 'boil':
+        text(`boil ${e.monster}`, e.x, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 : 0, 90), e.amount, VENOM, 23, 1);
+        moving(e.monster).flash = 1;
+        break;
       case 'block': add({ kind: 'block', hero: e.hero, x: e.x, life: 0.4 }); break;
       case 'crack': add({ kind: 'crack', x: e.x, up: heartOf(monster), size: monster?.boss ? 1.6 : 1, life: 0.6 }); break;
       case 'mark': add({ kind: 'mark', x: e.x, up: heartOf(monster), life: 0.6 }); break;
@@ -215,8 +229,13 @@ export function createFightView(canvas) {
     // Furthest away first. A boss stands behind its helpers.
     const crowd = [...game.monsters].sort((a, b) => lane(a) - lane(b));
     for (const monster of crowd) drawOneMonster(monster);
+    for (const e of effects) if (e.kind === 'gone') drawGone(e);
+    // The giant stands behind the squad, the small ones before it. So everybody can be seen.
+    const helpers = game.helpers ?? [];
+    for (const helper of helpers) if (helper.kind === 'croaker') drawOneHelper(helper);
     // Last place first, so 1st place is drawn in front.
     for (const hero of [...game.heroes].reverse()) if (!hero.fallen) drawOneHero(hero);
+    for (const helper of helpers) if (helper.kind !== 'croaker') drawOneHelper(helper);
     for (const e of effects) if (e.kind === 'block') drawBlock(e, game.heroes.find((h) => h.cls === e.hero));
     for (const shot of game.shots) if (!(shot.wait > 0)) drawOneShot(shot);
     drawSkills(false);
@@ -227,6 +246,7 @@ export function createFightView(canvas) {
     for (const t of texts) if (isName(t)) drawText(t, game.camera);
     ctx.translate(0, GROUND + 8);
     for (const monster of crowd) drawMonsterBar(monster);
+    for (const helper of helpers) hpBar(helper.x, 19, HELPERS[helper.kind].bar, helper.hp / helper.maxHp, VENOM);
     for (const hero of game.heroes) if (!hero.fallen) drawHeroBar(hero);
     for (const hero of game.heroes) if (hero.fallen) drawDown(hero, game.wipeIn > 0 ? WIPE_PAUSE - game.wipeIn : 0);
     ctx.translate(0, -GROUND - 8);
@@ -319,6 +339,45 @@ export function createFightView(canvas) {
     ctx.restore();
   }
 
+  function drawOneHelper(helper) {
+    const { swing, flash } = moving(`helper ${helper.id}`);
+    ctx.save();
+    ctx.translate(helper.x, helper.kind === 'croaker' ? 0 : 5); // the small ones a little nearer than the heroes
+    shadow(HELPERS[helper.kind].shadow);
+    if (helper.left < 2 && !lessMotion.matches) ctx.globalAlpha = 0.72 + Math.sin(time * 14) * 0.2; // soon gone
+    ctx.scale(helper.dir || 1, 1);
+    drawHelper(ctx, helper.kind, { time: (lessMotion.matches ? 0 : time) + helper.id * 0.4, walking: helper.moving && !lessMotion.matches, swing: lessMotion.matches ? 0 : swing, flash: flash * 0.6 });
+    ctx.restore();
+  }
+
+  // A helper sinks into the ground with a few bubbles.
+  function drawGone(e) {
+    const t = e.age / e.life;
+    ctx.save();
+    ctx.translate(e.x, 3);
+    ctx.globalAlpha = 1 - t;
+    ctx.save();
+    ctx.scale(1 + t * 0.3, 1 - t * 0.85);
+    drawHelper(ctx, e.helper, { flash: 0.3 });
+    ctx.restore();
+    ctx.fillStyle = VENOM;
+    for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc((i - 2.5) * 9, -8 - t * (18 + (i % 3) * 13), 3.5 * (1 - t) + 0.8, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+
+  // Poison bubbles up on a monster, more with every poison.
+  function drawPoison(size, stacks, id) {
+    glow(ctx, 0, -size * 0.45, size * 0.7, 0.12 + stacks * 0.035, '150,235,70');
+    for (let i = 0; i < Math.min(BUBBLES, Math.ceil(stacks * 0.7)); i++) {
+      const up = lessMotion.matches ? (i * 0.29) % 1 : (time * 0.7 + i * 0.29 + id * 0.13) % 1;
+      const x = Math.sin(i * 2.3 + id) * size * 0.36;
+      const r = (2 + (i % 3)) * Math.sin(Math.PI * Math.min(1, up + 0.12));
+      ctx.beginPath(); ctx.arc(x, -size * 0.2 - up * size * 0.85, Math.max(0, r), 0, 7);
+      ctx.fillStyle = VENOM; ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = '#2f5a1e'; ctx.stroke();
+    }
+  }
+
   // Red light behind a hero who refuses to fall. The body stays clear.
   function drawStand() {
     const beat = lessMotion.matches ? 0 : Math.sin(time * 18) * 0.1;
@@ -409,6 +468,12 @@ export function createFightView(canvas) {
     drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * 0.75 });
     ctx.restore();
     if (monster.chilledFor > 0) glow(ctx, 0, -size / 2, size * 0.75, 0.55, '120,205,255');
+    if (monster.hexFor > 0) { // pressed down by a plum light
+      glow(ctx, 0, -size / 2, size * 0.7, 0.45, '178,92,214');
+      ctx.strokeStyle = 'rgba(201,139,230,.85)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(0, 2, size * 0.5, 7, 0, 0, 7); ctx.stroke();
+    }
+    if (monster.poison?.stacks) drawPoison(size, monster.poison.stacks, monster.id);
     if (monster.frozenFor > 0) drawIce(size, monster.id);
     if (dazed && !(monster.frozenFor > 0)) {
       ctx.fillStyle = '#f2b84b';
@@ -485,6 +550,24 @@ export function createFightView(canvas) {
         ctx.lineWidth = wide * (1 - t) + 1; ctx.strokeStyle = color; ctx.stroke();
       }
     }),
+    // A helper pops out of the ground.
+    sprout: (e, t) => at(e, t, () => {
+      const far = lessMotion.matches ? 0.6 : Math.sqrt(t);
+      glow(ctx, 0, 0, 46 * e.size, 0.8 * (1 - t), '150,235,70');
+      ctx.fillStyle = VENOM;
+      for (let i = 0; i < 9; i++) { const a = Math.PI * (i / 8); ctx.beginPath(); ctx.arc(-Math.cos(a) * 34 * e.size * far, 16 - Math.sin(a) * 40 * e.size * far, 4.5 * (1 - t) + 0.8, 0, 7); ctx.fill(); }
+    }),
+    // The poison of a fallen monster jumps to the next one: a trail of green puffs.
+    spread: (e, t) => at(e, t * 0.6, () => {
+      for (let i = 0; i < 6; i++) {
+        const q = lessMotion.matches ? i / 5 : Math.max(0, Math.min(1, t * 1.5 - i * 0.09));
+        const x = e.to * q;
+        const y = -Math.sin(q * Math.PI) * 34;
+        ctx.beginPath(); ctx.arc(x, y, 8.5 - i * 1.1, 0, 7);
+        ctx.fillStyle = i % 2 ? '#e4ffa0' : VENOM; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#2f5a1e'; ctx.stroke();
+      }
+    }),
     // A sight closes on the monster.
     mark: (e, t) => at(e, t, () => {
       const r = lessMotion.matches ? 24 : 24 + 34 * (1 - Math.min(1, t * 2.4)) ** 2;
@@ -507,6 +590,10 @@ export function createFightView(canvas) {
   // What a monster suffers from, in a row above its HP bar: one small picture for each effect, and how many times it stacks.
   // Later effects only need a line in here. over: fine lines on top. once: it does not add up, so there is no number.
   const AILMENTS = [
+    { // a drop with a skull-like face: two eyes
+      count: (monster) => monster.poison?.stacks ?? 0, color: VENOM, draw: () => { ctx.moveTo(0, -7); ctx.quadraticCurveTo(7, 1, 0, 6); ctx.quadraticCurveTo(-7, 1, 0, -7); },
+      over: () => { ctx.moveTo(-2.2, 0.2); ctx.lineTo(-0.9, 1.4); ctx.moveTo(2.2, 0.2); ctx.lineTo(0.9, 1.4); },
+    },
     { count: (monster) => monster.wounds?.length ?? 0, color: BLOOD, draw: () => { ctx.moveTo(0, -7); ctx.quadraticCurveTo(7, 1, 0, 5); ctx.quadraticCurveTo(-7, 1, 0, -7); } },
     {
       count: (monster) => monster.cracks ?? 0, color: STEEL,
@@ -519,6 +606,9 @@ export function createFightView(canvas) {
       over: () => { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + Math.PI / 2; ctx.moveTo(-Math.cos(a) * 5, -Math.sin(a) * 5); ctx.lineTo(Math.cos(a) * 5, Math.sin(a) * 5); } },
     },
   ];
+  AILMENTS.push({ // an eye
+    count: (monster) => (monster.hexFor > 0 ? 1 : 0), once: true, color: HEX, draw: () => { ctx.moveTo(-7.5, 0); ctx.quadraticCurveTo(0, -8.5, 7.5, 0); ctx.quadraticCurveTo(0, 8.5, -7.5, 0); }, over: () => { ctx.moveTo(0, -2.6); ctx.lineTo(0, 2.6); ctx.moveTo(1.2, -1.5); ctx.lineTo(1.2, 1.5); },
+  });
   const suffers = (monster) => !!monster && AILMENTS.some((one) => one.count(monster));
   const AILMENT_WIDTH = { counted: 34, once: 18 };
   function drawAilments(monster, y) {
@@ -675,8 +765,9 @@ function paintPortrait(canvas, cls, unknown) {
   ctx.scale(dots, dots);
   if (!unknown) glow(ctx, 42, 46, 42, 0.35);
   ctx.save();
-  ctx.translate(40, 80);
-  ctx.scale(0.88, 0.88);
+  const tall = cls === 'witch'; // her hat and branch need more room
+  ctx.translate(tall ? 35 : 40, 80);
+  ctx.scale(tall ? 0.76 : 0.88, tall ? 0.76 : 0.88);
   drawHero(ctx, cls, { time: 0.6 });
   ctx.restore();
   if (!unknown) return;

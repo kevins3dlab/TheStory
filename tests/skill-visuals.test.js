@@ -22,7 +22,8 @@ test('every skill has its own shape, icon and colour', () => {
     assert.match(`${v.color} ${v.accent}`, /^\d+,\d+,\d+ \d+,\d+,\d+$/, id);
     assert.ok(v.life > 0 && v.life <= 1.5, id);
   }
-  assert.ok(looks.filter((v) => v.shake).length <= 3, 'only the biggest skills shake the screen');
+  const shaking = Object.keys(SKILL_VISUALS).filter((id) => SKILL_VISUALS[id].shake).map((id) => HITS[id].cls);
+  assert.equal(new Set(shaking).size, shaking.length, 'only the biggest skill of a class shakes the screen');
 });
 
 test('each skill can be seen where it is used or where it lands', () => {

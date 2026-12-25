@@ -4,6 +4,9 @@
 //         heal    - heals the most hurt hero (self: only the caster)
 //         healAll - heals every standing hero
 //         guard   - caster takes less damage for a while
+//         call    - helpers come (helper: which one in helpers.js, count: how many). With radius it lands on a group and hits it with power
+//         boil    - the poison of the target goes off at once: as much as in this many seconds. stays: the part that stays, rounded down.
+//                   from: by itself only with this many poisons. A tap does not mind
 // power:  damage, as a multiple of the hero's attack
 // amount: part of max HP healed, or part of damage blocked
 // below:  only heal when somebody is under this part of their HP
@@ -16,6 +19,8 @@
 // speed:  how fast it flies, for skills that should be slower than a normal shot
 // cracks: how many cracks it makes in the armor of a monster. mark: the monster takes more damage for a while.
 // freeze: turns monsters to ice, and a boss gets slower. shatters: bursts that ice. For all four see effects.js
+// hex:    the monster does less damage for a while, see effects.js
+// poison: how many poisons each hit adds. Every other hit of the witch adds one, see Slow Venom in passives.js
 export const SKILLS = {
   shieldBump: { cls: 'fighter', name: 'Shield Bump', level: 1, cd: 8, kind: 'strike', power: 1.2, stun: 1.2, cracks: 2, about: 'Dazes for 1.2s and makes 2 cracks. Bosses have 25% armor, which weakens every hit. Each crack removes 5% for 10s, up to 5 cracks.' },
   standFirm: { cls: 'fighter', name: 'Stand Firm', level: 6, cd: 12, kind: 'guard', amount: 0.5, time: 4, about: 'Take half damage for 4 seconds.' },
@@ -46,4 +51,10 @@ export const SKILLS = {
   roar: { cls: 'berserker', name: 'Roar', level: 12, cd: 12, kind: 'area', power: 1, radius: 100, stun: 1.2, about: 'Hurts and dazes everything nearby.' },
   recklessBlow: { cls: 'berserker', name: 'Reckless Blow', level: 20, cd: 12, kind: 'strike', power: 4, cost: 0.12, above: 0.3, cracks: 2, shatters: true, about: 'A giant hit. Costs 12% of max HP, but never the last of it. 2 cracks: 10% armor gone for 10s. Bursts ice for 100% of the hit.' },
   redStorm: { cls: 'berserker', name: 'Red Storm', level: 30, cd: 16, kind: 'area', power: 3.6, radius: 120, about: 'Spins through a whole group.' },
+
+  callToadlings: { cls: 'witch', name: 'Call Toadlings', level: 1, cd: 12, kind: 'call', helper: 'toadling', count: 2, about: 'Two toadlings fight along for 12s, with 70% of her HP and 40% of her attack. Monsters attack them too.' },
+  bubblingBrew: { cls: 'witch', name: 'Bubbling Brew', level: 6, cd: 8, kind: 'area', power: 1.3, radius: 90, speed: 420, poison: 2, about: 'A flask bursts over a group: damage and 2 poison each.' },
+  heavyHex: { cls: 'witch', name: 'Heavy Hex', level: 12, cd: 12, kind: 'strike', power: 0.8, hex: true, about: 'A small hit. The monster does 25% less damage for 6s. Works on bosses too.' },
+  boilOver: { cls: 'witch', name: 'Boil Over', level: 20, cd: 12, kind: 'boil', seconds: 8, stays: 0.5, from: 6, about: 'All poison on a monster goes off at once, worth 8s of it. Half of it stays. By itself only with 6 poison or more.' },
+  oldCroaker: { cls: 'witch', name: 'Old Croaker', level: 30, cd: 20, kind: 'call', helper: 'croaker', count: 1, power: 3, radius: 120, about: 'A giant toad jumps on a group and stays for 10s as a wall, with 130% of her HP.' },
 };

@@ -1,8 +1,8 @@
 # Step 10: The witch
-Status: OK from the owner (2026-12-25), being built.
+Status: done. Live since 2026-12-25.
 Goal: a hero who fights with little helpers and poison. She fits into teams without a fighter, because her helpers can stand in front.
 
-The numbers are a first guess. Measuring decides them.
+The final numbers are in src/data (classes, skills, passives, helpers, effects).
 
 ## Who she is
 - Joins after stage 1-10, where the rogue used to come. In Rare gear, one level under the weakest in the squad.
@@ -48,3 +48,10 @@ Strong hit: **Thorn Spit**, one sharp shot.
 - Helpers in front could make squads too safe.
 
 Done when: a squad with the witch and without a fighter gets clearly further than such squads today, poison can be seen jumping, she fits into every team, no squad is more than about 20% faster at bosses than the next, bosses are still where a squad gets stuck, level 30 still takes 48 to 72 hours, everything fits at 320 px, all tests pass, and the checker passes it.
+
+## How it turned out
+- Two hours of bosses per squad, in fitting gear: rogue, mage and witch win about half of their tries at 2-10 and 3-10. With the archer instead of her it was 2 to 3%. Her best squad is about 10% faster than the best one without her, up to 19% with Old Croaker on the bar (measured before her range went up).
+- Level 30 takes 49 to 62 hours with a mixed player. A player who only trains needs 41 to 50, with or without her.
+- Her range went from 160 to 185, because she stood right on top of the mage.
+- **Still weak:** witch, mage and archer together lose nearly every late boss. More HP for the toads would make fighter, rogue and witch too strong. Look at it again with the hunter and the bonus lines on gear.
+- Old Croaker makes most of her squads stronger, but a player has to put it on the bar.

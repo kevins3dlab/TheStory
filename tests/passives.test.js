@@ -50,12 +50,12 @@ const quiet = (hero) => Object.assign(hero, { attackIn: 1e9, strongIn: 1e9 });
 
 // ---------- learning ----------
 
-test('every class has one passive. Four come at level 10, Blood Thirst is there from the start', () => {
+test('every class has one passive. Four come at level 10, Blood Thirst and Slow Venom are there from the start', () => {
   for (const cls of Object.keys(CLASSES)) {
     const id = passiveOf(cls);
     assert.equal(Object.values(PASSIVES).filter((p) => p.cls === cls).length, 1);
-    assert.equal(PASSIVES[id].level, cls === 'berserker' ? 1 : 10);
-    assert.deepEqual([hasPassive({ cls, level: 9 }, id), hasPassive({ cls, level: 10 }, id)], [cls === 'berserker', true]);
+    assert.equal(PASSIVES[id].level, ['berserker', 'witch'].includes(cls) ? 1 : 10);
+    assert.deepEqual([hasPassive({ cls, level: 9 }, id), hasPassive({ cls, level: 10 }, id)], [['berserker', 'witch'].includes(cls), true]);
   }
   assert.equal(hasPassive({ cls: 'mage', level: 60 }, 'shieldWall'), false);
 });

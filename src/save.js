@@ -21,8 +21,9 @@ import { SLOTS, canUse, freshHero, freshProgress, isValidLineup, replaceLostSkil
 // 9: Hot Soup is Blood Feast now. An older page does not know it and would throw it away.
 // 10: Pinning Shot and Frost Nap are learned earlier. An older page would throw them off the skill bar.
 // 11: the rogue is there from the start. An older page would throw the rogue away before stage 1-10 is cleared.
+// 12: also the witch and branches. An older page would throw both away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;

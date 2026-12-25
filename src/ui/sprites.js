@@ -7,7 +7,7 @@
 
 // ---------- Colours ----------
 const CREAM = '#fff6e0';
-const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', ice: '120,200,255', rose: '255,110,160' };
+const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', ice: '120,200,255', rose: '255,110,160', venom: '150,235,70' };
 
 const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
 const mix = (a, b, t) => `#${[0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
@@ -194,6 +194,7 @@ const LOOKS = {
   archer: { tip: -6.4, root: -0.9, low: 3.2, lash: 2, gaze: 0.62 }, // sly: slanted like a cat
   rogue: { tip: -4.8, root: -2.2, low: 4.6, lash: 2.3, gaze: 0.72 }, // wide awake, up to something
   berserker: { tip: -4.6, root: -0.4, low: 3.9, lash: 2.7, gaze: 0.5 }, // glaring: small irises under a hard lid
+  witch: { tip: -4.2, root: -1.1, low: 4.2, lash: 2.9, gaze: 0.7 }, // knowing: heavy lids, slanted outwards
 };
 const SAD = { tip: -1.4, root: -4.4, low: 4.6, lash: 1.9, gaze: 0.76 };
 const LASH = '#22132b';
@@ -235,6 +236,11 @@ const MOUTHS = {
     else b.line('M5 -1.400 Q8.400 0.800 12.800 -3.200', '#5a2233', 1.5);
     b.fill(mood === 'shout' ? 'M9.600 -2.700 L12.200 -3.500 L11.400 -0.200 Z' : 'M9.400 -1 L12 -2.700 L11.600 0.700 Z', '#fff6ec');
   },
+  witch(b, mood) { // dark lips, one corner up
+    if (mood === 'shout') b.solid('M5 -2.800 Q9 -3.800 12.600 -3.600 Q12.400 1.600 8.800 1.800 Q5.600 1.600 5 -2.800 Z', '#3a1030', { sh: 0, li: 0, rim: 0, lw: 1.3, line: '#6a2458' });
+    else b.line('M5.200 -0.800 Q8.600 0.600 12.600 -2.800', '#6a2458', 1.9);
+    b.oval(4.400, 0.800, 0.750, 0.750, '#4a2038'); // a beauty spot
+  },
   berserker(b, mood) { // a roar, or a grim mouth with one tooth sticking up
     if (mood === 'shout') {
       b.solid('M2.600 -3.600 Q8 -5 14.200 -4.400 Q15 1.600 9 2.600 Q3 2.600 2.600 -3.600 Z', '#4a1220', { sh: 0, li: 0, rim: 0, lw: 1.2, line: '#33101c' });
@@ -261,6 +267,7 @@ function brows(b, cls, color, mood) {
   if (cls === 'fighter') return b.line('M-4.200 -15.600 L5.400 -11.800 M10.200 -11.800 L17.200 -15.200', color, 3.3); // low, thick, almost touching
   if (cls === 'mage') return b.line('M-3.200 -15.400 Q0.500 -18 4.600 -16.200 M10.600 -16.200 Q14 -17.800 17 -15.400', color, 1.5); // high and at ease
   if (cls === 'berserker') return b.line('M-5 -17.400 L5 -11.800 M9.800 -11.800 L18 -16.800', color, 3.6); // steep and heavy
+  if (cls === 'witch') return b.line('M-4.400 -17 Q0 -16.800 4.800 -13.200 M10.200 -13.600 Q13.600 -17.400 18 -17.200', color, 2.1); // sharp and suspicious
   if (cls === 'rogue') return b.line('M-4 -15.200 L4.600 -14 M10.200 -14.400 Q14 -18 17.600 -17', color, 2); // one flat, one raised
   return b.line('M-4 -17.600 L4.800 -12.400 M10 -15.600 Q13 -20.500 18 -18.400', color, 2.3); // one down, one up
 }
@@ -652,6 +659,96 @@ hero('axe', (b) => { // held at (0, 0), blade up, edge to the front
   b.solid('M-3 14 H3 L2 19 H-2 Z', IRON, { sh: 0.9, rim: 0, lw: 1 });
 });
 
+// ---------- Witch ----------
+// Bent and wild where the mage is tall and tidy: a crooked mossy hat with glowing mushrooms, dark tangled hair,
+// a torn dress and a bubbling flask on the belt.
+const MOSSY = '#46663a';
+const PLUM = '#6d3a78';
+const TANGLE = '#43305c';
+const VENOM = '#b4f25a';
+const PALE = '#ecd2bd';
+
+// A mushroom that stands on (0, 0).
+const mushroom = (b, x, y, size, turn) => b.at(x, y, turn, () => {
+  b.ctx.scale(size, size);
+  b.shine(0, -6, 11, GLOW.venom, 0.75);
+  b.solid('M-1.500 1 L-1.200 -4 H1.200 L1.700 1 Z', '#efe6c8', { sh: 0.7, li: 0, rim: 0, lw: 0.9 });
+  b.solid('M-5 -3.500 Q-4.500 -10.500 0.300 -10.500 Q5 -10 5 -3.500 Q0 -2 -5 -3.500 Z', VENOM, { sh: 1.500, li: 1, rim: 0, lw: 1, shade: '#4f9a3c', light: '#f7ffd0', inside: () => { b.oval(-1.500, -7.500, 1, 0.900, '#fbffe0'); b.oval(2, -5.500, 0.800, 0.700, '#fbffe0'); } });
+});
+
+const witchHead = (b, mood, hat = true) => {
+  b.solid('M-8 -27 Q-23 -24 -21 -12 L-28 -7 L-21 -5 L-29 4 L-19 2 L-23 11 L-13 6 L-11 12 L-5 4 L-1 0 Z', TANGLE, { sh: 4, li: 0, rim: 1.3, rimColor: '#c9f07a', shade: '#261a3c' });
+  face(b, { cls: 'witch', skin: PALE, iris: ['#2f6d1e', '#c6f55a'], mood, flick: true });
+  if (mood !== 'sad') b.line('M-4 -3.500 L-1 -2.700 M-3.300 -1.800 L-0.600 -1.200', '#7d9a4a', 1.100); // two strokes of paint
+  b.solid('M-14 -26 Q-19 -12 -13 -2 L-15 4 L-9 1 L-7.500 8 Q-5 -1 -7 -8 Q-6.500 -13 -4.500 -15 L-3 -10.500 L1 -17.500 L4 -15 L8.500 -19 L11 -14.500 L15 -19 Q19 -12 17.800 -5 L21 1 Q23.500 -13 20 -26 Z', TANGLE, {
+    sh: 1.800, li: 1, rim: 0, lw: 1.100, shade: '#261a3c', light: '#7c5fa0',
+    inside: () => { b.line('M-11 -18 Q-13 -8 -10 0 M17 -20 Q20 -12 19.500 -5', '#8fbf4e', 1.300); if (hat) b.fill('M-16 -29 H23 V-19 Q3 -15 -16 -18 Z', '#1c1430', 0.600); },
+  });
+  brows(b, 'witch', '#2a1b3c', mood);
+};
+for (const mood of MOODS) hero(`witch ${mood}`, (b) => witchHead(b, mood));
+hero('witch bare', (b) => {
+  witchHead(b, 'sad', false);
+  const crown = 'M-15.500 -15 L-20 -23 L-14.500 -26 L-15 -34 L-7 -33 L-3 -40 L3 -35 L11 -38 L12.500 -32 L20 -30 L18 -25 L21 -16';
+  b.solid(`${crown} Q15 -22 9 -20.500 Q2 -22 -5 -19 Q-11 -18 -15.500 -15 Z`, TANGLE, { sh: 0, li: 1.400, rim: 1.200, light: '#7c5fa0', lw: 0 });
+  b.line(crown, lineOf(TANGLE), 1.300);
+});
+
+// Brim centre at (0, 0). The brim hangs at the back, the crown kinks twice.
+hero('witch hat', (b) => {
+  b.solid('M-35 9 Q-31 0 -20 -4 Q0 -10 20 -7 Q30 -5 35 -9 Q33 0 26 3 L22.500 1.500 L18 5 Q0 8 -16 6.500 L-20 10.500 L-24 7.500 Q-30 7 -35 9 Z', MOSSY, { sh: 2.600, li: 1.200, rim: 1.300, rimColor: '#ffe39a', inside: () => b.fill('M-37 11 Q-20 1 2 2 Q20 2 36 -7 L34 9 H-37 Z', '#22301f', 0.750) });
+  b.solid('M-17 -3 Q-15 -13 -18 -20 L-10 -27 Q-13 -33 -9 -38 Q0 -41 5 -34 L9 -24 L13.500 -19 Q15 -11 18 -4.500 Q2 1.500 -17 -3 Z', MOSSY, {
+    sh: 4.500, li: 1.600, rim: 1.400, rimColor: '#ffe39a',
+    inside: () => {
+      b.line('M-17 -20 Q-6 -16 2 -20 M-10 -27 Q-2 -23.500 5 -26 M13 -19 Q8 -16 5 -16', '#22301f', 1.500, 0.900);
+      b.solid('M-6 -20 L3 -21.500 L4 -14 L-4.500 -13 Z', PLUM, { sh: 1, li: 0, rim: 0, lw: 0.900 }); // a patch
+      b.line('M-7 -18 L-4.500 -18 M-0.500 -22.500 V-20 M2.500 -17.500 H5 M-1 -14.500 V-12', '#d9c489', 1);
+      b.fill('M-20 -10 Q0 -4.500 20 -11 V3 H-20 Z', '#3a1f4c'); b.line('M-17 -9.500 Q0 -4.500 17 -10.500', '#a673c0', 1.300);
+    },
+  });
+  mushroom(b, 12.500, -5.500, 1.150, 0.150);
+  mushroom(b, 20, -5, 0.800, 0.450);
+  mushroom(b, -22, -1.500, 0.900, -0.350);
+});
+// The end of the hat hangs from (0, 0), crooked, with a small bell of glass.
+hero('witch hat tip', (b) => {
+  b.solid('M-7 3 Q-6 -8 4 -9 Q13 -10 16 -3 L22 2 L19.500 9 Q16.500 3.500 11.500 2.500 L6 5 Q0 7 -7 3 Z', MOSSY, { sh: 2.200, li: 1.200, rim: 1.100, rimColor: '#ffe39a', inside: () => b.line('M4 -8 Q3 -2 6 4 M13 -7 Q11 -3 12 2', '#22301f', 1.200, 0.900) });
+  b.line('M19.600 7.500 V12', '#d9c489', 1);
+  b.shine(19.600, 15.500, 9, GLOW.venom, 0.800);
+  b.solid('M19.600 10.500 Q24 14 22.800 18 Q19.600 20.500 16.400 18 Q15.200 14 19.600 10.500 Z', VENOM, { sh: 1.200, li: 0.800, rim: 0, lw: 1, shade: '#4f9a3c', light: '#ffffff' });
+});
+
+hero('witch leg', (b) => {
+  b.solid('M-3.500 -3 L4 -3 L4 5 L-3.500 5 Z', '#3a2a48', { sh: 0, li: 0, rim: 0, lw: 1, inside: () => b.fill('M-5 -1.500 H6 V0.500 H-5 Z M-5 2.200 H6 V4 H-5 Z', '#8a9f58') }); // striped stockings
+  b.solid('M-4.600 3.500 L4.600 3.500 L4.800 6.500 Q10 6.800 12.500 3.500 Q14 8 10.500 11 L-5 11 Z', '#4b3040', { sh: 1.800, rim: 0.900, inside: () => b.fill('M-6 9.700 H14 V12 H-6 Z', '#241422') });
+});
+hero('witch cape', (b) => { // a shawl of leaves and rags
+  b.solid('M-6 -1 L7 -1 Q6 7 9 13 L4 12 L4 20 L-1 15 L-5 23 L-8 16 L-15 21 L-14 14 L-21 15 Q-11 8 -6 -1 Z', '#34502f', { sh: 3.500, li: 0.900, rim: 1.300, rimColor: '#ffe39a', inside: () => b.line('M0 1 Q-2 9 -5 18 M4 1 Q3 8 4 14 M-3 1 Q-8 10 -14 15', '#1c2d1c', 1.300) });
+});
+hero('witch body', (b) => {
+  b.solid('M-8 -8 L10 -8 L16 4 L11.500 3.500 L12 9 L6.500 5.500 L3 10 L-0.500 5.500 L-5 9.500 L-7 5 L-13 7.500 L-11.500 1 Z', '#33284a', { sh: 2.400, li: 0, rim: 1, rimColor: '#c9f07a' });
+  b.solid('M-7.500 -16.500 Q1 -19 9.500 -16.500 L10.500 -8 L13 1.500 L7.500 0.500 L5 5 L0.500 0.500 L-5 4 L-7 0 L-11.500 2 L-9 -8 Z', PLUM, { sh: 3, li: 1, rim: 1.200, inside: () => { b.fill('M3 -18 L7 -18 L5 -5 L1 -5 Z', '#2c1d3c'); b.line('M2.500 -14.500 L6.500 -13 M2.200 -11 L6 -9.500 M6.500 -15.500 L2.500 -11.500', '#d9c489', 1); } });
+  b.solid('M-9 -5.500 Q1 -3 11 -5.500 L11.500 -2 Q1 0.500 -9.500 -2 Z', '#6e4a2e', { sh: 0.900, rim: 0, lw: 1 });
+  b.shine(9, 2.500, 10, GLOW.venom, 0.700); // the flask
+  b.solid('M7.300 -5 H10.700 V-1.500 Q15 0.500 14 5 Q12 8.500 9 8.500 Q6 8.500 4 5 Q3 0.500 7.300 -1.500 Z', '#d8f0dc', { sh: 0, li: 0.800, rim: 0, lw: 1.100, light: '#ffffff', line: '#25402c', inside: () => { b.fill('M2 2.500 Q6 0.800 9 2.500 Q12 4 16 2 V10 H2 Z', '#8fdc3e'); b.oval(7, 5, 1.100, 1.100, '#efffc0'); b.oval(10.500, 6, 0.800, 0.800, '#efffc0'); } });
+  b.solid('M7 -6.500 H11 V-4 H7 Z', '#9a6a40', { sh: 0.600, rim: 0, lw: 0.900 });
+  b.solid('M-10 -11 Q-9 -18.500 1 -18.500 Q11 -18.500 12.500 -11.500 L9.500 -12.500 L7 -9 L3.500 -12 L0 -8.500 L-3.500 -12 L-7 -9 Z', MOSSY, { sh: 1.800, li: 1, rim: 0.900, inside: () => b.fill('M-12 -20 H14 V-16 Q1 -13.500 -12 -16 Z', '#22301f', 0.700) });
+});
+hero('witch arm', (b) => {
+  b.solid('M-2.500 7 H2.700 V12 Q0 14.500 -2.500 12 Z', PALE, { sh: 1, rim: 0, lw: 1, inside: () => b.fill('M-4 7 H4 V9 H-4 Z', '#d9c489') });
+  b.solid('M-3 -2.500 L3.200 -2.500 L5.800 7 L3 6.500 L1.500 9.500 L-1 7 L-4 9.500 L-5.500 6 Z', PLUM, { sh: 2, li: 0.900, rim: 1, rimColor: '#c9f07a' });
+});
+// Held at (0, 0). A branch that grew the way it wanted, with roots around a light.
+hero('branch', (b) => {
+  b.solid('M-1.500 17 L-2.500 6 L0 -4 L-3.500 -15 L-0.500 -24 Q-8 -27 -9.500 -35 L-6 -32.500 Q-7 -42 1 -47 L-1.500 -41 Q-2 -34 2.500 -29 Q7.500 -31 8 -38 L6 -43.500 Q13 -40 12 -32.500 L16.500 -34 Q13 -25 3.500 -22.500 L1 -15 L3.800 -4 L1.200 6 L2 17 L0 20 Z', '#6b4a3a', { sh: 1.500, li: 0.800, rim: 0.900, lw: 1.200, inside: () => b.line('M0 14 L-0.800 6 L1.800 -4 L-1.200 -15 L1.500 -23', '#3b2630', 0.900) });
+  b.solid('M2 -9 Q8 -13 10 -9 Q8 -5 2 -6.500 Z', '#7fae4a', { sh: 1, li: 0.600, rim: 0, lw: 0.900 }); // a leaf
+  b.line('M-3 1.500 L2.800 -0.500 M-3 4.500 L2.500 2.500', '#a673c0', 1.500);
+});
+hero('branch light', (b) => {
+  b.shine(0, 0, 16, GLOW.venom, 0.900);
+  b.solid('M0 -6 Q6 -5.500 6 0 Q6 5.500 0 6 Q-6 5.500 -6 0 Q-6 -5.500 0 -6 Z', VENOM, { sh: 1.800, li: 1, rim: 0, lw: 1, shade: '#5aa83a', light: '#ffffff', line: '#2a4a1c', inside: () => { b.oval(1, 0.500, 2.300, 2.500, '#fbffd8'); b.oval(-2.800, 2.500, 1, 1, '#e8ffb0'); } });
+});
+
 // ---------- Moving the heroes ----------
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const between = (a, b, t) => a + (b - a) * t;
@@ -797,6 +894,34 @@ const HEROES = {
       if (power) { glow(ctx, 32, -25, 24, power * 0.7, GLOW.rose); glow(ctx, -22, -38, 24, power * 0.7, GLOW.rose); }
     },
   },
+  witch: {
+    behind({ k, wind }) {
+      k.at(-2, -23.5, 0.14 + wind * 0.1, () => k.put('witch cape'), 1, 1, -wind * 0.13);
+    },
+    front({ k, ctx, p, hit, power, wind, breath, mood, time, step, swing }) {
+      // Bent over the branch. Attack: she whips it forward and spits a spore. Skill: both arms up, the light boils over.
+      const back = swing > 0 ? smooth(0, 0.14, p) * (1 - smooth(0.14, 0.3, p)) : 0;
+      const lean = 0.1 + hit * 0.1 - power * 0.2;
+      const arm = 0.7 + step * 0.35 + power * 1.75 + hit * 0.4;
+      k.at(-7.5, -21, arm, () => k.put('witch arm'), 1, 1 + power * 0.3);
+      if (power) for (let i = 0; i < 3; i++) { // drops rise from the open hand
+        const up = (time * 1.3 + i / 3) % 1;
+        glow(ctx, -20 + Math.sin(time * 6 + i * 2) * 4, -32 - up * 26, 9 * (1 - up) + 3, power * (1 - up), GLOW.venom);
+      }
+      k.at(1, -12.5, lean * 0.5, () => k.put('witch body'), 1, 0.92 + breath * 0.012, wind * 0.04);
+      k.at(5 + hit * 1.5, -25.5, lean * 0.7 + breath * 0.01, () => {
+        k.put(`witch ${mood}`);
+        k.at(-3, -57, -2.5 + wind * 0.12 - hit * 0.15, () => k.put('witch hat tip'), 0.95, -0.95);
+        k.at(1, -22, -0.06, () => k.put('witch hat'));
+      });
+      k.at(26 + hit * 6 - back * 5, -15 - power * 12 + breath * 0.4, 0.2 + power * 0.1 + hit * 0.55 - back * 0.5 - step * 0.05, () => {
+        glow(ctx, 2, -37, 21 + (hit + power) * 16, 0.5 + 0.35 * Math.max(hit, power) + Math.sin(time * 4) * 0.08, GLOW.venom);
+        k.at(2.5, -37 + Math.sin(time * 2.6) * 0.8, 0, () => k.put('branch light'), 1 + power * 0.25, 1 + power * 0.25);
+        k.put('branch');
+      });
+      k.at(13, -20.5, -1.1 - hit * 0.25 - power * 0.8, () => k.put('witch arm'), 1, 1.15);
+    },
+  },
   berserker: {
     behind({ k, wind }) {
       k.at(-3, -23, 0.1 + wind * 0.07, () => k.put('berserker cape'), 1.05, 1, -wind * 0.09);
@@ -884,6 +1009,10 @@ export function drawFallen(ctx, cls, since, time) {
     k.at(-24, -5, -0.3, () => { k.at(-15, -32, 0.1, () => k.put('mage hat tip')); k.put('mage hat'); }, 0.7, 0.7);
     k.at(4, -1, 1.5, () => { k.put('staff'); k.at(2.2, -41.5, 0, () => k.put('staff light')); }, 0.8, 0.8);
   }
+  if (cls === 'witch') {
+    k.at(-25, -5, -0.25, () => { k.at(-3, -35, -2.5, () => k.put('witch hat tip'), 0.95, -0.95); k.put('witch hat'); }, 0.7, 0.7);
+    k.at(4, -1, 1.5, () => { k.at(2.5, -37, 0, () => k.put('branch light')); k.put('branch'); }, 0.85, 0.85);
+  }
   if (cls === 'rogue') { k.at(33, -3, 1.4, () => k.put('dagger')); k.at(-27, -2, -1.75, () => k.put('dagger')); }
   if (cls === 'berserker') k.at(-19, -4, -1.5, () => k.put('axe'), 0.9, 0.9);
   if (cls === 'archer') { k.at(29, -4, 1.45, () => k.put('bow'), 0.85, 0.85); k.at(-24, -2, 0.1, () => k.put('arrow')); }
@@ -896,7 +1025,7 @@ export function drawFallen(ctx, cls, since, time) {
     k.at(1, -15.5 + sob * 0.35, 0.2 + sob * 0.012, () => {
       if (cls === 'fighter') k.at(-3, -31, -0.55, () => k.put('plume'), 0.9, 0.8);
       if (cls === 'rogue') k.at(-11, -22, -0.75, () => k.put('rogue ribbons'), 0.85, 0.75);
-      k.put(cls === 'mage' ? 'mage bare' : `${cls} sad`);
+      k.put(cls === 'mage' || cls === 'witch' ? `${cls} bare` : `${cls} sad`);
       for (let i = 0; i < 2; i++) { // tears roll down and drop
         const age = (time * 0.55 + i * 0.5) % 1;
         ctx.globalAlpha = Math.min(1, (1 - age) * 3, age * 6);
@@ -1288,6 +1417,68 @@ export function drawMonster(ctx, kind, { time = 0, swing = 0, flash = 0, dazed =
   ctx.restore();
 }
 
+// ---------- Helpers ----------
+// Toads of the witch. They fight for the heroes, so they face right. Old Croaker is the same toad, much older and much bigger.
+const TOAD = '#6f9a45';
+const BELLY = '#e6dca4';
+const OLD_TOAD = '#4f7560';
+
+function toadBody(b, color, old) {
+  b.solid('M-23 -6 Q-27 -20 -15 -28 Q-4 -34 8 -31 Q20 -29 23 -18 Q25 -8 19 -3 Q0 2 -23 -6 Z', color, {
+    sh: 4, li: 1.500, rim: 1.400, rimColor: '#ffe39a',
+    inside: () => {
+      b.fill('M3 -14 Q14 -17 26 -13 L24 2 H-4 Q-5 -9 3 -14 Z', BELLY);
+      b.fill('M-4 -3 Q8 1 24 -5 L22 3 H-6 Z', mix(BELLY, '#6a5a3a', 0.450));
+      for (const [x, y, r] of [[-17, -14, 2.200], [-12, -9, 1.500], [-7, -15, 1.800], [-19, -8, 1.400]]) { b.oval(x, y, r, r, mix(color, '#d8f08a', 0.450)); b.oval(x + 0.400, y + 0.700, r * 0.600, r * 0.500, shadeOf(color), 0.600); }
+    },
+  });
+  if (old) { // moss and scars
+    b.solid('M-24 -17 Q-22 -31 -9 -33 L-4 -30 L-7 -26 L-11 -28 L-13 -22 L-17 -25 L-19 -16 Z', '#88a83e', { sh: 1.500, li: 0.800, rim: 0, lw: 1 });
+    b.line('M-3 -20 L4 -24 M-1 -23.500 L1.500 -20', '#d5e3b0', 1.200);
+  }
+}
+function toadHead(b, color, old, open) {
+  b.line(open ? 'M1 -15 Q12 -17 24 -15.500' : 'M0 -15.500 Q11 -11 24 -16', lineOf(color), 1.900);
+  if (open) b.solid('M1.500 -15.500 Q12 -18.500 24 -15.500 Q23 -6 13 -5.500 Q3 -6.500 1.500 -15.500 Z', '#5a1c34', { sh: 0, li: 0, rim: 0, lw: 1.300, line: lineOf(color), inside: () => b.oval(13, -6.500, 6, 2.800, '#f08a96') });
+  if (old) b.fill(open ? 'M4 -16.500 L6 -11.500 L8 -17 Z M18 -17 L20 -11.800 L21.800 -16.300 Z' : 'M4 -14 L5.500 -18 L7.500 -13.400 Z M18 -14 L20 -18.500 L21.500 -15 Z', '#fff6e0');
+  for (const [x, y, r] of [[3, -29, 5.800], [17, -28.500, 5]]) {
+    b.solid(new Path2D(`M${x - r} ${y} a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0 Z`), color, { sh: 1.500, li: 0.900, rim: 0, lw: 1.200 });
+    b.oval(x + 1, y + 0.500, r * 0.720, r * 0.720, '#ffd34a');
+    b.oval(x + 1.700, y + 0.600, r * 0.480, r * 0.260, '#1c1026');
+    b.oval(x + 2.400, y - 1.100, 0.900, 0.900, '#ffffff');
+    b.line(`M${x - r + 0.300} ${y - r * 0.500} L${x + r} ${y - r * (x < 10 ? 0.050 : 0.550)}`, lineOf(color), old ? 3 : 2.200); // a grim lid
+  }
+}
+for (const [name, color, old] of [['toadling', TOAD, false], ['croaker', OLD_TOAD, true]]) {
+  for (const open of [false, true]) hero(`${name}${open ? ' open' : ''}`, (b) => {
+    for (const [x, y, size, turn] of old ? [[-18, -26, 1.150, -0.500], [-10, -30, 1.500, -0.200], [-3, -31, 0.900, 0.150]] : [[-16, -25, 0.950, -0.450], [-8.500, -29, 1.200, -0.150]]) mushroom(b, x, y, size, turn);
+    toadBody(b, color, old);
+    toadHead(b, color, old, open);
+  });
+  hero(`${name} thigh`, (b) => b.solid('M-9 -12 Q-1 -17 5 -10 Q8 -4 3 -1.500 L9 -1.500 Q11 0.500 8.500 1.500 H-6 Q-12 -4 -9 -12 Z', mix(color, '#2c3a2c', 0.150), { sh: 2.200, li: 1.100, rim: 1 }));
+  hero(`${name} foot`, (b) => b.solid('M-3 -9 L3 -9 L3.500 -2 L9 -1 Q9.500 1.200 7 1.500 H-3 Q-4.500 -3 -3 -9 Z', mix(color, '#2c3a2c', 0.100), { sh: 1.500, li: 0.800, rim: 0 }));
+}
+
+// Helpers hop. swing: 1 just attacked, 0 finished.
+export function drawHelper(ctx, kind, { time = 0, walking = false, swing = 0, flash = 0 }) {
+  const k = puppet(ctx, flash);
+  const size = kind === 'croaker' ? 1.6 : 0.82;
+  const beat = kind === 'croaker' ? 5.5 : 9;
+  const hop = walking ? Math.abs(Math.sin(time * beat)) : 0;
+  const leap = Math.sin(swing * Math.PI);
+  const air = hop * 5 + leap * 7;
+  const breath = Math.sin(time * 3) * 0.02;
+  const squash = walking || leap ? (air / 12) * 0.1 : breath;
+  ctx.save();
+  ctx.translate(leap * 9, 0);
+  ctx.scale(size, size);
+  k.at(-13, -air * 0.4, -air * 0.035, () => k.put(`${kind} thigh`), 1, 1 + air * 0.02);
+  k.at(9, -air * 0.8, -air * 0.03, () => k.put(`${kind} foot`), 0.95, 0.95);
+  k.at(0, -air, -leap * 0.18 - hop * 0.05, () => k.put(leap > 0.25 ? `${kind} open` : kind), 1 - squash, 1 + squash);
+  k.at(15, -air * 0.9, -air * 0.04, () => k.put(`${kind} foot`));
+  ctx.restore();
+}
+
 // ---------- Normal attacks that fly ----------
 export function drawShot(ctx, shot, time) {
   if (shot.kind === 'arrow') {
@@ -1295,6 +1486,14 @@ export function drawShot(ctx, shot, time) {
     ctx.fillStyle = 'rgba(132,240,236,.35)';
     ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(-16, -2); ctx.lineTo(-16, 2); ctx.fill();
     puppet(ctx).put('arrow');
+  } else if (shot.kind === 'spore') {
+    const r = 5 + Math.sin(time * 24) * 0.8;
+    for (const [x, y, size] of [[-12, 2, 2.6], [-19, -2, 1.9], [-26, 1.5, 1.2]]) { ctx.fillStyle = 'rgba(150,235,70,.6)'; ctx.beginPath(); ctx.arc(x, y + Math.sin(time * 20 + x) * 1.5, size, 0, 7); ctx.fill(); }
+    glow(ctx, 0, 0, r * 3.4, 0.8, GLOW.venom);
+    ctx.fillStyle = '#7cc43c';
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f4ffc8';
+    ctx.beginPath(); ctx.arc(1.2, -1.2, r * 0.5, 0, 7); ctx.fill();
   } else {
     const r = 6 + Math.sin(time * 30) * 0.7;
     glow(ctx, 0, 0, r * 3.4, 0.8, GLOW.violet);

@@ -2,15 +2,19 @@
 // Positions are world units. Heroes only ever add to x; the camera follows them.
 import { CHEST } from '../data/chest.js';
 import { CLASSES } from '../data/classes.js';
+import { HELPER_PLACE } from '../data/helpers.js';
 import { SHATTER } from '../data/effects.js';
+import { PASSIVES } from '../data/passives.js';
 import { SKILLS } from '../data/skills.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BIG_BOSSES } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
-import { crack, fadeEffects, freeze, getsThrough, mark, noEffects, paceOf, shatter } from './effects.js';
+import { crack, fadeEffects, forceOf, freeze, getsThrough, hex, mark, noEffects, paceOf, shatter } from './effects.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
+import { helperActs, makeRoom, newHelper } from './helpers.js';
 import { heroStats, monsterExp, rageOf } from './levels.js';
 import { addShield, bleed, fadeShield, holdBack, openWound, passive } from './passives.js';
+import { addPoison, boil, jumping, poisonWorks } from './poison.js';
 import { isOpen, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, freshProgress } from './team.js';
 
@@ -35,6 +39,8 @@ const RUSH_SPEED = 340; // monsters run in from far away, so there is less waiti
 const RUSH_UNTIL = 270; // and slow to a walk this close to a hero
 const TOUCH = 24; // a monster walks on until it is this close to a hero
 const AFTER_SKILL = 0.35; // seconds from a skill or a strong hit to the next normal attack, and from a strong hit to the next skill
+const LANDS_BEFORE = 40; // a helper who jumps on a group lands this far before its target
+const PLAIN_HIT = { skill: null, radius: 0, stun: 0, crit: false, critHeal: 0, drain: 0, cracks: 0 }; // a blow that only hurts
 const BITE_ROWS = 1.9; // how many places back from the front a monster can still lunge from
 
 // The lasting part of a hero, as a copy: what is saved, and all there is of a hero on the bench.
@@ -53,7 +59,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => lasting({ ...progress.heroes[cls], cls })),
     bench: Object.keys(progress.heroes).filter((cls) => !progress.lineup.includes(cls)).map((cls) => lasting({ ...progress.heroes[cls], cls })),
-    monsters: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
+    monsters: [], helpers: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
   };
   resetPositions(game);
   welcome(game); // a save from before this hero existed
@@ -90,6 +96,7 @@ const rested = () => ({
 
 function resetPositions(game) {
   game.monsters = [];
+  game.helpers = [];
   game.waves = [];
   game.waveIn = 0;
   game.shots = [];
@@ -192,9 +199,13 @@ export function step(game, dt) {
   for (const monster of game.monsters) fadeEffects(monster, dt);
   for (const hero of standing(game)) heroActs(game, hero, dt);
   moveShots(game, dt);
+  helpersAct(game, dt);
   for (const monster of game.monsters) bleeds(game, monster, dt);
+  for (const monster of game.monsters) poisoned(game, monster, dt);
   clearDefeated(game); // before monsters act, so a beaten monster never hits back
   for (const monster of game.monsters) monsterActs(game, monster, dt);
+  sendAway(game, (helper) => helper.hp <= 0, 'fell');
+  sendAway(game, (helper) => helper.left <= 0, 'time');
   checkFalls(game);
   moveCamera(game, dt);
 }
@@ -363,6 +374,7 @@ function castSkill(game, hero, id, target, tapped) {
     return true;
   }
   if (!target) return false;
+  if (skill.kind === 'boil' && !(target.hp > 0 && target.poison?.stacks >= (tapped ? 1 : skill.from))) return false;
   if (skill.feast && !tapped && hero.hp / maxHp(hero) >= skill.below) return false;
   const cost = maxHp(hero) * (skill.cost ?? 0);
   if (cost && (hero.hp - cost < 1 || (!tapped && hero.hp / maxHp(hero) <= skill.above))) return false;
@@ -374,6 +386,16 @@ function castSkill(game, hero, id, target, tapped) {
     return true;
   }
   used({ toX: target.x, targets: [target.id] });
+  if (skill.kind === 'call') {
+    callHelpers(game, hero, target, skill, id);
+    return true;
+  }
+  if (skill.kind === 'boil') {
+    const { stacks, amount } = boil(target, skill);
+    target.hp -= amount;
+    emit(game, { type: 'boil', monster: target.id, x: target.x, stacks, amount: Math.round(amount) });
+    return true;
+  }
   strike(game, hero, target, skill, id);
   // Also after the hit, so the hit still has the rage of the missing HP. The limit for healing by damage does not count it.
   if (skill.feast) heal(game, hero, maxHp(hero) * skill.feast);
@@ -413,7 +435,11 @@ function healWithin(game, hero, amount, done, perSecond) {
   heal(game, hero, part);
 }
 
+// What one poison of this hero does in a second. 0: this hero has none.
+const venomOf = (hero, atk) => (passive(hero, 'slowVenom')?.perSecond ?? 0) * atk;
+
 // Close-up hits land at once. Arrows and orbs have to fly there.
+// A helper who jumps on a group is the hit, so that lands at once too.
 // id: the skill or the strong hit, or null for a normal attack.
 function launch(game, hero, target, skill, wait = 0, id = null) {
   const { atk, critChance, critPower, critHeal } = heroStats(hero);
@@ -425,10 +451,13 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
     skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
     cracks: skill.cracks ?? 0, marks: !!skill.mark, freezes: !!skill.freeze, shatters: !!skill.shatters, critHeal: crit ? critHeal : 0,
   };
+  hit.venom = venomOf(hero, atk);
+  hit.poison = hit.venom ? skill.poison ?? 1 : 0;
+  hit.hexes = !!skill.hex;
   hit.wounds = crit && !!passive(hero, 'openWounds');
   const kind = CLASSES[hero.cls].shot;
   hit.pierce = kind && !hit.radius ? passive(hero, 'piercing') : null;
-  if (!kind) return land(game, target.id, target.x, hit);
+  if (!kind || skill.helper) return land(game, target.id, target.x, hit);
   game.shots.push({
     id: game.nextId++, owner: hero.cls, kind, speed: skill.speed ?? SHOT_SPEED, x: hero.x, fromX: hero.x, aimX: target.x, targetId: target.id, wait, hit,
   });
@@ -517,13 +546,56 @@ function burstIce(game, reached, damage) {
 }
 
 // After the damage and the burst, so all of this only counts from the next hit on.
-function leaveBehind(game, monster, { cracks, marks, freezes }) {
+function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, venom }) {
   const { id, x } = monster;
   if (crack(monster, cracks)) emit(game, { type: 'crack', monster: id, x, count: monster.cracks });
   if (freezes) freeze(monster);
+  if (poison) givePoison(game, monster, Array(poison).fill(venom));
+  if (hexes) {
+    hex(monster);
+    emit(game, { type: 'hex', monster: id, x });
+  }
   if (!marks) return;
   mark(monster);
   emit(game, { type: 'mark', monster: id, x });
+}
+
+// powers: see addPoison. stacks: how many there are now, also when there was no room for more.
+function givePoison(game, monster, powers) {
+  if (addPoison(monster, powers)) emit(game, { type: 'poison', monster: monster.id, x: monster.x, stacks: monster.poison.stacks });
+}
+
+// ---------- helpers ----------
+
+// The first one comes furthest ahead. A skill with a radius lands right before its target and hits everything around it.
+function callHelpers(game, hero, target, skill, id) {
+  const stats = heroStats(hero);
+  const dir = Math.sign(target.x - hero.x) || 1;
+  for (let i = 0; i < skill.count; i++) {
+    const x = skill.radius ? target.x - dir * Math.min(LANDS_BEFORE, Math.abs(target.x - hero.x)) : hero.x + dir * (HELPER_PLACE.room * (skill.count - i));
+    const helper = newHelper(game.nextId++, skill.helper, hero.cls, stats, x, dir, venomOf(hero, stats.atk));
+    game.helpers.push(helper);
+    emit(game, { type: 'call', hero: hero.cls, skill: id, helper: helper.id, kind: helper.kind, x });
+  }
+  const { stay, go } = makeRoom(game.helpers);
+  sendAway(game, (helper) => go.includes(helper), 'time');
+  game.helpers = stay;
+  if (skill.radius) launch(game, hero, target, skill, 0, id);
+}
+
+function helpersAct(game, dt) {
+  const front = Math.max(...standing(game).map((h) => h.x));
+  game.helpers.forEach((helper, place) => {
+    const target = nearest(game.monsters.filter((m) => m.hp > 0), helper.x);
+    if (!helperActs(helper, target, front, place, dt)) return;
+    emit(game, { type: 'helperattack', helper: helper.id, kind: helper.kind, x: helper.x, monster: target.id });
+    land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk, by: helper.owner, venom: helper.venom, poison: helper.venom ? 1 : 0 });
+  });
+}
+
+function sendAway(game, gone, why) {
+  for (const { id, kind, x } of game.helpers.filter(gone)) emit(game, { type: 'helpergone', helper: id, kind, x, why });
+  game.helpers = game.helpers.filter((helper) => !gone(helper));
 }
 
 // ---------- monsters ----------
@@ -537,6 +609,27 @@ function bleeds(game, monster, dt) {
   emit(game, { type: 'damage', monster: monster.id, amount: Math.round(lost), x: monster.x, bleed: true });
 }
 
+// Like bleeding: also when the witch has fallen, and nobody is healed by it.
+function poisoned(game, monster, dt) {
+  if (monster.hp <= 0) return;
+  const lost = poisonWorks(monster, dt);
+  if (!lost) return;
+  monster.hp -= lost;
+  emit(game, { type: 'poisontick', monster: monster.id, x: monster.x, amount: Math.round(lost) });
+}
+
+// Only to monsters that still stand, and they can only fall in a later step. So this never runs in circles.
+function poisonJumps(game, fallen) {
+  const powers = jumping(fallen);
+  if (!powers.length) return;
+  const { to, reach } = PASSIVES.slowVenom;
+  const away = (m) => Math.abs(m.x - fallen.x);
+  for (const m of game.monsters.filter((one) => away(one) <= reach).sort((a, b) => away(a) - away(b)).slice(0, to)) {
+    emit(game, { type: 'spread', x: fallen.x, to: m.x });
+    givePoison(game, m, powers);
+  }
+}
+
 function monsterActs(game, monster, dt) {
   if (monster.stunFor > 0) {
     monster.stunFor -= dt;
@@ -544,14 +637,14 @@ function monsterActs(game, monster, dt) {
   }
   dt *= paceOf(monster);
   monster.attackIn -= dt;
-  const heroes = standing(game).filter((h) => h.hp > 0);
-  const close = nearest(heroes, monster.x);
+  const foes = [...standing(game), ...game.helpers].filter((one) => one.hp > 0);
+  const close = nearest(foes, monster.x);
   if (!close) return;
 
   const away = Math.abs(close.x - monster.x);
   if (away > monster.touch) {
-    // Walk left. Only turn round if every hero is already behind.
-    monster.dir = heroes.some((h) => h.x <= monster.x) ? -1 : 1;
+    // Walk left. Only turn round if everybody is already behind.
+    monster.dir = foes.some((h) => h.x <= monster.x) ? -1 : 1;
     const room = roomAhead(game, monster);
     if (room > 0) {
       const speed = away > RUSH_UNTIL ? RUSH_SPEED : MONSTERS[monster.kind].speed;
@@ -564,6 +657,13 @@ function monsterActs(game, monster, dt) {
   if (close.x !== monster.x) monster.dir = Math.sign(close.x - monster.x);
   if (monster.attackIn > 0) return;
   monster.attackIn = MONSTERS[monster.kind].attackEvery;
+  const force = monster.atk * forceOf(monster);
+  if (close.kind) { // a helper: no shoes, no guard, no dodging
+    close.hp -= force;
+    emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
+    emit(game, { type: 'helperhurt', helper: close.id, x: close.x, amount: Math.round(force) });
+    return;
+  }
   // A dodged hit does nothing at all. No luck is used up by heroes who cannot dodge.
   const { dodge } = CLASSES[close.cls];
   if (dodge && game.random() < dodge) {
@@ -575,7 +675,7 @@ function monsterActs(game, monster, dt) {
   const guarded = close.guardFor > 0;
   const wall = passive(close, 'shieldWall');
   const onShield = !!wall && (guarded || game.random() < wall.chance); // no luck is used up without the passive, or on guard
-  const damage = monster.atk * (1 - heroStats(close).block) * (guarded ? 1 - close.guard : 1) * (onShield ? 1 - wall.block : 1);
+  const damage = force * (1 - heroStats(close).block) * (guarded ? 1 - close.guard : 1) * (onShield ? 1 - wall.block : 1);
   const held = holdBack(close, damage);
   close.hp -= damage - held;
   emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
@@ -609,6 +709,7 @@ function clearDefeated(game) {
     const exp = monsterExp(m.kind, game.stage);
     game.gold += Math.round(base.gold * grow);
     emit(game, { type: 'defeat', monster: m.id, kind: m.kind, x: m.x, dir: m.dir });
+    poisonJumps(game, m);
     dropFrom(game, m);
     fillChest(game, Math.round(exp));
     reward(game, exp, 0.5); // fallen heroes still learn a little: half EXP
@@ -683,6 +784,7 @@ function winStage(game) {
   game.cleared = Math.max(game.cleared, stage);
   game.wipes = 0;
   freshStart(game);
+  sendAway(game, () => true, 'time');
   game.clock = game.began = 0;
   emit(game, { type: 'stageclear', stage, time, newBest });
   game.fight = 0;

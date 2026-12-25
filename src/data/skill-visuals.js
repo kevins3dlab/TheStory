@@ -40,4 +40,12 @@ export const SKILL_VISUALS = {
   roar: { shape: 'roar', color: '236,212,165', accent: '255,250,232', life: 0.7, about: 'Rough rings of sound push everything back.' },
   recklessBlow: { shape: 'reckless', color: '222,40,50', accent: '255,214,180', life: 0.65, about: 'A red wedge crashes down and cracks the ground.' },
   redStorm: { shape: 'storm', color: '205,44,66', accent: '255,186,140', life: 0.85, about: 'A red whirlwind with the axe flashing in it.' },
+
+  // Witch: swamp green, plum and things that bubble
+  thornSpit: { shape: 'thorn', color: '122,176,62', accent: '236,206,250', life: 0.4, about: 'A long thorn with a plum tip sticks in the monster.' },
+  callToadlings: { shape: 'toads', color: '142,205,84', accent: '244,255,196', life: 0.8, about: 'Mushrooms shoot up in a circle, and toads hop out.' },
+  bubblingBrew: { shape: 'brew', color: '172,232,44', accent: '250,255,190', life: 0.9, about: 'A flask flies in a high arc and bursts into green foam.' },
+  heavyHex: { shape: 'hex', color: '178,92,214', accent: '255,214,250', life: 1, about: 'A big plum eye opens over the monster and presses it down.' },
+  boilOver: { shape: 'boil', color: '96,214,72', accent: '255,250,150', life: 0.8, about: 'Big bubbles swell up and burst.' },
+  oldCroaker: { shape: 'croak', color: '78,160,124', accent: '214,255,170', life: 0.9, shake: 1, about: 'A giant shadow, then the ground jumps in rings of mud.' },
 };

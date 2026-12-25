@@ -11,3 +11,5 @@ export const MARK = { more: 0.2, time: 8 };
 export const FREEZE = { time: 3 };
 export const CHILL = { slower: 0.4, time: 8 };
 export const SHATTER = { share: 1, boss: 1, reach: 80 };
+// HEX: less: how much less damage a hexed monster does, a boss too. It does not add up. time: seconds.
+export const HEX = { less: 0.25, time: 6 };

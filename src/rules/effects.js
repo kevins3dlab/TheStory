@@ -1,9 +1,9 @@
 // Armor, cracks in it, the mark of the archer, and ice. rules/combat.js decides when they happen.
-import { CHILL, CRACKS, FREEZE, MARK, SHATTER } from '../data/effects.js';
+import { CHILL, CRACKS, FREEZE, HEX, MARK, SHATTER } from '../data/effects.js';
 import { MONSTERS } from '../data/monsters.js';
 
 // How a monster starts a fight.
-export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false });
+export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false, hexFor: 0, poison: null });
 
 const fullArmor = (monster) => MONSTERS[monster.kind].armor ?? 0;
 // The part of every hit that the armor takes away right now.
@@ -23,6 +23,13 @@ export function crack(monster, count) {
 export function mark(monster) {
   monster.markedFor = MARK.time;
 }
+
+// Doing it again only starts the time again.
+export function hex(monster) {
+  monster.hexFor = HEX.time;
+}
+// The part of its damage that a monster does right now.
+export const forceOf = (monster) => (monster.hexFor > 0 ? 1 - HEX.less : 1);
 
 // Whole ice around a normal monster, which also dazes it. A boss only gets slower. Doing it again renews both.
 export function freeze(monster) {
@@ -51,6 +58,7 @@ export function fadeEffects(monster, dt) {
   monster.frozenFor = Math.max(0, monster.frozenFor - dt);
   monster.chilledFor = Math.max(0, monster.chilledFor - dt);
   monster.markedFor = Math.max(0, monster.markedFor - dt);
+  monster.hexFor = Math.max(0, monster.hexFor - dt);
   monster.cracksFor = Math.max(0, monster.cracksFor - dt);
   if (!monster.cracksFor) monster.cracks = 0;
 }
