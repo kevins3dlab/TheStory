@@ -52,7 +52,7 @@ The owner saw the leg of the rogue grow long at the end of the attack. The reaso
    - [x] The old drawings and the paper puppets are gone; only the Drowned Bell is still one, until part 5
 5. **The town and the raid:** all buildings with their levels, ground, walls and paths, the Drowned Bell and its hall.
    - [x] Drawn (2026-12-25): all 14 kinds of buildings, five levels each for the ones that work, the ruin of the Boss Gate and the scaffold (town.js, made with the tools in town-kit.js). Buildings for later are paler and have no light
-   - [x] The land (land.js): a clearing between woods and fields, with a road from the gate out into the world, because attackers come by land (owner). Paths find their way from the hall to every building by themselves, also after something was moved. Walls join, with small towers at corners and ends
+   - [x] The land (land.js): a clearing between woods and fields, open on every side, because attackers come by land and from anywhere (owner). Paths find their way from the hall to every building by themselves, also after something was moved. Walls join, with small towers at corners and ends
    - [x] The Drowned Bell (beast-bell.js) in all poses, with its shell and broken open, and the sunken hall (hall.js). No paper puppet is left
    - [x] The bar over a hero in the fight is only there below half HP (owner). The display under the fight always shows it
    - Measured: the picture of the kingdom is drawn again only when something changes, no longer every second of a long upgrade

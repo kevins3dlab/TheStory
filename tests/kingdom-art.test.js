@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDINGS, LAND } from '../src/data/kingdom.js';
+import { BUILDINGS } from '../src/data/kingdom.js';
 import { buildingAt, buildingOf, move, startLayout } from '../src/rules/kingdom.js';
 import { drawLand, pathsOf } from '../src/ui/hand/land.js';
 import { drawBuilding, tallOf } from '../src/ui/hand/town.js';
@@ -69,18 +69,6 @@ test('paths lead from the hall to every building, wherever they stand, and never
       const { x: bx, y: by } = layout[one], { size } = buildingOf(one);
       assert.ok(ends.some(([ex, ey]) => ex >= bx && ex <= bx + size && ey >= by && ey <= by + size), `${one} has a path`);
     }
-  }
-});
-
-test('a road leads from the gate out of the land, so attackers can walk in', () => {
-  const start = startLayout();
-  for (const [x, y] of [[start.gate.x, start.gate.y], [11, 3], [3, 11], [0, 0]]) {
-    const layout = move(start, 'gate', x, y);
-    const { road } = pathsOf(layout);
-    assert.ok(Math.max(...road[0][1]) > LAND + 5, 'it goes on outside');
-    const { x: gx, y: gy } = layout.gate;
-    assert.ok(road.flat().some(([a, b]) => a >= gx && a <= gx + 1 && b >= gy && b <= gy + 1), 'it begins at the gate');
-    for (const [a, b] of road.flat()) if (a % 1 && b % 1 && a < LAND && b < LAND) assert.equal(buildingAt(layout, a - 0.5, b - 0.5), null);
   }
 });
 

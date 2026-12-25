@@ -1,5 +1,5 @@
 // The land of the kingdom, painted by hand: a clearing between woods and fields, with flowers and paths from the Lantern Hall to every building.
-// A road leads from the gate out into the world, so whoever attacks can march up to the walls.
+// Open fields lie on every side, so whoever attacks can come from anywhere.
 // The paths find their own way, so they always fit to where the player has put the buildings.
 import { LAND } from '../../data/kingdom.js';
 import { buildingAt, buildingOf } from '../../rules/kingdom.js';
@@ -25,26 +25,7 @@ function search(starts, free) {
   return { cost, from };
 }
 
-// From the outer sides of the gate to the nearest edge in front, and on from there.
-function roadOf({ gate: { x, y } }, free) {
-  const FAR = LAND + 16;
-  if (x === LAND - 1) return [[[LAND, y + 0.5], [FAR, y + 0.5]]];
-  if (y === LAND - 1) return [[[x + 0.5, LAND], [x + 0.5, FAR]]];
-  const [first, edge] = free(x + 1, y) ? [key(x + 1, y), [x + 1, y + 0.5]] : [key(x, y + 1), [x + 0.5, y + 1]];
-  if (!free(...first.split(',').map(Number))) return [];
-  const { cost, from } = search([first], free);
-  const end = [...cost.keys()].find((k) => k.split(',').some((v) => Number(v) === LAND - 1)); // the first one found is the nearest
-  if (!end) return [];
-  const middle = (k) => k.split(',').map((v) => Number(v) + 0.5);
-  const [ex, ey] = middle(end);
-  const road = [[[ex, ey], ex > LAND - 1 ? [FAR, ey] : [ex, FAR]]];
-  for (let k = end; k !== first; k = from.get(k)) road.push([middle(k), middle(from.get(k))]);
-  road.push([edge, middle(first)]);
-  return road;
-}
-
-// Gives { at: Set of places with a path, steps: [[from, to]] between the middles of places, in places of the land,
-// road: the same kind of steps, from the gate out of the land }.
+// Gives { at: Set of places with a path, steps: [[from, to]] between the middles of places, in places of the land }.
 export function pathsOf(layout) {
   const free = (x, y) => x >= 0 && y >= 0 && x < LAND && y < LAND && !buildingAt(layout, x, y);
   const beside = (id) => { // the free places along its front sides first, then the others. Each with the point where the building starts
@@ -56,11 +37,10 @@ export function pathsOf(layout) {
     }
     return all.filter(([a, b]) => free(a, b)).sort((a, b) => a[4] - b[4]).map(([a, b, dx, dy, cost]) => ({ x: a, y: b, cost, edge: [a + 0.5 - dx * 0.5, b + 0.5 - dy * 0.5] }));
   };
-  const at = new Set(), steps = [], road = roadOf(layout, free);
-  for (const [a, b] of road) for (const [x, y] of [a, b]) if (x % 1 && y % 1 && free(x - 0.5, y - 0.5)) at.add(key(x - 0.5, y - 0.5)); // nothing grows on the road
+  const at = new Set(), steps = [];
   const start = beside('hall')[0];
-  if (!start) return { at, steps, road };
-  const town = new Set([key(start.x, start.y)]); // the road is no way between two buildings of the town: it may lie outside the walls
+  if (!start) return { at, steps };
+  at.add(key(start.x, start.y));
   steps.push([start.edge, [start.x + 0.5, start.y + 0.5]]);
   const { x: hx, y: hy } = layout.hall;
   const others = Object.keys(layout).filter((id) => id !== 'hall' && !buildingOf(id).wall)
@@ -68,17 +48,16 @@ export function pathsOf(layout) {
   for (const id of others) {
     const goals = beside(id);
     if (!goals.length) continue;
-    const { cost, from } = search([...town], free);
+    const { cost, from } = search([...at], free);
     const goal = goals.filter((g) => cost.has(key(g.x, g.y))).sort((a, b) => cost.get(key(a.x, a.y)) + a.cost - cost.get(key(b.x, b.y)) - b.cost)[0];
     if (!goal) continue; // walled in
     steps.push([goal.edge, [goal.x + 0.5, goal.y + 0.5]]);
-    for (let k = key(goal.x, goal.y); !town.has(k); k = from.get(k)) {
-      town.add(k);
+    for (let k = key(goal.x, goal.y); !at.has(k); k = from.get(k)) {
+      at.add(k);
       steps.push([k, from.get(k)].map((one) => one.split(',').map((v) => Number(v) + 0.5)));
     }
   }
-  for (const k of town) at.add(k);
-  return { at, steps, road };
+  return { at, steps };
 }
 
 // view: { half, at(x, y, z), width, height } from kingdom-page.js. moving: a building is being moved, so the places can be seen and nothing stands around.
@@ -105,7 +84,7 @@ export function drawLand(ctx, view, layout, moving = false) {
   ctx.fillStyle = '#5fa552';
   ctx.fillRect(...box);
   spots(70, () => [box[0] + q() * box[2], box[1] + q() * box[3]], 'rgba(126,190,92,.4)', 'rgba(50,124,78,.35)');
-  const { at, steps, road } = pathsOf(layout);
+  const { at, steps } = pathsOf(layout);
   const pave = (ways) => {
     flat(() => {
       const way = new Path2D(ways.map(([a, b]) => `M${a.join(' ')} L${b.join(' ')}`).join(' '));
@@ -124,7 +103,7 @@ export function drawLand(ctx, view, layout, moving = false) {
     }
   };
 
-  woods(ctx, box, road);
+  woods(ctx, box);
   const haze = ctx.createLinearGradient(0, box[1], 0, box[1] + box[3]); // softens the woods, so the town stands out
   haze.addColorStop(0, 'rgba(150,206,190,.72)'); haze.addColorStop(0.45, 'rgba(104,172,134,.5)'); haze.addColorStop(1, 'rgba(96,166,84,.25)');
   ctx.fillStyle = haze;
@@ -155,7 +134,7 @@ export function drawLand(ctx, view, layout, moving = false) {
   }
 
   // ---------- the paths ----------
-  pave(moving ? road.slice(0, 1) : [...road, ...steps]);
+  if (!moving) pave(steps);
 
   if (moving) { // every place can be seen
     let grid = '';
@@ -182,17 +161,14 @@ export function drawLand(ctx, view, layout, moving = false) {
   ctx.restore();
 }
 
-// Dense behind the clearing, and only here and there in front, where the road comes in.
-function woods(ctx, box, road) {
-  const [[, [rx, ry]] = [0, [0, 0]]] = road; // where the road goes to
+// Dense behind the clearing, and only here and there in front.
+function woods(ctx, box) {
   const r = random(97);
   for (let sum = -26; sum < LAND * 2 + 22; sum++) for (let x = sum - 34; x <= 34; x++) {
     const y = sum - x, [grows, size, kind] = [r(), 0.85 + r() * 0.35, r()];
     if (x >= -2 && y >= -2 && x <= LAND + 3 && y <= LAND + 3) continue; // no tree reaches over the clearing
     const sx = (x - y) * U, sy = ((x + y) / 2 + 0.5) * U;
     if (sx < box[0] - 15 || sx > box[0] + box[2] + 15 || sy < box[1] || sy > box[1] + box[3] + 8) continue;
-    const off = rx > ry ? y + 0.5 - ry : x + 0.5 - rx;
-    if (off > -1.6 && off < 3.6 && Math.max(x, y) >= LAND) continue; // the road stays free
     if (grows < (x < 0 || y < 0 ? 0.5 : 0.2)) tree(ctx, x, y, kind < 0.5, size);
   }
 }
