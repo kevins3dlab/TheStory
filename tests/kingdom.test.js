@@ -443,3 +443,60 @@ test('a wall that is tapped: move it, its whole row, or take it away', (t) => {
   part('kingdom-take').onclick();
   assert.deepEqual([layout().walls.length, text('name'), part('kingdom-take').hidden], [3, 'Lantern Hall', true]);
 });
+
+test('a drag that is stopped moves nothing afterwards, and Escape does not close the page then', (t) => {
+  const { layout, part, tap, finger, at, key, text } = setup(t);
+  const begin = () => { finger('down', at(15.5, 15.5, 2.5)); finger('move', at(16.5, 17.5, 2.5)); };
+  const end = () => { finger('move', at(17.5, 18.5, 2.5)); finger('up', at(17.5, 18.5, 2.5)); };
+  tap(15.5, 15.5, 2.5);
+  begin();
+  assert.ok(key('Escape').defaultPrevented);
+  assert.match(text('say'), /stays where it was/);
+  end();
+  assert.deepEqual(layout(), startLayout());
+  tap(15.5, 15.5, 2.5);
+  part('kingdom-move').onclick();
+  begin();
+  key('Escape');
+  end();
+  assert.deepEqual(layout(), startLayout());
+  for (const press of ['kingdom-walls', 'kingdom-back', 'kingdom-undo', 'kingdom-move']) {
+    if (press !== 'kingdom-undo') { tap(15.5, 15.5, 2.5); begin(); }
+    part(press).onclick();
+    end();
+    assert.deepEqual(layout(), startLayout(), press);
+    key('Escape');
+  }
+  tap(15.5, 15.5, 2.5);
+  begin();
+  part('kingdom-page').hidden = true;
+  end();
+  assert.deepEqual(layout(), startLayout(), 'the page was closed in the middle');
+});
+
+test('the wall tool: the top of a wall is that wall, and it can be chosen with keys alone', (t) => {
+  const { layout, part, tap, key, text } = setup(t);
+  part('kingdom-walls').onclick();
+  for (const [i, up] of [0, 0.4, 0.8, 1].entries()) {
+    tap(16.5, 13.5, up + 0.02);
+    assert.deepEqual([layout().walls.length, text('say')], [8, '1 piece taken back, 52 left.'], `${up}`);
+    part('kingdom-undo').onclick();
+    assert.equal(layout().walls.length, 9, `${i}`);
+  }
+  key('ArrowUp');
+  assert.equal(part('kingdom-this').hidden, true);
+  for (let i = 0; i < 4; i++) key('ArrowDown');
+  for (let i = 0; i < 2; i++) key('ArrowRight');
+  assert.match(text('say'), /^A wall/);
+  part('kingdom-this').onclick();
+  assert.deepEqual([text('name'), part('kingdom-row').hidden, part('kingdom-this').hidden], ['Wall', false, true]);
+});
+
+test('a damaged town never breaks the game', () => {
+  let deep = [];
+  for (let i = 0; i < 20000; i++) deep = [deep];
+  for (const x of [{ toString: 1, valueOf: 1 }, deep, 'a', null, NaN]) assert.deepEqual(mendLayout({ hall: { x, y: 5 } }, 60), startLayout());
+  const { walls, ...places } = startLayout();
+  for (const odd of [undefined, 7, {}]) assert.deepEqual(mendLayout({ ...places, walls: odd }, 60), { ...places, walls: [] }, 'nothing moves');
+  assert.deepEqual(mendLayout(places, 60), { ...places, walls: [] });
+});

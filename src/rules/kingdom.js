@@ -96,8 +96,9 @@ export function isLayout(raw) {
 // Now the old land is the middle of the new one.
 const BY = 6;
 function widen(raw) {
-  if (Array.isArray(raw?.walls) || typeof raw?.hall !== 'object') return raw;
-  const at = (id) => [Number(raw[id]?.x) + BY, Number(raw[id]?.y) + BY];
+  if (typeof raw !== 'object' || raw === null || 'walls' in raw || BUILDINGS.some(({ id }) => [raw[id]?.x, raw[id]?.y].some((n) => Number.isInteger(n) && n >= LAND / 2))) return raw; // it is a new one
+  const by6 = (n) => (Number.isInteger(n) ? n + BY : null); // anything else is damaged
+  const at = (id) => [by6(raw[id].x), by6(raw[id].y)];
   const old = ['wall1', 'wall2', 'wall3', 'wall4', 'wall5', 'wall6', 'wall7', 'wall8', 'wall9', 'gate'].filter((id) => raw[id]);
   return { ...Object.fromEntries(BUILDINGS.filter(({ id }) => raw[id]).map(({ id }) => [id, { x: at(id)[0], y: at(id)[1] }])), walls: old.map(at) };
 }

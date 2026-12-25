@@ -100,7 +100,7 @@ function cleanKingdom(saved, now, items) {
     out.camps[good] = whole(saved.camps?.[good], 0, campHolds(out, good), 0);
   }
   out.work = cleanWork(saved.work, out, now);
-  out.layout = mendLayout(saved.layout, wallsAllowed(out.levels));
+  out.layout = mendLayout(saved.layout, wallsAllowed(Number.isInteger(levels.hall) ? out.levels : { hall: buildingOf('hall').levels.length })); // a lost level must not cost walls
   return out;
 }
 

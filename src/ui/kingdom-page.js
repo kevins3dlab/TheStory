@@ -37,6 +37,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   let ghost = null; // the place that is looked at, { x, y }
   let taking = false; // while building walls: take them away instead
   let line = null; // while a finger draws a wall: its places
+  let drag = null; // what one finger does: { kind: 'look', 'thing' or 'line', from, last, moved, grab }
   let steps = []; // the layouts before the last changes
   let view = null;
   let labels = [];
@@ -74,6 +75,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     $('kingdom-row').hidden = !!mode || chosen !== 'wall' || rowOf(layoutNow(), ...picked[0]).length <= picked.length;
     $('kingdom-take').hidden = !!mode || chosen !== 'wall';
     $('kingdom-taking').hidden = !walls;
+    showPick();
     $('kingdom-taking').setAttribute('aria-pressed', taking);
     $('kingdom-walls').setAttribute('aria-pressed', walls);
     setText($('kingdom-walls'), `Walls: ${wallsLeft()} left`);
@@ -88,6 +90,9 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     drawn = '';
   }
 
+  // On a wall, the wall tool can hand it over to be moved. So this works without a mouse too.
+  function showPick() { $('kingdom-this').hidden = mode !== 'walls' || !ghost || !hasWall(layoutNow(), ghost.x, ghost.y); }
+
   // Every change of the places goes through here, so it can be taken back.
   function change(layout) {
     steps = [...steps.slice(1 - UNDO), layoutNow()];
@@ -98,7 +103,9 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     if (!steps.length) return;
     onLayout(steps.pop());
     changed = performance.now();
-    if (mode === 'move') stop();
+    const walls = mode === 'walls';
+    stop();
+    if (walls) mode = 'walls';
     if (chosen === 'wall') {
       picked = picked.filter((at) => hasWall(layoutNow(), ...at));
       if (!picked.length) chosen = 'hall';
@@ -109,7 +116,8 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   }
 
   function choose(id, at) {
-    [mode, ghost, held, chosen, picked] = ['', null, false, id, id === 'wall' ? [at] : []];
+    stop();
+    [held, chosen, picked] = [false, id, id === 'wall' ? [at] : []];
     show();
     say(`${buildingOf(id).name} chosen.`);
   }
@@ -135,12 +143,14 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     const next = mode === 'walls' ? keepOnLand('wall', x, y) : keep(x, y);
     if (ghost && next.x === ghost.x && next.y === ghost.y) return;
     ghost = next;
+    showPick();
     if (mode === 'walls') return say(`${hasWall(layoutNow(), ghost.x, ghost.y) ? 'A wall' : inTheWay(layoutNow(), 'wall', ghost.x, ghost.y) ? `Not free, ${buildingOf(inTheWay(layoutNow(), 'wall', ghost.x, ghost.y)).name} is here` : 'Free'}: ${placeWords(ghost)}.`);
     const other = blocker(ghost);
     say(`${other ? `Not free, ${buildingOf(other).name} is here` : 'Free'}: ${placeWords(ghost)}.`);
   }
 
-  function stop() { [mode, ghost, line] = ['', null, null]; }
+  // Also ends what a finger is doing, so nothing moves after it was cancelled.
+  function stop() { [mode, ghost, line, drag] = ['', null, null, null]; }
   function endMove(words) {
     const byButton = !!mode;
     stop();
@@ -171,7 +181,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
 
   function startWalls() {
     if (mode === 'walls') return finish();
-    if (mode) stop();
+    stop();
     mode = 'walls';
     [chosen, picked, taking, held] = [chosen === 'wall' ? 'hall' : chosen, [], false, false];
     show();
@@ -203,12 +213,18 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   // ---------- fingers, mouse and wheel ----------
 
   const fingers = new Map(); // where each one is, by its pointerId
-  let drag = null; // what one finger does: { kind: 'look', 'thing' or 'line', from, last, moved, grab }
   let pinching = false;
 
   const placeAt = ([px, py]) => { const at = toLand(view, px, py); return at.every((n) => n >= 0 && n < LAND) ? at : null; };
+  // The piece of wall that is seen there, or else the place on the ground. A wall is about one place high, so the finger is taken to be on its middle.
+  function cellAt(at) {
+    const [x, y] = toLand(view, at[0], at[1] + view.half * 0.55).map(Math.floor);
+    if (hasWall(layoutNow(), x, y)) return { x, y };
+    const place = placeAt(at);
+    return place && { x: Math.floor(place[0]), y: Math.floor(place[1]) };
+  }
   // With the building in the middle of it.
-  const centred = ([x, y]) => { const { size } = buildingOf(mode === 'walls' ? 'wall' : chosen); return [x - size / 2, y - size / 2]; };
+  const centred = ([x, y]) => { const { size } = buildingOf(chosen); return [x - size / 2, y - size / 2]; };
   const zoom = (by, ...at) => { const before = view.half; view = zoomed(view, by, ...at); if (view.half !== before) changed = performance.now(); return view.half !== before; };
 
   // On the chosen one, or on the place it would go to.
@@ -222,11 +238,11 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   }
 
   function tap(at) {
-    const place = placeAt(at);
+    const place = mode === 'walls' ? cellAt(at) : placeAt(at);
     if (mode && !place) return say('That is not on the land.');
     if (mode === 'walls') {
       ghost = null;
-      return workAt({ x: Math.floor(place[0]), y: Math.floor(place[1]) });
+      return workAt(place);
     }
     if (mode) {
       look(...centred(place));
@@ -254,19 +270,19 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     if (fingers.size > 1) { letGo(); pinching = true; return; }
     drag = { kind: 'look', from: at, last: at, moved: false, still: event.button > 0 };
     if (event.button > 0) return;
-    const place = placeAt(at);
-    if (mode === 'walls') { if (place) drag.kind = 'line'; } else if ((mode || held) && onChosen(at)) {
+    if (mode === 'walls') { if (cellAt(at)) drag.kind = 'line'; } else if ((mode || held) && onChosen(at)) {
       const [x, y] = toLand(view, ...at), from = ghost ?? chosenAt();
       Object.assign(drag, { kind: 'thing', grab: [x - from.x, y - from.y] });
     }
   });
 
   canvas.addEventListener('pointermove', (event) => {
-    if (!view || !game) return;
+    if (!view || !game || root.hidden) return;
     const at = [event.offsetX, event.offsetY];
     if (!fingers.has(event.pointerId)) { // a mouse without a button: it shows the place first
-      const place = mode && event.pointerType === 'mouse' && placeAt(at);
-      if (place) look(...centred(place));
+      if (!mode || event.pointerType !== 'mouse') return;
+      const place = mode === 'walls' ? cellAt(at) : placeAt(at);
+      if (place) look(...(mode === 'walls' ? [place.x, place.y] : centred(place)));
       return;
     }
     const before = [...fingers.values()].slice(0, 2);
@@ -287,16 +303,16 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     drag.moved = true;
     if (drag.kind === 'look') view = panned(view, at[0] - drag.last[0], at[1] - drag.last[1]);
     else if (drag.kind === 'thing') { const [x, y] = toLand(view, ...at); look(x - drag.grab[0], y - drag.grab[1]); } else {
-      const cell = (where) => { const { x, y } = keepOnLand('wall', ...toLand(view, ...where).map((n) => n - 0.5)); return [x, y]; };
+      const first = drag.first ??= cellAt(drag.from), last = keepOnLand('wall', ...toLand(view, ...at).map((n) => n - 0.5));
       ghost = null;
-      line = lineOf(cell(drag.from), cell(at));
+      line = lineOf([first.x, first.y], [last.x, last.y]);
       drawn = '';
     }
     drag.last = at;
   });
 
   canvas.addEventListener('pointerup', (event) => {
-    if (!fingers.delete(event.pointerId)) return;
+    if (!fingers.delete(event.pointerId) || root.hidden) return; // the page may have been closed in the middle of it
     if (pinching) { pinching = fingers.size > 0; return; } // the last finger of a pinch does nothing more
     if (!drag) return;
     const { kind, moved, still } = drag;
@@ -334,14 +350,21 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   $('kingdom-taking').onclick = () => { taking = !taking; show(); say(taking ? 'Drag over walls to take them back.' : `${pieces(wallsLeft())} left.`); };
   $('kingdom-row').onclick = () => {
     const row = rowOf(layoutNow(), ...picked[0]);
+    stop();
     picked = [picked[0], ...row.filter((at) => !same(at, picked[0]))];
     held = true;
     show();
     $('kingdom-name').focus({ preventScroll: true });
     say(`${pieces(picked.length)} chosen. Drag them, or press Move.`);
   };
+  $('kingdom-this').onclick = () => {
+    choose('wall', [ghost.x, ghost.y]);
+    held = true;
+    $('kingdom-name').focus({ preventScroll: true });
+  };
   $('kingdom-take').onclick = () => {
     const places = picked;
+    stop();
     [chosen, picked, held] = ['hall', [], false];
     work(places, true);
     $('kingdom-name').focus({ preventScroll: true });
@@ -358,6 +381,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   });
 
   $('kingdom-move').onclick = () => {
+    stop();
     [mode, ghost] = ['move', { ...chosenAt() }];
     show();
     $('kingdom-put').focus({ preventScroll: true });
@@ -385,6 +409,10 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   root.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.repeat) return event.preventDefault(); // held a little long, on Move or on Put here
     if (event.altKey || event.ctrlKey || event.metaKey || !view) return;
+    if (event.key === 'Escape' && !mode && ghost) { // a building in the middle of a drag
+      event.preventDefault();
+      return finish();
+    }
     if (!mode) {
       if (document.activeElement !== canvas) return;
       if (LOOK[event.key]) view = panned(view, ...LOOK[event.key]);
