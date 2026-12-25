@@ -65,16 +65,28 @@ export const crown = (p, x, y, s, turn, gem = PETAL) => p.at(x, y, turn, () => {
   p.cel('M-12 0 L-14.500 -13 L-7 -7 L-5 -17 L0 -8.500 L5 -17 L7 -7 L14.500 -13 L12 0 C5 2.500 -5 2.500 -12 0 Z', GOLD, { sh: 'M1 -18 L16 -16 V4 H-2 L4 -4 Z M-13 -1.500 C-4 1 4 1 13 -1.500 V4 H-13 Z', hi: 'M-10.500 -8 L-7.500 -5.500 L-8 -2 L-10 -2.500 Z' });
   p.cel('M0 -6 L3 -2.700 L0 .6 L-3 -2.700 Z', gem, { w: 0.800, hi: 'M-1.500 -2.900 L0 -4.800 L.3 -2.900 Z' });
 }, s);
-// An arm from the body to a hand, with two bones of a fixed length (bone), so it never stretches. It is drawn before the body, so it grows out of it.
-export const arms = []; // for the test: how far each hand is away, and how far the bones reach
-export const link = (p, x1, y1, x2, y2, w, cols, bone) => {
-  arms.push([Math.hypot(x2 - x1, y2 - y1), bone * 2]);
+// An arm from the body to a hand. It is drawn before the body, so it grows out of it.
+// reaches: how far it comes. For the last part it stretches a little and gets thinner, by a fifth at most, so a strike looks alive.
+export const GIVE = 1.2;
+export const arms = []; // for the test: how far each hand is away, and how long the arm is at rest
+export const link = (p, x1, y1, x2, y2, w, cols, reaches) => {
+  const away = Math.hypot(x2 - x1, y2 - y1);
+  const rest = reaches / GIVE;
+  arms.push([away, rest]);
   if (arms.length > 200) arms.length = 0;
+  const give = Math.min(GIVE, Math.max(1, away / (rest - 0.2)));
+  const bone = rest * give / 2;
   const [elbow, hand] = reach([x1, y1], [(x1 + x2) / 2, Math.max(y1, y2) + 20], [x2, y2], bone, bone);
   const d = `M${x1} ${y1} Q${elbow[0]} ${elbow[1]} ${hand[0]} ${hand[1]}`;
-  p.line(d, cols[0], w + 2.6); p.line(d, cols[2], w); p.at(0, -w * 0.18, 0, () => p.line(d, cols[3], w * 0.55));
+  const thick = w / Math.sqrt(give);
+  p.line(d, cols[0], thick + 2.6); p.line(d, cols[2], thick); p.at(0, -w * 0.18, 0, () => p.line(d, cols[3], thick * 0.55));
 };
 export const claws = (p, x, y, s, turn, cols, n = 3) => p.at(x, y, turn, () => { for (let i = 0; i < n; i++) p.cel(`M${-6 + i * 4} 1 L${-8.500 + i * 4} 8 L${-2.500 + i * 4} 2 Z`, BONE, { w: 0.900 }); ball(p, 0, 0, 6.500, cols); }, s);
 export const leaf = (p, x, y, s, turn, cols = LEAF) => p.at(x, y, turn, () => p.cel('M0 0 C-7 -5 -7 -14 0 -21 C7 -14 7 -5 0 0 Z', cols, { sh: 'M0 0 V-22 H9 V1 Z', inside: () => p.line('M0 0 V-16', cols[1], 1) }), s);
 export const spines = (p, list, cols) => { for (const [x, y, l, w, a] of list) p.at(x, y, a, () => p.cel(`M${-w} 2 L0 ${-l} L${w} 2 Z`, cols, { sh: `M.6 3 V${-l - 1} L${w + 2} 3 Z`, hi: `M${-w * 0.5} -1 L-.5 ${-l * 0.7} L-.2 -1 Z` })); };
 export const press = (p, m, draw, x = 0) => p.at(x, 0, m.lean, draw, 1 + m.sq * 0.012, 1 - m.sq * 0.022);
+// The wing of a bat. up: how far it is raised, flip: -1 for the other side.
+export const wing = (p, x, y, up, flip, cols, inner, s = 1) => p.at(x, y, 0, () => {
+  p.cel(`M0 0 C8 ${-12 - up} 18 ${-20 - up * 1.300} 33 ${-19 - up * 1.500} C35 ${-10 - up} 35 ${-2 - up * 0.600} 31 ${7 - up * 0.300} C28 ${1 - up * 0.300} 25 0 21.500 ${9 - up * 0.200} C19 3 15 3 12 10 C9 6 5 5 1 7 Z`, inner, { sh: `M0 2 C12 ${-8 - up} 22 ${-13 - up} 34 ${-13 - up * 1.300} L30 ${-19 - up * 1.500} C18 ${-20 - up * 1.300} 8 ${-12 - up} 0 -2 Z M20 0 L36 -4 V14 H16 Z`, inside: () => p.line(`M33 ${-19 - up * 1.500} C28 -12 23 -2 21.500 8 M33 ${-19 - up * 1.500} C22 -13 14 -3 12 9`, cols[0], 1.200) });
+  p.cel(`M-1 1 C7 ${-13 - up} 17 ${-22 - up * 1.300} 33 ${-21 - up * 1.500} L36 ${-27 - up * 1.500} L38 ${-18 - up * 1.500} C24 ${-18 - up * 1.300} 10 ${-9 - up} 3 4 Z`, cols, { hi: `M6 ${-10 - up} C12 ${-16 - up} 18 ${-18 - up * 1.200} 24 ${-19 - up * 1.300} L23 ${-18 - up * 1.300} C16 ${-15 - up} 12 ${-12 - up} 8 -7 Z` });
+}, flip * s, s);

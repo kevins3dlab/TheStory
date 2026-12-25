@@ -6,15 +6,14 @@ import { MONSTERS } from '../data/monsters.js';
 import { maxHp, RAID_CHOICE, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { rageOf } from '../rules/levels.js';
 import { areaName, areaOf, stageName } from '../rules/stages.js';
-import { drawEmberWood, drawEmberWoodFront } from './area-scenes.js';
 import { drawHall } from './backdrop.js';
 import { drawIceBlock, drawJaws, drawShelterArc, drawSpark, drawSplinter, drawStar } from './hand/props.js';
 import { hoop, spike } from './hand/brushes.js';
 import { RAMPS } from './hand/skills.js';
 import { bubble, drop, MORE_RAMPS } from './hand/skills-more.js';
+import { drawEmber, drawEmberFront, forgetEmber } from './hand/ember.js';
 import { drawForest, drawForestFront, forgetForest } from './hand/forest.js';
 import { drawMeadow, drawMeadowFront, forgetMeadow } from './hand/meadow.js';
-import './monster-sprites.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
 import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, forgetPictures, glow, tidyPictures } from './sprites.js';
 
@@ -65,12 +64,13 @@ const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [42, -34], hunter: [
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
 
 // What is behind and in front of the fight in each area.
-const SCENES = [[drawForest, drawForestFront], [drawMeadow, drawMeadowFront], [drawEmberWood, drawEmberWoodFront]];
+const SCENES = [[drawForest, drawForestFront], [drawMeadow, drawMeadowFront], [drawEmber, drawEmberFront]];
 
 function tidy(game) {
   tidyPictures();
   if (areaOf(game.stage) !== 1) forgetForest();
   if (areaOf(game.stage) !== 2) forgetMeadow();
+  if (areaOf(game.stage) !== 3) forgetEmber();
 }
 
 export function createFightView(canvas) {
@@ -505,7 +505,7 @@ export function createFightView(canvas) {
       ctx.rotate(-0.16 * slip);
     }
     castGlow(pose);
-    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : cast, flash: flash * 0.6, look });
+    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : cast, flash: flash * 0.6, look, calm: lessMotion.matches });
     ctx.restore();
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
     if (hero.shield) drawLight(hero.shield);
@@ -670,7 +670,7 @@ export function createFightView(canvas) {
     ctx.scale(-monster.dir, hiding > 0 ? 0.72 : 1);
     lying[down ? 'add' : 'delete'](monster.id);
     if (down) tipOver(size, Math.min(1, (down.downAll - down.downFor) / 0.3, down.downFor / 0.4)); // lies there, and gets up in the last moment
-    drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * (monster.boss ? 0.35 : 0.75), ringing: monster.ringing ? 1 - monster.ringing.left / monster.ringing.all : 0, shell: !!monster.shell, open: monster.openFor > 0 });
+    drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, calm: lessMotion.matches, flash: flash * (monster.boss ? 0.35 : 0.75), ringing: monster.ringing ? 1 - monster.ringing.left / monster.ringing.all : 0, shell: !!monster.shell, open: monster.openFor > 0 });
     ctx.restore();
     if (hiding > 0) drawShelter(size);
     if (monster.chilledFor > 0) glow(ctx, 0, -size / 2, size * 0.75, 0.55, '120,205,255');

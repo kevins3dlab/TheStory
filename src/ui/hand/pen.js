@@ -10,7 +10,7 @@ export function pen(ctx,{lw=1.15}={}){ctx.lineJoin=ctx.lineCap='round';
    ctx.fillStyle=b;ctx.fill(q);ctx.save();ctx.clip(q);if(sh)p.fill(sh,s);if(deep)p.fill(deep,de);if(hi)p.fill(hi,l);inside?.();ctx.restore()},
   at(x,y,a,f,sx=1,sy=sx){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(sx,sy);f();ctx.restore()},
  };return p}
-// Two bones of a fixed length. The hand or foot comes as close to the wanted place as the bones reach, so nothing ever stretches. mid only says to which side it bends.
+// Two bones of a fixed length. The hand or foot comes as close to the wanted place as the bones reach, so no limb gets longer than it is. mid only says to which side it bends.
 export function reach(a,mid,h,l1,l2){let x=h[0]-a[0],y=h[1]-a[1];const far=Math.hypot(x,y)||1,d=Math.min(Math.max(far,Math.abs(l1-l2)+2),l1+l2-.2);x/=far;y/=far;
  const along=(l1*l1-l2*l2+d*d)/(2*d),up=Math.sqrt(Math.max(0,l1*l1-along*along)),side=Math.sign((mid[1]-a[1])*x-(mid[0]-a[0])*y)||1;
  return[[a[0]+x*along-y*up*side,a[1]+y*along+x*up*side],[a[0]+x*d,a[1]+y*d]]}

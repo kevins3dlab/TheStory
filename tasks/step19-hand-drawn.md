@@ -16,10 +16,11 @@ The drawings of the sample are kept in docs/art-sample. They are our own, nothin
 8. The face stands out (owner, 2026-12-25). The head is a shape of its own with a dark line all around, chin included, and it is in front of scarf, collar and shoulders. Plenty of plain bright skin, eyes low and far apart, a small mouth. Hair, hats and helmets frame the face and cast only a thin shadow. No weapon or arm in front of it. The same goes for the faces of monsters and bosses.
 9. Gear is what makes them cool (owner, 2026-12-25). Weapons nearly as long as the hero, with an outline nobody mixes up. Dark armor with bright edges and one glowing colour for each hero. Layers and points on shoulders, torn capes and scarves that move. Eyes with a sharp upper lid. Gold only as an edge or on one main piece. All designs are our own.
 
-## Limbs: nothing stretches, nothing comes off
+## Limbs: nothing stretches too far, nothing comes off
 The owner saw the leg of the rogue grow long at the end of the attack. The reason: the pose said where the foot goes, and the leg was drawn as long as needed.
-- Arms, legs, wings, necks and tails have bones of a fixed length. A foot or hand comes as close as the bones reach, and no further. A far strike is made by moving the whole body.
-- A test goes through every pose of every hero, monster, boss and helper and fails when a bone changes its length or a limb leaves its joint.
+- A little stretch is good (owner, 2026-12-25): it looks alive, and not stuck or like a paper cut-out. Bodies breathe, crouch and stretch by up to 16 percent (life.js), the arms of monsters by up to a fifth. Only too much is wrong.
+- Apart from that, arms, legs, wings, necks and tails have bones of a fixed length. A foot or hand comes as close as the bones reach, and no further. A far strike is made by moving the whole body.
+- A test goes through every pose of every hero, monster, boss and helper and fails when a limb gets too long or leaves its joint.
 - Weapons never go through a body (owner, 2026-12-25, about the dagger at the end of the attack). In every pose the hand and the weapon can be seen, or it is clear that they are behind the body, and nothing covers the face.
 - For every character a sheet with all poses is looked at, large and one by one, before it goes live.
 
@@ -43,8 +44,12 @@ The owner saw the leg of the rogue grow long at the end of the attack. The reaso
    - [x] Drawn (2026-12-25): Mud Crab, Marsh Heron, Bog Snail and the 10 bosses (beasts-meadow.js, shared parts in beast-kit.js), each boss with something of its own: Pinch under a boat, Lady Longleg with a fan tail and a hat, Slow Hilda with her cottage, The Deep Puddle with a light to lure you, Two-Claw Tom with an eye patch, The Grey Fisher with rod and straw hat, Rain Baron with a cloud for a wig, The Moving Hill with a tower on its back, Storm Heron on a thunder cloud, Bogmaw with a swallowed lantern post
    - [x] The meadow at sunrise (meadow.js): drowned houses, windmills that turn, willows, a path of planks. What all painted backgrounds share is in scenery.js
    - [x] The old drawings of these monsters are gone
-   - [x] Arms of all monsters and bosses have bones of a fixed length now, with a test
+   - [x] Arms of all monsters and bosses keep their length, up to a fifth, with a test
 4. **Ember Wood:** three new kinds of monsters, 10 bosses, the background.
+   - [x] Drawn (2026-12-25): Ash Cub, Tarling, Coal Beetle and the 10 bosses (beasts-ember.js), each with something of its own: Ash Nose with a red scarf, Black Bubble in its pot, Furnace Wing as a flying stove, Anvil with an anvil on its back, The Smoulder out of a camp fire, Burning Pitch in a barrel, The Red Swarm above its small bats, Iron Shell with a lance, Nine Embers with nine tails, The Cinder Stag with burning antlers
+   - [x] The wood at dusk (ember.js): burnt trees that still glow, kilns, fire baskets, sparks on the wind
+   - [x] Everybody breathes, crouches, stretches into a strike and gives way when hit (life.js)
+   - [x] The old drawings and the paper puppets are gone; only the Drowned Bell is still one, until part 5
 5. **The town and the raid:** all buildings with their levels, ground, walls and paths, the Drowned Bell and its hall.
 6. **Menus:** login, fight screen, Heroes, Bag, Map, Upgrades, Kingdom. Frames, buttons, bars, and icons for gear, passives and the menu. Text stays large and easy to read.
 

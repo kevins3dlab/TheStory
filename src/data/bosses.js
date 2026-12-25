@@ -60,16 +60,16 @@ export const BOSSES = {
   stormHeron: boss('Storm Heron', 165, 'slam', { atk: 17.5 }),
   bogmaw: boss('Bogmaw', 150, 'swarm', { hp: 340, atk: 17, small: 'small' }),
 
-  ashNose: boss('Ash Nose', 121, 'quick', QUICK),
-  blackBubble: boss('Black Bubble', 123, 'mend'),
-  furnaceWing: boss('Furnace Wing', 160, 'rage', RAGES),
-  anvil: boss('Anvil', 130, 'hide', HIDES),
-  theSmoulder: boss('The Smoulder', 136, 'calls', { ...CALLS, small: 'small' }),
-  burningPitch: boss('Burning Pitch', 153, 'slam', SLAMS),
+  ashNose: boss('Ash Nose', 142, 'quick', QUICK),
+  blackBubble: boss('Black Bubble', 141, 'mend'),
+  furnaceWing: boss('Furnace Wing', 172, 'rage', RAGES),
+  anvil: boss('Anvil', 147, 'hide', HIDES),
+  theSmoulder: boss('The Smoulder', 152, 'calls', { ...CALLS, small: 'small' }),
+  burningPitch: boss('Burning Pitch', 170, 'slam', SLAMS),
   redSwarm: boss('The Red Swarm', 165, 'calls', { ...CALLS, small: 'fast' }),
-  ironShell: boss('Iron Shell', 127, 'armor', THICK),
-  nineEmbers: boss('Nine Embers', 148, 'rage', RAGES),
-  cinderStag: boss('The Cinder Stag', 165, 'heat', { atk: 20 }),
+  ironShell: boss('Iron Shell', 134, 'armor', THICK),
+  nineEmbers: boss('Nine Embers', 165, 'rage', RAGES),
+  cinderStag: boss('The Cinder Stag', 178, 'heat', { atk: 20 }),
 };
 
 // Who waits at the end of stage 1-1, 1-2 and so on.

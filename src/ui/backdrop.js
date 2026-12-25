@@ -1,29 +1,16 @@
-// Helpers for the scenes behind the fight, and the hall of the Drowned Bell. Far things move slower than near things (parallax).
+// The hall of the Drowned Bell. Far things move slower than near things (parallax).
 import { glow } from './sprites.js';
 
 // The same number in always gives the same "random" number out, so trees stay put.
-export const pick = (n, salt) => {
+const pick = (n, salt) => {
   const v = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453;
   return v - Math.floor(v);
 };
 
 // Calls draw(x, index) for each repeating item now on screen.
-export function repeat(camera, speed, spacing, width, margin, draw) {
+function repeat(camera, speed, spacing, width, margin, draw) {
   const shift = camera * speed;
   for (let i = Math.floor((shift - margin) / spacing); i * spacing - shift < width + margin; i++) draw(i * spacing - shift, i);
-}
-
-export function hills(ctx, width, ground, camera, speed, color, height, wave) {
-  const at = (x) => {
-    const w = (x + camera * speed) / wave;
-    return ground - height * (0.62 + 0.26 * Math.sin(w) + 0.12 * Math.sin(w * 2.3 + 1));
-  };
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(0, ground + 5);
-  for (let x = 0; x <= width + 8; x += 8) ctx.lineTo(x, at(x));
-  ctx.lineTo(width + 8, ground + 5);
-  ctx.fill();
 }
 
 // The sunken tower of the Drowned Bell: pillars, broken windows with moonlight, and water on the floor.

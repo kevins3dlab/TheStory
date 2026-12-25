@@ -75,3 +75,22 @@ test('a skill has a pose of its own, but not with less motion', () => {
 test('an attack ends the skill pose', () => {
   assert.deepEqual(lastFrame(false, [[0, 'skill'], [0.35], [0, 'attack'], [0.05]]), lastFrame(false, [[0], [0.35], [0, 'attack'], [0.05]]));
 });
+
+test('a stretched body is not painted again in another size', () => {
+  const wide = 1.12 * Math.SQRT2 * 0.995; // just below the size where finer pictures are painted
+  const seen = { hero: new Set(), monster: new Set() };
+  for (let time = 0.05; time < 4; time += 0.05) for (const who of ['hero', 'monster']) {
+    const { ctx, count } = fakeCanvas();
+    let m = { a: wide, b: 0, c: 0, d: wide };
+    const screen = new Proxy(ctx, { get(target, name) {
+      if (name === 'getTransform') return () => m;
+      if (name === 'transform') return (a, b, c, d) => { m = { a: m.a * a, b: 0, c: m.a * c, d: m.d * d }; };
+      return target[name];
+    } });
+    if (who === 'hero') drawHero(screen, 'fighter', { time });
+    else drawMonster(screen, 'mossling', { time });
+    assert.notEqual(m.a, wide, 'it was stretched');
+    for (const picture of count.pictures) seen[who].add(picture);
+  }
+  assert.ok(seen.hero.size <= 3 && seen.monster.size <= 2, `${seen.hero.size} pictures of the hero, ${seen.monster.size} of the monster`);
+});

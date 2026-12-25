@@ -2,8 +2,9 @@
 // Each is a function (p, m): p is the pen, m says what the body does in this drawing.
 //   sq: pressed down a little (breathing), lean: turn of the body, arm: -1 pulled back to 1 all the way out, open: mouth, out: dazed
 import { pen } from './pen.js';
+import { EMBERS } from './beasts-ember.js';
 import { MEADOW } from './beasts-meadow.js';
-import { MOSS, DEEP_MOSS, OLD_MOSS, STONE, SLATE, WATER, PLUM, TIDE, LEAF, PETAL, BAT, EMBER, NIGHT, SOOT, FUR, RED_FUR, GREY_FUR, THORN, BONE, GOLD, CLOTH, WOOD, BARK, PIG, MOUTH, oval, ball, eyes, mouth, rock, cap, candle, crown, link, claws, leaf, spines, press } from './beast-kit.js';
+import { MOSS, DEEP_MOSS, OLD_MOSS, STONE, SLATE, WATER, PLUM, TIDE, LEAF, PETAL, BAT, EMBER, NIGHT, SOOT, FUR, RED_FUR, GREY_FUR, THORN, BONE, GOLD, CLOTH, WOOD, BARK, PIG, MOUTH, oval, ball, eyes, mouth, rock, cap, candle, crown, link, claws, leaf, spines, press, wing } from './beast-kit.js';
 
 export const BEAST_POSES = {
   idle: { sq: 0, lean: 0, arm: 0, open: 0 },
@@ -24,7 +25,7 @@ export function beastPoseAt({ time = 0, swing = 0, dazed = false }) {
 function mossling(p, m) {
   for (const x of [-10, 9]) p.cel(`M${x - 6} 0 C${x - 7} -7 ${x + 6} -8 ${x + 6} 0 Z`, STONE, { sh: `M${x - 1} -8 H${x + 8} V1 H${x - 3} Z` });
   const hand = [-25 - Math.max(0, m.arm) * 13, -9 - Math.max(0, -m.arm) * 15 - Math.max(0, m.arm) * 4];
-  link(p, -12, -13, ...hand, 5, STONE, 13.1); rock(p, 25 - m.arm * 2, -11 - Math.max(0, -m.arm) * 8, 0.75, 0.3);
+  link(p, -12, -13, ...hand, 5, STONE, 26.2); rock(p, 25 - m.arm * 2, -11 - Math.max(0, -m.arm) * 8, 0.75, 0.3);
   press(p, m, () => p.at(0, -2, 0, () => {
     p.cel('M15 -24 L23 -30 L28 -23 L25 -12 L15 -10 Z', STONE, { sh: 'M20 -32 L30 -26 V-8 H16 L21 -18 Z', hi: 'M17 -24 L22 -28 L20 -21 Z' });
     p.cel('M-22 -16 C-24 -4 -14 0 0 0 C15 0 24 -4 23 -16 C22 -32 -20 -34 -22 -16 Z', STONE, { sh: 'M6 2 C14 -4 16 -14 14 -26 H26 V2 Z M-24 -6 C-10 -1 6 -2 26 -8 V2 H-24 Z', inside: () => p.line('M13 -12 L16 -8 L14 -4', STONE[1], 1) });
@@ -50,10 +51,6 @@ function puddlekin(p, m) {
     p.at(13, -44, 0.15, () => { for (const [a, s] of [[-0.8, 0.42], [0.8, 0.42], [-0.35, 0.52], [0.35, 0.52], [0, 0.58]]) leaf(p, 0, 0, s, a, PETAL); });
   });
 }
-const wing = (p, x, y, up, flip, cols, inner, s = 1) => p.at(x, y, 0, () => {
-  p.cel(`M0 0 C8 ${-12 - up} 18 ${-20 - up * 1.300} 33 ${-19 - up * 1.500} C35 ${-10 - up} 35 ${-2 - up * 0.600} 31 ${7 - up * 0.300} C28 ${1 - up * 0.300} 25 0 21.500 ${9 - up * 0.200} C19 3 15 3 12 10 C9 6 5 5 1 7 Z`, inner, { sh: `M0 2 C12 ${-8 - up} 22 ${-13 - up} 34 ${-13 - up * 1.300} L30 ${-19 - up * 1.500} C18 ${-20 - up * 1.300} 8 ${-12 - up} 0 -2 Z M20 0 L36 -4 V14 H16 Z`, inside: () => p.line(`M33 ${-19 - up * 1.500} C28 -12 23 -2 21.500 8 M33 ${-19 - up * 1.500} C22 -13 14 -3 12 9`, cols[0], 1.200) });
-  p.cel(`M-1 1 C7 ${-13 - up} 17 ${-22 - up * 1.300} 33 ${-21 - up * 1.500} L36 ${-27 - up * 1.500} L38 ${-18 - up * 1.500} C24 ${-18 - up * 1.300} 10 ${-9 - up} 3 4 Z`, cols, { hi: `M6 ${-10 - up} C12 ${-16 - up} 18 ${-18 - up * 1.200} 24 ${-19 - up * 1.300} L23 ${-18 - up * 1.300} C16 ${-15 - up} 12 ${-12 - up} 8 -7 Z` });
-}, flip * s, s);
 const batHead = (p, m, cols, inner, look) => { // a body that is almost all head
   for (const [x, a] of [[-9, -0.24], [10, 0.3]]) p.at(x, -12, a, () => { p.cel('M-7 2 C-8 -10 -4 -19 1 -24 C6 -17 8 -8 7 2 Z', cols, { sh: 'M2 -26 C6 -16 6 -8 4 3 H10 V-26 Z' }); p.fill('M-3.500 1 C-4 -7 -1.500 -13 .8 -16 C3 -12 4 -5 3.500 1 Z', inner[2]); });
   p.cel('M-19 2 C-20 -11 -11 -18 1 -18 C13 -18 21 -10 20 3 L23 6 L18 8 L18 13 L12 12.500 L9 18 L4 14.500 L-1 19 L-5 14.500 L-11 17 L-12 11.500 L-18 11 L-16.500 7 L-22 5 Z', cols, { sh: 'M7 -20 C16 -10 16 6 6 20 H26 V-20 Z M-20 9 C-8 14 8 14 22 6 V22 H-20 Z', hi: 'M-14 -6 C-12 -11 -8 -14 -3 -15 L-6 -11 L-10 -9 L-11 -4 Z' });
@@ -90,7 +87,7 @@ function bramblehog(p, m) {
 function bigMoss(p, m) { // a walking hill with a little forest on it
   const r = Math.max(0, m.arm), b = Math.max(0, -m.arm);
   const hand = [-38 - r * 11, -10 - b * 25 - r * 5];
-  link(p, -20, -16, ...hand, 8, STONE, 14.7); link(p, 22, -16, 36, -13, 8, STONE, 7.3);
+  link(p, -20, -16, ...hand, 8, STONE, 29.4); link(p, 22, -16, 36, -13, 8, STONE, 14.6);
   for (const x of [-15, 14]) p.cel(`M${x - 9} 0 C${x - 11} -9 ${x + 9} -10 ${x + 9} 0 Z`, STONE, { sh: `M${x} -10 H${x + 11} V1 H${x - 3} Z` });
   press(p, m, () => {
     for (const [x, y, s] of [[12, -48, 0.9], [-3, -51, 1.1]]) p.at(x, y, 0.05, () => { p.cel('M-2 2 V-8 H2 V2 Z', WOOD, {}); p.cel('M0 -31 L6 -21 H3 L9 -12 H5 L11 -3 H-11 L-5 -12 H-9 L-3 -21 H-6 Z', LEAF, { sh: 'M0 -32 H12 V0 H2 Z', hi: 'M-1 -27 L-4 -22 H-1 Z M-3 -18 L-6.500 -13 H-2 Z' }); }, s);
@@ -105,7 +102,7 @@ function bigMoss(p, m) { // a walking hill with a little forest on it
 }
 function puddleDuke(p, m) { // a fine gentleman of water
   const r = Math.max(0, m.arm), b = Math.max(0, -m.arm);
-  link(p, -16, -15, -31 - r * 8, -14 - b * 8, 6, PLUM, 11.7);
+  link(p, -16, -15, -31 - r * 8, -14 - b * 8, 6, PLUM, 23.4);
   press(p, m, () => {
     p.cel('M-12 -34 L14 -36 C28 -28 36 -12 37 2 L28 -1 L22 3 L14 -2 L-22 0 Z', CLOTH, { sh: 'M12 -38 C24 -26 26 -10 24 4 H40 V-38 Z', inside: () => p.line('M35 0 C34 -12 28 -26 16 -34', BONE[3], 3) });
     p.cel('M-28 0 C-34 -4 -28 -8 -25 -10 C-27 -28 -20 -45 0 -45 C20 -45 26 -28 23 -10 C28 -8 31 -3 26 0 C10 3 -12 3 -28 0 Z', PLUM, { sh: 'M6 -46 C16 -32 16 -10 4 4 H34 V-46 Z M-32 -4 C-10 1 12 0 32 -6 V5 H-32 Z', hi: 'M-20 -24 C-20 -33 -16 -38 -12 -39 L-15 -23 Z', inside: () => { p.fill(oval(13, -12, 2.600), PLUM[4]); p.fill(oval(9, -21, 1.600), PLUM[4]); } });
@@ -138,7 +135,7 @@ function thornback(p, m) { // an iron hog with a helmet
 }
 function grandfatherMoss(p, m) { // very old, with candles on his head and a long beard
   const r = Math.max(0, m.arm), b = Math.max(0, -m.arm);
-  link(p, -18, -14, -35 - r * 10, -12 - b * 14, 7, STONE, 13.7); link(p, 20, -14, 33, -12, 7, STONE, 6.7);
+  link(p, -18, -14, -35 - r * 10, -12 - b * 14, 7, STONE, 27.4); link(p, 20, -14, 33, -12, 7, STONE, 13.4);
   for (const x of [-13, 13]) p.cel(`M${x - 8} 0 C${x - 9} -7 ${x + 8} -8 ${x + 8} 0 Z`, STONE, { sh: `M${x} -8 H${x + 10} V1 H${x - 3} Z` });
   press(p, m, () => {
     candle(p, -9, -50, 9, -0.1); candle(p, 13, -48, 7, 0.16); candle(p, 2, -52, 13, 0.02);
@@ -179,7 +176,7 @@ function sootMother(p, m) { // round, dark, and never without her little ones
 }
 function bristleKing(p, m) { // a hog on two legs, who took a crown
   const r = Math.max(0, m.arm), b = Math.max(0, -m.arm);
-  link(p, -10, -22, -29 - r * 7, -19 - b * 5, 7, RED_FUR, 13.2);
+  link(p, -10, -22, -29 - r * 7, -19 - b * 5, 7, RED_FUR, 26.4);
   for (const x of [-9, 11]) p.cel(`M${x - 6} -10 L${x - 8} 0 H${x + 6} L${x + 6} -10 Z`, RED_FUR, { sh: `M${x} -11 H${x + 8} V1 H${x - 1} Z`, inside: () => p.fill(`M${x - 9} -3 H${x + 8} V1 H${x - 9} Z`, RED_FUR[0]) });
   press(p, m, () => {
     spines(p, [[25, -16, 20, 5, 1.500], [25, -26, 24, 5.500, 1.150], [-7, -52, 17, 4.500, -0.350], [21, -38, 26, 6, 0.850], [13, -47, 25, 6, 0.500], [3, -51, 22, 5.500, 0.120]].map(([x, y, l, w, a]) => [x, y, l * (1 + r * 0.15), w, a]), SOOT);
@@ -239,7 +236,7 @@ export const BEASTS = {
   bigMoss: { draw: bigMoss, scale: 1.62 }, puddleDuke: { draw: puddleDuke, scale: 2.2 }, nightFlapper: { draw: nightFlapper, scale: 2.2, flies: true }, thornback: { draw: thornback, scale: 2.05 },
   grandfatherMoss: { draw: grandfatherMoss, scale: 1.85 }, theOverflow: { draw: theOverflow, scale: 2.35 }, sootMother: { draw: sootMother, scale: 2.15, flies: true }, bristleKing: { draw: bristleKing, scale: 1.85 },
   stoneJaw: { draw: stoneJaw, scale: 1.9 }, oldStump: { draw: oldStump, scale: 1.95 },
-  ...MEADOW,
+  ...MEADOW, ...EMBERS,
 };
 export const isBeast = (kind) => kind in BEASTS;
 export function paintBeast(ctx, kind, pose) {

@@ -1,4 +1,4 @@
-// The heroes drawn by hand: nothing stretches, every drawing is shown when it should be, and new gear comes on time.
+// The heroes drawn by hand: nothing stretches too far, every drawing is shown when it should be, and new gear comes on time.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeCanvas, made } from './fake-canvas.js';
@@ -7,8 +7,10 @@ import { kindAt } from '../src/rules/stages.js';
 import { BEAST_POSES, beastPoseAt, BEASTS, paintBeast } from '../src/ui/hand/beasts.js';
 import { HELPER_POSES, helperPoseAt, paintHelper } from '../src/ui/hand/helpers.js';
 import { HELPERS } from '../src/data/helpers.js';
-import { arms } from '../src/ui/hand/beast-kit.js';
+import { lifeOf, MOST } from '../src/ui/hand/life.js';
+import { arms, GIVE } from '../src/ui/hand/beast-kit.js';
 import { drawForest, drawForestFront } from '../src/ui/hand/forest.js';
+import { drawEmber, drawEmberFront } from '../src/ui/hand/ember.js';
 import { drawMeadow, drawMeadowFront } from '../src/ui/hand/meadow.js';
 import { LOOKS, lookAt } from '../src/data/looks.js';
 import { lengths } from '../src/ui/hand/body.js';
@@ -53,7 +55,7 @@ test('the Lantern gear comes with the last stage of the first area', () => {
   assert.equal(lookAt(30).id, 'lantern');
 });
 
-test('the monsters and bosses of the first two areas are drawn by hand, in every pose', () => {
+test('the monsters and bosses of all three areas are drawn by hand, in every pose', () => {
   for (const kind of Object.keys(BEASTS)) {
     assert.ok(MONSTERS[kind], `${kind} is a monster of the game`);
     for (const pose of Object.keys(BEAST_POSES)) {
@@ -63,25 +65,35 @@ test('the monsters and bosses of the first two areas are drawn by hand, in every
       assert.equal(count.open, 0, `${kind} ${pose} puts the canvas back`);
     }
   }
-  for (let stage = 1; stage <= 20; stage++) for (const job of ['small', 'thick', 'fast', 'armored', 'boss']) assert.ok(BEASTS[kindAt(job, stage)], `${job} of stage ${stage}`);
+  for (let stage = 1; stage <= 30; stage++) for (const job of ['small', 'thick', 'fast', 'armored', 'boss']) assert.ok(BEASTS[kindAt(job, stage)], `${job} of stage ${stage}`);
   for (let time = 0; time < 2; time += 0.07) for (const swing of [0, 0.3, 0.6, 0.95]) assert.ok(BEAST_POSES[beastPoseAt({ time, swing })]);
   assert.equal(beastPoseAt({ swing: 0.7 }), 'strike');
   assert.equal(beastPoseAt({ swing: 0.7, dazed: true }), 'dazed');
 });
 
-test('no arm of a monster or boss ever stretches, and no hand comes off', () => {
+test('the arms of monsters and bosses stretch only a little, and no hand comes off', () => {
   let many = 0;
   for (const kind of Object.keys(BEASTS)) {
     const bones = Object.keys(BEAST_POSES).map((pose) => {
       arms.length = 0;
       paintBeast(fakeCanvas().ctx, kind, pose);
-      for (const [away, reaches] of arms) assert.ok(away <= reaches, `${kind} ${pose}: the hand is ${away} away, the arm reaches ${reaches}`);
+      for (const [away, rest] of arms) assert.ok(away <= rest * GIVE, `${kind} ${pose}: the hand is ${away} away, the arm is ${rest} long`);
       many += arms.length;
-      return arms.map(([, reaches]) => reaches);
+      return arms.map(([, rest]) => rest);
     });
     for (const same of bones) assert.deepEqual(same, bones[0], kind);
   }
   assert.ok(many > 60);
+});
+
+test('bodies stretch a little and never too much, and rest for less motion', () => {
+  let moved = 0;
+  for (let time = 0; time < 3; time += 0.11) for (let swing = 0; swing <= 1; swing += 0.04) for (const flash of [0, 0.5, 1]) for (const walking of [true, false]) {
+    const life = lifeOf({ time, swing, flash, walking });
+    for (const v of Object.values(life)) { assert.ok(Math.abs(v) <= MOST); moved = Math.max(moved, Math.abs(v)); }
+    assert.deepEqual(lifeOf({ time, swing, flash, walking, calm: true }), { tall: 0, wide: 0, lean: 0 });
+  }
+  assert.ok(moved > 0.1);
 });
 
 test('everybody who fights along is drawn by hand, in every pose', () => {
@@ -95,7 +107,7 @@ test('everybody who fights along is drawn by hand, in every pose', () => {
   assert.equal(helperPoseAt({ swing: 0.7 }), 'strike');
 });
 
-for (const [name, back, front] of [['forest', drawForest, drawForestFront], ['meadow', drawMeadow, drawMeadowFront]]) test(`the ${name} goes on for ever and is painted only once`, () => {
+for (const [name, back, front] of [['forest', drawForest, drawForestFront], ['meadow', drawMeadow, drawMeadowFront], ['ember wood', drawEmber, drawEmberFront]]) test(`the ${name} goes on for ever and is painted only once`, () => {
   const { ctx, count } = fakeCanvas();
   back(ctx, 760, 300, 246, 0, 0);
   const painted = made.length;

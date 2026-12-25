@@ -1,14 +1,12 @@
 // Every character is drawn here: small but powerful. Our own art, drawn in code, no image files.
 // All sprites have their feet at (0, 0). Heroes face right, monsters face left.
 //
-// How it works: heroes, helpers and the monsters of the first area are drawn by hand (see hand/): every pose is one finished picture.
-// The monsters of the later areas are still paper puppets: each part is painted once on a small canvas of its own.
+// How it works: heroes, helpers and monsters are drawn by hand (see hand/): every pose is one finished picture.
+// Only the Drowned Bell is still a paper puppet: each part is painted once on a small canvas of its own.
 // A frame then only moves those pictures, so it draws fast.
-
-// The monsters of the later areas are in monster-sprites.js and use the tools from here.
-import { BOSS_LOOKS } from '../data/boss-looks.js';
 import { blob, burst, dart, poly } from './hand/brushes.js';
 import { drawSpark, paintChestBox, paintChestLid } from './hand/props.js';
+import { lifeOf, liven } from './hand/life.js';
 import { BEASTS, BEAST_POSES, beastPoseAt, isBeast, paintBeast } from './hand/beasts.js';
 import { HELPER_POSES, helperPoseAt, HELPERS, paintHelper } from './hand/helpers.js';
 import { paintPose, paintTrail, POSES, poseAt, SETS, TRAILS, trailAt } from './hand/poses.js';
@@ -16,7 +14,7 @@ import { paintPose, paintTrail, POSES, poseAt, SETS, TRAILS, trailAt } from './h
 // ---------- Colours ----------
 const CREAM = '#fff6e0';
 const OUTLINE = '#15141f';
-export const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', ice: '120,200,255', venom: '150,235,70' };
+const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', ice: '120,200,255', venom: '150,235,70' };
 
 const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
 export const mix = (a, b, t) => `#${[0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
@@ -133,7 +131,6 @@ function measure(name) {
   return { x: l * 2 - half - 3, y: t * 2 - half * 2 - 3, w: (r - l) * 2 + 8, h: (b - t) * 2 + 8 };
 }
 
-// dye: { dye, strong }, a colour laid over the finished picture. Light and shadow stay.
 // The outline of a part: its shape in one dark colour, a little bigger all around. Soft lights do not count as shape.
 const RIM = 1.05;
 function outline(name, sharp) {
@@ -157,8 +154,8 @@ function outline(name, sharp) {
   return canvas;
 }
 
-function picture(name, sharp, white, dye) {
-  const key = `${name} ${sharp}${white ? ' white' : ''}${dye ? ` ${dye.dye} ${dye.strong}` : ''}`;
+function picture(name, sharp, white) {
+  const key = `${name} ${sharp}${white ? ' white' : ''}`;
   const made = pictures.get(key);
   if (made) return made;
   const box = (boxes[name] ??= measure(name));
@@ -169,16 +166,6 @@ function picture(name, sharp, white, dye) {
     ctx.globalCompositeOperation = 'source-in';
     ctx.fillStyle = CREAM;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-  } else if (dye) {
-    const plain = picture(name, sharp);
-    ctx.drawImage(plain, 0, 0);
-    ctx.globalCompositeOperation = 'color';
-    ctx.globalAlpha = dye.strong;
-    ctx.fillStyle = dye.dye;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'destination-in';
-    ctx.drawImage(plain, 0, 0);
   } else {
     ctx.setTransform(sharp, 0, 0, sharp, -box.x * sharp, -box.y * sharp);
     parts[name].paint(brush(ctx, parts[name].way));
@@ -197,11 +184,11 @@ function sharpness(ctx) {
 }
 
 // One character for one frame. put() draws a part, at() moves and turns whatever is drawn inside it.
-function puppet(ctx, flash = 0, dye = null, sharp = sharpness(ctx)) {
+function puppet(ctx, flash = 0, sharp = sharpness(ctx)) {
   return {
     sharp,
     put(name) {
-      const art = picture(name, sharp, false, dye);
+      const art = picture(name, sharp);
       const { x, y } = boxes[name];
       ctx.drawImage(art, x, y, art.width / sharp, art.height / sharp);
       if (flash <= 0.02) return;
@@ -223,10 +210,8 @@ function puppet(ctx, flash = 0, dye = null, sharp = sharpness(ctx)) {
 }
 
 // Draws a character as one solid body and not as a pile of cut-outs: first the outlines of all parts, then all parts on top.
-// So the strong line only goes around the whole character. draw(brushes, ctx) is called twice and has to do the same both times.
+// So the strong line only goes around the whole character. draw(brush, ctx) is called twice and has to do the same both times.
 const nothing = new Proxy(() => nothing, { get: (_, name) => (name === Symbol.toPrimitive ? () => 1 : nothing), set: () => true });
-// Items stand out: what a boss wears on its head has a strong line of its own, also in front of the body.
-const ITEMS = /^wear (?!flames)/;
 let layer = null; // one canvas for everybody who is see-through
 function whole(ctx, flash, draw) {
   if (ctx.globalAlpha < 0.99) { // painted solid on a canvas of its own first, so the outline does not show through
@@ -252,11 +237,8 @@ function whole(ctx, flash, draw) {
     const art = outline(name, sharp);
     ctx.drawImage(art, boxes[name].x, boxes[name].y, art.width / sharp, art.height / sharp);
   };
-  draw(() => ({ put: line, at }), nothing);
-  draw((dye) => {
-    const k = puppet(ctx, flash, dye);
-    return { at, put(name) { if (ITEMS.test(name)) line(name); k.put(name); } };
-  }, ctx);
+  draw({ put: line, at }, nothing);
+  draw(puppet(ctx, flash), ctx);
 }
 
 // A soft light. The picture of each colour is made once and stretched.
@@ -278,7 +260,7 @@ export function glow(ctx, x, y, r, strength = 0.5, rgb = '242,184,75') {
   ctx.globalAlpha = before;
 }
 
-export const beast = (name, paint) => { addPart(name, { paint: (b) => paint(soft(b)), way: -1 }); };
+const beast = (name, paint) => { addPart(name, { paint: (b) => paint(soft(b)), way: -1 }); };
 
 // ---------- The look of everybody ----------
 // Cute at first sight, cool when you look closer: thin dark lines, worn material, and soft light from the front above.
@@ -325,18 +307,23 @@ for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys
   addPart(`${cls} ${look} ${pose}`, { paint: (b) => paintPose(b.ctx, cls, look, pose), way: 1, room: 130 });
 }
 for (const cls of Object.keys(TRAILS)) for (const part of [1, 2]) addPart(`${cls} trail ${part}`, { paint: (b) => paintTrail(b.ctx, cls, part), way: 1 });
-function handHero(ctx, cls, look, pose, flash, trail = 0) {
+function handHero(ctx, cls, look, pose, flash, trail = 0, sharp = sharpness(ctx)) {
   ctx.save();
   ctx.scale(HAND_SIZE, HAND_SIZE);
-  const k = puppet(ctx, flash, null, sharpness(ctx) * 0.6);
+  const k = puppet(ctx, flash, sharp * 0.6);
   k.put(`${cls} ${look} ${pose}`);
-  if (trail) puppet(ctx, 0, null, k.sharp).put(`${cls} trail ${trail}`);
+  if (trail) puppet(ctx, 0, k.sharp).put(`${cls} trail ${trail}`);
   ctx.restore();
 }
 
 // swing (normal attack) and cast (skill): 1 just started, 0 finished. look: what they wear, from looks.js.
-export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast = 0, flash = 0, look = 'simple' }) {
-  handHero(ctx, cls, look, poseAt({ time, walking, swing, cast }), flash, trailAt(cls, swing));
+// calm: for people who asked for less motion.
+export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast = 0, flash = 0, look = 'simple', calm = false }) {
+  const sharp = sharpness(ctx); // before it is stretched, or one picture would be painted in several sizes
+  ctx.save();
+  liven(ctx, lifeOf({ time, swing, flash, walking, calm }), 1);
+  handHero(ctx, cls, look, poseAt({ time, walking, swing, cast }), flash, trailAt(cls, swing), sharp);
+  ctx.restore();
 }
 
 // ---------- Fallen heroes ----------
@@ -351,24 +338,8 @@ export function drawFallen(ctx, cls, since, time, look = 'simple') {
 }
 
 // ---------- Monster helpers ----------
-// An oval with pointed tufts all around: moss or fur.
-export function shag(cx, cy, rx, ry, count, length, seed) {
-  const at = (a, r) => [cx + Math.cos(a) * (rx + r), cy + Math.sin(a) * (ry + r)];
-  const n = (v) => v.toFixed(2);
-  let d = `M${n(cx + rx)} ${n(cy)}`;
-  for (let i = 1; i <= count; i++) {
-    const a = (i / count) * Math.PI * 2;
-    const mid = a - Math.PI / count;
-    const long = length * (0.65 + pick(seed + i) * 0.7);
-    const [x, y] = at(a, 0);
-    const [mx, my] = at(mid, long * 0.45);
-    const [tx, ty] = at(mid, long);
-    d += ` Q${n(mx)} ${n(my)} ${n(tx)} ${n(ty + 0.4 * long)} Q${n(mx)} ${n(my)} ${n(x)} ${n(y)}`;
-  }
-  return `${d} Z`;
-}
 // A burning eye under a slanted lid. s: size, out: which way its outer corner points.
-export function evilEye(b, x, y, s, out, { color = '#ffc53a', core = '#fff3b0', rgb = GLOW.amber, dark = '#1d1420', dazed = false } = {}) {
+function evilEye(b, x, y, s, out, { color = '#ffc53a', core = '#fff3b0', rgb = GLOW.amber, dark = '#1d1420', dazed = false } = {}) {
   if (dazed) {
     b.oval(x, y, s * 1.1, s, dark);
     b.line(`M${x - s * 0.6} ${y - s * 0.5} L${x + s * 0.6} ${y + s * 0.5} M${x + s * 0.6} ${y - s * 0.5} L${x - s * 0.6} ${y + s * 0.5}`, color, s * 0.3);
@@ -384,50 +355,7 @@ export function evilEye(b, x, y, s, out, { color = '#ffc53a', core = '#fff3b0', 
     b.oval(x - s * 0.5, y - s * 0.02, s * 0.2, s * 0.2, '#ffffff');
   });
 }
-// Each tooth or claw: x, y and its length. A length below zero points down.
-export const teeth = (b, points, size, color = '#fff3d6') => points.forEach(([x, y, up = 1]) => b.solid(`M${x - size * 0.5} ${y} L${x} ${y - size * 1.5 * up} L${x + size * 0.5} ${y} Z`, color, { sh: 0.6, li: 0, rim: 0, lw: 0.8, line: '#4a3040' }));
-// Moss over an edge. Each clump: x and how far it hangs below y.
-export function hanging(clumps, y) {
-  const n = (v) => v.toFixed(1);
-  const first = clumps[0][0] - 5;
-  let d = `M${first} ${y}`;
-  clumps.forEach(([x, drop], i) => {
-    const right = i + 1 < clumps.length ? (x + clumps[i + 1][0]) / 2 : x + 5;
-    const left = i ? (x + clumps[i - 1][0]) / 2 : first;
-    const gap = y + Math.min(drop, clumps[i + 1]?.[1] ?? 0) * 0.35;
-    d += ` C${n(left - 0.5)} ${n(y + drop * 0.8)} ${n(x - 3)} ${n(y + drop)} ${n(x)} ${n(y + drop)} C${n(x + 3.5)} ${n(y + drop)} ${n(right + 0.5)} ${n(y + drop * 0.7)} ${n(right)} ${n(gap)}`;
-  });
-  return `${d} Z`;
-}
-export const faces = (name, paint) => { beast(name, (b) => paint(b, false)); beast(`${name} dazed`, (b) => paint(b, true)); };
-
-// ---------- Cinder Bat: coal fur, burning from the inside ----------
-const COAL = '#6f4a98';
-beast('bat wing', (b) => { // the root is at (0, 0), the wing points left
-  b.solid('M2 -5 Q-12 -20 -24 -19 L-37 -12 Q-31 -8 -32 0 Q-26 -3 -22 5 Q-17 -1 -12 8 Q-7 2 1 6 Z', '#7a3f86', {
-    sh: 3, li: 0, rim: 0, paint: b.fade(-18, 8, '#5a2f7c', '#a4467a', '#f0793c'),
-    inside: () => { b.line('M-24 -19 Q-28 -9 -32 0 M-24 -19 Q-22 -6 -22 5 M-24 -19 Q-14 -8 -12 8', '#33184e', 1.1); b.line('M-29 -12 L-26 -5 M-19 -10 L-17 -2 M-11 -9 L-8 1 M-25 -9 L-24 -1', '#ffb04a', 0.45, 0.6); },
-  });
-  b.line('M-32 0 Q-26 -3 -22 5 Q-17 -1 -12 8 Q-7 2 1 6', '#ffb04a', 1.3);
-  b.line('M2 -3 Q-12 -19 -24 -19 L-36 -12', '#22112f', 4.4); b.line('M2 -3 Q-12 -19 -24 -19 L-36 -12', '#8a5cae', 2.4);
-  b.solid('M-26 -18 L-28 -27 L-21 -20 Z', '#f0dcc0', { sh: 1, li: 0, rim: 0, lw: 1 });
-});
-faces('cinderBat', (b, dazed) => {
-  b.shine(0, 2, 26, GLOW.ember, 0.35);
-  for (const s of [-1, 1]) b.solid(`M${s * 3} -9 Q${s * 5} -20 ${s * 15} -29 Q${s * 20} -16 ${s * 13} -4 Z`, COAL, { sh: 2.6, li: 1.2, rim: 1, inside: () => b.fill(`M${s * 7} -10 Q${s * 8} -18 ${s * 14} -24 Q${s * 16} -14 ${s * 11} -6 Z`, '#ff8a3c') });
-  b.solid(shag(0, 0, 14, 12.5, 15, 4.5, 9), COAL, {
-    sh: 5, li: 1.4, rim: 1.2,
-    inside: () => { b.fill('M-16 -2 Q-2 10 13 -2 Q8 14 -2 13 Q-13 13 -16 -2 Z', '#9a6cc0', 0.8); for (let i = 0; i < 34; i++) { const x = -14 + pick(i) * 28, y = -12 + pick(i + 50) * 24; b.line(`M${x} ${y} l${x * 0.08} 2.400`, i % 3 ? '#3c2358' : '#b48ad8', 0.5, 0.8); } }, // lighter muzzle, single hairs
-  });
-  const look = { dazed, color: '#ff8a2a', core: '#ffe680', rgb: GLOW.ember };
-  evilEye(b, -8.5, -1.5, 4.7, -1, look);
-  evilEye(b, 5, -1.5, 5, 1, look);
-  b.solid('M-17 -8 Q-9 -8.500 -2 -1.500 Q5 -8.500 14 -9 Q6 -15 -2 -9.500 Q-9 -15 -17 -8 Z', '#3c2358', { sh: 0, rim: 0, li: 0.8, lw: 0.9 }); // brow
-  b.fill('M-10 5 Q-2 3.500 6 5 Q4 12 -2 12 Q-8 12 -10 5 Z', '#2b0f24');
-  teeth(b, [[-6.5, 5, -1.2], [2.5, 5, -1.2]], 4.4);
-  b.oval(-2, 2.6, 1.7, 1.1, '#22112f');
-});
-beast('bat foot', (b) => { b.line('M0 0 V4 M0 4 L-3 7 M0 4 L0 8 M0 4 L3 7', '#22112f', 2.6); b.line('M0 0 V4 M0 4 L-3 7 M0 4 L0 8 M0 4 L3 7', '#f0b070', 1.1); });
+const faces = (name, paint) => { beast(name, (b) => paint(b, false)); beast(`${name} dazed`, (b) => paint(b, true)); };
 
 // ---------- The chest ----------
 addPart('chest box', { paint: (b) => paintChestBox(b.ctx), way: -1 });
@@ -535,82 +463,52 @@ beast('bell arm', (b) => { // reaches out from under the rim, one stream of cold
   b.line('M-14 0 L-19 -4 M-22 9 L-28 7', '#7de8dc', 1.2);
 });
 
-// ---------- Moving the monsters ----------
-export const MONSTER_MOVES = {
-  cinderBat({ k, ctx, time, reach, dazed, d, wear }) {
-    const flap = dazed ? 0.75 : Math.sin(time * 14);
-    const y = -36 + (dazed ? 3 : Math.sin(time * 4) * 4);
-    k.at(0, y, -reach * 0.35, () => {
-      for (const s of [1, -1]) k.at(-s * 8, -3, s * (-0.2 - flap * 0.42 + reach * 0.3), () => k.put('bat wing'), s * 0.76, 0.72 + Math.abs(flap) * 0.3);
-      k.at(-5, 11, 0.2, () => k.put('bat foot'));
-      k.at(5, 11, -0.2, () => k.put('bat foot'));
-      k.put(`cinderBat${d}`);
-      wear(-1, -10, 0, 0.72);
-    });
-    if (dazed) return;
-    const before = ctx.globalAlpha;
-    for (let i = 0; i < 3; i++) { // sparks
-      const age = (time * 0.8 + i / 3) % 1;
-      ctx.globalAlpha = before * (1 - age);
-      ctx.fillStyle = i ? '#ffb04a' : '#ff7a3a';
-      ctx.fillRect(4 + i * 5 + Math.sin(time * 5 + i) * 2, y + 6 + age * 16, 2, 2);
-    }
-    ctx.globalAlpha = before;
-  },
-  // ringing: 0 to 1, how far it is with winding up. shell: stone plates. open: broken open.
-  drownedBell({ k, ctx, time, reach, dazed, d, ringing = 0, shell = false, open = false }) {
-    const slow = dazed ? 0 : Math.sin(time * 1.6);
-    const lift = -24 - ringing * 20 - (dazed ? -9 : slow * 2);
-    const sway = ringing ? Math.sin(time * (5 + ringing * 5)) * (0.06 + ringing * 0.2) : slow * 0.025 + (dazed ? 0.09 : 0) - reach * 0.12;
-    if (ringing) glow(ctx, 0, lift - 40, 80 + ringing * 60, 0.35 + ringing * 0.6, GLOW.cyan);
-    k.at(0, lift + 13, 0, () => k.put('bell body'));
-    k.at(40, lift + 2, -0.1 - reach * 0.2, () => k.put('bell arm'), -0.9, 0.86 + (lift + 24) * -0.018);
-    k.at(-40, lift + 2 - reach * 6, reach * 1.1, () => k.put('bell arm'), 1 + reach * 0.45, 0.92 + (lift + 24) * -0.018 + reach * 0.3);
-    k.at(0, lift - 112, sway, () => k.at(0, 112, 0, () => {
-      k.put('bell');
-      if (open) k.put('bell open');
-      if (shell) k.put('bell shell');
-      k.at(-7 - reach * 4, -5, 0, () => k.put(`bell eyes${d}`));
-    }));
-    if (dazed) return;
-    ctx.fillStyle = '#8fe8f0';
-    for (let i = 0; i < 4; i++) { // water drips from the rim
-      const t = (time * 0.9 + i * 0.27) % 1;
-      ctx.beginPath(); ctx.ellipse([-50, -21, 27, 52][i], lift + 4 + t * t * -lift, 1.8, 3.4 * (1 - t * 0.4), 0, 0, 7); ctx.fill();
-    }
-  },
-};
+// ringing: 0 to 1, how far it is with winding up. shell: stone plates. open: broken open.
+function moveBell({ k, ctx, time, reach, dazed, d, ringing = 0, shell = false, open = false }) {
+  const slow = dazed ? 0 : Math.sin(time * 1.6);
+  const lift = -24 - ringing * 20 - (dazed ? -9 : slow * 2);
+  const sway = ringing ? Math.sin(time * (5 + ringing * 5)) * (0.06 + ringing * 0.2) : slow * 0.025 + (dazed ? 0.09 : 0) - reach * 0.12;
+  if (ringing) glow(ctx, 0, lift - 40, 80 + ringing * 60, 0.35 + ringing * 0.6, GLOW.cyan);
+  k.at(0, lift + 13, 0, () => k.put('bell body'));
+  k.at(40, lift + 2, -0.1 - reach * 0.2, () => k.put('bell arm'), -0.9, 0.86 + (lift + 24) * -0.018);
+  k.at(-40, lift + 2 - reach * 6, reach * 1.1, () => k.put('bell arm'), 1 + reach * 0.45, 0.92 + (lift + 24) * -0.018 + reach * 0.3);
+  k.at(0, lift - 112, sway, () => k.at(0, 112, 0, () => {
+    k.put('bell');
+    if (open) k.put('bell open');
+    if (shell) k.put('bell shell');
+    k.at(-7 - reach * 4, -5, 0, () => k.put(`bell eyes${d}`));
+  }));
+  if (dazed) return;
+  ctx.fillStyle = '#8fe8f0';
+  for (let i = 0; i < 4; i++) { // water drips from the rim
+    const t = (time * 0.9 + i * 0.27) % 1;
+    ctx.beginPath(); ctx.ellipse([-50, -21, 27, 52][i], lift + 4 + t * t * -lift, 1.8, 3.4 * (1 - t * 0.4), 0, 0, 7); ctx.fill();
+  }
+}
 
 // The hand-drawn ones: every pose is one finished picture.
 for (const kind of Object.keys(BEASTS)) for (const pose of Object.keys(BEAST_POSES)) addPart(`hand ${kind} ${pose}`, { paint: (b) => paintBeast(b.ctx, kind, pose), way: -1, room: BEASTS[kind].scale > 1.2 ? 180 : 110 });
 
 // dazed: dizzy eyes and a limp body. Give it the same time every frame and it stands still.
-export function drawMonster(ctx, kind, { time = 0, swing = 0, flash = 0, dazed = false, ...state }) {
+export function drawMonster(ctx, kind, { time = 0, swing = 0, flash = 0, dazed = false, calm = false, ...state }) {
   // An attack: pull back a little, strike with the whole body, ease back.
   const p = 1 - swing;
   const reach = swing > 0 ? between(-0.32 * smooth(0, 0.14, p), 1, smooth(0.14, 0.32, p)) * (1 - smooth(0.46, 1, p)) : 0;
   if (isBeast(kind)) {
     const { scale, flies } = BEASTS[kind];
     const big = scale > 1.2;
+    const sharp = sharpness(ctx) * (big ? 0.45 : 0.6); // before it is stretched
     const beat = (big ? 0.6 : 1) * (flies ? 2.6 : 1);
     ctx.save();
     ctx.translate(-reach * (big ? 14 : 11), flies && !dazed ? Math.round(Math.sin(time * 3) * 3) * (big ? 1.6 : 1) : 0);
-    puppet(ctx, flash, null, sharpness(ctx) * (big ? 0.45 : 0.6)).put(`hand ${kind} ${beastPoseAt({ time: time * beat, swing, dazed })}`);
+    liven(ctx, lifeOf({ time, swing, flash, weight: big ? 1.4 : 1, calm: calm || dazed }), -1);
+    puppet(ctx, flash, sharp).put(`hand ${kind} ${beastPoseAt({ time: time * beat, swing, dazed })}`);
     ctx.restore();
     return;
   }
-  const look = BOSS_LOOKS[kind];
   ctx.save();
-  if (look) ctx.scale(look.size, look.size);
-  ctx.translate(-reach * (look ? 6 : 11), 0);
-  whole(ctx, flash, (brushes, ctx) => {
-  const plain = brushes();
-  MONSTER_MOVES[look?.like ?? kind]({
-    k: look?.strong ? brushes(look) : plain, ctx, time: look ? time * 0.45 : time, reach, dazed, d: dazed ? ' dazed' : '',
-    wear: (x, y, turn, size) => look && plain.at(x, y, turn, () => plain.put(`wear ${look.wears}`), size, size),
-    ...state,
-  });
-  });
+  ctx.translate(-reach * 11, 0);
+  whole(ctx, flash, (k, own) => moveBell({ k, ctx: own, time, reach, dazed, d: dazed ? ' dazed' : '', ...state }));
   ctx.restore();
 }
 
@@ -621,7 +519,7 @@ export function drawHelper(ctx, kind, { time = 0, walking = false, swing = 0, fl
   const reach = swing > 0 ? Math.sin(Math.min(1, (1 - swing) * 1.6) * Math.PI) : 0; // a short jump forward
   ctx.save();
   ctx.translate(reach * (kind === 'croaker' ? 10 : 7), -reach * 3);
-  puppet(ctx, flash, null, sharpness(ctx) * (kind === 'croaker' ? 0.5 : 0.6)).put(`helper ${kind} ${helperPoseAt({ time, walking, swing })}`);
+  puppet(ctx, flash, sharpness(ctx) * (kind === 'croaker' ? 0.5 : 0.6)).put(`helper ${kind} ${helperPoseAt({ time, walking, swing })}`);
   ctx.restore();
 }
 

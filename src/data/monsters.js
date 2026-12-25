@@ -19,9 +19,9 @@ export const MONSTERS = {
   mudCrab: { name: 'Mud Crab', size: 42, ...SMALL },
   marshHeron: { name: 'Marsh Heron', size: 67, ...FAST },
   bogSnail: { name: 'Bog Snail', size: 50, ...ARMORED },
-  ashCub: { name: 'Ash Cub', size: 44, ...SMALL },
-  tarling: { name: 'Tarling', size: 42, ...THICK },
-  coalBeetle: { name: 'Coal Beetle', size: 40, ...ARMORED },
+  ashCub: { name: 'Ash Cub', size: 52, ...SMALL },
+  tarling: { name: 'Tarling', size: 44, ...THICK },
+  coalBeetle: { name: 'Coal Beetle', size: 52, ...ARMORED },
   ...BOSSES,
   // Only in a raid. Its HP and attack are in raids.js, and it teaches nothing.
   drownedBell: { name: 'The Drowned Bell', hp: 0, armor: 0.2, atk: 0, speed: 40, attackEvery: 1.8, exp: 0, gold: 0, size: 150, room: 110, boss: true },
