@@ -111,8 +111,8 @@ export const NEW_SHAPES = {
       swoosh(ctx, 58, -2.2, -2.2 + p * 2.6, 24 * (1 - t), TIN, 0.7);
       if (t < 0.5) burst(ctx, 34, 0, 14 + p * 22, 8, [TIN[1], TIN[2], TIN[3], '#ffffff'], 0.2, 0.36);
     },
-    shot({ ctx, time }) {
-      poly(ctx, [[-86, -3], [-6, -17], [-6, 17]], TIN[1]); poly(ctx, [[-66, 0], [-6, -10], [-6, 10]], TIN[3]);
+    shot({ ctx, time, still }) { // still: it jumps back, so it has no trail
+      if (!still) { poly(ctx, [[-86, -3], [-6, -17], [-6, 17]], TIN[1]); poly(ctx, [[-66, 0], [-6, -10], [-6, 10]], TIN[3]); }
       flyingShield(ctx, Math.cos(time * 26));
     },
     hit({ ctx, t }) {

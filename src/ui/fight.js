@@ -3,6 +3,7 @@ import { lookAt } from '../data/looks.js';
 import { CHEST } from '../data/chest.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
+import { SKILLS } from '../data/skills.js';
 import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { maxHp, RAID_CHOICE, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { rageOf } from '../rules/levels.js';
@@ -13,6 +14,7 @@ import { drawIceBlock, drawJaws, drawShelterArc, drawSpark, drawSplinter, drawSt
 import { hoop, spike } from './hand/brushes.js';
 import { RAMPS } from './hand/skills.js';
 import { bubble, drop, MORE_RAMPS } from './hand/skills-more.js';
+import { hangLantern, netOver, paintFrog } from './hand/skills-new.js';
 import { drawAmbush, drawStore, PAIRS } from './hand/pairs.js';
 import { drawKindLight, echoes, ULTS } from './hand/ultimates.js';
 import { drawEmber, drawEmberFront, forgetEmber } from './hand/ember.js';
@@ -62,7 +64,7 @@ const ULT_FLASH = 0.16;
 const TWIN_TIME = 0.3; // the shadow at the monster
 // The numbers of what works together, see hand/pairs.js.
 const PAIR_NUMBERS = { shockwave: ['#ffd765', 23], shieldburst: ['#c8ecff', 18], twin: ['#c9a8ff', 14] };
-const LEAP_TIME = 0.32; // Burr in the air
+const LEAP_TIME = 0.32; // Burr in the air, and a hero who leaps
 const SHOVE_TIME = 0.22; // pushed back by a heavy bolt
 const ICE = '#8fdcff';
 const LIGHT = '190,232,255'; // the shield of light, see Overflow in data/passives.js
@@ -164,9 +166,18 @@ export function createFightView(canvas) {
         Object.assign(moving(e.hero), { swing: 0, cast: 1, skill: e.skill });
         // No name over the hero: the icon under the fight and the effect already show which skill it was.
         skillEffect(e.skill, 'cast', { x: e.x, dir: Math.sign(e.toX - e.x) || 1, far: Math.abs(e.toX - e.x) });
+        if (SKILLS[e.skill]?.kind === 'field') skillEffect(e.skill, 'hit', { x: e.toX, radius: SKILLS[e.skill].radius });
         break;
+      case 'heroleap': Object.assign(moving(e.hero), { leap: 1, from: e.x - e.toX }); break;
+      case 'gather': { // the net is dragged along to where it pulls
+        const net = effects.findLast((one) => one.skill === e.skill && one.part === 'hit');
+        if (net) net.toX = e.toX;
+        break;
+      }
+      case 'weaken': text(`weak ${e.monster}`, e.x, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 30 : 0, 90), 'Weaker!', '#a8f07a', 20, 1.1); break;
       case 'impact':
-        skillEffect(e.skill, 'hit', { x: e.x, radius: e.radius, n: impacts++ });
+        // Who leaps lands a moment later than the rules say, so the ground breaks when the feet touch it.
+        skillEffect(e.skill, 'hit', { x: e.x, radius: e.radius, n: impacts++, ...(SKILLS[e.skill]?.leaps && !lessMotion.matches && { age: -LEAP_TIME }) });
         if (visualOf(e.skill).shake && !lessMotion.matches) shake = Math.max(shake, visualOf(e.skill).shake);
         break;
       case 'damage':
@@ -370,9 +381,9 @@ export function createFightView(canvas) {
   }
   function drawSkills(under) {
     for (const e of effects) {
-      if (e.kind !== 'skill') continue;
+      if (e.kind !== 'skill' || e.age < 0) continue;
       ctx.save();
-      ctx.translate(e.x, 0);
+      ctx.translate(e.x + ((e.toX ?? e.x) - e.x) * Math.min(1, (e.age / e.life) * 2.5), 0);
       drawPart(ctx, e.skill, under ? `${e.part}Under` : e.part, { ...e, t: e.age / e.life, time }, lessMotion.matches);
       ctx.restore();
     }
@@ -442,6 +453,11 @@ export function createFightView(canvas) {
     const crowd = [...game.monsters].sort((a, b) => lane(a) - lane(b));
     for (const monster of crowd) drawOneMonster(monster);
     for (const e of effects) if (e.kind === 'gone') drawGone(e);
+    for (const { x, radius, left, all } of game.fields ?? []) {
+      ctx.save(); ctx.translate(x, 0); ctx.lineCap = ctx.lineJoin = 'round';
+      hangLantern(ctx, { radius, time, grown: Math.min(1, (all - left) / 0.3, left / 0.4), calm: lessMotion.matches });
+      ctx.restore();
+    }
     // The giant stands behind the squad, the small ones before it. So everybody can be seen.
     const helpers = game.helpers ?? [];
     for (const helper of helpers) if (helper.kind === 'croaker') drawOneHelper(helper);
@@ -455,7 +471,10 @@ export function createFightView(canvas) {
     for (const helper of helpers) if (helper.kind !== 'croaker' && !(busy && ULTIMATES[run.id].rides && helper.kind === 'badger')) drawOneHelper(helper);
     if (busy) drawBusy(run);
     for (const e of effects) if (e.kind === 'block') drawBlock(e, game.heroes.find((h) => h.cls === e.hero));
-    for (const shot of game.shots) if (!(shot.wait > 0)) drawOneShot(shot);
+    for (const shot of game.shots) {
+      if (!(shot.wait > 0)) drawOneShot(shot);
+      else if (shot.had && !lessMotion.matches) drawReturn(shot);
+    }
     drawSkills(false);
     drawUlt(run, 'over');
     for (const e of effects) if (HITS[e.kind]) HITS[e.kind](e, e.age / e.life);
@@ -651,7 +670,8 @@ export function createFightView(canvas) {
     const swing = place?.swing ?? (place?.cast ? 0 : pose.swing);
     const cast = place?.cast ?? (place?.swing ? 0 : pose.cast);
     ctx.save();
-    ctx.translate(hero.x, 0);
+    const { leap = 0, from = 0 } = lessMotion.matches ? {} : pose;
+    ctx.translate(hero.x + from * leap, 0);
     glow(ctx, 0, -28, 62, 0.22);
     drawRage(rageOf(hero).anger);
     if (hero.standFor > 0) drawStand();
@@ -659,6 +679,7 @@ export function createFightView(canvas) {
     shadow(20);
     ctx.save();
     if (place) ctx.translate(0, place.y);
+    if (leap) ctx.translate(0, -Math.sin(leap * Math.PI) * 62);
     ctx.scale(hero.dir, 1);
     if (place) { ctx.rotate(place.turn ?? 0); ctx.scale(place.size ?? 1, place.size ?? 1); }
     if (hero.storm && !lessMotion.matches && Math.sin(time * 20) < 0) ctx.scale(-1, 1); // goes on spinning
@@ -838,7 +859,12 @@ export function createFightView(canvas) {
     ctx.scale(-monster.dir, hiding > 0 ? 0.72 : 1);
     lying[down ? 'add' : 'delete'](monster.id);
     if (down) tipOver(size, Math.min(1, (down.downAll - down.downFor) / 0.3, down.downFor / 0.4)); // lies there, and gets up in the last moment
-    drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, calm: lessMotion.matches, flash: flash * (monster.boss ? 0.35 : 0.75), ringing: monster.ringing ? 1 - monster.ringing.left / monster.ringing.all : 0, shell: !!monster.shell, open: monster.openFor > 0 });
+    if (monster.frogFor > 0) {
+      const jump = lessMotion.matches || dazed ? 0 : Math.max(0, Math.sin(time * 5 + monster.id));
+      ctx.scale(1.25, 1.25); // it looks to the hero, like everybody
+      ctx.scale(-1, 1);
+      paintFrog(ctx, { hop: jump, blink: (time + monster.id) % 2.4 < 0.12 });
+    } else drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, calm: lessMotion.matches, flash: flash * (monster.boss ? 0.35 : 0.75), ringing: monster.ringing ? 1 - monster.ringing.left / monster.ringing.all : 0, shell: !!monster.shell, open: monster.openFor > 0 });
     ctx.restore();
     if (hiding > 0) drawShelter(size);
     if (monster.chilledFor > 0) glow(ctx, 0, -size / 2, size * 0.75, 0.55, '120,205,255');
@@ -847,6 +873,12 @@ export function createFightView(canvas) {
       ctx.strokeStyle = 'rgba(201,139,230,.85)'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(0, 2, size * 0.5, 7, 0, 0, 7); ctx.stroke();
     }
+    if (monster.weakFor > 0) { // the frog that could not get in: green light around the feet
+      glow(ctx, 0, -size / 2, size * 0.7, 0.35, '126,222,78');
+      ctx.strokeStyle = 'rgba(168,240,122,.85)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(0, 3, size * 0.56, 8, 0, 0, 7); ctx.stroke();
+    }
+    if (monster.heldFor > 0) { ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; const small = monster.frogFor > 0 ? 40 : size; netOver(ctx, Math.max(46, small * 1.05), small + 6); ctx.restore(); }
     if (monster.poison?.stacks) drawPoison(size, monster.poison.stacks, monster.id);
     if (monster.frozenFor > 0) drawIce(size, monster.id);
     if (dazed && !(monster.frozenFor > 0)) {
@@ -1046,6 +1078,15 @@ export function createFightView(canvas) {
     ctx.restore();
   }
 
+  // The shield jumps off a single monster and comes back to it.
+  function drawReturn({ aimX, wait, hit }) {
+    const up = Math.sin(Math.min(1, wait / hit.bounces.wait) * Math.PI);
+    ctx.save();
+    ctx.translate(aimX - 44 * up, -30 - 34 * up);
+    drawPart(ctx, hit.skill, 'shot', { t: 0, time, still: true });
+    ctx.restore();
+  }
+
   function drawOneShot(shot) {
     const way = Math.sign(shot.aimX - shot.fromX) || 1;
     const far = Math.abs(shot.aimX - shot.fromX);
@@ -1060,7 +1101,7 @@ export function createFightView(canvas) {
       ctx.restore();
       return;
     }
-    const [startX, startY] = shot.pierced ? [0, -28] : MUZZLE[shot.owner] ?? [20, -28];
+    const [startX, startY] = shot.pierced || shot.had ? [0, -28] : MUZZLE[shot.owner] ?? [20, -28];
     ctx.translate(shot.x + way * startX * (1 - trip), startY + (-28 - startY) * trip - Math.sin(trip * Math.PI) * 6);
     ctx.scale(way, 1);
     if (shot.pierced) { // a bright trail, so it can be seen that the arrow flies on
