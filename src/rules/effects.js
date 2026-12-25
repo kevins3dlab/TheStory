@@ -1,5 +1,6 @@
 // Armor, cracks in it, the mark of the archer, the scent of a pet, and ice. rules/combat.js decides when they happen.
 import { CHILL, CRACKS, FREEZE, HEX, MARK, SHATTER } from '../data/effects.js';
+import { TRICKS } from '../data/bosses.js';
 import { PASSIVES } from '../data/passives.js';
 import { MONSTERS } from '../data/monsters.js';
 import { SHELL } from '../data/raids.js';
@@ -16,8 +17,9 @@ export function armorOf(monster, past = false) {
 }
 
 // What is left of a hit. The armor also holds back a part of the extra damage of the mark, and of a boss that lies open.
+// A boss that hides takes less, but not from poison and bleeding: those go past, as with the shell of a raid.
 export const getsThrough = (monster, damage, past = false) =>
-  damage * (1 + (monster.markedFor > 0 ? MARK.more : 0)) * (1 + (monster.openFor > 0 ? SHELL.more : 0)) * (1 - armorOf(monster, past));
+  damage * (1 + (monster.markedFor > 0 ? MARK.more : 0)) * (1 + (monster.openFor > 0 ? SHELL.more : 0)) * (!past && monster.hiding > 0 ? 1 - TRICKS.hide.less : 1) * (1 - armorOf(monster, past));
 
 // Returns false if there is no armor to crack. One more crack than possible still starts the time again.
 export function crack(monster, count) {

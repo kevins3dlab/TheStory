@@ -6,6 +6,7 @@ import { SKILLS } from '../src/data/skills.js';
 import {
   newGame, step, takeEvents, changeLineup, spawnFight, maxHp, progressOf, REVIVE_TIME, MAX_EVENTS, MAX_DT, WALK, RETURN_SPEED,
 } from '../src/rules/combat.js';
+import { kindAt } from '../src/rules/stages.js';
 import { freshProgress } from '../src/rules/team.js';
 import { LINEUPS, enemyInReach, simulate } from './simulate.js';
 
@@ -463,7 +464,7 @@ test('EXP and gold per stage stay within 15% of what they were with fewer, bigge
     const plan = (stage - 1) % 2;
     for (const key of ['exp', 'gold']) {
       const old = Object.entries(before[plan]).reduce((sum, [kind, n]) => sum + n * Math.round(gave[key][kind] * grow), 0);
-      const now = FIGHTS[plan].flat(2).reduce((sum, kind) => sum + Math.round(MONSTERS[kind][key] * grow), 0);
+      const now = FIGHTS[plan].flat(2).reduce((sum, job) => sum + Math.round(MONSTERS[kindAt(job, stage)][key] * grow), 0);
       assert.ok(Math.abs(now / old - 1) <= 0.15, `stage ${stage} ${key}: ${old} before, ${now} now`);
     }
   }

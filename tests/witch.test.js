@@ -440,20 +440,22 @@ test('the words have the real numbers and fit a phone', (t) => {
 
 // ---------- squads without her ----------
 
-// Every event of 15 minutes on 2-6, in short. Made with the game as it was before the witch existed.
+// Every event of 15 minutes on 1-10, in short. First made with the game as it was before the witch existed,
+// and made again, for 1-10, with the game as it was before every stage had its own boss. 1-10 kept its monsters and its boss.
 // Only what drops may differ, because branches are now among the finds. If other numbers of the game are changed on purpose, make new ones.
+// The boss event says since then which boss it is, so that is left out.
 const BEFORE = {
-  'fighter,mage,archer': 'd444bd8bb85d9a3c', 'fighter,archer,rogue': 'c2bb6d93f0a46092', 'fighter,berserker,rogue': 'bd29fb78ed873518',
-  'rogue,mage,archer': '265591c040a9ba21', 'berserker,mage,archer': '230f078ade118aaf', 'berserker,rogue,mage': '8769568cf6c736ca',
+  'fighter,mage,archer': '9bc62c7bc62363b5', 'fighter,archer,rogue': 'd718d7e2a11a5428', 'fighter,berserker,rogue': '64924b5a36e4771b',
+  'rogue,mage,archer': '066007631a531474', 'berserker,mage,archer': 'e017e4ef6fedb485', 'berserker,rogue,mage': '3d38ea8ce8945a42',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {
-    const game = newGame(sanitise({ stage: 16, cleared: 20, repeat: true, lineup: line.split(','), heroes: heroes({ fighter: 32, mage: 32, archer: 32, rogue: 32, berserker: 32 }) }), seeded(7));
+    const game = newGame(sanitise({ stage: 10, cleared: 20, repeat: true, lineup: line.split(','), heroes: heroes({ fighter: 20, mage: 20, archer: 20, rogue: 20, berserker: 20 }) }), seeded(7));
     assert.ok(everyone(game).some((h) => h.cls === 'witch'), 'she waits on the bench');
     const seen = [];
     for (let i = 0; i < 30 * 60 * 15; i++) {
       step(game, 1 / 30);
-      for (const { item, ...e } of takeEvents(game)) if (e.type !== 'join') seen.push(JSON.stringify(e, (key, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
+      for (const { item, ...e } of takeEvents(game)) if (e.type !== 'join') seen.push(e.type === 'boss' ? '{"type":"boss"}' : JSON.stringify(e, (key, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
     }
     assert.equal(createHash('sha256').update(seen.join()).digest('hex').slice(0, 16), was, line);
   }

@@ -8,6 +8,7 @@ Lantern Squad, a small side-scrolling auto-battle game that runs in the browser.
 - Saves: progress saves by itself to `users/<player-id>/save.json` on this computer, with one previous copy beside it. The browser keeps a spare copy, so the game carries on if the server stops and catches up when it returns.
 - Gear: monsters sometimes drop it and bosses always do. Open Bag to wear or dismantle it.
 - Map: Map shows 3 areas of 10 stages, named 1-1 to 3-10. Stuck? Enter any cleared stage again for gear and EXP.
+- Monsters and bosses: every area has its own mix of small monsters, and every stage ends with a different boss. Most bosses have a trick, such as a slam that hits everybody or calling small ones. The Map page says for each stage who waits there and what helps.
 - Pages: Fight, Heroes, Bag, Map, Kingdom and More, always in the same bar. The fight goes on behind them. Fight, Escape or the back button closes a page. Account, password and logging out are under More.
 - Kingdom: camps make wood and stone while you play, and bosses leave some too. Upgrade the Lantern Hall, the camps and the Storehouse (up to 80 places in the bag). The work goes on while you are away. Buildings can be moved. Those marked "Later" do nothing yet.
 - Boss raid: build the Boss Gate in the kingdom, choose it and start the raid on the Drowned Bell, made for heroes around level 20 and up. A daze or ice stops its ringing, cracks break its shell. Trying costs nothing. The full reward comes once for every hour of play, a small one always.

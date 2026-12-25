@@ -2,18 +2,18 @@
 import { glow } from './sprites.js';
 
 // The same number in always gives the same "random" number out, so trees stay put.
-const pick = (n, salt) => {
+export const pick = (n, salt) => {
   const v = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453;
   return v - Math.floor(v);
 };
 
 // Calls draw(x, index) for each repeating item now on screen.
-function repeat(camera, speed, spacing, width, margin, draw) {
+export function repeat(camera, speed, spacing, width, margin, draw) {
   const shift = camera * speed;
   for (let i = Math.floor((shift - margin) / spacing); i * spacing - shift < width + margin; i++) draw(i * spacing - shift, i);
 }
 
-function hills(ctx, width, ground, camera, speed, color, height, wave) {
+export function hills(ctx, width, ground, camera, speed, color, height, wave) {
   const at = (x) => {
     const w = (x + camera * speed) / wave;
     return ground - height * (0.62 + 0.26 * Math.sin(w) + 0.12 * Math.sin(w * 2.3 + 1));

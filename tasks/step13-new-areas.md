@@ -1,5 +1,5 @@
 # Step 13: Areas that are worlds of their own
-Status: part 1 approved (owner, 2026-12-25), in work. Parts 2 to 4 are plans.
+Status: part 1 done 2026-12-25: built, measured and checked. Parts 2 to 4 are plans.
 Goal: many more stages, every area with its own look and monsters, and a different boss at the end of each one.
 
 All names and numbers are first guesses. Measuring decides.
@@ -89,3 +89,10 @@ Done when: every boss is beaten by at least three quite different squads in meas
 | 3-10 | **The Cinder Stag** | cinderStag | burning stag | heat |
 
 **For the screen.** Fields on a monster: `slamming` ({ left, all } or null), `hiding` (seconds left, 0 when not), `raging` (true or false), `heat` (0 to 5). Events, all with `monster` and `x`: `windup` (time), `slam`, `slamstop`, `calls`, `rage`, `mend` (amount, about once a second), `hide`, `hideout` (broken: true when cracks did it), `heat` (count), `cooled`. `boss` gets `kind`.
+
+## Part 1: how it turned out
+- The numbers of every trick are in src/data/bosses.js. Each boss is about as hard as Old Stump was on that stage: the average win rate of five squads moved by 11 points at the most, and boss fights last about as long as before.
+- Level 30 takes 50 to 59 hours in measuring. The first hour is about the same.
+- The Overflow (1-6) was a wall for the starting squad at level 7, so its normal hit got weaker. The big hit stayed.
+- Bogmaw calls at most 20 groups, and those give nothing, so nobody can get rich by leaving it alive. Mending has a limit too, so every fight ends.
+- Pictures of old bosses are thrown away between stages, so a phone does not run out of memory.

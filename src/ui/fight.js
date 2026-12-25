@@ -4,10 +4,12 @@ import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
 import { maxHp, RAID_CHOICE, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js';
 import { rageOf } from '../rules/levels.js';
-import { areaName, stageName } from '../rules/stages.js';
+import { areaName, areaOf, stageName } from '../rules/stages.js';
+import { drawEmberWood, drawEmberWoodFront, drawMeadow, drawMeadowFront } from './area-scenes.js';
 import { drawBackdrop, drawForeground, drawHall } from './backdrop.js';
+import './monster-sprites.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
-import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, forgetPictures, glow } from './sprites.js';
+import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, forgetPictures, glow, tidyPictures } from './sprites.js';
 
 const HEIGHT = 300; // world units from top to bottom
 const GROUND = 246;
@@ -42,6 +44,9 @@ const SHIELD_FADES = 1.5; // seconds
 const STILL = 0.4; // the moment at which dazed and beaten monsters are drawn
 const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [36, -50], hunter: [36, -16] }; // where shots leave the bow and the staff
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
+
+// What is behind and in front of the fight in each area.
+const SCENES = [[drawBackdrop, drawForeground], [drawMeadow, drawMeadowFront], [drawEmberWood, drawEmberWoodFront]];
 
 export function createFightView(canvas) {
   const ctx = canvas.getContext('2d');
@@ -204,9 +209,21 @@ export function createFightView(canvas) {
       case 'chestaway': delete motion.chest; add({ kind: 'ring', x: e.x, radius: 40, color: '242,184,75', life: 0.7 }); break;
       case 'levelup': text(`level ${e.hero}`, e.x, GROUND - 112, 'Level up!', '#f2b84b', 17, 1.5); break;
       case 'revive': add({ kind: 'ring', x: e.x + 30, radius: 50, color: '242,184,75', life: 0.7 }); break;
-      case 'boss': say('Boss!', MONSTERS.oldStump.name); break;
-      case 'stageclear': say(`Stage ${stageName(e.stage)} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${stageName(game.stage)}`); break;
-      case 'enter': say(`Stage ${stageName(e.stage)}`, areaName(e.stage)); break;
+      case 'boss': say('Boss!', MONSTERS[e.kind].name); break;
+      case 'slam':
+        add({ kind: 'ring', x: e.x, radius: 230, color: '255,170,90', life: 0.7 });
+        add({ kind: 'ring', x: e.x, radius: 130, color: '255,226,160', life: 0.5 });
+        if (!lessMotion.matches) shake = 1;
+        break;
+      case 'slamstop': text(`trick ${e.monster}`, e.x, GROUND - 150, 'Stopped!', '#9bea94', 20, 1.1); break;
+      case 'calls': text(`trick ${e.monster}`, e.x, GROUND - 150, 'Help me!', '#ffd98a', 19, 1.1); break;
+      case 'rage': text(`trick ${e.monster}`, e.x, GROUND - 150, 'Furious!', '#ff7a5a', 21, 1.2); add({ kind: 'ring', x: e.x, radius: 110, color: '255,80,60', life: 0.6 }); break;
+      case 'mend': if (e.amount) text(`mend ${e.monster}`, e.x + 30, GROUND - MONSTERS[game.monsters.find((m) => m.id === e.monster)?.kind ?? 'oldStump'].size - 40, `+${e.amount.toLocaleString('en')}`, '#9bea94', 17, 0.9); break;
+      case 'hide': text(`trick ${e.monster}`, e.x, GROUND - 150, 'Hiding!', STEEL, 19, 1.1); break;
+      case 'hideout': if (e.broken) text(`trick ${e.monster}`, e.x, GROUND - 150, 'Out you come!', '#9bea94', 19, 1.1); break;
+      case 'cooled': text(`trick ${e.monster}`, e.x, GROUND - 165, 'Cooled down!', ICE, 20, 1.1); break;
+      case 'stageclear': tidyPictures(); say(`Stage ${stageName(e.stage)} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${stageName(game.stage)}`); break;
+      case 'enter': tidyPictures(); say(`Stage ${stageName(e.stage)}`, areaName(e.stage)); break;
       case 'wipe': say('The lanterns went out...', 'Trying again', 2); break;
       case 'restart': effects = []; texts = []; shake = 0; motion = {}; fade = 1; break;
     }
@@ -250,7 +267,8 @@ export function createFightView(canvas) {
 
     const scale = canvas.width / width;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    (game.raid ? drawHall : drawBackdrop)(ctx, width, HEIGHT, GROUND, game.camera, time);
+    const [behind, before] = SCENES[(areaOf(game.stage) - 1) % SCENES.length];
+    (game.raid ? drawHall : behind)(ctx, width, HEIGHT, GROUND, game.camera, time);
 
     ctx.save();
     const jolt = shake * shake * SHAKE_SIZE;
@@ -289,10 +307,10 @@ export function createFightView(canvas) {
     for (const e of effects) if (e.kind === 'ring') drawRing(e);
     for (const t of texts) if (!isName(t)) drawText(t, game.camera);
     ctx.translate(0, GROUND + 8);
-    for (const monster of crowd) if (monster.ringing) windUp(monster); // the one thing to act on, so no number covers it
+    for (const monster of crowd) if (monster.ringing || monster.slamming) windUp(monster); // the one thing to act on, so no number covers it
     ctx.restore();
 
-    if (!game.raid) drawForeground(ctx, width, HEIGHT, game.camera, time);
+    if (!game.raid) before(ctx, width, HEIGHT, game.camera, time);
     if (game.wipeIn > 0) shade(0.45);
     if (fade > 0) shade(fade);
     if (banner) drawBanner();
@@ -338,14 +356,15 @@ export function createFightView(canvas) {
     hpBar(monster.x, y, monster.boss ? 120 : 28, monster.hp / monster.maxHp, '#e4634f');
   }
 
-  // The bell rings when this is full. A daze or ice stops it.
+  // The bell rings, or a boss hits everybody, when this is full. A daze or ice stops it.
   function windUp(monster) {
-    const { x, ringing: { left, all } } = monster;
+    const { x } = monster;
+    const { left, all } = monster.ringing ?? monster.slamming;
     const y = lane(monster) - MONSTERS[monster.kind].size - 48;
     ctx.fillStyle = 'rgba(13,24,38,.82)';
     ctx.beginPath(); ctx.roundRect(x - 78, y - 23, 156, 35, 8); ctx.fill();
-    hpBar(x, y, 104, 1 - left / all, '#6ff0e6');
-    label('It is about to ring!', x, y - 12, 14, '#c9fff8');
+    hpBar(x, y, 104, 1 - left / all, monster.ringing ? '#6ff0e6' : '#ffb04a');
+    label(monster.ringing ? 'It is about to ring!' : 'A big hit is coming!', x, y - 12, 14, monster.ringing ? '#c9fff8' : '#ffe6b8');
   }
 
   // Every row of effects gets a place of its own: not on another row, and not on the HP bar of a neighbour. The first monster keeps its place.
@@ -560,11 +579,18 @@ export function createFightView(canvas) {
     ctx.save();
     ctx.translate(monster.x + monster.dir * lunge * Math.max(0, away - 34) + (lessMotion.matches ? 0 : by * shove * shove), lane(monster));
     shadow(monster.boss ? 70 : 22);
+    // A boss that winds up rises and shakes. One that hides ducks into its shell.
+    const { slamming, hiding = 0, raging, heat = 0 } = monster;
+    const wound = slamming ? 1 - slamming.left / slamming.all : 0;
+    if (raging) glow(ctx, 0, -size * 0.5, size * 0.95, 0.4 + (lessMotion.matches ? 0 : Math.sin(time * 9) * 0.1), '255,60,40');
+    if (heat) glow(ctx, 0, -size * 0.55, size * (0.8 + heat * 0.08), 0.14 * heat, '255,140,40');
+    if (wound) glow(ctx, 0, -size * 0.4, size * (0.7 + wound * 0.6), 0.2 + wound * 0.6, '255,170,80');
     ctx.save();
-    ctx.translate(0, -lunge * Math.min(16, away * 0.2));
-    ctx.scale(-monster.dir, 1);
+    ctx.translate(wound && !lessMotion.matches ? Math.sin(time * 40) * wound * 2.5 : 0, -lunge * Math.min(16, away * 0.2) - wound * 16);
+    ctx.scale(-monster.dir, hiding > 0 ? 0.72 : 1);
     drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, flash: flash * (monster.kind === 'drownedBell' ? 0.35 : 0.75), ringing: monster.ringing ? 1 - monster.ringing.left / monster.ringing.all : 0, shell: !!monster.shell, open: monster.openFor > 0 });
     ctx.restore();
+    if (hiding > 0) drawShelter(size);
     if (monster.chilledFor > 0) glow(ctx, 0, -size / 2, size * 0.75, 0.55, '120,205,255');
     if (monster.hexFor > 0) { // pressed down by a plum light
       glow(ctx, 0, -size / 2, size * 0.7, 0.45, '178,92,214');
@@ -581,6 +607,15 @@ export function createFightView(canvas) {
       }
     }
     ctx.restore();
+  }
+
+  // Two bright arcs over a boss that hides: hits bounce off.
+  function drawShelter(size) {
+    ctx.lineCap = 'round';
+    for (const [r, w, color] of [[0.72, 7, 'rgba(150,176,206,.5)'], [0.72, 2.5, 'rgba(232,244,255,.95)']]) {
+      ctx.strokeStyle = color; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.ellipse(0, 0, size * r + 6, size * 0.86, 0, Math.PI * 1.04, Math.PI * 1.96); ctx.stroke();
+    }
   }
 
   // A block of ice around the monster, with two bright edges.

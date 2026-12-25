@@ -5,15 +5,18 @@
 // with all its shading, on a small canvas of its own. A frame then only moves and turns those pictures.
 // That allows rich shading and still draws fast.
 
+// The monsters of the later areas are in monster-sprites.js and use the tools from here.
+import { BOSS_LOOKS } from '../data/boss-looks.js';
+
 // ---------- Colours ----------
 const CREAM = '#fff6e0';
-const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', ice: '120,200,255', rose: '255,110,160', venom: '150,235,70' };
+export const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', ice: '120,200,255', rose: '255,110,160', venom: '150,235,70' };
 
 const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
-const mix = (a, b, t) => `#${[0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
+export const mix = (a, b, t) => `#${[0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
 const shadeOf = (c) => mix(c, '#1c1040', 0.42); // shadows lean to violet, like the night
 const lightOf = (c) => mix(c, '#fff0c4', 0.42); // light leans to lantern yellow
-const lineOf = (c) => mix(c, '#150d24', 0.76); // outlines are a dark version of the colour, not black
+export const lineOf = (c) => mix(c, '#150d24', 0.76); // outlines are a dark version of the colour, not black
 
 // The same number in always gives the same "random" number out.
 const pick = (n) => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; return v - Math.floor(v); };
@@ -81,6 +84,14 @@ export function forgetPictures() {
   lights.clear();
   for (const name in boxes) delete boxes[name];
 }
+// Every boss needs large pictures of its own. When too many are kept, all go, so a phone never runs out of memory. Called between two stages.
+const MOST_PICTURES = 350;
+export function tidyPictures() {
+  if (pictures.size <= MOST_PICTURES) return;
+  const old = [...pictures.values()];
+  pictures.clear();
+  for (const canvas of old) canvas.width = canvas.height = 0; // some phones only give the memory back this way
+}
 // Pictures that were already thrown away have no say any more, so one reset means painting everything only once.
 function keep(map, key, canvas) {
   map.set(key, canvas);
@@ -105,8 +116,9 @@ function measure(name) {
   return { x: l * 2 - half - 3, y: t * 2 - half * 2 - 3, w: (r - l) * 2 + 8, h: (b - t) * 2 + 8 };
 }
 
-function picture(name, sharp, white) {
-  const key = `${name} ${sharp}${white ? ' white' : ''}`;
+// dye: { dye, strong }, a colour laid over the finished picture. Light and shadow stay.
+function picture(name, sharp, white, dye) {
+  const key = `${name} ${sharp}${white ? ' white' : ''}${dye ? ` ${dye.dye} ${dye.strong}` : ''}`;
   const made = pictures.get(key);
   if (made) return made;
   const box = (boxes[name] ??= measure(name));
@@ -117,6 +129,16 @@ function picture(name, sharp, white) {
     ctx.globalCompositeOperation = 'source-in';
     ctx.fillStyle = CREAM;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+  } else if (dye) {
+    const plain = picture(name, sharp);
+    ctx.drawImage(plain, 0, 0);
+    ctx.globalCompositeOperation = 'color';
+    ctx.globalAlpha = dye.strong;
+    ctx.fillStyle = dye.dye;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(plain, 0, 0);
   } else {
     ctx.setTransform(sharp, 0, 0, sharp, -box.x * sharp, -box.y * sharp);
     parts[name].paint(brush(ctx, parts[name].way));
@@ -135,11 +157,11 @@ function sharpness(ctx) {
 }
 
 // One character for one frame. put() draws a part, at() moves and turns whatever is drawn inside it.
-function puppet(ctx, flash = 0) {
+function puppet(ctx, flash = 0, dye = null) {
   const sharp = sharpness(ctx);
   return {
     put(name) {
-      const art = picture(name, sharp);
+      const art = picture(name, sharp, false, dye);
       const { x, y } = boxes[name];
       ctx.drawImage(art, x, y, art.width / sharp, art.height / sharp);
       if (flash <= 0.02) return;
@@ -180,7 +202,7 @@ export function glow(ctx, x, y, r, strength = 0.5, rgb = '242,184,75') {
 }
 
 const hero = (name, paint) => { parts[name] = { paint, way: 1 }; };
-const beast = (name, paint) => { parts[name] = { paint, way: -1 }; };
+export const beast = (name, paint) => { parts[name] = { paint, way: -1 }; };
 
 // ---------- Hero faces ----------
 // Heads have their neck at (0, 0). mood: ready, blink, shout or sad.
@@ -1169,7 +1191,7 @@ export function drawFallen(ctx, cls, since, time) {
 
 // ---------- Monster helpers ----------
 // An oval with pointed tufts all around: moss or fur.
-function shag(cx, cy, rx, ry, count, length, seed) {
+export function shag(cx, cy, rx, ry, count, length, seed) {
   const at = (a, r) => [cx + Math.cos(a) * (rx + r), cy + Math.sin(a) * (ry + r)];
   const n = (v) => v.toFixed(2);
   let d = `M${n(cx + rx)} ${n(cy)}`;
@@ -1185,7 +1207,7 @@ function shag(cx, cy, rx, ry, count, length, seed) {
   return `${d} Z`;
 }
 // A burning eye under a slanted lid. s: size, out: which way its outer corner points.
-function evilEye(b, x, y, s, out, { color = '#ffc53a', core = '#fff3b0', rgb = GLOW.amber, dark = '#1d1420', dazed = false } = {}) {
+export function evilEye(b, x, y, s, out, { color = '#ffc53a', core = '#fff3b0', rgb = GLOW.amber, dark = '#1d1420', dazed = false } = {}) {
   if (dazed) {
     b.oval(x, y, s * 1.1, s, dark);
     b.line(`M${x - s * 0.6} ${y - s * 0.5} L${x + s * 0.6} ${y + s * 0.5} M${x + s * 0.6} ${y - s * 0.5} L${x - s * 0.6} ${y + s * 0.5}`, color, s * 0.3);
@@ -1202,9 +1224,9 @@ function evilEye(b, x, y, s, out, { color = '#ffc53a', core = '#fff3b0', rgb = G
   });
 }
 // Each tooth or claw: x, y and its length. A length below zero points down.
-const teeth = (b, points, size, color = '#fff3d6') => points.forEach(([x, y, up = 1]) => b.solid(`M${x - size * 0.5} ${y} L${x} ${y - size * 1.5 * up} L${x + size * 0.5} ${y} Z`, color, { sh: 0.6, li: 0, rim: 0, lw: 0.8, line: '#4a3040' }));
+export const teeth = (b, points, size, color = '#fff3d6') => points.forEach(([x, y, up = 1]) => b.solid(`M${x - size * 0.5} ${y} L${x} ${y - size * 1.5 * up} L${x + size * 0.5} ${y} Z`, color, { sh: 0.6, li: 0, rim: 0, lw: 0.8, line: '#4a3040' }));
 // Moss over an edge. Each clump: x and how far it hangs below y. Round at the bottom, uneven on purpose.
-function hanging(clumps, y, mound = false) {
+export function hanging(clumps, y, mound = false) {
   const n = (v) => v.toFixed(1);
   const first = clumps[0][0] - 5;
   let d = `M${first} ${y}`;
@@ -1217,7 +1239,7 @@ function hanging(clumps, y, mound = false) {
   const last = clumps.at(-1)[0] + 5;
   return `${d} ${mound ? `Q${last + 3} ${y - 7} ${last - 8} ${y - 8} Q${last - 14} ${y - 15} ${last - 25} ${y - 10} Q${last - 35} ${y - 19} ${last - 47} ${y - 11} Q${last - 58} ${y - 17} ${first + 8} ${y - 8} Q${first - 2} ${y - 8} ${first} ${y}` : ''} Z`;
 }
-const faces = (name, paint) => { beast(name, (b) => paint(b, false)); beast(`${name} dazed`, (b) => paint(b, true)); };
+export const faces = (name, paint) => { beast(name, (b) => paint(b, false)); beast(`${name} dazed`, (b) => paint(b, true)); };
 
 // ---------- Mossling: a mossy boulder that lures you with a little light ----------
 const MOSS = '#6fae45';
@@ -1529,8 +1551,8 @@ beast('bell arm', (b) => { // the shoulder is at (0, 0), the hand reaches down t
 });
 
 // ---------- Moving the monsters ----------
-const MONSTER_MOVES = {
-  mossling({ k, time, reach, dazed, d }) {
+export const MONSTER_MOVES = {
+  mossling({ k, time, reach, dazed, d, wear }) {
     const hop = dazed ? 0 : Math.sin(time * 7);
     const squash = hop * 0.03 - reach * 0.06;
     k.at(-8 - hop * 1.5, -Math.max(0, hop) * 2, 0, () => k.put('moss foot'));
@@ -1538,6 +1560,7 @@ const MONSTER_MOVES = {
     k.at(18, -16, -0.3 - hop * 0.15, () => k.put('moss hand'));
     k.at(0, -1, -reach * 0.16 + (dazed ? 0.06 : 0), () => {
       k.put(`mossling${d}`);
+      wear(-4, -34, -0.06, 0.95);
       k.at(3, -36, (dazed ? -0.35 : Math.sin(time * 3) * 0.07) - reach * 0.25, () => {
         k.put('moss stalk');
         k.at(-15, -8, dazed ? 0.35 : Math.sin(time * 3 + 1) * 0.2, () => k.put(dazed ? 'moss light out' : 'moss light'), 0.9, 0.9);
@@ -1545,17 +1568,18 @@ const MONSTER_MOVES = {
     }, 1 - squash, 1 + squash);
     k.at(-22 - reach * 5, -12 - reach * 12, 0.35 + hop * 0.15 + reach * 1.5, () => k.put('moss hand'), 0.85 + reach * 0.4, 0.85 + reach * 0.4);
   },
-  puddlekin({ k, time, reach, dazed, d }) {
+  puddlekin({ k, time, reach, dazed, d, wear }) {
     const wave = dazed ? 0 : Math.sin(time * 6);
     k.at(0, 0, 0, () => k.put('water foot'), 0.92 + wave * 0.04, 1 + wave * 0.12);
     k.at(19, -11 + wave, 0, () => k.put('water fist'), -0.68, 0.75);
     k.at(0, -1, -reach * 0.14 + (dazed ? 0.07 : 0), () => {
       k.put(`puddlekin${d}`);
       k.at(12, -40, 0.25 + wave * 0.06, () => k.put('water lily'), 0.85, 0.85);
+      wear(-3, -38, -0.1, 0.95);
     }, 1 - wave * 0.035 + reach * 0.05, 1 + wave * 0.035 - reach * 0.05);
     k.at(-20 - reach * 13, -6 - wave * 0.6 - reach * 10, -0.15 + reach * 0.9, () => k.put('water fist'), 0.7 + reach * 0.7, 0.7 + reach * 0.7);
   },
-  cinderBat({ k, ctx, time, reach, dazed, d }) {
+  cinderBat({ k, ctx, time, reach, dazed, d, wear }) {
     const flap = dazed ? 0.75 : Math.sin(time * 14);
     const y = -36 + (dazed ? 3 : Math.sin(time * 4) * 4);
     k.at(0, y, -reach * 0.35, () => {
@@ -1563,6 +1587,7 @@ const MONSTER_MOVES = {
       k.at(-5, 11, 0.2, () => k.put('bat foot'));
       k.at(5, 11, -0.2, () => k.put('bat foot'));
       k.put(`cinderBat${d}`);
+      wear(-1, -10, 0, 0.72);
     });
     if (dazed) return;
     const before = ctx.globalAlpha;
@@ -1574,7 +1599,7 @@ const MONSTER_MOVES = {
     }
     ctx.globalAlpha = before;
   },
-  bramblehog({ k, time, reach, dazed, d }) {
+  bramblehog({ k, time, reach, dazed, d, wear }) {
     const step = dazed ? 0 : Math.sin(time * 8);
     const leg = (x, s) => k.at(x + s * step * 2, -7 - Math.max(0, s * step) * 2, s * step * 0.25, () => k.put('hog leg'));
     leg(-9, -1); leg(16, 1);
@@ -1583,6 +1608,7 @@ const MONSTER_MOVES = {
       k.at(0, 0, 0, () => k.put('hog thorns'), bristle, bristle);
       k.put(`bramblehog${d}`);
       k.at(0, 0, 0, () => k.put('hog thorns front'), bristle, bristle);
+      wear(-15, -27, -0.12, 0.62);
     });
     leg(-15, 1); leg(9, -1);
   },
@@ -1623,9 +1649,16 @@ const MONSTER_MOVES = {
 // dazed: dizzy eyes and a limp body. Give it the same time every frame and it stands still.
 export function drawMonster(ctx, kind, { time = 0, swing = 0, flash = 0, dazed = false, ...state }) {
   const reach = Math.sin(swing * Math.PI);
+  const look = BOSS_LOOKS[kind];
   ctx.save();
-  ctx.translate(-reach * (kind === 'oldStump' ? 5 : 8), 0);
-  MONSTER_MOVES[kind]({ k: puppet(ctx, flash), ctx, time, reach, dazed, d: dazed ? ' dazed' : '', ...state });
+  if (look) ctx.scale(look.size, look.size);
+  ctx.translate(-reach * (kind === 'oldStump' || look ? 5 : 8), 0);
+  const plain = puppet(ctx, flash);
+  MONSTER_MOVES[look?.like ?? kind]({
+    k: look?.strong ? puppet(ctx, flash, look) : plain, ctx, time: look ? time * 0.45 : time, reach, dazed, d: dazed ? ' dazed' : '',
+    wear: (x, y, turn, size) => look && plain.at(x, y, turn, () => plain.put(`wear ${look.wears}`), size, size),
+    ...state,
+  });
   ctx.restore();
 }
 

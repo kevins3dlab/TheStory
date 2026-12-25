@@ -18,10 +18,13 @@ Burr bites, the paw appears, the next bolt hits harder, and now both get HP back
 | Fighter | Stand Firm stores what it blocks. The next Wide Sweep or Ground Shaker lets it out as a shock wave. | **Shield Throw:** bounces between 3 monsters, a crack each | **Lantern Banner:** planted for 8 s, friends near it take less damage |
 | Mage | A shield of light bursts when it runs out and hurts what is close. | **Ice Lantern:** hangs over the road and slows whatever comes near | **Ember Rain:** burning ground for some seconds |
 | Archer | When a marked monster falls, the mark jumps on. Firefly Volley flies to marked ones. | **Net Arrow:** holds a small group in place | **Whistling Arrow:** sticks, collects damage for 3 s, then blows up |
-| Rogue | The first hit out of the Smoke Cloak is critical and opens two wounds. | **Fan of Knives:** a wound on a whole group | **Shadow Twin:** a shadow repeats every cut for 8 s |
+| Rogue | **Shadow Twin** as a passive, see below. The first hit out of the Smoke Cloak is critical and opens two wounds. | **Fan of Knives:** a wound on a whole group | **Trade Places:** the rogue and the shadow swap, and both cut whoever stands between them |
 | Berserker | Roar pulls monsters in. Red Storm spins longer the more HP is missing. | **Leap:** jumps into the middle of a group and dazes it | **Blood Oath:** for 6 s much faster, but no healing except by hitting |
 | Witch | Toadlings burst into poison when they go. A hex jumps on when the monster falls. | **Small and Green:** turns a normal monster into a frog for 4 s, a boss is weakened | **Swamp:** ground that slows and poisons |
 | Hunter | Works well already. | **Net Snare:** pulls a group together over the trap | **Good Badger:** Burr holds one monster down, a boss gets slower |
+
+**Shadow Twin is a passive** (owner, 2026-12-25: a buff should not take up a skill place). Proposed: the shadow is always there and repeats every cut a moment later, for about a quarter of the damage. Smoke Cloak makes it solid for 4 seconds, and then it hits nearly as hard as the rogue. So it needs no place on the bar and still has a big moment. The rogue keeps Open Wounds too, so this is the first hero with two passives. The cuts of the shadow do not open wounds of their own, or bleeding would double. Measuring decides the numbers.
+- The same rule for everybody: what is only a buff becomes a passive or a part of another skill, never a skill of its own.
 
 This also brings more control (net, frog, pull, slow), more weakening (hex, swamp) and more summons (Shadow Twin), without waiting for new heroes.
 

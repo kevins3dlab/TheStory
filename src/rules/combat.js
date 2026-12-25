@@ -1,6 +1,7 @@
 // Combat rules. No page, canvas, storage or clock in here, so tests can run them.
 // Positions are world units. Heroes only ever add to x; the camera follows them.
 import { CHEST } from '../data/chest.js';
+import { TRICKS } from '../data/bosses.js';
 import { CLASSES } from '../data/classes.js';
 import { HELPERS, HELPER_PLACE } from '../data/helpers.js';
 import { SHATTER } from '../data/effects.js';
@@ -18,8 +19,10 @@ import { heroStats, monsterExp, rageOf } from './levels.js';
 import { addShield, bleed, fadeShield, holdBack, openWound, passive } from './passives.js';
 import { addPoison, boil, jumping, poisonWorks } from './poison.js';
 import { copyRaids, helpersNow, hurryOf, isRaidOpen, newRaid, payRaid, raidLevel, runRewards, stopRinging, windUp } from './raid.js';
-import { isOpen, roundTime } from './stages.js';
+import { isOpen, kindAt, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, freshProgress } from './team.js';
+import { noTricks, stopSlam, temperOf, trickActs, trickBreaks, trickGoesOn } from './tricks.js';
+import { windsUp } from './windup.js';
 
 export const REVIVE_TIME = 8;
 export const WALK = 95; // squad walking speed
@@ -212,19 +215,30 @@ function runRaid(game, dt) {
 function rings(game, monster, dt) {
   const what = windUp(monster, dt, hurryOf(game.raid));
   const { id, x } = monster;
-  if (what === 'ringing') emit(game, { type: 'ringing', monster: id, x, time: RING.time });
-  if (what !== 'ring') return !!what;
+  if (what === 'start') emit(game, { type: 'ringing', monster: id, x, time: RING.time });
+  if (what !== 'hit') return !!what;
   game.raid.rings++;
   emit(game, { type: 'ring', monster: id, x });
-  const force = monster.atk * RING.power * forceOf(monster);
-  for (const one of [...standing(game), ...game.helpers]) if (one.hp > 0) hurt(game, one, force);
+  hurtAll(game, monster, RING.power);
   putOnShell(monster);
   game.raid.shells++;
   emit(game, { type: 'shell', monster: id, x });
   return true;
 }
 
+// Everybody who stands, helpers too. power: as a multiple of its attack.
+function hurtAll(game, monster, power) {
+  const force = monster.atk * power * forceOf(monster);
+  for (const one of [...standing(game), ...game.helpers]) if (one.hp > 0) hurt(game, one, force);
+}
+
+// A daze or ice stops a bell and a slam.
 function silence(game, monster) {
+  if (monster.slamming) {
+    stopSlam(monster);
+    emit(game, { type: 'slamstop', monster: monster.id, x: monster.x });
+    return;
+  }
   stopRinging(monster);
   game.raid.stopped++;
   emit(game, { type: 'ringstop', monster: monster.id, x: monster.x });
@@ -310,6 +324,7 @@ export function step(game, dt) {
   for (const hero of game.heroes) if (hero.fallen) waitToRevive(game, hero, dt);
   moveHeroes(game, dt);
   for (const monster of game.monsters) fadeEffects(monster, dt);
+  for (const monster of game.monsters.filter((m) => m.boss)) for (const event of trickGoesOn(monster, dt)) showTrick(game, monster, event);
   for (const hero of standing(game)) heroActs(game, hero, dt);
   moveShots(game, dt);
   helpersAct(game, dt);
@@ -326,23 +341,28 @@ export function step(game, dt) {
 
 export function spawnFight(game) {
   game.monsters = [];
-  game.waves = [...FIGHTS[(game.stage - 1) % FIGHTS.length][game.fight]];
+  game.waves = FIGHTS[(game.stage - 1) % FIGHTS.length][game.fight].map((wave) => wave.map((job) => kindAt(job, game.stage)));
   spawnWave(game);
 }
 
 const late = (growth, key, stage) => growth[key] ** Math.max(0, stage - growth.from);
 
-function spawnWave(game) {
+// These kinds come from the right, with the numbers of the stage.
+function bring(game, kinds, more) {
   const { stage } = game;
   let x = game.camera + SPAWN_AHEAD;
-  for (const kind of game.waves.shift()) {
+  for (const kind of kinds) {
     const m = MONSTERS[kind];
     const big = m.boss && BIG_BOSSES[stage];
     const grow = (key) => (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage) * (big ? big[key] : 1);
-    addMonster(game, kind, x, Math.round(m.hp * grow('hp')), m.atk * grow('atk'));
+    addMonster(game, kind, x, Math.round(m.hp * grow('hp')), m.atk * grow('atk'), more);
     x += m.room;
-    if (m.boss) emit(game, { type: 'boss' });
+    if (m.boss) emit(game, { type: 'boss', kind });
   }
+}
+
+function spawnWave(game) {
+  bring(game, game.waves.shift());
   game.waveIn = WAVE_EVERY;
 }
 
@@ -351,7 +371,7 @@ function addMonster(game, kind, x, hp, atk, more) {
   const touch = boss ? 50 : TOUCH;
   game.monsters.push({
     id: game.nextId++, kind, boss, x, dir: -1, hp, maxHp: hp, atk,
-    touch, reach: boss ? touch : touch + room * BITE_ROWS, attackIn: 0.4, stunFor: 0, wounds: [], ...noEffects(), ...more,
+    touch, reach: boss ? touch : touch + room * BITE_ROWS, attackIn: 0.4, stunFor: 0, wounds: [], ...noEffects(), ...noTricks(kind), ...more,
   });
 }
 
@@ -512,7 +532,7 @@ function castSkill(game, hero, id, target, tapped) {
     else petReturns(game, hero);
     return true;
   }
-  const reached = (m) => m === target || (m.hp > 0 && m.ringing && Math.abs(m.x - target.x) <= skill.radius); // a bell behind the target counts too
+  const reached = (m) => m === target || (m.hp > 0 && windsUp(m) && Math.abs(m.x - target.x) <= skill.radius); // a bell or a slam behind the target counts too
   if (skill.freeze && !tapped && !game.monsters.some((m) => reached(m) && worthIce(m))) return false;
   if (skill.kind === 'boil' && !(target.hp > 0 && target.poison?.stacks >= (tapped ? 1 : skill.from))) return false;
   if (skill.feast && !tapped && hero.hp / maxHp(hero) >= skill.below) return false;
@@ -680,7 +700,7 @@ function land(game, targetId, x, hit) {
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }) });
   }
   if (hit.shatters) burstIce(game, reached, damage);
-  for (const m of reached) if (m.hp > 0 && m.ringing && (stun || hit.freezes)) silence(game, m);
+  for (const m of reached) if (m.hp > 0 && windsUp(m) && (stun || hit.freezes)) silence(game, m);
   for (const m of reached) if (m.hp > 0) leaveBehind(game, m, hit);
   if (reached.length && (critHeal || drain)) {
     const hero = game.heroes.find((h) => h.cls === by);
@@ -735,6 +755,8 @@ function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, ven
     hex(monster);
     emit(game, { type: 'hex', monster: id, x });
   }
+  const event = trickBreaks(monster, hexes || (freezes && onIce(monster)));
+  if (event) showTrick(game, monster, event);
   if (!marks) return;
   mark(monster);
   emit(game, { type: 'mark', monster: id, x });
@@ -836,27 +858,27 @@ function petLeaps(game, hero, pet, monster, skill, id) {
 
 // ---------- traps ----------
 
-// By itself, ice waits until it does something. Stopping a bell that rings is always worth it.
-const worthIce = (monster) => !!monster.ringing || iceTakes(monster);
+// By itself, ice waits until it does something. Stopping a boss that winds up, for a bell or a slam, is always worth it.
+const worthIce = (monster) => windsUp(monster) || iceTakes(monster);
 
-const TRAP_REACH = 260; // how far ahead a trap can be laid under a bell that rings
+const TRAP_REACH = 260; // how far ahead a trap can be laid under a boss that winds up
 
-// Under a bell that rings, or on the way of the monster closest to the first hero, or right under one that walks no further. null: nobody is there.
+// Under a boss that winds up, or on the way of the monster closest to the first hero, or right under one that walks no further. null: nobody is there.
 function trapPlace(game, { before }) {
   const front = Math.max(...standing(game).map((h) => h.x));
   const alive = game.monsters.filter((m) => m.hp > 0);
-  const monster = alive.find((m) => m.ringing && Math.abs(m.x - front) <= TRAP_REACH) ?? nearest(alive, front);
+  const monster = alive.find((m) => windsUp(m) && Math.abs(m.x - front) <= TRAP_REACH) ?? nearest(alive, front);
   if (!monster) return null;
   const foe = nearest([...standing(game), ...game.helpers], monster.x);
   const way = Math.abs(foe.x - monster.x) - monster.touch; // what it still has to walk
-  const gap = monster.stunFor > 0 || monster.ringing ? 0 : Math.min(before, Math.max(0, way / 2));
+  const gap = monster.stunFor > 0 || windsUp(monster) ? 0 : Math.min(before, Math.max(0, way / 2));
   return { monster, x: monster.x + Math.sign(front - monster.x) * gap };
 }
 
-// A monster that is in ice, or has just thawed, does not set it off. So a trap is never lost on one. A bell that rings does, as soon as the ice can reach it.
+// A monster that is in ice, or has just thawed, does not set it off. So a trap is never lost on one. A boss that winds up does, as soon as the ice can reach it.
 function trapsWait(game, dt) {
   for (const trap of game.traps) {
-    const first = nearest(game.monsters.filter((m) => m.hp > 0 && Math.abs(m.x - trap.x) <= (m.ringing ? trap.radius : trap.step) && worthIce(m)), trap.x);
+    const first = nearest(game.monsters.filter((m) => m.hp > 0 && Math.abs(m.x - trap.x) <= (windsUp(m) ? trap.radius : trap.step) && worthIce(m)), trap.x);
     trap.left = first ? 0 : trap.left - dt;
     if (!first) continue;
     emit(game, { type: 'snap', x: trap.x, radius: trap.radius });
@@ -897,13 +919,27 @@ function poisonJumps(game, fallen) {
   }
 }
 
+// Tells the screen, and does what a trick does to others.
+function showTrick(game, monster, { type, pays, ...more }) {
+  emit(game, { type, monster: monster.id, x: monster.x, ...more });
+  if (type === 'slam') hurtAll(game, monster, TRICKS.slam.power);
+  if (type === 'calls') bring(game, Array(more.count).fill(kindAt(MONSTERS[monster.kind].small, game.stage)), pays ? {} : { calledBy: monster.id });
+}
+
+// Returns true while the boss does nothing else.
+function tricks(game, monster, dt) {
+  const { busy, event } = trickActs(monster, dt, game.monsters.filter((m) => m.calledBy === monster.id && m.hp > 0).length);
+  if (event) showTrick(game, monster, event);
+  return busy;
+}
+
 function monsterActs(game, monster, dt) {
   if (monster.stunFor > 0) {
     monster.stunFor -= dt;
     return;
   }
   dt *= paceOf(monster);
-  monster.attackIn -= game.raid ? dt * hurryOf(game.raid) : dt;
+  monster.attackIn -= dt * (game.raid ? hurryOf(game.raid) : temperOf(monster));
   const foes = [...standing(game), ...game.helpers].filter((one) => one.hp > 0);
   const lure = foes.find((one) => one.luresFor > 0 && Math.abs(one.x - monster.x) <= monster.reach);
   const close = lure ?? nearest(foes, monster.x);
@@ -911,6 +947,7 @@ function monsterActs(game, monster, dt) {
 
   const away = Math.abs(close.x - monster.x);
   if (monster.ringIn !== undefined && away <= RUSH_UNTIL && rings(game, monster, dt)) return;
+  if (monster.boss && away <= RUSH_UNTIL && tricks(game, monster, dt)) return;
   if (away > monster.touch && !lure) {
     // Walk left. Only turn round if everybody is already behind.
     monster.dir = foes.some((h) => h.x <= monster.x) ? -1 : 1;
@@ -974,7 +1011,7 @@ function clearDefeated(game) {
   for (const m of beaten) {
     emit(game, { type: 'defeat', monster: m.id, kind: m.kind, x: m.x, dir: m.dir });
     poisonJumps(game, m);
-    if (game.raid) continue; // no gold, EXP or finds, and nothing for the chest
+    if (game.raid || m.calledBy) continue; // no gold, EXP or finds, and nothing for the chest
     game.gold += Math.round(MONSTERS[m.kind].gold * (1 + (game.stage - 1) * STAGE_GROWTH.reward));
     const exp = monsterExp(m.kind, game.stage);
     dropFrom(game, m);

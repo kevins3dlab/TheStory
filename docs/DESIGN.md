@@ -54,6 +54,11 @@
   - A winding path of numbered stages, one area at a time. Shows cleared, next and locked stages, and each first-clear reward.
   - Side panel: selected stage, best clear time, highest stage cleared, and an Enter button that is disabled for locked stages.
   - Any cleared stage can be replayed.
+- Monsters and bosses (step 13, part 1): fights are written by job (small, thick, fast, armored, boss). src/data/areas.js says who does each job in an area, always with the same numbers, so the small fights stay as hard as they were. src/data/bosses.js has the 30 bosses, one for each stage, and the numbers of their tricks. Rules: src/rules/tricks.js.
+  - Tricks: quick, armor, slam, calls, rage, mend, hide and heat. Each asks for an effect, never for one certain hero. The Map page says what helps.
+  - A boss with a trick that makes it harder has less HP or attack in return. Measured with five squads, each boss is about as hard as Old Stump was on that stage, and level 30 still takes about 49 to 59 hours.
+  - A slam works like the bell of the raid, with the same rules (src/rules/windup.js): a daze or ice stops it, and on Auto ice goes off for it at once.
+  - Called ones give EXP and drops like others and must be beaten before the stage ends. Those of Bogmaw give nothing, or it would pay to leave it alone. Calling and mending have an end, so no fight goes on for ever.
 - Kingdom: small and real (step 11, part 1). Five buildings work, with levels 1 to 5: Lantern Hall, Lumber Camp, Stone Quarry, Storehouse and the Boss Gate, which has to be built first. The others can be moved and are marked "Later". Costs, times and texts: src/data/kingdom.js, rules: src/rules/kingdom.js.
   - The hall limits the others and needs only wood, stone and gold itself. The size of the Storehouse slows down whoever only upgrades the hall.
   - Camps work only while the game is played, one upgrade at a time goes on while away. Finish times use the clock of the server.

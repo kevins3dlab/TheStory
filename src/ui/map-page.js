@@ -4,6 +4,7 @@ import { AREAS, STAGES_PER_AREA } from '../data/areas.js';
 import { TIERS } from '../data/gear.js';
 import { tierAt } from '../rules/gear.js';
 import { areaName, areaOf, isOpen, placeOf, stageAt, stageName, timeText } from '../rules/stages.js';
+import { bossWords } from './boss-words.js';
 import { createSteady } from './steady.js';
 
 const $ = (id) => document.getElementById(id);
@@ -77,6 +78,7 @@ export function createMapPage({ onEnter }) {
     const best = game.best[chosen];
     setText($('map-stage'), `Stage ${stageName(chosen)}, ${areaName(chosen)}`);
     setText($('map-state'), `${about}${chosen === game.stage ? ' The squad is here. Enter starts it again.' : ''}`);
+    setText($('map-boss'), bossWords(chosen));
     $('map-enter').disabled = state === 'locked';
     setText($('map-best'), best === undefined ? 'None yet' : timeText(best));
     setText($('map-gear'), `Tier ${tier}, ${TIERS[tier - 1].name}`);

@@ -6,6 +6,7 @@
 import { HURRY, RAIDS, REWARD, RING } from '../data/raids.js';
 import { bagFull, joinedOf, putInBag, rollPrize } from './gear.js';
 import { takeGoods } from './kingdom.js';
+import { stopWind, wind } from './windup.js';
 
 const perRaid = (make) => Object.fromEntries(Object.keys(RAIDS).map((id) => [id, make(id)]));
 export const freshRaids = () => perRaid(() => ({ wait: 0, owed: 0, best: {}, wins: {} }));
@@ -26,24 +27,9 @@ export const newRaid = (id, level) => ({ id, level, clock: 0, spawned: false, ca
 // How many times as fast as at the start.
 export const hurryOf = ({ clock }) => 1 + Math.max(0, clock - HURRY.after) / 60 * HURRY.perMinute;
 
-// One moment of a boss that is close to the squad and not dazed. Gives back 'ringing' when it starts to wind up, 'busy' while it does,
-// 'ring' when the wave comes, and null in between. The winding up never gets shorter, so there is always time to stop it.
-export function windUp(boss, dt, hurry) {
-  if (!boss.ringing) {
-    boss.ringIn -= dt * hurry;
-    if (boss.ringIn > 0) return null;
-    boss.ringing = { left: RING.time, all: RING.time };
-    return 'ringing';
-  }
-  boss.ringing.left -= dt;
-  if (boss.ringing.left > 0) return 'busy';
-  Object.assign(boss, { ringing: null, ringIn: RING.every });
-  return 'ring';
-}
-
-export function stopRinging(boss) {
-  Object.assign(boss, { ringing: null, ringIn: RING.every, stunFor: Math.max(boss.stunFor, RING.daze) });
-}
+// One moment of a boss that is close to the squad and not dazed. Gives back what wind says: 'start', 'busy', 'hit' or null.
+export const windUp = (boss, dt, hurry) => wind(boss, 'ringing', 'ringIn', RING, dt, hurry);
+export const stopRinging = (boss) => stopWind(boss, 'ringing', 'ringIn', RING);
 
 // How many helpers come now. part: HP the boss has left, from 0 to 1.
 export function helpersNow(raid, part) {

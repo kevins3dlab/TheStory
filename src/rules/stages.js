@@ -1,5 +1,6 @@
-// Stage names, which stages are open, and clear times. Inside the game a stage is always a number from 1 to 30.
-import { AREAS, STAGES_PER_AREA } from '../data/areas.js';
+// Stage names, who fights there, which stages are open, and clear times. Inside the game a stage is always a number from 1 to 30.
+import { AREAS, AREA_MONSTERS, STAGES_PER_AREA } from '../data/areas.js';
+import { STAGE_BOSSES } from '../data/bosses.js';
 import { MAX_STAGE } from '../data/monsters.js';
 
 export const MAX_TIME = 24 * 60 * 60; // seconds. A clear time above this is not believed
@@ -9,6 +10,8 @@ export const areaOf = (stage) => Math.ceil(stage / STAGES_PER_AREA);
 export const placeOf = (stage) => stage - (areaOf(stage) - 1) * STAGES_PER_AREA;
 export const stageAt = (area, place) => (area - 1) * STAGES_PER_AREA + place;
 export const areaName = (stage) => AREAS[areaOf(stage) - 1];
+// Which monster does this job on a stage: small, thick, fast, armored or boss.
+export const kindAt = (job, stage) => (job === 'boss' ? STAGE_BOSSES[stage - 1] : AREA_MONSTERS[areaOf(stage) - 1][job]);
 // The only way to show a stage: 11 is 2-1.
 export const stageName = (stage) => `${areaOf(stage)}-${placeOf(stage)}`;
 

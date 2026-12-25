@@ -28,7 +28,7 @@
 // hex:    the monster does less damage for a while, see effects.js
 // poison: how many poisons each hit adds. Every other hit of the witch adds one, see Slow Venom in passives.js
 export const SKILLS = {
-  shieldBump: { cls: 'fighter', name: 'Shield Bump', level: 1, cd: 8, kind: 'strike', power: 1.2, stun: 1.2, cracks: 2, about: 'Dazes for 1.2s and makes 2 cracks. Bosses have 25% armor, which weakens every hit. Each crack removes 5% for 10s, up to 5 cracks.' },
+  shieldBump: { cls: 'fighter', name: 'Shield Bump', level: 1, cd: 8, kind: 'strike', power: 1.2, stun: 1.2, cracks: 2, about: 'Dazes for 1.2s and makes 2 cracks. Bosses have 25% armor or more. Each crack removes 5% for 10s, up to 5 cracks.' },
   standFirm: { cls: 'fighter', name: 'Stand Firm', level: 6, cd: 12, kind: 'guard', amount: 0.5, time: 4, about: 'Take half damage for 4 seconds.' },
   wideSweep: { cls: 'fighter', name: 'Wide Sweep', level: 12, cd: 7, kind: 'area', power: 1.8, radius: 90, about: 'Hits everything nearby.' },
   secondWind: { cls: 'fighter', name: 'Second Wind', level: 20, cd: 16, kind: 'heal', self: true, amount: 0.35, below: 0.5, about: 'Heals the fighter when badly hurt.' },

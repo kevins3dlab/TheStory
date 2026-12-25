@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLASSES } from '../src/data/classes.js';
 import { SKILLS } from '../src/data/skills.js';
-import { FIGHTS, MONSTERS } from '../src/data/monsters.js';
+import { FIGHTS, MAX_STAGE, MONSTERS } from '../src/data/monsters.js';
 import { MAX_LEVEL, expNeeded, gainExp } from '../src/rules/levels.js';
+import { kindAt } from '../src/rules/stages.js';
 import { canUse, equip, freshHero, isValidLineup, placeInLineup, skillsOf, unequip, unlockSkills } from '../src/rules/team.js';
 
 test('data makes sense: a strong hit and 5 skills per class, 10 fights with a boss only at the end', () => {
@@ -16,7 +17,8 @@ test('data makes sense: a strong hit and 5 skills per class, 10 fights with a bo
   assert.ok(Object.values(SKILLS).every((s) => s.level >= 1 && s.level <= MAX_LEVEL && s.cd > 0));
   for (const plan of FIGHTS) {
     assert.equal(plan.length, 10);
-    plan.forEach((fight, i) => assert.equal(fight.flat().filter((m) => MONSTERS[m].boss === true).length, i === 9 ? 1 : 0));
+    plan.forEach((fight, i) => assert.equal(fight.flat().filter((job) => job === 'boss').length, i === 9 ? 1 : 0));
+    for (let stage = 1; stage <= MAX_STAGE; stage++) for (const job of plan.flat(2)) assert.equal(!!MONSTERS[kindAt(job, stage)].boss, job === 'boss', `${job} on ${stage}`);
   }
 });
 
