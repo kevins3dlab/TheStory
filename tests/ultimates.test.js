@@ -10,7 +10,7 @@ import { CHARGE, ULTIMATE, ULTIMATES } from '../src/data/ultimates.js';
 import { changeLineup, enterStage, maxHp, newGame, progressOf, startRaid, step, takeEvents, tapUltimate, REVIVE_TIME, WIPE_PAUSE } from '../src/rules/combat.js';
 import { heroStats } from '../src/rules/levels.js';
 import { freshHero, freshProgress, unlockSkills } from '../src/rules/team.js';
-import { chargeUp, earn, restUlt, ultimateOf, ultimateOfClass } from '../src/rules/ultimates.js';
+import { bigMoment, chargeUp, earn, restUlt, ultimateOf, ultimateOfClass } from '../src/rules/ultimates.js';
 import { sanitise } from '../src/save.js';
 import { createFightView } from '../src/ui/fight.js';
 
@@ -126,6 +126,11 @@ test('a knocked down boss fills the bar of everybody who stands, but not while t
   const before = mage.ult.charge;
   assert.equal(of(run(game, 0.1, quiet), 'stagger').length, 1);
   assert.ok(mage.ult.charge >= before + CHARGE.big);
+  const once = mage.ult.charge;
+  bigMoment(mage);
+  assert.equal(mage.ult.charge, once, 'what happens in the same moment counts once');
+  mage.ult.wanted = 5;
+  assert.deepEqual([restUlt(mage.ult).wanted, restUlt(mage.ult).charge], [0, once]);
   assert.deepEqual([hero.ult.charge, find(game, 'archer').ult.charge], [0, 0]);
 });
 

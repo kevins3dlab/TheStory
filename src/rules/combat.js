@@ -1378,7 +1378,7 @@ function winFight(game) {
 function freshStart(game) {
   for (const hero of game.heroes) {
     if (hero.fallen) standUp(game, hero);
-    Object.assign(hero, { hp: maxHp(hero), ...rested() });
+    Object.assign(hero, { hp: maxHp(hero), ult: restUlt(hero.ult), ...rested() });
   }
 }
 

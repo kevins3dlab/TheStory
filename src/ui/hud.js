@@ -109,7 +109,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     const at = ULTIMATES[ultimateOfClass(h.cls)].level;
     setText(time, !learned ? `Lv ${at}` : goes ? '' : ready ? (h.ult.wanted ? 'Next!' : 'Ready!') : `${Math.floor(h.ult.charge * 100)}%`);
     const lit = learned && !goes && !h.fallen && ult.litUntil > performance.now();
-    const state = [learned, goes, ready, h.ult.wanted > 0, lit].join();
+    const state = [learned, goes, ready, h.ult.wanted > 0, lit, h.fallen].join();
     if (state === ult.state) return;
     ult.state = state;
     button.classList.toggle('locked', !learned);
@@ -119,7 +119,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     button.classList.toggle('wanted', h.ult.wanted > 0);
     button.setAttribute('aria-disabled', !ready);
     button.setAttribute('aria-pressed', h.ult.wanted > 0);
-    say.textContent = !learned ? `Learned at level ${at}` : goes ? 'Going off now' : h.ult.wanted ? 'Waiting to go off' : ready ? 'Ready' : 'Filling up while the squad fights';
+    say.textContent = !learned ? `Learned at level ${at}` : h.fallen ? 'Fallen' : goes ? 'Going off now' : h.ult.wanted ? 'Waiting to go off' : ready ? 'Ready' : 'Filling up while the squad fights';
   }
 
   function fillSlot(slot, id) {

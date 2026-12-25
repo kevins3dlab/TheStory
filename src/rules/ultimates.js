@@ -1,7 +1,7 @@
 // The ultimates: when one is ready, when Auto uses it, and who gets which blow. No drawing. Numbers: data/ultimates.js.
 // rules/combat.js runs the fight and does the hits. A new class needs its numbers there, and a line in BLOWS here if none of the ways fits.
 // For the screen:
-// hero.ult:  { charge, wanted, held, room }. room: what the hero can still earn right now, see most in CHARGE. charge: from 0 to 1. wanted: 0, or a number after a tap that still waits, the smallest goes first.
+// hero.ult:  { charge, wanted, held, room }. room: what the hero can still earn right now, see most in CHARGE. pause: seconds until the next big moment counts. charge: from 0 to 1. wanted: 0, or a number after a tap that still waits, the smallest goes first.
 // game.ulting: null, or the one that goes on, never two at once: { id, hero, at, all, n, x, toX, hits }. at, all: seconds so far and altogether.
 //   n: blows so far. x, toX: from where to where the hero, or the next blow, is on the way. The hero itself keeps its place on the road.
 //   hits: how many blows each monster has had, by id.
@@ -20,12 +20,13 @@ export function ultimateOf(hero) {
 }
 
 // How a hero starts a stage: the charge stays, a tap is forgotten.
-export const restUlt = (ult) => ({ charge: ult?.charge ?? 0, wanted: 0, held: 0, room: CHARGE.most * CHARGE.saved });
+export const restUlt = (ult) => ({ charge: ult?.charge ?? 0, wanted: 0, held: 0, room: CHARGE.most * CHARGE.saved, pause: 0 });
 
 const fill = (hero, amount) => { if (ultimateOf(hero)) hero.ult.charge = Math.min(1, hero.ult.charge + amount); };
 // For every moment in the fight. anger: from 0 to 1, how badly a hero with rage is hurt.
 export function chargeUp(hero, dt, anger = 0) {
   fill(hero, dt / CHARGE.slow);
+  hero.ult.pause = Math.max(0, hero.ult.pause - dt);
   hero.ult.room = Math.min(CHARGE.most * CHARGE.saved, hero.ult.room + CHARGE.most * dt);
   if (anger) earn(hero, 'rage', anger * dt);
 }
@@ -36,10 +37,14 @@ export function earn(hero, what, times = 1) {
   hero.ult.room -= amount;
   fill(hero, amount);
 }
-// A big moment of the whole squad.
+// A big moment of the whole squad. A knockdown often also stops a wind-up or breaks a shell. All of that together counts once.
 const BIG = ['stagger', 'slamstop', 'ringstop', 'shellbreak', 'cooled'];
 export const isBig = (event) => BIG.includes(event.type) || (event.type === 'hideout' && !!event.broken);
-export const bigMoment = (hero) => fill(hero, CHARGE.big);
+export function bigMoment(hero) {
+  if (hero.ult.pause > 0) return;
+  hero.ult.pause = 1;
+  fill(hero, CHARGE.big);
+}
 export const isReady = (hero) => !!ultimateOf(hero) && hero.ult.charge >= 1 - NEARLY;
 
 // near: the monsters in reach. coming: a boss is on its way but not in reach yet. atk: of the hero.
