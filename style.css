@@ -474,7 +474,7 @@ button, select {
 }
 input:not([type="checkbox"]) { border: 2px solid #7f9ab4; border-radius: 11px; box-shadow: inset 0 3px #0e1722; }
 button:hover:not(:disabled), select:hover { border-color: var(--ink); filter: brightness(1.12); }
-button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 2px #86a9c8; }
+button:active:not(:disabled) { filter: brightness(.86); box-shadow: inset 0 3px var(--ink); } /* a pressed button must never move: ui/steady.js would take it for a jump of the page and drop the tap */
 button:disabled { border: 2px dashed var(--line); background: none; box-shadow: none; }
 button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tabs [aria-selected="true"], #chest[data-state="ready"] {
   border-color: var(--ink); color: #2b1430; font-weight: bold;

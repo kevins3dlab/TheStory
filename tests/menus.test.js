@@ -1,6 +1,7 @@
 // The painted parts of the menus: the land on the Map page and the picture on the landing page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fakeCanvas } from './fake-canvas.js';
 import { fakePage } from './fake-page.js';
 import { AREAS } from '../src/data/areas.js';
@@ -48,4 +49,11 @@ test('a landing page without its picture still lets people log in', async (t) =>
   await landing.start();
   assert.deepEqual([part('landing').hidden, part('landing-forms').hidden, part('landing-pause').hidden], [false, false, true]);
   assert.equal(warned.mock.callCount(), 1);
+});
+
+test('a pressed button stays where it is, or the Map and the Bag would drop the tap (see steady.js)', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const pressed = [...css.matchAll(/([^{}]*:(?:active|hover|focus)[^{}]*)\{([^{}]*)\}/g)];
+  assert.ok(pressed.length > 2);
+  for (const [, where, what] of pressed) assert.doesNotMatch(what, /(^|[;\s])(transform|translate|scale|margin|padding|top|bottom|height|position)\s*:/, where.trim());
 });
