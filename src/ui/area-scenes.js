@@ -1,4 +1,4 @@
-// The scenes of Sunken Meadow and Ember Wood. Lantern Road and the hall of the Drowned Bell are in backdrop.js.
+// The scenes of Sunken Meadow and Ember Wood. Lantern Road is in hand/forest.js, the hall of the Drowned Bell in backdrop.js.
 // Each has a back part and a front part, and the path is always in the same place, so the fight looks the same everywhere.
 import { hills, pick, repeat } from './backdrop.js';
 import { glow } from './sprites.js';

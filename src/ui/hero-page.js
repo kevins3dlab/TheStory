@@ -1,4 +1,5 @@
 // The page of one hero: who they are, a way into the squad, and tabs. Only the open tab is built.
+import { lookAt } from '../data/looks.js';
 import { CLASSES } from '../data/classes.js';
 import { HELPERS } from '../data/helpers.js';
 import { PASSIVES } from '../data/passives.js';
@@ -160,12 +161,13 @@ export function createHeroPage({ onSwitch, onLineup, onEquip, onUnequip, onManua
   // One small portrait for everybody who has joined, the squad first. So nobody has to go back to the list to look at the next one.
   function showSwitch() {
     const all = everyone(game).map((h) => h.cls);
-    const now = all.join();
+    const look = lookAt(game.cleared).id;
+    const now = [look, ...all].join();
     if (now !== shownSwitch) {
       shownSwitch = now;
       replace($('hero-switch'), all.map((cls) => `<li><button type="button" id="switch-${cls}" data-do="switch" data-value="${cls}"><canvas id="switch-face-${cls}" aria-hidden="true"></canvas><span class="unseen">${CLASSES[cls].name}</span><span id="switch-better-${cls}" class="better" hidden><span aria-hidden="true">▲</span><span class="unseen">, better gear in the bag</span></span></button></li>`).join(''), 'hero-title');
       marked = null;
-      for (const cls of all) drawPortrait($(`switch-face-${cls}`), cls);
+      for (const cls of all) drawPortrait($(`switch-face-${cls}`), cls, look);
     }
     for (const cls of all) {
       const none = !betterFor(game, cls).length;
@@ -191,7 +193,9 @@ export function createHeroPage({ onSwitch, onLineup, onEquip, onUnequip, onManua
     replace($('hero-bring'), place < 0 ? `<p>Bring into the squad instead of:</p>${game.heroes.map(({ cls }, i) =>
       `<button type="button" id="bring-${i}" data-do="bring" data-value="${i}">${CLASSES[cls].name}</button>`).reverse().join('')}` : '', 'hero-title');
     $('hero-bring').hidden = place >= 0;
-    if (drawn !== chosen) drawPortrait($('hero-portrait'), drawn = chosen);
+    const look = lookAt(game.cleared).id;
+    if (drawn !== `${chosen} ${look}`) drawPortrait($('hero-portrait'), chosen, look);
+    drawn = `${chosen} ${look}`;
   }
 
   function showTab(hero) {

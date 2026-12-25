@@ -1,0 +1,75 @@
+// The heroes drawn by hand: nothing stretches, every drawing is shown when it should be, and new gear comes on time.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fakeCanvas, made } from './fake-canvas.js';
+import { MONSTERS } from '../src/data/monsters.js';
+import { kindAt } from '../src/rules/stages.js';
+import { BEAST_POSES, beastPoseAt, BEASTS, paintBeast } from '../src/ui/hand/beasts.js';
+import { drawForest, drawForestFront } from '../src/ui/hand/forest.js';
+import { LOOKS, lookAt } from '../src/data/looks.js';
+import { lengths } from '../src/ui/hand/body.js';
+import { paintPose, POSES, poseAt, SETS, trailAt } from '../src/ui/hand/poses.js';
+
+test('no arm or leg ever stretches, in any drawing of any hero', () => {
+  const seen = {};
+  for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys(heroes)) for (const pose of POSES) {
+    lengths.length = 0;
+    const { ctx, count } = fakeCanvas();
+    paintPose(ctx, cls, look, pose);
+    assert.ok(count.drawn > 40, `${cls} ${look} ${pose} is drawn`);
+    assert.equal(count.open, 0, `${cls} ${look} ${pose} puts the canvas back`);
+    assert.equal(lengths.length, 4, 'two arms and two legs');
+    for (const [kind, upper, lower] of lengths) {
+      seen[kind] ??= [upper, lower];
+      assert.ok(Math.abs(upper - seen[kind][0]) < 0.01 && Math.abs(lower - seen[kind][1]) < 0.01, `${kind} of ${cls} ${look} ${pose}`);
+    }
+  }
+});
+
+test('every look has the same heroes, and every look in the data has drawings', () => {
+  for (const { id } of LOOKS) assert.deepEqual(Object.keys(SETS[id]).sort(), Object.keys(SETS.simple).sort());
+});
+
+test('a hit is shown right away: drawn back for a moment, then the strike', () => {
+  assert.equal(poseAt({ swing: 1 }), 'ready');
+  assert.equal(poseAt({ swing: 0.85 }), 'strike');
+  assert.equal(poseAt({ swing: 0.5 }), 'hold');
+  assert.equal(poseAt({ cast: 0.6 }), 'cast');
+  assert.equal(poseAt({ cast: 0.6, swing: 0.85 }), 'strike', 'an attack ends the skill pose');
+  assert.equal(new Set([0, 0.13, 0.26, 0.38].map((time) => poseAt({ time, walking: true }))).size, 4, 'four steps');
+  for (let t = 0; t < 8; t += 0.05) assert.ok(POSES.includes(poseAt({ time: t })));
+  assert.ok(trailAt('rogue', 0.85) > 0);
+  assert.equal(trailAt('mage', 0.85), 0, 'no trail without a blade');
+});
+
+test('the Lantern gear comes with the last stage of the first area', () => {
+  assert.equal(lookAt(0).id, 'simple');
+  assert.equal(lookAt(9).id, 'simple');
+  assert.equal(lookAt(10).id, 'lantern');
+  assert.equal(lookAt(30).id, 'lantern');
+});
+
+test('the monsters and bosses of the first area are drawn by hand, in every pose', () => {
+  for (const kind of Object.keys(BEASTS)) {
+    assert.ok(MONSTERS[kind], `${kind} is a monster of the game`);
+    for (const pose of Object.keys(BEAST_POSES)) {
+      const { ctx, count } = fakeCanvas();
+      paintBeast(ctx, kind, pose);
+      assert.ok(count.drawn > 20, `${kind} ${pose} is drawn`);
+      assert.equal(count.open, 0, `${kind} ${pose} puts the canvas back`);
+    }
+  }
+  for (let stage = 1; stage <= 10; stage++) assert.ok(BEASTS[kindAt('boss', stage)], `the boss of 1-${stage}`);
+  for (let time = 0; time < 2; time += 0.07) for (const swing of [0, 0.3, 0.6, 0.95]) assert.ok(BEAST_POSES[beastPoseAt({ time, swing })]);
+  assert.equal(beastPoseAt({ swing: 0.7 }), 'strike');
+  assert.equal(beastPoseAt({ swing: 0.7, dazed: true }), 'dazed');
+});
+
+test('the forest goes on for ever and is painted only once', () => {
+  const { ctx, count } = fakeCanvas();
+  drawForest(ctx, 760, 300, 246, 0);
+  const painted = made.length;
+  for (const camera of [1, 959, 960, 5000, 123456]) { drawForest(ctx, 760, 300, 246, camera); drawForestFront(ctx, 760, 300, camera, camera / 30); }
+  assert.equal(made.length, painted + 1, 'only the leaves in front were new');
+  assert.equal(count.open, 0);
+});

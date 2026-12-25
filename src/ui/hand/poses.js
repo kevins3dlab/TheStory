@@ -1,0 +1,43 @@
+// The heroes who are drawn by hand: which drawing is shown when. Drawings change about 12 times a second, like in a cartoon.
+import { HEROES as simple } from './heroes-simple.js';
+import { HEROES as lantern } from './heroes-lantern.js';
+import { figure, STANCE } from './body.js';
+import { pen, R } from './pen.js';
+
+export const SETS = { simple, lantern };
+export const isHand = (cls) => cls in simple;
+export const POSES = [...Object.keys(STANCE), 'blink'];
+
+const WALK = ['walk1', 'walk2', 'walk3', 'walk4'];
+// swing (normal attack) and cast (skill): 1 just started, 0 finished.
+export function poseAt({ time = 0, walking = false, swing = 0, cast = 0 }) {
+  const p = 1 - swing;
+  if (swing > 0 && p < 0.1) return 'ready';
+  if (swing > 0 && p < 0.42) return 'strike';
+  if (swing > 0 && p < 0.72) return 'hold';
+  if (cast > 0.88) return 'ready';
+  if (cast > 0.15) return 'cast';
+  if (walking) return WALK[Math.floor(time * 8) % 4];
+  if (time % 3.7 < 0.13) return 'blink';
+  return time % 1.2 < 0.6 ? 'idle' : 'idle2';
+}
+
+// One drawing of one hero. A blink is the first drawing with the eyes shut.
+export function paintPose(ctx, cls, look, pose) {
+  const hero = SETS[look][cls];
+  if (pose !== 'blink') return figure(ctx, hero, pose);
+  figure(ctx, { ...hero, stance: { ...hero.stance, idle: { ...STANCE.idle, ...hero.stance?.idle, mood: 'shut' } } }, 'idle');
+}
+
+// The trail of a blade: a big one, then a thin rest of it. Only for heroes who hit close by.
+export const TRAILS = { fighter: ['#a24a12', '#ffb03c', '#ffe58a', '#ffffff'], rogue: [R.rose[1], '#f0406e', '#ff9ab0', '#ffffff'] };
+export const trailAt = (cls, swing) => { const p = 1 - swing; return !(cls in TRAILS) || !swing || p < 0.1 || p > 0.42 ? 0 : p < 0.27 ? 1 : 2; };
+export function paintTrail(ctx, cls, part) {
+  const p = pen(ctx), [line, base, light, white] = TRAILS[cls];
+  if (part === 2) {
+    p.fill('M52 -66 C78 -52 86 -28 68 -6 L74 -22 L68 -20 L74 -34 L67 -33 L69 -46 L62 -47 Z', base);
+    p.fill('M62 -56 C77 -44 81 -28 72 -11 C77 -28 73 -44 62 -56 Z', white);
+    return;
+  }
+  p.cel('M10 -86 C52 -92 92 -58 84 -20 C81 -6 70 3 56 6 L64 -5 L55 -3 L67 -17 L57 -17 L66 -31 L54 -34 L61 -45 L47 -49 L51 -60 L36 -63 L38 -72 L23 -73 Z', [line, base, base, light, white], { w: 0.9, sh: 'M10 -86 C34 -78 54 -62 62 -44 C71 -24 68 -6 56 8 L36 -20 L30 -70 Z', hi: 'M36 -83 C68 -76 87 -50 81 -22 C79 -12 74 -5 67 0 C78 -18 77 -40 65 -56 C58 -68 48 -77 36 -83 Z' });
+}

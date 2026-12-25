@@ -1,5 +1,6 @@
 // The Heroes page: the squad with its four places, and the bench as a grid of small portraits.
 // Portraits are only drawn again when somebody joins or changes place. Levels and EXP change in place, so many heroes stay cheap.
+import { lookAt } from '../data/looks.js';
 import { CLASSES } from '../data/classes.js';
 import { betterFor } from '../rules/gear.js';
 import { MAX_LEVEL, expNeeded } from '../rules/levels.js';
@@ -58,14 +59,14 @@ export function createHeroesPage({ onLineup, onHero }) {
 
     $('squad').innerHTML = inWalkingOrder(game.heroes).map((h) => card(h.cls, true)).join('');
     $('bench').innerHTML = game.bench.map((h) => card(h.cls, false)).join('') + unknown.map(unknownCard).join('');
-    for (const cls of here) drawPortrait($(`portrait-${cls}`), cls);
-    for (const cls of unknown) drawPortrait($(`shape-${cls}`), cls, true);
+    for (const cls of here) drawPortrait($(`portrait-${cls}`), cls, lookAt(game.cleared).id);
+    for (const cls of unknown) drawPortrait($(`shape-${cls}`), cls, lookAt(game.cleared).id, true);
     if (active) ($(active) ?? $('heroes-title')).focus({ preventScroll: true });
   }
 
   function update(game) {
     if (root.hidden) return;
-    const now = [...game.heroes, '', ...game.bench].map((h) => h.cls).join();
+    const now = [lookAt(game.cleared).id, ...[...game.heroes, '', ...game.bench].map((h) => h.cls)].join();
     if (now !== shown) {
       shown = now;
       rebuild(game);

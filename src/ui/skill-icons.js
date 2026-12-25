@@ -3,14 +3,13 @@
 import { CLASSES } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
 import { SKILL_VISUALS } from '../data/skill-visuals.js';
+import { HAND_ICONS } from './hand/icons.js';
 
 const TAU = Math.PI * 2;
 const INK = '#0d111b';
 const STEEL = '#e3ebf5';
 const DARK_STEEL = '#93a5ba';
-const GOLD = '#f0b545';
 const WOOD = '#a5683c';
-const GRIP = '#6b4028';
 
 // The corner and the frame, one colour for each class.
 const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8', witch: '#5f8f3a', hunter: '#4a7fb0' };
@@ -20,14 +19,6 @@ const ownerOf = (id) => SKILLS[id]?.cls ?? Object.keys(CLASSES).find((cls) => CL
 // d: dot. at: draws somewhere else, turned and sized. Shapes are SVG paths. A colour of 1 is the skill's colour, 2 its accent.
 
 // The weapons point up, with their middle at (0, 0).
-const sword = (p, x, y, turn, size = 1) => p.at(x, y, turn, size, () => {
-  p.s('M-2.3 4 V-7 L0 -11 L2.3 -7 V4 Z', STEEL); p.n('M0 -10.5 L2 -7 V4 H0 Z', DARK_STEEL);
-  p.l('M0 6 V9.5', GRIP, 2); p.s('M-5 3.5 H5 V6 H-5 Z', GOLD);
-});
-const dagger = (p, x, y, turn, size = 1) => p.at(x, y, turn, size, () => {
-  p.s('M-2.5 3 V-3 Q-1.5 -8 2 -10.5 Q4 -3 2.5 3 Z', STEEL); p.n('M-2.3 2.8 V-2.5 L0 -5 V2.8 Z', DARK_STEEL);
-  p.l('M0 5 V8.5', '#4a3550', 2); p.s('M-4 2.5 H4 V4.8 H-4 Z', '#f0628f');
-});
 const axe = (p, x, y, turn, size = 1) => p.at(x, y, turn, size, () => {
   p.l('M0 -9.5 V11', WOOD, 2);
   p.s('M1 -8.5 Q5 -8.5 8 -11 Q12 -4 8.5 3 Q5.5 -0.5 1 -1 Z', STEEL); p.n('M8 -10 Q11 -4 8.3 2 Q9 -4 6.5 -9 Z', '#ffffff');
@@ -63,56 +54,7 @@ const cross = (p, x, y, size, color) => p.at(x, y, 0, size, () => p.s('M-1.5 -5 
 const spark = (p, x, y, size, color) => p.at(x, y, 0, size, () => p.s('M0 -5 L1.3 -1.3 L5 0 L1.3 1.3 L0 5 L-1.3 1.3 L-5 0 L-1.3 -1.3 Z', color));
 
 export const ICONS = {
-  // Fighter
-  chop: (p) => { p.s('M2 13 Q2 3 12 1.5 Q21 1.5 22.5 11 Q17 5.5 11.5 6.5 Q5.5 7.5 2 13 Z', 1); p.n('M5 7.5 Q9 3 14 3.2 Q8 4.5 5 7.5 Z', 2); sword(p, 13, 14.5, 2.3, 0.85); },
-  shield: (p) => {
-    for (const y of [8, 12.5, 17]) p.l(`M1.5 ${y} H5`, 2, 1.3);
-    p.s('M11 3 L17.5 5 V12 Q16.5 18 11 21.5 Q5.5 18 4.5 12 V5 Z', 1); p.n('M11 5.3 L15.5 6.7 V12 Q14.8 16.2 11 18.8 Z', '#3f78c4'); p.n('M11 8 L13.5 12 L11 16.5 L8.5 12 Z', GOLD);
-    spark(p, 19.5, 6, 0.85, '#ffe38a'); spark(p, 20.5, 15, 0.6, '#ffe38a');
-  },
-  bulwark: (p) => {
-    p.l('M2.5 20 V13 Q3 2.5 12 2.5 Q21 2.5 21.5 13 V20', 1, 2.2);
-    p.s('M6.5 20.5 V12.5 Q7 7 12 7 Q17 7 17.5 12.5 V20.5 H14 V16.5 H10 V20.5 Z', STEEL); p.n('M12 8 Q16.3 8.3 16.5 12.5 V19.5 H15 V15.5 H12 Z', DARK_STEEL);
-    p.n('M8.5 12.5 H15.5 V14.5 H8.5 Z', INK); p.s('M11 5.5 H13 V12 H11 Z', GOLD);
-  },
-  sweep: (p) => { sword(p, 12, 8, 1.35, 0.95); p.s('M1.5 10 Q3 21.5 12 21.5 Q21 21.5 22.5 10 Q18.5 16.5 12 16.5 Q5.5 16.5 1.5 10 Z', 1); p.n('M5 15.8 Q9 19.5 15 19 Q8.5 21 5 15.8 Z', 2); },
-  wind: (p) => { heart(p, 12, 11, 1.05, 1); cross(p, 12, 10.5, 0.75, '#ffffff'); p.l('M1.5 17 Q7 20.5 12 18 Q18 15 21 18 Q22.5 20.5 19.5 21', 2, 1.5); p.l('M5 21.5 Q9 22.8 13 21', 2, 1.3); },
-  quake: (p) => {
-    sword(p, 12, 9, Math.PI, 0.85); p.s('M1 16.5 L8 15.5 L12 17.5 L16 15.5 L23 16.5 V22.8 H1 Z', 2); p.t('M12 17.5 L10 20 L11.5 22.5 M10 20 L5.5 19 L3 20.5 M12 17.5 L15.5 19.8 L20.5 19.3', 1, 1.5);
-    p.s('M3 12 L5 8.5 L7.5 11 L6 13.5 Z', 2); p.s('M17.5 11 L20 8 L21.5 12 L19 13.5 Z', 2);
-  },
-  // Mage
-  ember: (p) => { p.s('M1.5 2 Q9 2.5 13 6 Q12.5 3.5 14.5 1.5 Q16 6 19.5 8.5 Q23.5 13 21 18.5 Q18 23 12 22 Q5.5 20 6 13.5 Q6.5 11 8 9.5 Q4 7 1.5 2 Z', 1); p.n('M11 9 Q13 12.5 16 12 Q19.5 15 17.5 18 Q15 21 11.5 19.5 Q8 17 9.5 13.5 Q11 12 11 9 Z', 2); p.n('M13.5 14.5 Q16.5 16 14.5 18.5 Q12 18.5 12 16.5 Z', '#ffffff'); },
-  glow: (p) => { for (let i = 0; i < 8; i++) p.at(12, 12, (i * TAU) / 8, 1, () => p.l('M0 -8.5 V-10.5', 1, 1.5)); p.s('M12 5 Q19 5 19 12 Q19 19 12 19 Q5 19 5 12 Q5 5 12 5 Z', 1); cross(p, 12, 12, 1, 2); },
-  sparks: (p) => { p.l('M12 1.8 L15 4 L19 4.5 L19.5 8.5 L22.2 12 L19.5 15.5 L19 19.5 L15 20 L12 22.2 L9 20 L5 19.5 L4.5 15.5 L1.8 12 L4.5 8.5 L5 4.5 L9 4 Z', 1, 1.5); p.s('M13.5 4.5 L7 13 H11 L9.5 19.5 L17 10.5 H12.5 Z', 2); },
-  lanterns: (p) => {
-    const lantern = (x, y, size) => p.at(x, y, 0, size, () => { p.l('M0 -7 V-9 M0 7 V9.5', GOLD, 1.3); p.s('M-3 -6 H3 Q6 0 3 6 H-3 Q-6 0 -3 -6 Z', 1); p.n('M-1.3 -5 H1.3 Q2.8 0 1.3 5 H-1.3 Q-2.8 0 -1.3 -5 Z', 2); p.t('M-3 -6 H3 M-3 6 H3', INK, 1); });
-    lantern(5, 9, 0.7); lantern(19, 9, 0.7); lantern(12, 11, 1); cross(p, 18.5, 19, 0.65, '#9ff0a0');
-  },
-  frost: (p) => { for (let i = 0; i < 6; i++) p.at(10.5, 13.5, (i * TAU) / 6, 1, () => p.l('M0 0 V-8.8 M-2.5 -7.5 L0 -5 L2.5 -7.5', i % 2 ? 1 : 2, 1.5)); p.l('M17.5 2 H22 L17.5 7 H22', '#ffffff', 1.5); },
-  star: (p) => { p.s('M1.5 1.5 L14 9 L9.5 14.5 Z', 1); p.n('M3.5 3.5 L12.5 10 L10.5 12.5 Z', 2); p.at(15, 15, 0.2, 1.45, () => { p.s('M0 -5.5 L1.6 -1.9 L5.4 -1.6 L2.5 0.9 L3.4 4.6 L0 2.6 L-3.4 4.6 L-2.5 0.9 L-5.4 -1.6 L-1.6 -1.9 Z', 2); p.n('M0 -4 L1 -1 L0 1.5 L-1 -1 Z', '#ffffff'); }); },
-  // Archer
-  twin: (p) => { arrow(p, 9, 9, 0.8, 0.85); arrow(p, 15, 15, 0.8, 0.85); },
-  lance: (p) => { p.l('M7 2.5 L4.5 12 L7 21.5', '#cfd8dc', 1); p.l('M7 2.5 Q17.5 4 17 12 Q17.5 20 7 21.5', WOOD, 2.2); arrow(p, 12, 12, Math.PI / 2, 0.95, 1, '#6fd08a'); },
-  rain: (p) => { p.t('M2 21 Q12 17.5 22 21', 1, 1.5); arrow(p, 5, 9, Math.PI, 0.68); arrow(p, 19, 9, Math.PI, 0.68); arrow(p, 12, 12, Math.PI, 0.85); },
-  pin: (p) => {
-    p.s('M3.5 21.5 Q2.5 11 12 11 Q21.5 11 20.5 21.5 Z', '#7d5aa0'); p.n('M7.5 16.5 L10.5 17.5 L8 18.8 Z M16.5 16.5 L13.5 17.5 L16 18.8 Z', '#ffe38a');
-    arrow(p, 12, 7, Math.PI, 0.7, 1); p.l('M3.5 14.5 L20.5 20.5 M20.5 14.5 L3.5 20.5', 2, 1.2);
-  },
-  fireflies: (p) => { for (const [a, r] of [[0.1, 17], [0.45, 19.5], [0.8, 20.5], [1.15, 19.5], [1.48, 17]]) p.at(3, 21.5, a, 1, () => { p.t(`M0 -5 V${-r + 3}`, 1, 1.1); p.s(`M0 ${-r - 2.5} L2.4 ${-r + 2} L0 ${-r + 1} L-2.4 ${-r + 2} Z`, 1); p.n(`M0 ${-r - 1.5} L0.9 ${-r + 0.8} H-0.9 Z`, 2); }); },
-  moon: (p) => { p.s('M15 1.8 Q5 3 4.5 12 Q5 21 15 22.2 Q10.5 18 10.5 12 Q10.5 6 15 1.8 Z', 1); p.n('M11.5 4 Q6.5 6.5 6.3 12 Q6.5 6.5 11.5 4 Z', 2); arrow(p, 13, 12, Math.PI / 2, 0.85, 2); p.n('M19 4 L19.7 5.3 L21 6 L19.7 6.7 L19 8 L18.3 6.7 L17 6 L18.3 5.3 Z', 2); },
-  // Rogue
-  cuts: (p) => { p.t('M2 9 Q3 3 9 2 M15 22 Q21 21 22 15', 1, 1.5); dagger(p, 9.5, 12.5, 0.75, 1); dagger(p, 14.5, 12.5, -0.75, 1); },
-  mark: (p) => { p.o(10, 14, 7, 1, 2); p.l('M10 4.5 V8 M10 20 V23 M0.8 14 H4', 1, 1.7); p.n('M10 11 L13 14 L10 17 L7 14 Z', 2); dagger(p, 16, 8, -2.36, 0.85); },
-  smoke: (p) => {
-    p.at(12, 10, 0, 0.92, () => { // the fox mask
-      p.s('M-7 0 L-8.5 -10 L-3.5 -5.5 H3.5 L8.5 -10 L7 0 Q5 5 0 8 Q-5 5 -7 0 Z', '#f7ecd8'); p.n('M-6.8 -3 L-7.3 -7.5 L-4.5 -5 Z M6.8 -3 L7.3 -7.5 L4.5 -5 Z', '#f0628f'); p.t('M-5 -0.5 Q-3.5 -2 -2 0.5 M5 -0.5 Q3.5 -2 2 0.5', INK, 1.2);
-    });
-    p.s('M2 22 Q0.5 17 4.5 16 Q6 12.5 9.5 15 Q12.5 12.5 15 15.5 Q18.5 12.5 20 16.5 Q23.5 17.5 22 22 Z', 1); p.t('M5 19 Q6 17 8 18 M13.5 19 Q15 17 17 18.5', 2, 1.1);
-  },
-  spin: (p) => { p.l('M4 14.5 Q3 5 12 3.5 M20 9.5 Q21 19 12 20.5', 1, 2.2); dagger(p, 16.5, 7, 1.95, 0.8); dagger(p, 7.5, 17, 5.1, 0.8); },
-  flurry: (p) => { for (const [y, long] of [[4, 11], [8.5, 8], [13, 6], [17.5, 8], [21.5, 11]]) p.l(`M1.8 ${y} H${long}`, y % 2 ? 2 : 1, 1.5); dagger(p, 15, 7.5, 1.35, 0.8); dagger(p, 15.5, 16.5, 1.8, 0.8); },
-  dark: (p) => { p.s('M12 2 Q22 2 22 12 Q22 22 12 22 Q2 22 2 12 Q2 2 12 2 Z', 1); p.n('M13 4 Q20 6 20 12 Q20 18 13 20 Q7 17 7 12 Q7 7 13 4 Z', '#2a1550'); dagger(p, 13, 11.5, Math.PI, 1.15); },
+  ...HAND_ICONS, // the four starters
   // Hunter
   bolt: (p) => { p.s('M1.5 17.5 L5 21.5 L15.5 11 L18 13.5 L22.5 1.5 L10.5 6 L13 8.5 Z', 1); p.n('M4.8 19.5 L14.5 9.8 L17.300 12 L21 3 L15.500 8.700 L4 18.500 Z', '#7f97b4'); p.l('M3 8 L6.5 9.5 M8.500 2.500 L9 5 M21 18 L18.500 16.500', 2, 1.5); },
   trap: (p) => { p.l('M2 19 Q12 23.500 22 19', DARK_STEEL, 2.4); p.s('M2 18.500 Q1.500 7 6.500 5.500 L8.500 10 L10 6.500 L11 13 L12 9 L13 13 L14 6.500 L15.500 10 L17.500 5.500 Q22.500 7 22 18.500 L18.500 18.500 Q18.500 14 17 12.500 L14.500 18.500 H9.500 L7 12.500 Q5.500 14 5.500 18.500 Z', STEEL); p.d(12, 18, 2.6, 1); p.l('M12 1 V5 M10.200 2 L13.800 4 M13.800 2 L10.200 4', 1, 1.2); },
@@ -188,6 +130,7 @@ function paintIcon(canvas, picture, color, accent, back, badge = false) {
   const line = (d, c, width) => { ctx.strokeStyle = paint(c); ctx.lineWidth = width; ctx.stroke(new Path2D(d)); };
   const round = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); };
   picture({
+    ctx,
     s(d, c) { line(d, INK, 2.2); fill(d, c); },
     n: fill,
     l(d, c, width) { line(d, INK, width + 1.8); line(d, c, width); },

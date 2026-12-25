@@ -1,4 +1,5 @@
 // Draws the fight window from the game state. It reads the game and never changes it.
+import { lookAt } from '../data/looks.js';
 import { CHEST } from '../data/chest.js';
 import { CLASSES } from '../data/classes.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -6,7 +7,9 @@ import { maxHp, RAID_CHOICE, REVIVE_TIME, WIPE_PAUSE } from '../rules/combat.js'
 import { rageOf } from '../rules/levels.js';
 import { areaName, areaOf, stageName } from '../rules/stages.js';
 import { drawEmberWood, drawEmberWoodFront, drawMeadow, drawMeadowFront } from './area-scenes.js';
-import { drawBackdrop, drawForeground, drawHall } from './backdrop.js';
+import { drawHall } from './backdrop.js';
+import { drawIceBlock, drawShelterArc, drawSpark, drawSplinter, drawStar } from './hand/props.js';
+import { drawForest, drawForestFront, forgetForest } from './hand/forest.js';
 import './monster-sprites.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
 import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, forgetPictures, glow, tidyPictures } from './sprites.js';
@@ -24,7 +27,19 @@ const MAX_EFFECTS = 24; // the oldest make room for new ones
 const MAX_TEXTS = 18;
 const SHAKE_TIME = 0.35;
 const SHAKE_SIZE = 4;
-const CRIT = { size: 25, color: '#fff06a', edge: '#8c1240' }; // big, yellow on dark red, and with a !
+const CRIT = { size: 25, color: '#ffd93a', edge: '#8c1240' }; // big, yellow on dark red, and with a !
+const NUMBERS = '"Arial Black", "Trebuchet MS", "Segoe UI", sans-serif';
+const isNumber = (t) => /^[+-]?[\d.,]+[kM]?$/.test(t.words);
+const mixed = new Map(); // a colour: a lighter one, itself, and a darker one
+function tones(color) {
+  if (mixed.has(color)) return mixed.get(color);
+  const rgb = color[0] === '#' ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) : color.match(/\d+/g).map(Number);
+  const to = (other, far) => `rgb(${rgb.map((v, i) => Math.round(v + (other[i] - v) * far)).join(',')})`;
+  const pale = Math.min(...rgb) / 255; // pale colours get a darker foot, so the shape of the digits stays clear
+  const all = [to([255, 255, 235], 0.5), color, to([200, 60, 50], 0.3 + pale * 0.15)];
+  mixed.set(color, all);
+  return all;
+}
 const RAGE = '255,84,40';
 const BLOOD = '#ff5a72';
 const STEEL = '#c3d3e2';
@@ -46,7 +61,12 @@ const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [36, -50], hunter: [
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
 
 // What is behind and in front of the fight in each area.
-const SCENES = [[drawBackdrop, drawForeground], [drawMeadow, drawMeadowFront], [drawEmberWood, drawEmberWoodFront]];
+const SCENES = [[drawForest, drawForestFront], [drawMeadow, drawMeadowFront], [drawEmberWood, drawEmberWoodFront]];
+
+function tidy(game) {
+  tidyPictures();
+  if (areaOf(game.stage) !== 1) forgetForest();
+}
 
 export function createFightView(canvas) {
   const ctx = canvas.getContext('2d');
@@ -59,6 +79,8 @@ export function createFightView(canvas) {
   let banner = null;
   const lying = new Set(); // the bosses that are knocked down
   let fade = 0;
+  let look = null; // what the heroes wear, from looks.js
+  let dressIn = 0; // seconds until they put on something new
 
   function resize() {
     const cssWidth = canvas.parentElement.clientWidth;
@@ -84,7 +106,7 @@ export function createFightView(canvas) {
 
   // Floating words. The same key within a short time adds up in one number, so a crowd does not bury the screen in digits.
   const KEEP_ADDING = 0.4;
-  const halfWidth = (t) => String(t.words).length * t.size * 0.29 + 3;
+  const halfWidth = (t) => (String(t.words).length + (t.crit ? 0.6 : 0)) * t.size * (isNumber(t) ? 0.35 : 0.29) + 3; // number() is wider than label()
   function text(key, x, y, words, color, size, life = 0.8, crit = false) {
     const same = texts.find((t) => t.key === key && t.age < KEEP_ADDING);
     if (same) {
@@ -228,8 +250,8 @@ export function createFightView(canvas) {
       case 'hide': text(`trick ${e.monster}`, e.x, GROUND - 150, 'Hiding!', STEEL, 19, 1.1); break;
       case 'hideout': if (e.broken) text(`trick ${e.monster}`, e.x, GROUND - 150, 'Out you come!', '#9bea94', 19, 1.1); break;
       case 'cooled': text(`trick ${e.monster}`, e.x, GROUND - 165, 'Cooled down!', ICE, 20, 1.1); break;
-      case 'stageclear': tidyPictures(); say(`Stage ${stageName(e.stage)} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${stageName(game.stage)}`); break;
-      case 'enter': tidyPictures(); say(`Stage ${stageName(e.stage)}`, areaName(e.stage)); break;
+      case 'stageclear': tidy(game); say(`Stage ${stageName(e.stage)} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${stageName(game.stage)}`); break;
+      case 'enter': tidy(game); say(`Stage ${stageName(e.stage)}`, areaName(e.stage)); break;
       case 'wipe': say('The lanterns went out...', 'Trying again', 2); break;
       case 'restart': effects = []; texts = []; shake = 0; motion = {}; fade = 1; break;
     }
@@ -246,6 +268,24 @@ export function createFightView(canvas) {
       ctx.translate(e.x, 0);
       drawPart(ctx, e.skill, under ? `${e.part}Under` : e.part, { ...e, t: e.age / e.life, time }, lessMotion.matches);
       ctx.restore();
+    }
+  }
+
+  // New gear is a moment of its own: after the news about the stage, everybody changes at once.
+  function dress(game, dt) {
+    const now = lookAt(game.cleared);
+    if (look === null) look = now.id;
+    if (look === now.id) return void (dressIn = 0);
+    dressIn ||= 2.6;
+    dressIn -= dt;
+    if (dressIn > 0) return;
+    dressIn = 0;
+    look = now.id;
+    if (!now.news) return;
+    say(now.news, 'Look at your heroes!', 3);
+    for (const { x } of game.heroes) {
+      add({ kind: 'ring', x, radius: 58, color: '255,226,140', life: 0.9 });
+      add({ kind: 'ring', x, radius: 34, color: '255,255,255', life: 0.6 });
     }
   }
 
@@ -270,6 +310,7 @@ export function createFightView(canvas) {
     shake = Math.max(0, shake - dt / SHAKE_TIME);
     fade = Math.max(0, fade - dt * 1.8);
     if (banner && (banner.age += dt) > banner.life) banner = null;
+    dress(game, dt);
 
     const scale = canvas.width / width;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -319,7 +360,7 @@ export function createFightView(canvas) {
     }
     ctx.restore();
 
-    if (!game.raid) before(ctx, width, HEIGHT, game.camera, time);
+    if (!game.raid) before(ctx, width, HEIGHT, game.camera, time, lessMotion.matches);
     if (game.wipeIn > 0) shade(0.45);
     if (fade > 0) shade(fade);
     if (banner) drawBanner();
@@ -341,6 +382,9 @@ export function createFightView(canvas) {
     if (part <= 0) return;
     ctx.fillStyle = color;
     ctx.beginPath(); ctx.roundRect(x - w / 2, y, Math.max(3, w * Math.min(1, part)), 5, 2.5); ctx.fill();
+    if (w * part < 6) return;
+    ctx.fillStyle = 'rgba(255,255,255,.45)'; // light on its upper edge
+    ctx.beginPath(); ctx.roundRect(x - w / 2 + 1.5, y + 0.8, w * Math.min(1, part) - 3, 1.4, 0.7); ctx.fill();
   }
 
   function drawHeroBar(hero) {
@@ -450,13 +494,13 @@ export function createFightView(canvas) {
     if (slip) { // a pale shape stays where the hit went
       ctx.save();
       ctx.globalAlpha = 0.3;
-      drawHero(ctx, hero.cls, { time: STILL, walking: false, swing: 0, cast: 0, flash: 0.5 });
+      drawHero(ctx, hero.cls, { time: STILL, walking: false, swing: 0, cast: 0, flash: 0.5, look });
       ctx.restore();
       ctx.translate(-16 * slip, -4 * slip);
       ctx.rotate(-0.16 * slip);
     }
     castGlow(pose);
-    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : cast, flash: flash * 0.6 });
+    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : cast, flash: flash * 0.6, look });
     ctx.restore();
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
     if (hero.shield) drawLight(hero.shield);
@@ -595,7 +639,7 @@ export function createFightView(canvas) {
     ctx.save();
     ctx.translate(hero.x, 14);
     shadow(34);
-    drawFallen(ctx, hero.cls, REVIVE_TIME - hero.reviveIn + paused, time);
+    drawFallen(ctx, hero.cls, REVIVE_TIME - hero.reviveIn + paused, time, look);
     if (!counts) return ctx.restore();
     // Countdown in a paper lantern
     ctx.translate(0, -74 + Math.sin(time * 2) * 2);
@@ -641,11 +685,10 @@ export function createFightView(canvas) {
     if (monster.poison?.stacks) drawPoison(size, monster.poison.stacks, monster.id);
     if (monster.frozenFor > 0) drawIce(size, monster.id);
     if (dazed && !(monster.frozenFor > 0)) {
-      ctx.fillStyle = '#f2b84b';
-      const [stars, wide, big, x, y] = down ? [5, 34, 4.5, monster.dir * -size * 0.3, -size * 0.86] : [3, 18, 3, 0, -size - 4]; // where the head is
+      const [stars, wide, big, x, y] = down ? [5, 34, 9, monster.dir * -size * 0.3, -size * 0.86] : [3, 18, 6, 0, -size - 4]; // where the head is
       for (let i = 0; i < stars; i++) {
         const a = (lessMotion.matches ? 0 : time * 5) + (i * Math.PI * 2) / stars;
-        ctx.beginPath(); ctx.arc(x + Math.cos(a) * wide, y + Math.sin(a) * 5, big, 0, 7); ctx.fill();
+        drawStar(ctx, x + Math.cos(a) * wide, y + Math.sin(a) * 5, big * (1 + Math.sin(a) * 0.2), Math.cos(a) * 0.3);
       }
     }
     ctx.restore();
@@ -658,33 +701,10 @@ export function createFightView(canvas) {
     ctx.translate(size * 0.32, 0);
   }
 
-  // Two bright arcs over a boss that hides: hits bounce off.
-  function drawShelter(size) {
-    ctx.lineCap = 'round';
-    for (const [r, w, color] of [[0.72, 7, 'rgba(150,176,206,.5)'], [0.72, 2.5, 'rgba(232,244,255,.95)']]) {
-      ctx.strokeStyle = color; ctx.lineWidth = w;
-      ctx.beginPath(); ctx.ellipse(0, 0, size * r + 6, size * 0.86, 0, Math.PI * 1.04, Math.PI * 1.96); ctx.stroke();
-    }
-  }
+  // A bright arc over a boss that hides: hits bounce off.
+  const drawShelter = (size) => drawShelterArc(ctx, size * 0.66 + 6, size * 1.05);
 
-  // A block of ice around the monster, with two bright edges.
-  function drawIce(size, id) {
-    const w = size * 0.5 + 9;
-    const h = size + 9;
-    ctx.beginPath();
-    ctx.moveTo(-w, 3); ctx.lineTo(-w - 3, -h * 0.55); ctx.lineTo(-w * 0.5, -h); ctx.lineTo(w * 0.35, -h - 5); ctx.lineTo(w + 2, -h * 0.7); ctx.lineTo(w, 3);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(140,215,255,.42)';
-    ctx.fill();
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = 'rgba(225,247,255,.9)';
-    ctx.stroke();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(255,255,255,.6)';
-    const lean = (id % 3) * 3;
-    ctx.beginPath(); ctx.moveTo(-w * 0.6, -h * 0.35); ctx.lineTo(-w * 0.25 + lean, -h * 0.72); ctx.moveTo(w * 0.2, -h * 0.14); ctx.lineTo(w * 0.55, -h * 0.46); ctx.stroke();
-  }
+  const drawIce = (size, id) => drawIceBlock(ctx, size * 0.5 + 9, size + 9, (id % 3) * 3);
 
   // Splinters fly out of one point and fall. With less motion they stand where they would be halfway.
   function splinters(count, far, t, colors, long) {
@@ -695,9 +715,7 @@ export function createFightView(canvas) {
       ctx.save();
       ctx.translate(Math.cos(a) * d, Math.sin(a) * d * 0.8 + way * way * 16);
       ctx.rotate(a + way * 2);
-      ctx.beginPath(); ctx.moveTo(-long, 0); ctx.lineTo(0, -long * 0.42); ctx.lineTo(long, 0); ctx.lineTo(0, long * 0.42); ctx.closePath();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#16202b'; ctx.stroke();
-      ctx.fillStyle = colors[i % colors.length]; ctx.fill();
+      drawSplinter(ctx, long * 1.2, colors[i % colors.length]);
       ctx.restore();
     }
   }
@@ -713,16 +731,6 @@ export function createFightView(canvas) {
     ctx.restore();
   };
   const HITS = {
-    crack: (e, t) => at(e, t, () => {
-      ctx.save();
-      ctx.scale(e.size, e.size);
-      const crack = () => { ctx.beginPath(); ctx.moveTo(-5, -23); ctx.lineTo(4, -11); ctx.lineTo(-4, -3); ctx.lineTo(5, 7); ctx.lineTo(-2, 21); ctx.moveTo(4, -11); ctx.lineTo(16, -15); ctx.moveTo(-4, -3); ctx.lineTo(-17, 3); ctx.moveTo(5, 7); ctx.lineTo(15, 13); };
-      ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
-      crack(); ctx.lineWidth = 5.5; ctx.strokeStyle = '#16202b'; ctx.stroke();
-      crack(); ctx.lineWidth = 2; ctx.strokeStyle = '#fffbe6'; ctx.stroke();
-      ctx.restore();
-      splinters(10, 46 * e.size, t, [STEEL, '#eef6ff', '#8b9fb4'], 7);
-    }),
     // The last stand: two red rings burst out of the hero.
     stand: (e, t) => at(e, t, () => {
       const far = lessMotion.matches ? 0.6 : Math.sqrt(t);
@@ -917,10 +925,9 @@ export function createFightView(canvas) {
     if (e.lay) tipOver(e.size, 1);
     drawMonster(ctx, e.monster, { time: STILL, dazed: true, flash: 0.5 });
     ctx.restore();
-    ctx.fillStyle = '#ffe2a0';
     for (let i = 0; i < 7; i++) {
       const a = i * 0.9;
-      ctx.beginPath(); ctx.arc(Math.cos(a) * t * 46, -24 - Math.abs(Math.sin(a)) * t * 48, 3.5 * (1 - t) + 0.5, 0, 7); ctx.fill();
+      drawSpark(ctx, Math.cos(a) * t * 46, -24 - Math.abs(Math.sin(a)) * t * 48, 9 * (1 - t) + 1, '#ffc84e');
     }
     ctx.restore();
   }
@@ -948,14 +955,29 @@ export function createFightView(canvas) {
     ctx.fillText(words, x, y);
   }
 
+  // A number of the fight: a dark edge and three steps of colour from light to dark. Critical hits also have a thin white edge.
+  function number(words, x, y, size, color, edge = '#2a1238') {
+    ctx.font = `900 ${size}px ${NUMBERS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = edge; ctx.lineWidth = size * 0.36; ctx.strokeText(words, x, y + size * 0.05);
+    if (edge === CRIT.edge) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = size * 0.07; ctx.strokeText(words, x, y); }
+    const steps = ctx.createLinearGradient(0, y - size * 0.4, 0, y + size * 0.4);
+    const [light, base, deep] = tones(color);
+    for (const [at, tone] of [[0, light], [0.3, light], [0.301, base], [0.74, base], [0.741, deep], [1, deep]]) steps.addColorStop(at, tone);
+    ctx.fillStyle = steps;
+    ctx.fillText(words, x, y);
+  }
+
   function drawText(e, left) {
     const side = halfWidth(e) + 4; // keep the whole word on the screen
     const x = Math.min(left + width - side, Math.max(left + side, e.x));
     ctx.globalAlpha = Math.min(1, (1 - e.age / e.life) * 2.5);
     if (e.crit) { // jumps out for a moment
       const jump = lessMotion.matches ? 1 : 1 + 0.35 * Math.max(0, 1 - e.age / 0.12);
-      label(`${e.words}!`, x, e.y - rise(e), e.size * jump, e.color, true, CRIT.edge);
-    } else label(e.words, x, e.y - rise(e), e.size, e.color);
+      number(`${e.words}!`, x, e.y - rise(e), e.size * jump, e.color, CRIT.edge);
+    } else (isNumber(e) ? number : label)(e.words, x, e.y - rise(e), e.size, e.color);
     ctx.globalAlpha = 1;
   }
 
@@ -973,6 +995,7 @@ export function createFightView(canvas) {
     shake = 0;
     motion = {};
     banner = null;
+    look = null;
     fade = 1;
   }
 
@@ -981,22 +1004,23 @@ export function createFightView(canvas) {
 
 // One small still picture for the card of a hero. Nothing draws it again by itself, so it has to come back after a graphics reset.
 // unknown: only a dark shape, for a hero who has not joined yet.
-export function drawPortrait(canvas, cls, unknown = false) {
-  paintPortrait(canvas, cls, unknown);
-  canvas.addEventListener('contextrestored', () => { forgetPictures(); paintPortrait(canvas, cls, unknown); });
+export function drawPortrait(canvas, cls, look, unknown = false) {
+  paintPortrait(canvas, cls, look, unknown);
+  canvas.addEventListener('contextrestored', () => { forgetPictures(); paintPortrait(canvas, cls, look, unknown); });
 }
 
-function paintPortrait(canvas, cls, unknown) {
+function paintPortrait(canvas, cls, look, unknown) {
   const dots = Math.min(3, window.devicePixelRatio || 1);
   canvas.width = canvas.height = 84 * dots;
   const ctx = canvas.getContext('2d');
   ctx.scale(dots, dots);
   if (!unknown) glow(ctx, 42, 46, 42, 0.35);
   ctx.save();
-  const tall = cls === 'witch'; // her hat and branch need more room
-  ctx.translate(tall ? 35 : 40, 80);
-  ctx.scale(tall ? 0.76 : 0.88, tall ? 0.76 : 0.88);
-  drawHero(ctx, cls, { time: 0.6 });
+  const strong = look === 'lantern'; // longer weapons need more room
+  const [x, size, y = 80] = (strong && { fighter: [53, 0.76], rogue: [42, 0.84], archer: [39, 0.84, 76] }[cls]) || { witch: [35, 0.76], mage: [36, 0.8], archer: [40, 0.92], rogue: [42, 0.92], fighter: [44, 0.92] }[cls] || [40, 0.88]; // big hats need more room
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  drawHero(ctx, cls, { time: 0.5, look });
   ctx.restore();
   if (!unknown) return;
   ctx.globalCompositeOperation = 'source-in';

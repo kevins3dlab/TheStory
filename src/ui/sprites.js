@@ -7,6 +7,10 @@
 
 // The monsters of the later areas are in monster-sprites.js and use the tools from here.
 import { BOSS_LOOKS } from '../data/boss-looks.js';
+import { burst, dart, poly } from './hand/brushes.js';
+import { drawSpark, paintChestBox, paintChestLid } from './hand/props.js';
+import { BEASTS, BEAST_POSES, beastPoseAt, isBeast, paintBeast } from './hand/beasts.js';
+import { isHand, paintPose, paintTrail, POSES, poseAt, SETS, TRAILS, trailAt } from './hand/poses.js';
 
 // ---------- Colours ----------
 const CREAM = '#fff6e0';
@@ -83,7 +87,11 @@ function brush(ctx, way) {
 }
 
 // ---------- Keeping painted parts ----------
-const parts = {}; // name: { paint, way }
+const parts = {}; // name: { paint, way, room }. room: how far it may reach to the sides (110 if not given)
+function addPart(name, part) {
+  if (name in parts) throw new Error(`Two parts are called ${name}`);
+  parts[name] = part;
+}
 const boxes = {}; // name: the space the part needs
 const pictures = new Map(); // name and sharpness: the finished picture
 
@@ -98,11 +106,11 @@ export function forgetPictures() {
   lights.clear();
   for (const name in boxes) delete boxes[name];
 }
-// Every boss needs large pictures of its own. When too many are kept, all go, so a phone never runs out of memory. Called between two stages.
-const MOST_PICTURES = 500;
+// Every boss needs large pictures of its own. When they need too much memory, all go, so a phone never runs out of it. Called between two stages.
+const MOST_DOTS = 14e6; // every dot needs 4 bytes, so about 56 MB
 export function tidyPictures() {
-  if (pictures.size <= MOST_PICTURES) return;
   const old = [...pictures.values()];
+  if (old.reduce((sum, { width, height }) => sum + width * height, 0) <= MOST_DOTS) return;
   pictures.clear();
   for (const canvas of old) canvas.width = canvas.height = 0; // some phones only give the memory back this way
 }
@@ -114,7 +122,7 @@ function keep(map, key, canvas) {
 
 // Paints the part small and looks which pixels were used.
 function measure(name) {
-  const half = 110;
+  const half = parts[name].room ?? 110;
   const canvas = blank(half, half * 1.5);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.setTransform(0.5, 0, 0, 0.5, half / 2, half);
@@ -194,8 +202,7 @@ function sharpness(ctx) {
 }
 
 // One character for one frame. put() draws a part, at() moves and turns whatever is drawn inside it.
-function puppet(ctx, flash = 0, dye = null) {
-  const sharp = sharpness(ctx);
+function puppet(ctx, flash = 0, dye = null, sharp = sharpness(ctx)) {
   return {
     sharp,
     put(name) {
@@ -276,7 +283,7 @@ export function glow(ctx, x, y, r, strength = 0.5, rgb = '242,184,75') {
   ctx.globalAlpha = before;
 }
 
-export const beast = (name, paint) => { parts[name] = { paint: (b) => paint(soft(b, -1)), way: -1 }; };
+export const beast = (name, paint) => { addPart(name, { paint: (b) => paint(soft(b, -1)), way: -1 }); };
 
 // ---------- The look of everybody ----------
 // Cute at first sight, cool when you look closer: thin dark lines, worn material, and soft light from the front above.
@@ -315,7 +322,7 @@ const soft = (b, way = 1) => ({
 const seam = (b, d, w = 0.55) => b.line(d, '#1b2230', w, 0.85);
 const edge = (b, d, w = 0.4) => b.line(d, '#c3d0dd', w, 0.65);
 const rivet = (b, x, y) => { b.oval(x, y, 0.6, 0.6, '#1b2230'); b.oval(x + 0.15, y - 0.15, 0.35, 0.35, '#c9d5e0'); };
-const hero = (name, paint) => { parts[name] = { paint: (b) => paint(soft(b)), way: 1 }; };
+const hero = (name, paint) => { addPart(name, { paint: (b) => paint(soft(b)), way: 1 }); };
 
 // ---------- Hero faces ----------
 // Heads have their neck at (0, 0). mood: ready, blink, shout or sad.
@@ -420,7 +427,6 @@ function brows(b, cls, color, mood) {
 
 // ---------- Fighter ----------
 const GOLD = '#d79a3e';
-const RED = '#c23a3c';
 {
 const M='#7c91ab', D='#44546e', L='#b3c4d6', BR=GOLD, CL='#a3263a', LEA='#43302b';
 const plate=(name,paint)=>hero(name,(b)=>paint({...b, solid:(d,color,o={})=>b.solid(d,color,{sh:0,rimColor:'#d9b27c',line:INK,vol:[9,-16,-9,8],glint:0.3,...o})}));
@@ -1063,8 +1069,24 @@ const mixed = (a, b, t) => a.map((v, i) => between(v, b[i], t));
 const HIP = -14; // the hips, where the upper body turns
 const LEG = 15;
 
-// swing (normal attack) and cast (skill): 1 just started, 0 finished.
-export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast = 0, flash = 0, sad = false }) {
+// The heroes drawn by hand: every drawing of a hero is one finished picture. They do not turn, so they need fewer dots.
+const HAND_SIZE = 0.8; // their size next to the others
+for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys(heroes)) for (const pose of POSES) {
+  addPart(`${cls} ${look} ${pose}`, { paint: (b) => paintPose(b.ctx, cls, look, pose), way: 1 });
+}
+for (const cls of Object.keys(TRAILS)) for (const part of [1, 2]) addPart(`${cls} trail ${part}`, { paint: (b) => paintTrail(b.ctx, cls, part), way: 1 });
+function handHero(ctx, cls, look, pose, flash, trail = 0) {
+  ctx.save();
+  ctx.scale(HAND_SIZE, HAND_SIZE);
+  const k = puppet(ctx, flash, null, sharpness(ctx) * 0.6);
+  k.put(`${cls} ${look} ${pose}`);
+  if (trail) puppet(ctx, 0, null, k.sharp).put(`${cls} trail ${trail}`);
+  ctx.restore();
+}
+
+// swing (normal attack) and cast (skill): 1 just started, 0 finished. look: what they wear, from looks.js.
+export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast = 0, flash = 0, sad = false, look = 'simple' }) {
+  if (isHand(cls)) return handHero(ctx, cls, look, poseAt({ time, walking, swing, cast }), flash, trailAt(cls, swing));
   whole(ctx, flash, (brushes, ctx) => {
   const k = brushes();
   const step = walking ? Math.sin(time * 11) : 0;
@@ -1423,7 +1445,16 @@ hero('mage bare', (b) => {
   b.line('M3 -34 Q-6 -30 -8 -19 M4 -34 Q1 -28 1 -20 M7 -33 Q13 -29 13 -20', '#a68fce', 1.1);
 });
 
-export function drawFallen(ctx, cls, since, time) {
+export function drawFallen(ctx, cls, since, time, look = 'simple') {
+  if (isHand(cls)) { // knocked back in a small arc, then sitting there
+    const p = Math.min(1, since / 0.3);
+    ctx.save();
+    ctx.translate(-p * 6, -Math.sin(p * Math.PI) * 13);
+    if (p < 1) ctx.rotate(-p * 0.35);
+    handHero(ctx, cls, look, 'fallen', p < 1 ? 0.3 : 0);
+    ctx.restore();
+    return;
+  }
   const t = Math.min(1, since / 0.45);
   if (t < 0.55) { // knocked back
     ctx.save();
@@ -1527,49 +1558,6 @@ export function hanging(clumps, y, mound = false) {
 }
 export const faces = (name, paint) => { beast(name, (b) => paint(b, false)); beast(`${name} dazed`, (b) => paint(b, true)); };
 
-// ---------- Mossling: a mossy boulder that lures you with a little light ----------
-const MOSS = '#6fae45';
-const STONE = '#948576';
-beast('moss foot', (b) => {
-  b.solid('M-7.500 0 Q-8 -7 0 -7.500 Q7 -7 6.500 0 Z', '#7b6d62', { sh: 2.2, rim: 0.8 });
-  teeth(b, [[-5, 0.6], [-0.5, 0.8]], 3.2, '#e9dcc0');
-});
-beast('moss hand', (b) => { // the shoulder is at (0, 0), a mossy arm with a stone fist to the left
-  b.solid('M8 -9 Q-3 -10 -9 -4 L-13 -5 L-12 -1 L-16 2 L-11 4 L-12 8 L-6 7 Q2 9 8 7 Z', '#5b9440', { sh: 2, rim: 0, lw: 1.1, deep: 0.3, glint: 0.1, inside: () => b.line('M-6 -4 q1 2.500 2 0.500 M-1 -5 q1 2.500 2 0.500 M-7 2 q1 2.500 2 0.500 M-2 1 q1 2.500 2 0.500', '#2f5f2a', 0.7) });
-  b.melt(8, -1, 4, 12);
-  b.solid('M-20 3 L-17 -1.500 L-11 -1 L-8 3 L-10 9 L-17 9.500 L-21 7 Z', STONE, { sh: 2, li: 1, rim: 0, inside: () => b.line('M-17 1 L-15 4 L-17 7 M-12 1 L-11 4', '#3a2f3a', 0.6) });
-});
-// A stalk that bends forward over the brow, with a glowing seed at the end. Its root is at (0, 0).
-beast('moss stalk', (b) => {
-  const stalk = 'M0 2 Q3 -11 -7 -12 Q-13 -12.500 -15 -8';
-  b.line(stalk, lineOf(MOSS), 4.6); b.line(stalk, '#8cc84e', 2.4);
-  b.solid('M0 -4 Q6 -13 15 -10 Q12 -2 0 -4 Z', '#a6dc5c', { sh: 1.8, li: 1, rim: 0 }); // leaf
-});
-beast('moss light', (b) => {
-  b.shine(0, 4, 13, GLOW.amber, 0.9);
-  b.solid('M0 -1 Q5.500 2.500 4 6.500 Q2.500 9.500 0 9.500 Q-2.500 9.500 -4 6.500 Q-5.500 2.500 0 -1 Z', '#ffc648', { sh: 1.4, li: 0, rim: 0, lw: 1.1 });
-  b.oval(-1, 5, 1.7, 2.3, '#fffbe0');
-});
-beast('moss light out', (b) => b.solid('M0 -1 Q5.500 2.500 4 6.500 Q2.500 9.500 0 9.500 Q-2.500 9.500 -4 6.500 Q-5.500 2.500 0 -1 Z', '#75705c', { sh: 1.4, li: 0, rim: 0, lw: 1.1 }));
-faces('mossling', (b, dazed) => {
-  // A big stone jaw with an underbite, wider than the head
-  b.solid('M-22 -12 L-17 -18 L12 -18 L20.500 -12 L19 -4 L12 -0.500 L-13 -0.500 L-21 -4 Z', STONE, { sh: 3.4, li: 1.2, rim: 0, inside: () => { b.line('M13 -10 L10 -6 L12 -2 M-17 -4 L-14 -6 M-20 -11 L-17 -8 L-18 -5 M5 -4 L7 -2 M16 -14 L14 -11', '#3a2f3a', 0.7); b.line('M13.700 -9.500 L10.800 -5.800 M-19.300 -10.500 L-16.300 -7.600 M-10 -2.500 L-4 -2', '#d8cbb8', 0.4, 0.7); b.fill('M12 -2 Q16 -6 21 -5 V1 H12 Z', '#5d7f3a', 0.7); } });
-  b.solid('M-18 -24 H14 V-10 Q-3 -7.500 -18 -10 Z', '#4a4048', { sh: 0, li: 0, rim: 0, lw: 0 }); // deep shade under the moss
-  b.fill('M-18.500 -11.500 Q-4 -9 13 -11.500 L11 -7 Q-3 -5 -16.500 -7 Z', '#24121f');
-  teeth(b, [[-15, -6.8, 1.25], [-8.5, -6, 0.7], [-2.500, -5.8, 0.7], [3.5, -6, 0.7], [9.5, -6.8, 1.25]], 4.6);
-  evilEye(b, -12, -17, 4.4, -1, { dazed });
-  evilEye(b, 3, -17, 5, 1, { dazed });
-  // The moss is one heavy coat: long at the back, short over the brow
-  b.solid('M-21.500 -19 Q-23 -37 -1 -38 Q23 -38 23.500 -13 Q24 -5 20.500 -2 Q19 -6 17 -7 Q17 -11 13.500 -12.500 Q14 -18 11.500 -20.500 Q7 -23.500 3 -21 Q-0.500 -17 -4 -16.500 Q-7 -18 -10 -21.500 Q-15 -24.500 -21.500 -19 Z', MOSS, {
-    sh: 5.5, li: 1.8, rim: 1,
-    inside: () => { // a few big tufts, no scribble
-      for (const [x, y] of [[-12, -30], [-1, -32], [10, -30], [4, -25.5], [17, -21], [15.5, -14]]) b.line(`M${x - 3} ${y} Q${x - 1.500} ${y + 3.500} ${x} ${y + 0.800} Q${x + 1.500} ${y + 3.500} ${x + 3} ${y}`, '#2f5f2a', 0.9);
-      for (let i = 0; i < 26; i++) { const x = -19 + pick(i) * 40, y = -36 + pick(i + 40) * 26; b.line(`M${x} ${y} q${pick(i + 9) - 0.5} 1.500 ${pick(i + 3) * 2 - 1} 3`, i % 3 ? '#3f7433' : '#b5dc72', 0.5, 0.75); } // single strands
-    },
-  });
-  b.solid('M9 -36 L13 -44.500 L18 -38 L22.500 -39.500 L22 -28 L14 -29 Z', STONE, { sh: 2.4, li: 1.2, rim: 0, inside: () => { b.line('M13 -43 L15 -37 L12 -32 M18 -37 L20 -31', '#3a2f3a', 0.7); b.line('M13.800 -42 L15.700 -37', '#d8cbb8', 0.4, 0.7); } }); // stones on its back
-});
-
 // ---------- Puddlekin: a small wave with a lily pad for a helmet ----------
 const WATER = '#3fa6bd';
 const wet = { rimColor: '#e6fffb', light: '#c9fbf6', shade: '#1f5f8a', line: '#0e3148' };
@@ -1636,120 +1624,13 @@ faces('cinderBat', (b, dazed) => {
 });
 beast('bat foot', (b) => { b.line('M0 0 V4 M0 4 L-3 7 M0 4 L0 8 M0 4 L3 7', '#22112f', 2.6); b.line('M0 0 V4 M0 4 L-3 7 M0 4 L0 8 M0 4 L3 7', '#f0b070', 1.1); });
 
-// ---------- Bramblehog: a boar with a thicket on its back ----------
-const thorn = (b, x, y, turn, long, color, tip) => b.at(x, y, turn, () => {
-  b.solid(`M-4.500 2 Q-2.500 ${-long * 0.5} 2.500 ${-long} Q3.500 ${-long * 0.45} 4.500 2 Z`, color, { sh: 1.8, li: tip ? 1 : 0, rim: 0, inside: () => { if (!tip) return; b.fill(`M-2 ${-long * 0.78} L6 ${-long * 0.68} V${-long - 2} H-2 Z`, tip); b.line(`M0.500 0 Q0.500 ${-long * 0.5} 2.200 ${-long}`, '#2a4522', 0.6, 0.8); } });
-});
-beast('hog thorns', (b) => {
-  b.solid('M-13 -24 Q-10 -36 6 -36 Q24 -34 28 -18 Q30 -8 24 -4 L10 -6 Z', '#33502f', { sh: 3, li: 0, rim: 1 });
-  for (const [x, y, a, l] of [[-9, -29, -0.35, 17], [0, -32, -0.05, 21], [10, -32, 0.3, 22], [19, -27, 0.65, 21], [24, -19, 1.05, 18], [25, -11, 1.45, 13]]) thorn(b, x, y, a, l, '#3f5c34'); // dark, so the front ones and the face come first
-});
-beast('hog thorns front', (b) => {
-  for (const [x, y, a, l] of [[-7, -25, -0.2, 13], [2, -27, 0.1, 16], [11, -25, 0.45, 17], [18, -19, 0.8, 16], [19, -11, 1.2, 13]]) thorn(b, x, y, a, l, '#688d42', '#d9d79a');
-  for (const [x, y] of [[-3, -31], [15, -29]]) { b.solid(`M${x - 3.2} ${y} a3.200 3.200 0 1 0 6.400 0 a3.200 3.200 0 1 0 -6.400 0 Z`, '#e03a48', { sh: 1.4, li: 0, rim: 0, lw: 1 }); b.oval(x - 1.1, y - 1.1, 0.9, 0.8, '#ffffff'); }
-});
-beast('hog leg', (b) => {
-  b.solid('M-6 -5 Q0 -12 6.500 -5 Q5 1 3.500 3 L4.500 7 L-6.500 7 L-4 3 Q-5 0 -6 -5 Z', '#bb7845', { sh: 2.4, li: 0, rim: 0, lw: 0 });
-  b.line('M-6 -5 Q-5 0 -4 3 L-6.500 7 L4.500 7 L3.500 3 Q5 1 6.500 -5', lineOf('#bb7845'), 1.1);
-  b.melt(0, -9, 3, 10);
-  teeth(b, [[-4.5, 7.6], [0, 7.6]], 3.4, '#eadcc0');
-});
-faces('bramblehog', (b, dazed) => {
-  b.solid('M20 -6 Q22 -26 4 -29 Q-16 -33 -24 -23 L-32 -17 Q-35 -10 -30 -6 Q-22 -2 0 -2 Q17 -2 20 -6 Z', '#cc8850', {
-    sh: 5, li: 1.4, rim: 0,
-    inside: () => { for (let i = 0; i < 46; i++) { const x = -26 + pick(i) * 46, y = -28 + pick(i + 60) * 24; b.line(`M${x} ${y} l3 1.300`, i % 4 ? '#8a4f30' : '#f0c088', 0.55, 0.75); } b.line('M-6 -14 l4 3 M-4 -15.500 l4 3', '#7c3f34', 0.8); b.fill('M-14 -2 Q0 -9 16 -2 V4 H-14 Z', '#e8bd84', 0.6); b.fill('M-36 -18 Q-22 -17 -17 -10 Q-15 -4 -20 0 H-36 Z', '#e8b27c', 0.9); },
-  });
-  b.solid('M-9 -27 L-6 -38 L1 -27 Q-2 -22 -9 -27 Z', '#a8663c', { sh: 1.8, li: 1, rim: 0.8, inside: () => b.fill('M-6 -26 L-5 -33 L-1 -26 Z', '#d98a72') });
-  b.solid('M-28 -18 Q-35 -18 -35 -11.500 Q-34 -6.500 -29 -7 Q-25 -11 -28 -18 Z', '#d9776a', { sh: 1.4, li: 0.9, rim: 0, lw: 1.2 });
-  b.oval(-31.8, -13.6, 0.9, 1.5, '#4a1c24'); b.oval(-30.8, -10, 0.8, 1.2, '#4a1c24');
-  b.line('M-29 -6.500 Q-20 -3.500 -11 -8', '#3c1c1e', 1.5);
-  b.solid('M-24 -6 Q-28 -10 -27.500 -18 Q-22 -13 -19 -6.500 Z', '#f3e3bf', { sh: 1.4, li: 0, rim: 0, lw: 1.1, inside: () => b.line('M-24.500 -8 L-22 -9 M-25.500 -10.500 L-23.300 -11.500', '#8e7a5e', 0.5) }); // tusk
-  b.solid('M-15 -6.500 Q-18 -9 -18 -14 Q-13.500 -11 -12 -7.500 Z', '#fff0cf', { sh: 1, li: 0, rim: 0, lw: 1 });
-  const look = { dazed, color: '#ffd23e' };
-  evilEye(b, -23, -20.5, 3.4, -1, look);
-  evilEye(b, -10.5, -19.5, 4.5, 1, look);
-  b.solid('M-28 -25.500 L-17 -20 L-4 -26 Q-9 -31.500 -17 -28 Q-24 -30 -28 -25.500 Z', '#5a2c2c', { sh: 0, li: 0.8, rim: 0, lw: 0.9 }); // heavy brow
-});
-
-// ---------- Old Stump ----------
-const BARK = '#8a5e40';
-const PLATE = '#a5734c';
-beast('stump roots', (b) => {
-  const roots = ['M20 -20 Q46 -14 58 -6 Q70 -6 80 3 L64 1 L68 6 L50 2 L38 5 L10 4 Z', 'M-20 -20 Q-44 -16 -54 -7 Q-68 -7 -80 3 L-64 1 L-69 6 L-50 2 L-40 6 L-10 4 Z', 'M-22 -14 Q-28 -2 -40 5 L-22 3 L-16 7 L-6 2 L6 7 L14 3 L34 6 Q24 -4 20 -14 Z'];
-  roots.forEach((d) => b.solid(d, BARK, { sh: 3.5, li: 1.4, rim: 1.2, glint: 0.1 }));
-  b.line('M30 -12 Q46 -8 56 0 M-28 -12 Q-44 -8 -54 0 M-12 -8 Q-14 -2 -20 2 M10 -8 Q12 -2 18 2', '#3c2430', 1.4);
-});
-beast('stump crown', (b) => { // broken branches, behind the trunk
-  for (const d of ['M-34 -88 Q-44 -104 -42 -116 L-50 -122 L-39 -122 L-36 -132 L-31 -118 Q-28 -106 -18 -92 Z', 'M-14 -92 Q-17 -112 -10 -124 L-13 -134 L-5 -128 L2 -137 L1 -124 Q4 -110 8 -94 Z', 'M14 -92 Q22 -106 22 -118 L30 -131 L31 -119 L42 -124 L35 -113 Q36 -100 36 -86 Z']) b.solid(d, '#6b4634', { sh: 3, li: 1.4, rim: 1.4 });
-  b.line('M-37 -104 L-33 -96 M-6 -118 L-4 -104 M27 -112 L27 -98', '#3c2430', 1.4);
-  for (const [x, y, a] of [[-47, -121, -0.5], [1, -133, 0.5], [40, -123, 0.8]]) b.at(x, y, a, () => b.solid('M0 2 Q-5 -4 0 -11 Q5 -4 0 2 Z', '#d8742e', { sh: 1.2, li: 0.8, rim: 0, lw: 1 }));
-});
-faces('oldStump', (b, dazed) => {
-  b.solid('M-48 0 Q-38 -24 -41 -54 L-45 -84 L-40 -98 L-22 -101 L-6 -98 L10 -100 L20 -95 L25 -106 L30 -97 L35 -110 L43 -93 L42 -60 Q38 -26 50 0 Q0 8 -48 0 Z', BARK, {
-    sh: 11, li: 2.4, rim: 2,
-    inside: () => {
-      b.fill('M18 -100 Q34 -60 20 0 H60 V-110 Z', '#4a2c38', 0.45);
-      b.line('M-38 -48 Q-31 -24 -37 -4 M-30 -20 Q-27 -10 -30 0 M12 -20 Q9 -8 14 2 M24 -92 Q30 -60 24 -28 Q22 -14 28 0 M34 -84 Q38 -56 33 -30 M-22 -14 Q-18 -6 -20 2', '#2f1a24', 1.4); b.line('M-41 -70 Q-36 -52 -40 -32 M-34 -56 Q-28 -40 -32 -28 M20 -90 Q25 -74 21 -58 M29 -88 Q34 -62 29 -34 M39 -80 Q41 -60 37 -44 M-26 -10 Q-23 -4 -25 2 M4 -12 Q2 -4 6 2 M18 -14 Q17 -6 21 1 M-10 -12 Q-8 -4 -11 2', '#4a2c30', 0.7); b.line('M36 -58 q3 -4 5 0 q-2 4 -5 0 M-41 -14 q3 -4 6 0 q-3 4 -6 0', '#2f1a24', 0.9);
-      b.line('M-36 -47 Q-29 -24 -35 -4 M26 -91 Q32 -60 26 -28 M36 -83 Q40 -56 35 -30', '#c08c5c', 1.1, 0.8);
-    },
-  });
-  b.meltDown(-14, -1); // the trunk runs out into the roots
-  for (const d of ['M-46 -58 L-38 -52 L-37 -34 L-44 -24 L-45 -40 Z', 'M26 -58 L41 -66 L42 -46 L37 -34 L30 -40 Z', 'M18 -28 L34 -30 L40 -12 L30 -4 L20 -12 Z', 'M-34 -18 L-20 -22 L-14 -8 L-22 2 L-36 -2 Z']) b.solid(d, PLATE, { sh: 3, li: 1.4, rim: 1.2, inside: () => b.line('M-44 -54 L-41 -30 M-40 -50 L-39 -36 M30 -56 L33 -42 M36 -60 L38 -42 M22 -24 L25 -10 M31 -26 L33 -10 M-28 -18 L-29 -4 M-22 -18 L-21 -4', '#5c3636', 0.7) });
-  // Hollow eyes under one heavy brow
-  for (const [x, out, w] of [[-23, -1, 12], [11, 1, 13]]) {
-    b.solid(`M${x + out * w} -76 L${x - out * w} -66 Q${x - out * w * 0.8} -53 ${x} -53 Q${x + out * w * 1.1} -55 ${x + out * w} -76 Z`, '#1a0d18', { sh: 0, li: 0, rim: 0, lw: 2.4 });
-    if (dazed) { b.line(`M${x - 5} -67 L${x + 5} -58 M${x + 5} -67 L${x - 5} -58`, '#d8742e', 2.4); continue; }
-    b.shine(x, -63, 17, GLOW.ember, 0.95);
-    b.fill(`M${x + out * 7} -70 L${x - out * 7} -64 Q${x - out * 4} -57 ${x} -57 Q${x + out * 7} -58 ${x + out * 7} -70 Z`, '#ffab2e');
-    b.oval(x, -61.5, 3.4, 3.2, '#fff6c4');
-  }
-  b.solid('M-44 -82 L-30 -86 L-6 -70 L20 -88 L38 -84 L36 -76 L22 -74 L-1 -59 L-11 -59 L-28 -72 L-43 -73 Z', PLATE, { sh: 4, li: 1.8, rim: 0, inside: () => { b.line('M-36 -80 L-12 -65 M30 -80 L4 -65 M-38 -76 L-24 -71 M34 -77 L20 -75 M-20 -78 L-8 -68', '#4a2a2e', 0.8); b.line('M-35 -79 L-11.500 -64 M29.500 -79 L4 -64', '#dba873', 0.45, 0.7); } });
-  b.solid('M-9 -60 L-1 -60 L2 -46 L-6 -42 L-13 -47 Z', PLATE, { sh: 3, li: 1.2, rim: 0 }); // nose
-  // Splintered mouth with a fire far inside
-  b.solid('M-34 -44 L-24 -40 L-15 -43 L-5 -38 L6 -42 L15 -38 L27 -44 Q25 -20 10 -15 L0 -18 L-10 -14 Q-32 -20 -34 -44 Z', '#1a0d18', { sh: 0, li: 0, rim: 0, lw: 2.2, inside: () => b.shine(-4, -22, 22, GLOW.ember, dazed ? 0.3 : 0.9) });
-  teeth(b, [[-28, -41, -1], [-19, -41.5, -0.8], [-9, -40, -1.1], [2, -40.5, -0.8], [11, -40, -1.1], [21, -41.5, -0.9]], 7, '#d9b98a');
-  teeth(b, [[-23, -22, 0.9], [-13, -16, 1.1], [5, -17, 1], [16, -21, 1]], 6.5, '#d9b98a');
-  // Moss that has grown over the top and hangs down in clumps. The broken wood on the right stays bare.
-  b.solid(hanging([[-47, 24], [-40, 34], [-33, 13], [-25, 19], [-17, 9], [-8, 17], [1, 8], [9, 14], [17, 9]], -92), '#3f6c34', { sh: 3, li: 0, rim: 0 });
-  b.solid(hanging([[-45, 13], [-37, 19], [-29, 5], [-20, 10], [-11, 3], [-2, 9], [7, 3], [15, 7], [22, 4]], -94, true), '#6a9a42', {
-    sh: 4, li: 1.8, rim: 1.4,
-    inside: () => { for (const [x, y] of [[-36, -94], [-24, -98], [-10, -99], [3, -98], [14, -96], [-38, -83], [-20, -90], [-2, -90]]) b.line(`M${x - 4} ${y} Q${x - 2} ${y + 4.500} ${x} ${y + 1} Q${x + 2} ${y + 4.500} ${x + 4} ${y}`, '#416f35', 1.5); },
-  });
-  b.solid('M38 -32 V-39 H45 V-32 Z', '#f0dcb8', { sh: 1.4, rim: 0, lw: 1.1 }); // mushroom
-  b.solid('M31 -37 Q41 -53 53 -37 Q42 -33 31 -37 Z', RED, { sh: 2.6, li: 1.4, rim: 1 });
-});
-beast('stump arm', (b) => { // the shoulder is at (0, 0) and grows out of the trunk, the clawed hand hangs to the left
-  b.solid('M8 -13 Q-10 -19 -26 -13 Q-43 -6 -48 8 L-59 20 L-53 38 L-48 23 L-44 21 L-46 42 L-38 23 L-35 21 L-32 38 L-28 20 L-19 26 Q-19 14 -25 8 Q-20 3 -12 5 Q-2 8 6 15 Q15 1 8 -13 Z', BARK, {
-    sh: 4, li: 1.8, rim: 1.4, deep: 0.3, glint: 0.14,
-    inside: () => {
-      b.line('M2 -9 Q-14 -12 -27 -4 Q-37 2 -41 12 L-44 20 M3 -2 Q-8 -5 -20 -1 Q-31 5 -33 18 M3 6 Q-4 1 -13 1 M-44 6 L-52 19 M-29 8 L-27 17', '#3a2029', 1.3);
-      b.line('M2 -8 Q-14 -11 -26.500 -3 M3 -1 Q-8 -4 -19 0 M-22 -10 Q-34 -4 -39 5', '#c08c5c', 0.6, 0.7);
-      b.line('M-12 -12 q4 -4 7 0 q-3 4 -7 0', '#3a2029', 0.9);
-    },
-  });
-  b.fill('M-55.500 28 L-53 38 L-50.500 28 Z M-46.500 32 L-46 42 L-42.500 31 Z M-34 30 L-32 38 L-30 29 Z', '#f0dcb0');
-  b.melt(9, 0, 4, 15);
-});
-
 // ---------- The chest ----------
-const PLANK = '#7d4a3a';
-beast('chest box', (b) => {
-  b.solid('M-27 -25 H27 L25 0 H-25 Z', PLANK, { sh: 6, li: 1.6, rim: 1.2, inside: () => b.line('M-26 -17 H26 M-26 -8 H26', '#432433', 1.4) });
-  for (const x of [-22, 15]) b.solid(`M${x} -25 h7 v25 h-7 Z`, GOLD, { sh: 2, li: 1, rim: 0, lw: 1 });
-  // The lock is a small lantern
-  b.shine(0, -13, 15, GLOW.amber, 0.9);
-  b.solid('M-6 -20 Q0 -26 6 -20 L7 -7 Q0 -3 -7 -7 Z', '#ffcf5c', { sh: 1.6, li: 1, rim: 0, inside: () => b.oval(0, -12, 3, 4.5, '#fff6c4') });
-  b.solid('M-7 -21 H7 V-18 H-7 Z M-7 -8 H7 V-5 H-7 Z', GOLD, { sh: 0.8, li: 0.6, rim: 0, lw: 1 });
-});
-beast('chest lid', (b) => { // the middle of its lower edge is at (0, 0)
-  b.solid('M-29 0 V-6 Q-27 -19 0 -20 Q27 -19 29 -6 V0 Z', PLANK, { sh: 5, li: 1.8, rim: 1.4, inside: () => b.line('M-28 -8 Q0 -14 28 -8', '#432433', 1.4) });
-  for (const x of [-22, 15]) b.solid(`M${x} 0 V-16 Q${x + 3.5} -20 ${x + 7} -${x < 0 ? 18 : 16} V0 Z`, GOLD, { sh: 2, li: 1, rim: 0, lw: 1 });
-});
+addPart('chest box', { paint: (b) => paintChestBox(b.ctx), way: -1 });
+addPart('chest lid', { paint: (b) => paintChestLid(b.ctx), way: -1 });
 
 // worn: how far it is broken, 0 to 1. Light comes through the seam, more with every hit.
 export function drawChest(ctx, { worn = 0, flash = 0, time = 0 }) {
-  whole(ctx, flash, (brushes, ctx) => {
-  const k = brushes();
+  const k = puppet(ctx, flash);
   glow(ctx, 0, -22, 40 + worn * 14, 0.35 + worn * 0.45 + Math.sin(time * 5) * 0.05, GLOW.amber);
   k.put('chest box');
   const gap = 1.5 + worn * 3;
@@ -1757,7 +1638,6 @@ export function drawChest(ctx, { worn = 0, flash = 0, time = 0 }) {
   ctx.fillRect(-25, -25 - gap, 50, gap + 1);
   k.at(0, -25 - gap, 0, () => k.put('chest lid'));
   glow(ctx, 0, -26, 20 + worn * 14, worn * 0.7, GLOW.amber);
-  });
 }
 
 // t: 0 to 1. The lid flies away from the squad, light comes out, and everything fades.
@@ -1766,8 +1646,7 @@ export function drawOpenChest(ctx, t, calm = false) {
   const p = calm ? 0.3 : 1 - (1 - t) ** 3;
   ctx.save();
   ctx.globalAlpha *= Math.min(1, (1 - t) * 2.5);
-  whole(ctx, 0, (brushes, ctx) => {
-  const k = brushes();
+  const k = puppet(ctx);
   glow(ctx, 0, -28, 62, 0.9 * (1 - t), GLOW.amber);
   const light = ctx.createLinearGradient(0, -25, 0, -25 - p * 95);
   light.addColorStop(0, 'rgba(255,226,150,.6)');
@@ -1781,11 +1660,9 @@ export function drawOpenChest(ctx, t, calm = false) {
     for (let i = 0; i < 12; i++) {
       const a = -Math.PI * (0.15 + 0.7 * pick(i));
       const far = p * (40 + 50 * pick(i + 20));
-      ctx.fillStyle = i % 3 ? '#ffd98a' : CREAM;
-      ctx.beginPath(); ctx.arc(Math.cos(a) * far, -26 + Math.sin(a) * far + t * t * 26, 3 * (1 - t) + 0.6, 0, 7); ctx.fill();
+      drawSpark(ctx, Math.cos(a) * far, -26 + Math.sin(a) * far + t * t * 26, 7 * (1 - t) + 1, i % 3 ? '#f0a030' : '#ffd65a');
     }
   }
-  });
   ctx.restore();
 }
 
@@ -1855,22 +1732,6 @@ beast('bell arm', (b) => { // reaches out from under the rim, one stream of cold
 
 // ---------- Moving the monsters ----------
 export const MONSTER_MOVES = {
-  mossling({ k, time, reach, dazed, d, wear }) {
-    const hop = dazed ? 0 : Math.sin(time * 7);
-    const squash = hop * 0.03 - reach * 0.06;
-    k.at(-8 - hop * 1.5, -Math.max(0, hop) * 2, 0, () => k.put('moss foot'));
-    k.at(10 + hop * 1.5, -Math.max(0, -hop) * 2, 0, () => k.put('moss foot'));
-    k.at(-14 - reach * 6, -11 - reach * 3, hop * 0.12 + reach * 0.45, () => k.put('moss hand'), 0.95 + reach * 0.5, 0.95 + reach * 0.35);
-    k.at(13, -15, 0.3 + hop * 0.15, () => k.put('moss hand'), -0.85, 0.85);
-    k.at(0, -1, -reach * 0.16 + (dazed ? 0.06 : 0), () => {
-      k.put(`mossling${d}`);
-      wear(-4, -34, -0.06, 0.95);
-      k.at(3, -36, (dazed ? -0.35 : Math.sin(time * 3) * 0.07) - reach * 0.25, () => {
-        k.put('moss stalk');
-        k.at(-15, -8, dazed ? 0.35 : Math.sin(time * 3 + 1) * 0.2, () => k.put(dazed ? 'moss light out' : 'moss light'), 0.9, 0.9);
-      }, 0.9, 0.9);
-    }, 1 - squash, 1 + squash);
-  },
   puddlekin({ k, time, reach, dazed, d, wear }) {
     const wave = dazed ? 0 : Math.sin(time * 6);
     k.at(0, 0, 0, () => k.put('water foot'), 0.92 + wave * 0.04, 1 + wave * 0.12);
@@ -1902,19 +1763,6 @@ export const MONSTER_MOVES = {
     }
     ctx.globalAlpha = before;
   },
-  bramblehog({ k, time, reach, dazed, d, wear }) {
-    const step = dazed ? 0 : Math.sin(time * 8);
-    const leg = (x, s) => k.at(x + s * step * 2, -7 - Math.max(0, s * step) * 2, s * step * 0.25, () => k.put('hog leg'));
-    leg(-9, -1); leg(16, 1);
-    k.at(0, Math.abs(step) * -0.8, -reach * 0.13 + (dazed ? -0.05 : 0), () => {
-      const bristle = 1 + reach * 0.14 + Math.sin(time * 3) * 0.012;
-      k.at(0, 0, 0, () => k.put('hog thorns'), bristle, bristle);
-      k.put(`bramblehog${d}`);
-      k.at(0, 0, 0, () => k.put('hog thorns front'), bristle, bristle);
-      wear(-15, -27, -0.12, 0.62);
-    });
-    leg(-15, 1); leg(9, -1);
-  },
   // ringing: 0 to 1, how far it is with winding up. shell: stone plates. open: broken open.
   drownedBell({ k, ctx, time, reach, dazed, d, ringing = 0, shell = false, open = false }) {
     const slow = dazed ? 0 : Math.sin(time * 1.6);
@@ -1937,27 +1785,30 @@ export const MONSTER_MOVES = {
       ctx.beginPath(); ctx.ellipse([-50, -21, 27, 52][i], lift + 4 + t * t * -lift, 1.8, 3.4 * (1 - t * 0.4), 0, 0, 7); ctx.fill();
     }
   },
-  oldStump({ k, time, reach, dazed, d }) {
-    const slow = dazed ? 0 : Math.sin(time * 1.8);
-    k.put('stump roots');
-    k.at(0, -2, slow * 0.02 - reach * 0.1 + (dazed ? 0.05 : 0), () => {
-      k.at(0, 0, 0, () => k.put('stump crown'), 1, 0.88, slow * 0.012);
-      k.put(`oldStump${d}`);
-      k.at(41, -58, -0.1 + slow * 0.05 + reach * 0.2, () => k.put('stump arm'), -0.85, 0.85);
-      k.at(-41, -56, 0.05 + slow * 0.06 + (dazed ? -0.25 : 0) + reach * 1.1, () => k.put('stump arm'), 1 + reach * 0.12, 1 + reach * 0.12);
-    }, 1, 1 + slow * 0.008);
-  },
 };
+
+// The hand-drawn ones: every pose is one finished picture.
+for (const kind of Object.keys(BEASTS)) for (const pose of Object.keys(BEAST_POSES)) addPart(`hand ${kind} ${pose}`, { paint: (b) => paintBeast(b.ctx, kind, pose), way: -1, room: BEASTS[kind].scale > 1.2 ? 180 : 110 });
 
 // dazed: dizzy eyes and a limp body. Give it the same time every frame and it stands still.
 export function drawMonster(ctx, kind, { time = 0, swing = 0, flash = 0, dazed = false, ...state }) {
   // An attack: pull back a little, strike with the whole body, ease back.
   const p = 1 - swing;
   const reach = swing > 0 ? between(-0.32 * smooth(0, 0.14, p), 1, smooth(0.14, 0.32, p)) * (1 - smooth(0.46, 1, p)) : 0;
+  if (isBeast(kind)) {
+    const { scale, flies } = BEASTS[kind];
+    const big = scale > 1.2;
+    const beat = (big ? 0.6 : 1) * (flies ? 2.6 : 1);
+    ctx.save();
+    ctx.translate(-reach * (big ? 14 : 11), flies && !dazed ? Math.round(Math.sin(time * 3) * 3) * (big ? 1.6 : 1) : 0);
+    puppet(ctx, flash, null, sharpness(ctx) * (big ? 0.45 : 0.6)).put(`hand ${kind} ${beastPoseAt({ time: time * beat, swing, dazed })}`);
+    ctx.restore();
+    return;
+  }
   const look = BOSS_LOOKS[kind];
   ctx.save();
   if (look) ctx.scale(look.size, look.size);
-  ctx.translate(-reach * (kind === 'oldStump' || look ? 6 : 11), 0);
+  ctx.translate(-reach * (look ? 6 : 11), 0);
   whole(ctx, flash, (brushes, ctx) => {
   const plain = brushes();
   MONSTER_MOVES[look?.like ?? kind]({
@@ -2084,12 +1935,11 @@ function drawHelperParts(k, kind, { time, walking, swing }) {
 }
 
 // ---------- Normal attacks that fly ----------
+const SHOTS = { arrow: ['#1c4a10', '#4a9420', '#86d63a', '#d6fb7e', '#ffffff'], star: ['#2a1168', '#5e30b8', '#9a62f4', '#d6b8ff', '#ffffff'] };
 export function drawShot(ctx, shot, time) {
   if (shot.kind === 'arrow') {
-    glow(ctx, 4, 0, 14, 0.5, GLOW.cyan);
-    ctx.fillStyle = 'rgba(132,240,236,.35)';
-    ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(-16, -2); ctx.lineTo(-16, 2); ctx.fill();
-    whole(ctx, 0, (brushes) => brushes().put('arrow'));
+    glow(ctx, 4, 0, 16, 0.5, '205,255,70');
+    dart(ctx, 14, 0, 0, 26, SHOTS.arrow, 26);
   } else if (shot.kind === 'bolt') {
     ctx.fillStyle = 'rgba(214,232,246,.5)';
     ctx.beginPath(); ctx.moveTo(-46, 0); ctx.lineTo(-12, -2.6); ctx.lineTo(-12, 2.6); ctx.fill();
@@ -2102,14 +1952,11 @@ export function drawShot(ctx, shot, time) {
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
     ctx.fillStyle = '#f4ffc8';
     ctx.beginPath(); ctx.arc(1.2, -1.2, r * 0.5, 0, 7); ctx.fill();
-  } else {
-    const r = 6 + Math.sin(time * 30) * 0.7;
-    glow(ctx, 0, 0, r * 3.4, 0.8, GLOW.violet);
-    ctx.fillStyle = 'rgba(186,130,255,.6)';
-    ctx.beginPath(); ctx.moveTo(-24, 0); ctx.quadraticCurveTo(-8, -r, 0, -r); ctx.lineTo(0, r); ctx.quadraticCurveTo(-8, r, -24, 0); ctx.fill();
-    ctx.fillStyle = '#d9b4ff';
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
-    ctx.fillStyle = CREAM;
-    ctx.beginPath(); ctx.arc(1, -1, r * 0.55, 0, 7); ctx.fill();
+  } else { // the mage: a splinter of moonlight
+    const k = Math.floor(time * 14) % 2;
+    glow(ctx, 0, 0, 24, 0.8, GLOW.violet);
+    poly(ctx, [[-32 - k * 6, 0], [-4, -8.5], [-4, 8.5]], SHOTS.star[1]);
+    poly(ctx, [[-23, 0], [-4, -5.5], [-4, 5.5]], SHOTS.star[2]);
+    burst(ctx, 0, 0, 13, 4, [SHOTS.star[0], SHOTS.star[3], SHOTS.star[4]], k * 0.4, 0.5, 1);
   }
 }

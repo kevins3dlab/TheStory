@@ -1,4 +1,5 @@
 # Step 18: Cute at first sight, cool when you look closer
+Status: live since 2026-12-25. The open parts moved to step 19, which draws everything anew by hand.
 
 The owner wants art that kids like and adults find cool, a balance between goofy and cool, and never the look of the cheap phone games from commercials.
 

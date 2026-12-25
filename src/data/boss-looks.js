@@ -1,16 +1,7 @@
 // How the giant bosses look: which small monster they are (like), how much bigger (size), what they wear, and the colour they are dyed in.
-// strong: how much of that colour, from 0 to 1. Old Stump, Bogmaw and the Cinder Stag have pictures of their own. The rules are in bosses.js.
+// strong: how much of that colour, from 0 to 1. The bosses of the Lantern Road are drawn by hand in src/ui/hand/beasts.js; Bogmaw and the Cinder Stag have pictures of their own too. The rules are in bosses.js.
 const giant = (like, wears, dye, strong = 0.6, size = 2.3) => ({ like, wears, dye, strong, size });
 export const BOSS_LOOKS = {
-  bigMoss: giant('mossling', 'mushrooms', '#7fb04a', 0.15, 2.1),
-  puddleDuke: giant('puddlekin', 'crown', '#8a5fd0', 0.55),
-  nightFlapper: giant('cinderBat', 'horns', '#3f6fd0', 0.7),
-  thornback: giant('bramblehog', 'helm', '#8d93a4', 0.55),
-  grandfatherMoss: giant('mossling', 'candles', '#c9b26a', 0.6, 2.5),
-  theOverflow: giant('puddlekin', 'plume', '#2f9a6a', 0.6, 2.5),
-  sootMother: giant('cinderBat', 'skull', '#5a4a5c', 0.7),
-  bristleKing: giant('bramblehog', 'crown', '#b03a3a', 0.6, 2.5),
-  stoneJaw: giant('mossling', 'spikes', '#7d8ea8', 0.75, 2.5),
   pinch: giant('mudCrab', 'reeds', '#c8694a', 0),
   ladyLongleg: giant('marshHeron', 'plume', '#c06a9c', 0.55, 1.9),
   slowHilda: giant('bogSnail', 'candles', '#d08a4a', 0.45),

@@ -56,11 +56,11 @@ function lastFrame(calm, frames) {
   globalThis.ResizeObserver = class { observe() {} };
   const { ctx, count } = fakeCanvas();
   const view = createFightView(Object.assign(new EventTarget(), { style: {}, parentElement: { clientWidth: 760 }, getContext: () => ctx }));
-  const hero = { cls: 'fighter', x: 200, dir: 1, level: 1, hp: 50, moving: false };
+  const hero = { cls: 'berserker', x: 200, dir: 1, level: 1, hp: 50, moving: false };
   const game = { camera: 0, stage: 1, wipeIn: 0, shots: [], monsters: [], heroes: [hero], chest: { here: null } };
   for (const [dt, type] of frames) {
     count.turns.length = 0;
-    view.draw(game, type ? [{ type, hero: 'fighter', skill: 'secondWind', x: 200, toX: 200 }] : [], dt);
+    view.draw(game, type ? [{ type, hero: 'berserker', skill: 'secondWind', x: 200, toX: 200 }] : [], dt);
   }
   return [...count.turns];
 }
