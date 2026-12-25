@@ -92,7 +92,7 @@ test('clearing 2-5 brings the hunter once: one level under the weakest, in Rare 
 });
 
 test('an old save past 2-5 gets the hunter right away, once. Before 2-5 the hunter is taken out, and the gear goes to the bag', () => {
-  assert.equal(SAVE_VERSION, 18, 'an older page would throw the hunter away');
+  assert.equal(SAVE_VERSION, 19, 'an older page would throw the hunter away');
   const old = { stage: 18, cleared: 17, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13, witch: 13 }) };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'hunter' }]);
@@ -472,7 +472,7 @@ test('mage and hunter together: normal monsters are not frozen most of the time,
 // ---------- the words ----------
 
 test('the words have the real numbers and fit a phone', (t) => {
-  assert.deepEqual(skillsOf('hunter').map((id) => [id, SKILLS[id].level]), [['frostTrap', 1], ['powderFlask', 6], ['getThemBurr', 12], ['barbedBolts', 20], ['winterGround', 30]]);
+  assert.deepEqual(skillsOf('hunter').map((id) => [id, SKILLS[id].level]), [['frostTrap', 1], ['powderFlask', 6], ['getThemBurr', 12], ['netSnare', 16], ['barbedBolts', 20], ['winterGround', 30]]);
   const says = (id, ...parts) => { for (const part of parts) assert.ok(SKILLS[id].about.includes(part), `${id}: ${part}`); assert.ok(SKILLS[id].about.length <= 130, id); };
   const part = (n) => `${Math.round(n * 100)}%`;
   says('frostTrap', `up to ${SKILLS.frostTrap.time}s`, `${FREEZE.time}s`, 'chilled');

@@ -40,7 +40,7 @@ export function iceLamp(ctx, s = 1) {
 }
 // The lantern as it hangs over the road, with its light on the ground. grown: 0 to 1, when it comes and goes.
 export function hangLantern(ctx, { radius, time = 0, grown = 1, calm = false }) {
-  const sway = calm ? 0 : Math.sin(time * 1.8), high = -104 + sway * 2.5;
+  const sway = calm ? 0 : Math.sin(time * 1.8), high = -128 + sway * 2.5;
   glow(ctx, 0, 0, radius, 0.55 * grown, '110,214,240');
   ctx.save(); ctx.globalAlpha *= 0.3 * grown;
   poly(ctx, [[-9, high + 8], [9, high + 8], [radius * 0.86, 4], [-radius * 0.86, 4]], GLASS[3]); // the light falls down
@@ -49,8 +49,8 @@ export function hangLantern(ctx, { radius, time = 0, grown = 1, calm = false }) 
   for (let i = 0; i < 7; i++) { // snow in the light
     const q = calm ? (i * 0.37) % 1 : (time * 0.32 + i * 0.37) % 1;
     const x = (pick(i + 3) - 0.5) * 1.7 * radius * (0.25 + q * 0.75) + (calm ? 0 : Math.sin(time * 2 + i) * 4);
-    if (i % 3) twinkle(ctx, x, high + 24 + q * 78, 4.5 * grown * Math.sin(q * Math.PI) + 0.5, GLASS[1], '#ffffff');
-    else snowflake(ctx, x, high + 24 + q * 78, 6 * grown * Math.sin(q * Math.PI) + 0.5, i + q * 2, GLASS[0], '#ffffff', 1.6);
+    if (i !== 3) twinkle(ctx, x, high + 24 + q * 100, 4.5 * grown * Math.sin(q * Math.PI) + 0.5, GLASS[1], '#ffffff');
+    else snowflake(ctx, x, high + 24 + q * 100, 6 * grown * Math.sin(q * Math.PI) + 0.5, i + q * 2, GLASS[0], '#ffffff', 1.6);
   }
   ctx.save(); ctx.translate(0, high); ctx.rotate(sway * 0.07); glow(ctx, 0, 0, 44, 0.9 * grown, '150,240,255'); iceLamp(ctx, 1.2 * grown + 0.01); ctx.restore();
 }
@@ -72,7 +72,9 @@ export function netOver(ctx, wide, high, cols = HEMP) {
   const row = (r) => Array.from({ length: KNOTS }, (_, k) => knot(r, k));
   const side = (k) => Array.from({ length: ROWS + 1 }, (_, r) => knot(r, k));
   threads.push([...side(0).reverse(), ...row(0), ...side(KNOTS - 1)], row(ROWS));
-  for (const [color, width] of [[cols[0], 3.2], [cols[3], 1.4]]) for (const way of threads) stroke(ctx, way, color, width);
+  ctx.beginPath(); // all threads in one go, so many nets at once stay quick to draw
+  for (const way of threads) way.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  for (const [color, width] of [[cols[0], 3.2], [cols[3], 1.4]]) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); }
   for (let k = 0; k < KNOTS; k += 2) { const [x] = knot(ROWS, k); blob(ctx, x, 5, 5, 4.5, cols[0]); blob(ctx, x, 4.5, 3.4, 3, BRASS[2]); blob(ctx, x - 1, 3.5, 1.2, 1, BRASS[4]); }
 }
 // What became of a monster: a small, puzzled frog. It looks to the right. hop: 0 on the ground, 1 in the air.
@@ -132,8 +134,8 @@ export const NEW_SHAPES = {
     },
     hitUnder({ ctx, t, radius }) { const p = out(clamp(held(t, 10) * 2)); glow(ctx, 0, -50, radius, 0.8 * (1 - t), '110,214,240'); hoop(ctx, 0, 5, radius * p, 14 * p, 9 * (1 - t) + 1, GLASS); },
     hit({ ctx, t, radius }) { // the light opens
-      if (t < 0.6) burst(ctx, 0, -100, 26 + out(held(t)) * 40, 12, [GLASS[1], GLASS[2], GLASS[3]], 0.2, 0.3, 1);
-      for (let i = 0; i < 7; i++) snowflake(ctx, (i / 6 - 0.5) * 1.7 * radius * out(t), -84 + t * 76 + (i % 3) * 9, 9 * (1 - t) + 1, i + t * 3, GLASS[0], '#ffffff', 2);
+      if (t < 0.6) burst(ctx, 0, -124, 26 + out(held(t)) * 40, 12, [GLASS[1], GLASS[2], GLASS[3]], 0.2, 0.3, 1);
+      for (let i = 0; i < 7; i++) { const x = (i / 6 - 0.5) * 1.7 * radius * out(t), y = -84 + t * 76 + (i % 3) * 9; if (i === 3) snowflake(ctx, x, y, 11 * (1 - t) + 1, t * 3, GLASS[0], '#ffffff', 2); else twinkle(ctx, x, y, 9 * (1 - t) + 1, GLASS[1], '#ffffff'); }
     },
   },
   netArrow: {
@@ -158,7 +160,7 @@ export const NEW_SHAPES = {
       if (t < 0.8) for (let i = 0; i < 7; i++) {
         const a = (i - 3) * 0.17 - 0.05, d = 34 + p * (Math.max(70, far) + 24);
         const x = 6 + Math.cos(a) * d, y = -32 + Math.sin(a) * d * 0.62;
-        slit(ctx, x - Math.cos(a) * 30, y - Math.sin(a) * 19, a * 0.62, 26 * (1 - p * 0.6), 3, WINE);
+        if (i % 2) slit(ctx, x - Math.cos(a) * 30, y - Math.sin(a) * 19, a * 0.62, 26 * (1 - p * 0.6), 3, WINE);
         knife(ctx, x, y, a * 0.62, 0.85);
       }
     },

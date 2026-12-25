@@ -147,6 +147,7 @@ test('with the best gear at level 60, the berserker still falls on the last stag
   const best = (weapon, id) => ({ weapon: item(id, weapon, 8, 'legendary'), gloves: item(id + 1, 'gloves', 8, 'legendary'), hat: item(id + 2, 'hat', 8, 'legendary'), shoes: item(id + 3, 'shoes', 8, 'legendary') });
   const start = { berserker: freshHero('berserker'), mage: freshHero('mage'), archer: freshHero('archer') };
   Object.entries(start).forEach(([cls, hero], i) => { hero.level = 60; unlockSkills(hero, 1); hero.gear = best({ berserker: 'axe', mage: 'staff', archer: 'bow' }[cls], i * 4 + 1); });
+  start.berserker.equipped = ['wildSwing', 'bloodFeast', 'roar', 'recklessBlow']; // the bar it was measured with
   const game = newGame(sanitise({ stage: 30, cleared: 30, repeat: true, lineup: ['berserker', 'mage', 'archer'], heroes: start }), seeded(1));
   let falls = 0;
   const wobble = seeded(2); // steps differ a little, as on a real screen. Without it one lucky rhythm can repeat for the whole hour
@@ -305,7 +306,7 @@ test('clearing 2-10 brings the berserker: one level under the weakest, in Rare g
   assert.deepEqual(once(game).filter((e) => e.type === 'join'), [{ type: 'join', hero: 'berserker' }]);
   const one = find(game, 'berserker');
   assert.deepEqual([one.level, one.equipped, Object.values(one.gear).map((i) => [i.type, i.tier, i.rank])],
-    [19, ['wildSwing', 'bloodFeast', 'roar', null], [['axe', 5, 'rare'], ['gloves', 5, 'rare'], ['hat', 5, 'rare'], ['shoes', 5, 'rare']]]);
+    [19, ['wildSwing', 'bloodFeast', 'roar', 'leap'], [['axe', 5, 'rare'], ['gloves', 5, 'rare'], ['hat', 5, 'rare'], ['shoes', 5, 'rare']]]);
   assert.deepEqual(classes(game.heroes), START);
 });
 
@@ -463,7 +464,7 @@ test('Roar dazes everything nearby and nothing far away', () => {
 });
 
 test('every berserker skill is in the plan, and the biggest one fits beside the others of level 30', () => {
-  assert.deepEqual(skillsOf('berserker').map((id) => SKILLS[id].level), [1, 8, 12, 20, 30]);
+  assert.deepEqual(skillsOf('berserker').map((id) => SKILLS[id].level), [1, 8, 12, 16, 20, 30]);
   assert.ok(SKILLS.redStorm.power >= SKILLS.groundShaker.power && SKILLS.redStorm.power <= SKILLS.fallingStar.power);
 });
 

@@ -81,7 +81,7 @@ test('clearing 1-10 brings the witch once: one level under the weakest, in Rare 
 });
 
 test('an old save that has cleared 1-10 gets her at the next start, and nobody loses anything', () => {
-  assert.equal(SAVE_VERSION, 18);
+  assert.equal(SAVE_VERSION, 19);
   const old = { stage: 14, cleared: 13, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'witch' }]);
@@ -422,7 +422,7 @@ test('with the best gear at level 60 her helpers alone do not carry her through 
 // ---------- the texts ----------
 
 test('the words have the real numbers and fit a phone', (t) => {
-  assert.deepEqual(skillsOf('witch').map((id) => SKILLS[id].level), [1, 6, 12, 20, 30]);
+  assert.deepEqual(skillsOf('witch').map((id) => SKILLS[id].level), [1, 6, 12, 16, 20, 30]);
   const says = (id, ...parts) => { for (const part of parts) assert.ok(SKILLS[id].about.includes(part), `${id}: ${part}`); assert.ok(SKILLS[id].about.length <= 130, id); };
   const part = (n) => `${Math.round(n * 100)}%`;
   says('callToadlings', `${HELPERS.toadling.time}s`, `${part(HELPERS.toadling.hp)} of her HP`, `${part(HELPERS.toadling.atk)} of her attack`);
@@ -453,9 +453,10 @@ test('the words have the real numbers and fit a phone', (t) => {
 // And when the skills of step 14 got their big numbers back. With the smaller ones, the old ones still came out.
 // And for the ultimates (step 23). Without them, the old ones still came out.
 // And when their bar began to fill by fighting instead of in 50 seconds.
+// And for the skills of level 16 (step 14, part 2), which are on the bar of everybody here. With the bars from before, the old ones still came out.
 const BEFORE = {
-  'fighter,rogue,mage,archer': 'ee35798bc7bcaaf6', 'fighter,berserker,rogue,mage': '082a1940f5033eac', 'berserker,rogue,mage,archer': '43082e4d577892fb',
-  'fighter,archer,rogue,berserker': '44820f3076875f16', 'mage,archer,fighter,berserker': 'cc985cdbd16b8c10',
+  'fighter,rogue,mage,archer': 'deabd3f16ad0c07e', 'fighter,berserker,rogue,mage': 'fb058f08ab4c3f01', 'berserker,rogue,mage,archer': '725a56fc208c5cc4',
+  'fighter,archer,rogue,berserker': 'f767d3d27ded2357', 'mage,archer,fighter,berserker': '13b82f7032524b68',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {

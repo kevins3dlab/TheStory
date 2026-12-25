@@ -7,9 +7,9 @@ import { MAX_LEVEL, expNeeded, gainExp } from '../src/rules/levels.js';
 import { kindAt } from '../src/rules/stages.js';
 import { canUse, equip, freshHero, isValidLineup, placeInLineup, skillsOf, unequip, unlockSkills } from '../src/rules/team.js';
 
-test('data makes sense: a strong hit and 5 skills per class, 10 fights with a boss only at the end', () => {
+test('data makes sense: a strong hit and 6 skills per class, 10 fights with a boss only at the end', () => {
   for (const cls of Object.keys(CLASSES)) {
-    assert.equal(skillsOf(cls).length, 5);
+    assert.equal(skillsOf(cls).length, 6);
     assert.ok(skillsOf(cls).some((id) => SKILLS[id].level === 1), `${cls} has something to press from the start`);
     const { id, name, cd, power, about } = CLASSES[cls].strong;
     assert.ok(!Object.hasOwn(SKILLS, id) && name && about && cd > 0 && power > 0, `${cls}: the strong hit is not a skill`);

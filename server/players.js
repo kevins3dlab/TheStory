@@ -48,7 +48,7 @@ function parseSave(text, now) {
     ? { tab: raw.writer.tab, seq: raw.writer.seq } : null;
   const movedFrom = typeof raw.movedFrom === 'string' ? raw.movedFrom : undefined;
   const savedAt = typeof raw.savedAt === 'string' ? raw.savedAt : null;
-  return { text, save: { version: SAVE_VERSION, name, revision: raw.revision, savedAt, writer, movedFrom, progress: sanitise(raw.progress, now) } };
+  return { text, save: { version: SAVE_VERSION, name, revision: raw.revision, savedAt, writer, movedFrom, progress: sanitise(raw.progress, now, raw.version) } };
 }
 
 // rename can be swapped by tests to act like a busy disk, and now to act like another time.

@@ -16,3 +16,7 @@ export const CHILL = { slower: 0.4, time: 8, rest: 3 };
 export const SHATTER = { share: 1, boss: 1, reach: 80 };
 // HEX: less: how much less damage a hexed monster does, a boss too. It does not add up. time: seconds. least: it jumps like the mark.
 export const HEX = { less: 0.25, time: 6, least: 2 };
+// HOLD: a net never holds a boss. slower: how much slower it is for that time. Of all slows, with chill and Ice Lantern, only the strongest counts.
+// FROG: pace: how fast a frog hops, as a part of the monster's own speed. less: how much less damage a boss does instead. The stronger of this and a hex counts.
+export const HOLD = { slower: 0.25 };
+export const FROG = { pace: 0.4, less: 0.35 };
