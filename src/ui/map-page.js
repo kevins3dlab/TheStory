@@ -5,6 +5,7 @@ import { TIERS } from '../data/gear.js';
 import { tierAt } from '../rules/gear.js';
 import { areaName, areaOf, isOpen, placeOf, stageAt, stageName, timeText } from '../rules/stages.js';
 import { bossWords } from './boss-words.js';
+import { drawMapLand } from './hand/map-land.js';
 import { createSteady } from './steady.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +19,13 @@ const ROAD = PLACES.map(([x, y], i) => {
   const middle = (fromX + x) / 2;
   return i === 5 ? `C100 32 100 50 ${x} ${y}` : `C${middle} ${fromY} ${middle} ${y} ${x} ${y}`;
 }).join('');
+// How far a point is from the path, in pixels. Roughly: straight lines between the stages.
+const fromRoad = (x, y, width, height) => Math.min(...PLACES.slice(1).map(([bx, by], i) => {
+  const [ax, ay] = PLACES[i], [sx, sy] = [width / 100, height / 100];
+  const [dx, dy, px, py] = [(bx - ax) * sx, (by - ay) * sy, (x - ax) * sx, (y - ay) * sy];
+  const t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - dx * t, py - dy * t);
+}));
 // Small marks, so that nothing depends on colour alone: a tick, an arrow and a padlock.
 const MARKS = { cleared: 'M3 8l3 3 7-7', next: 'M5 3l6 5-6 5z', locked: 'M4 7h8v6H4zM6 7V5a2 2 0 0 1 4 0v2' };
 const LANTERN = 'M4 6h8v7H4zM6 6a2 2 0 0 1 4 0M8 8v3';
@@ -33,12 +41,26 @@ export function createMapPage({ onEnter }) {
   const steady = createSteady(() => [$('map-path'), $('map-enter')]);
 
   $('map-areas').innerHTML = AREAS.map((name, i) => `<button type="button" id="map-area-${i + 1}" data-do="area" data-value="${i + 1}">${i + 1}. ${name}</button>`).join('');
-  $('map-path').innerHTML = `<svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${ROAD}"/><path d="${ROAD}"/></svg>
+  $('map-path').innerHTML = `<canvas id="map-land" aria-hidden="true"></canvas><svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${ROAD}"/><path d="${ROAD}"/><path d="${ROAD}"/></svg>
     <ol aria-label="Stages">${PLACES.map((_, i) => `<li id="map-place-${i + 1}"><button type="button" id="map-${i + 1}" data-do="choose" data-value="${i + 1}">${i + 1}${i + 1 === STAGES_PER_AREA ? '<small>Boss</small>' : ''}${mark('mark', MARKS.locked, `map-mark-${i + 1}`)}${mark('here', LANTERN)}</button></li>`).join('')}</ol>`;
   PLACES.forEach(([x, y], i) => {
     $(`map-place-${i + 1}`).style.setProperty('--x', `${x}%`);
     $(`map-place-${i + 1}`).style.setProperty('--y', `${y}%`);
   });
+
+  const land = $('map-land');
+  let painted = ''; // the area and the size of the painting
+  land.addEventListener('contextrestored', () => { painted = ''; });
+  function paint() {
+    const { clientWidth: width, clientHeight: height } = $('map-path'), dots = Math.min(3, window.devicePixelRatio || 1);
+    const wanted = [areaOf(chosen), width, height, dots].join();
+    if (!width || painted === wanted) return;
+    painted = wanted;
+    Object.assign(land, { width: Math.round(width * dots), height: Math.round(height * dots) });
+    const ctx = land.getContext('2d');
+    ctx.scale(dots, dots);
+    drawMapLand(ctx, width, height, areaOf(chosen), fromRoad);
+  }
 
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-do]');
@@ -93,6 +115,7 @@ export function createMapPage({ onEnter }) {
       shown = state;
       show();
     }
+    paint();
     steady.look();
   }
 

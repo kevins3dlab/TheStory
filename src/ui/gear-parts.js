@@ -3,8 +3,7 @@
 import { CLASSES } from '../data/classes.js';
 import { GEAR, GEAR_SLOTS, RANKS, TIERS } from '../data/gear.js';
 import { bonusOf, slotOf } from '../rules/gear.js';
-import { drawGearIcon } from './gear-icons.js';
-import { keepDrawn } from './skill-icons.js';
+import { drawGearIcon, keepDrawn } from './skill-icons.js';
 
 export const nameOf = (item) => `${RANKS[item.rank].name} ${TIERS[item.tier - 1].name} ${GEAR[item.type].name}`;
 export const percent = (part) => `${Math.round(part * 100)}%`;

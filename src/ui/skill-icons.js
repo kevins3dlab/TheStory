@@ -3,6 +3,7 @@
 import { CLASSES } from '../data/classes.js';
 import { SKILLS } from '../data/skills.js';
 import { SKILL_VISUALS } from '../data/skill-visuals.js';
+import { paintGear } from './hand/gear.js';
 import { HAND_ICONS } from './hand/icons.js';
 
 const TAU = Math.PI * 2;
@@ -122,20 +123,9 @@ function sheet(canvas, size) {
   return ctx;
 }
 
-// The pens for gear icons, see gear-icons.js.
-// l: line through points. f: filled shape. o: ring. d: dot. A colour of 1 is the main colour, 2 the accent.
-export function drawIcon(canvas, picture, color, accent, size = 24) {
-  const ctx = sheet(canvas, size);
-  ctx.fillStyle = '#131c27';
-  ctx.fillRect(0, 0, 24, 24);
-  ctx.fillStyle = `rgba(${color},.2)`;
-  ctx.fillRect(0, 0, 24, 24);
-  const rgb = (c) => `rgb(${c === 1 ? color : accent})`;
-  const trace = (points) => { ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); };
-  picture({
-    l(points, c, width) { trace(points); ctx.strokeStyle = rgb(c); ctx.lineWidth = width; ctx.stroke(); },
-    f(points, c) { trace(points); ctx.closePath(); ctx.fillStyle = rgb(c); ctx.fill(); },
-    o(x, y, r, c, width) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.strokeStyle = rgb(c); ctx.lineWidth = width; ctx.stroke(); },
-    d(x, y, r, c) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = rgb(c); ctx.fill(); },
-  });
+// The picture of a piece of gear, see hand/gear.js.
+export function drawGearIcon(canvas, type) {
+  const ctx = sheet(canvas, 40);
+  ctx.scale(0.5, 0.5); // from 24 to its own grid of 48
+  paintGear(ctx, type);
 }

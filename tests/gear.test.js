@@ -9,7 +9,8 @@ import {
 } from '../src/rules/gear.js';
 import { everyone } from '../src/rules/heroes.js';
 import { heroStats } from '../src/rules/levels.js';
-import { GEAR_ICONS, drawGearIcon } from '../src/ui/gear-icons.js';
+import { GEAR_ICONS } from '../src/ui/hand/gear.js';
+import { drawGearIcon } from '../src/ui/skill-icons.js';
 import { swingTime } from '../src/ui/fight.js';
 import { found } from '../src/ui/gear-parts.js';
 import { fakeCanvas } from './fake-canvas.js';
@@ -230,7 +231,7 @@ test('balance: early stages are safe, no gear stalls, and gear gets past the wal
 
 test('every gear type has its own icon that draws, and comes back after a graphics reset', async () => {
   assert.deepEqual(Object.keys(GEAR_ICONS), Object.keys(GEAR));
-  assert.equal(new Set(Object.values(GEAR_ICONS).map((i) => i.color)).size, 10);
+  assert.equal(new Set(Object.values(GEAR_ICONS).map(([color]) => color)).size, 10);
   globalThis.window = { devicePixelRatio: 1 };
   const { keepDrawn } = await import('../src/ui/skill-icons.js');
   for (const type of Object.keys(GEAR)) {

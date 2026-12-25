@@ -467,7 +467,6 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 /* ---------- how things are painted ----------
    Like the drawings: a dark plum line around everything, a light edge at the top, a calm middle and a shade below. No soft fades. */
 :root { --ink: #1a1230; --wood-light: #c98a54; --wood: #96583c; --wood-deep: #6e3c34; --paper: #24364a; }
-body { background: #1d2b3a radial-gradient(ellipse 90% 60% at 50% 0, #2c4460 0 55%, #243850 55.3% 78%, #1d2b3a 78.3%) no-repeat 0 0 / 100% 620px; }
 button, select {
   border: 2px solid var(--ink); border-radius: 11px;
   background: radial-gradient(ellipse 130% 100% at 40% 0, #4d7093 0 72%, #3a5877 72.6%);
@@ -495,3 +494,23 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 .item, .worn .slot, #raid, #map-info #map-boss, .gear-icon, .unknown, .card { border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: inset 0 2px #3f5a76; }
 #kingdom-land, #map-path { border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 0 0 4px var(--wood), 0 0 0 6px var(--ink); margin: 6px; }
 .icons button { border: 2px solid var(--ink); }
+#map-land { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; }
+.road path { stroke: var(--ink); stroke-width: 23px; }
+.road path + path { stroke: #d9ae78; stroke-width: 17px; stroke-dasharray: none; }
+.road path + path + path { stroke: #f0d09c; stroke-width: 5px; stroke-dasharray: 1 15; }
+#map-path button { border: 3px solid var(--ink); background: radial-gradient(ellipse 130% 100% at 40% 0, #4d7093 0 72%, #3a5877 72.6%); box-shadow: inset 0 3px #86a9c8, 0 3px var(--ink); }
+#map-path .next { border: 3px solid var(--ink); background: radial-gradient(ellipse 130% 100% at 40% 0, #6cc468 0 72%, #4a9c5a 72.6%); box-shadow: inset 0 3px #c8f59a, 0 3px var(--ink); color: #10261c; }
+#map-path .locked { border: 3px dashed var(--ink); background: #5a5874; color: #efeaf6; box-shadow: none; }
+#map-path .boss { border: 3px solid var(--ink); border-radius: 14px; background: radial-gradient(ellipse 130% 100% at 40% 0, #c43c50 0 72%, #982c4c 72.6%); box-shadow: inset 0 3px #ff9a8a, 0 3px var(--ink); }
+#map-path .boss.locked { background: #74405a; box-shadow: none; }
+#map-path button[aria-pressed="true"] { background: radial-gradient(ellipse 130% 100% at 40% 0, #ffc64e 0 72%, #f0a23c 72.6%); color: #2b1430; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--cream), 0 0 0 8px var(--ink); }
+#strip { background: linear-gradient(#24364a 0 60%, #1d2c3e 60%); border-bottom: 2px solid var(--ink); box-shadow: inset 0 2px #3f5a76; }
+#strip .meter { height: 9px; border-width: 1.5px; }
+.gear-icon { border-color: var(--rank); box-shadow: 0 0 0 2px var(--ink); }
+.gear-icon canvas { border-radius: 8px; }
+.skill-icon, .counts canvas { border: 2px solid var(--ink); border-radius: 8px; }
+.counts canvas { width: 28px; height: 28px; }
+#gauge li { height: 11px; border: 2px solid var(--ink); border-radius: 7px; background: #35304e; }
+#gauge li.done { background: linear-gradient(#e0b060 0 40%, #a8803a 40%); }
+#gauge li.now { background: linear-gradient(#fff0a8 0 40%, #ffc64e 40%); }
+#gauge li.boss { border-radius: 10px; }
