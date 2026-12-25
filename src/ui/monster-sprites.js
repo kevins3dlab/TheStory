@@ -6,7 +6,8 @@ import { GLOW, MONSTER_MOVES, beast, evilEye, faces, glow, hanging, lineOf, mix,
 const CRAB = '#c8694a';
 const MUD = '#6d5a48';
 beast('crab claw', (b) => { // the joint is at (0, 0), the claw reaches to the left
-  b.line('M2 0 Q-6 -5 -9 1', lineOf(CRAB), 7); b.line('M2 0 Q-6 -5 -9 1', CRAB, 4.6);
+  b.line('M9 2 Q-5 -6 -9 1', lineOf(CRAB), 7.6); b.line('M9 2 Q-5 -6 -9 1', CRAB, 5.6);
+  b.melt(10, 2, 3, 11);
   b.solid('M-7 5 Q-6 -8 -17 -12 Q-29 -13 -32 -3 L-24 -4 L-21 -1 L-30 2 Q-26 11 -15 10 Q-8 10 -7 5 Z', '#dd7d55', { sh: 3.2, li: 1.4, rim: 0, inside: () => { b.oval(-15, -6, 4.5, 2, '#ffd2a0', 0.7, -0.2); b.line('M-12 6 l3 -2 M-16 7.500 l2 -2.500 M-20 8 l1 -2.500 M-26 -9 L-22 -7 M-10 -3 L-8 0', '#7a2f2c', 0.8); b.line('M-13 -9 L-17 -4 L-14 -1', '#5a1f24', 0.8); } });
   teeth(b, [[-27, -3.5, -0.7], [-23, -2.5, -0.6]], 3, '#fff0d8');
 });
@@ -31,9 +32,10 @@ faces('mudCrab', (b, dazed) => {
 
 // ---------- Marsh Heron: far too thin, far too patient ----------
 const FEATHER = '#6f8fa6';
-beast('heron leg', (b) => { const d = 'M0 0 L3 12 L-1 25 M-1 25 L-7 27 M-1 25 L4 27'; b.line(d, '#2a2430', 3.8); b.line(d, '#d59a4e', 1.9); });
+beast('heron leg', (b) => { const d = 'M0 0 L3 12 L-1 25 M-1 25 L-7 27 M-1 25 L4 27'; b.line(d, '#2a2430', 3.4); b.line(d, '#d59a4e', 1.9); });
 beast('heron wing', (b) => {
   b.solid('M-9 -5 Q4 -13 17 -4 L31 7 L22 6 L26 13 L16 9 L17 15 L7 9 Q-6 8 -9 -5 Z', '#56748e', { sh: 3, li: 1.2, rim: 0.9, inside: () => { b.line('M-3 -1 Q8 -3 20 5 M-1 3 Q8 3 15 9 M2 -6 Q12 -6 24 3 M-5 1 Q4 0 12 5 M-4 5 Q3 5 9 9', '#263850', 0.75); b.line('M0 -7 Q10 -9 18 -3 M-2 0 Q8 -1.500 18 5', '#a9c4d6', 0.4, 0.7); } });
+  b.melt(-8, -1, 3, 11);
 });
 beast('heron body', (b) => {
   b.solid('M-13 -4 Q-14 -15 0 -16 Q15 -14 24 2 Q10 11 -3 9 Q-12 6 -13 -4 Z', FEATHER, { sh: 4, li: 1.4, rim: 1, inside: () => { b.fill('M-14 -2 Q-4 3 2 10 H-14 Z', '#d6e2dc', 0.8); b.line('M-10 0 L-9 4 M-7 2 L-6 6 M-3 4 L-2 8 M-11 -5 L-10 -1', '#8fa3a8', 0.6); } });
@@ -41,6 +43,7 @@ beast('heron body', (b) => {
 faces('heronHead', (b, dazed) => { // the lower end of the neck is at (0, 0)
   const neck = 'M1 2 Q13 -9 3 -18 Q-4 -25 1 -33';
   b.line(neck, lineOf(FEATHER), 9); b.line(neck, FEATHER, 6.6); b.line('M-1 1 Q10 -9 1 -18 Q-6 -25 -1 -32', '#dfe9e2', 2);
+  b.melt(1, 4, 3, 11);
   b.solid('M4 -38 Q14 -43 25 -39 Q16 -37 21 -33 Q13 -36 7 -33 Z', '#2b3a55', { sh: 1, li: 0.7, rim: 0.7, lw: 1 }); // crest
   b.solid('M-9 -32 Q-10 -42 1 -42 Q10 -41 9 -33 Q5 -28 -3 -28 Q-8 -29 -9 -32 Z', '#dfe8e4', { sh: 2.2, li: 1, rim: 0 });
   b.solid('M-8 -36 L-33 -29.500 L-8 -31.500 Z', '#f0b04a', { sh: 1, li: 0.8, rim: 0, lw: 1.1, inside: () => b.line('M-10 -33.500 L-28 -30', '#7a4a1c', 0.5) });
@@ -124,9 +127,15 @@ faces('beetleHead', (b, dazed) => {
 
 // ---------- Bogmaw: a catfish as big as a barn. Most of it is mouth ----------
 const SCALE = '#5b7a62';
-beast('maw tail', (b) => b.solid('M-8 6 Q12 -8 20 -34 Q30 -44 47 -45 Q39 -30 43 -18 Q36 -20 31 -14 Q30 4 12 14 Z', '#476654', { sh: 5, li: 2, rim: 1.4, inside: () => b.line('M24 -32 L40 -40 M27 -26 L38 -26', '#2c4540', 1.8) }));
-beast('maw fin', (b) => b.solid('M4 -8 Q-16 -14 -36 2 L-28 3 L-33 11 L-22 9 L-22 17 L-10 11 Q4 10 4 -8 Z', '#7fa07a', { sh: 3.4, li: 1.6, rim: 1, inside: () => b.line('M0 -2 Q-14 -4 -27 4 M0 3 Q-10 3 -20 10', '#476654', 1.6) }));
-beast('maw whisker', (b) => { const d = 'M0 0 Q-16 -7 -25 8 Q-30 22 -39 18'; b.line(d, lineOf(SCALE), 5.4); b.line(d, '#a9c08a', 3); });
+beast('maw tail', (b) => { // grows out of the back at (0, 0)
+  b.solid('M-22 -12 Q8 -14 20 -34 Q30 -44 47 -45 Q39 -30 43 -18 Q36 -20 31 -14 Q30 6 8 17 L-22 18 Z', '#456353', { sh: 5, li: 2, rim: 1.4, glint: 0.12, inside: () => { b.line('M24 -32 L40 -40 M27 -26 L38 -26 M18 -24 Q10 -10 -8 -4 M25 -16 Q18 0 -4 6', '#263c38', 1.1); for (const [x, y] of [[2, -6], [10, -10], [4, 4], [13, -1], [18, -10]]) b.line(`M${x - 2.5} ${y} q2.500 3 5 0`, '#2f4a42', 0.6, 0.7); } });
+  b.melt(-16, 3, 8, 26);
+});
+beast('maw fin', (b) => { // the root at (8, 1) melts into the side
+  b.solid('M16 -12 Q-14 -15 -36 2 L-28 3 L-33 11 L-22 9 L-22 17 L-10 12 Q4 15 16 12 Z', '#64866a', { sh: 3.4, li: 1.6, rim: 1, glint: 0.2, inside: () => b.line('M8 -5 Q-14 -7 -30 3 M8 0 Q-14 -1 -27 8 M8 5 Q-8 4 -17 12', '#37564b', 1.1) });
+  b.melt(13, 0, 5, 19);
+});
+beast('maw whisker', (b) => { const d = 'M0 0 Q-16 -7 -25 8 Q-30 22 -39 18'; b.line(d, lineOf(SCALE), 5.4); b.line(d, '#a9c08a', 3); b.melt(1, 0, 1, 8); });
 faces('bogmaw', (b, dazed) => {
   b.solid('M-66 -12 Q-74 -46 -47 -68 Q-20 -88 20 -83 Q56 -76 66 -40 Q70 -14 58 2 Q0 12 -56 2 Q-65 -2 -66 -12 Z', SCALE, {
     sh: 11, li: 2.6, rim: 1.8, paint: b.fade(-86, 6, '#7da06f', '#5b7a62', '#37564f'),
@@ -148,15 +157,16 @@ faces('bogmaw', (b, dazed) => {
   b.solid(hanging([[-25, 12], [-14, 7], [-3, 14], [9, 8], [21, 17], [33, 9], [44, 15]], -76, true), '#5d8a3c', { sh: 3.4, li: 1.6, rim: 1.2 });
   for (const [x, h, l] of [[4, 27, -3], [13, 34, 2], [22, 24, 5]]) { b.line(`M${x} -84 L${x + l} ${-84 - h}`, '#2f4a2c', 3.4); b.line(`M${x} -84 L${x + l} ${-84 - h}`, '#86ad4c', 1.7); b.solid(`M${x + l - 2.5} ${-82 - h} h5 v-11 q-2.500 -3 -5 0 Z`, '#8a5430', { sh: 1, li: 0.6, rim: 0, lw: 1 }); }
   const look = { dazed, color: '#ffe04a', core: '#fffbd0' };
-  for (const [x, y, r] of [[-41, -63, 13], [-8, -69, 14]]) b.solid(`M${x - r} ${y} a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0 Z`, '#6d9068', { sh: 3, li: 1.6, rim: 0.8 });
+  for (const [x, y, r] of [[-41, -63, 13], [-8, -69, 14]]) b.solid(`M${x - r} ${y} a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0 Z`, '#6d9068', { sh: 0, li: 1.6, rim: 0, lw: 0, deep: 0.12 }), b.line(`M${x - r} ${y + 3} Q${x - r} ${y} ${x - r} ${y} a${r} ${r} 0 0 1 ${r * 2} 0 l-0.500 4`, lineOf(SCALE), 1.2); // the lids have a line only on top, below they are the head
   evilEye(b, -42, -62, 8.6, -1, look);
   evilEye(b, -9, -68, 9.4, 1, look);
 });
 
 // ---------- The Cinder Stag: burnt wood that still walks, with a crown of fire ----------
 const CHAR = '#4a3746';
-beast('stag leg', (b) => { // the hip is at (0, 0)
-  b.solid('M-8 -4 Q-9 14 -4 24 L-7 44 L-9 56 H4 L3 44 L6 24 Q10 10 8 -4 Z', CHAR, { sh: 3, li: 1.4, rim: 1, rimColor: '#ff9a4a', light: '#8d6f84', inside: () => { b.line('M-6 0 L-2 22 L-5 44 M5 2 L3 22 M-6 48 L0 50', '#1f1420', 0.8); b.line('M-1 4 L2 16 L-1 26 L1 40', '#ff7a2c', 1.7); b.line('M-1 4 L2 16 L-1 26 L1 40', '#ffd66a', 0.6); } });
+beast('stag leg', (b) => { // the hip is at (0, 0), the thigh runs up into the body
+  b.solid('M-15 -18 Q-18 4 -6 23 L-7 44 L-9 56 H4 L3 44 L6 24 Q18 6 14 -18 Z', CHAR, { sh: 3, li: 1.4, rim: 1, rimColor: '#ff9a4a', light: '#8d6f84', glint: 0.08, deep: 0.3, paint: b.fade(-14, 34, '#38283a', CHAR), inside: () => { b.line('M-9 -4 Q-6 12 -2 22 L-5 44 M8 -2 Q7 12 3 22 M-6 48 L0 50', '#1f1420', 0.9); b.line('M-1 0 L2 15 L-1 26 L1 40', '#ff7a2c', 1.7); b.line('M-1 0 L2 15 L-1 26 L1 40', '#ffd66a', 0.6); } });
+  b.melt(0, -17, 6, 20);
   b.solid('M-10 52 H5 L6 60 H-12 Z', '#1f1624', { sh: 1, li: 0.8, rim: 0, light: '#6a5668' });
 });
 beast('stag antlers', (b) => { // between the ears at (0, 0)
@@ -182,6 +192,7 @@ beast('stag body', (b) => {
 });
 faces('stagHead', (b, dazed) => { // the lower end of the neck is at (0, 0)
   b.solid('M-18 6 Q-23 -20 -16 -38 L10 -40 Q12 -20 22 -2 Q8 18 -8 14 Z', CHAR, { sh: 6, li: 1.8, rim: 1.4, rimColor: '#ff9a4a', light: '#94748a', inside: () => { b.line('M-8 -30 L-4 -18 L-11 -8 L-3 4', '#ff6f26', 2.6); b.line('M-8 -30 L-4 -18 L-11 -8 L-3 4', '#ffd66a', 1); } });
+  b.melt(14, 10, 8, 26); // the neck runs into the shoulders
   b.solid(shag(-4, 8, 15, 10, 9, 6, 3), '#6f5a68', { sh: 3, li: 1.4, rim: 0 }); // thick grey mane
   b.solid('M10 -43 Q24 -51 32 -44 Q22 -35 11 -36 Z', CHAR, { sh: 1.8, li: 1, rim: 0.8 });
   b.solid('M-16 -45 Q-29 -53 -36 -47 Q-29 -37 -17 -38 Z', '#5a4354', { sh: 1.8, li: 1, rim: 0 });
@@ -301,13 +312,13 @@ Object.assign(MONSTER_MOVES, {
   },
   bogmaw({ k, ctx, time, reach, dazed, d }) {
     const slow = dazed ? 0 : Math.sin(time * 1.7);
-    k.at(50, -14, slow * 0.12 - reach * 0.2, () => k.put('maw tail'));
     k.at(0, 0, -reach * 0.1 + slow * 0.012 + (dazed ? 0.05 : 0), () => {
+      k.at(54, -18, slow * 0.12 - reach * 0.2, () => k.put('maw tail'));
       k.put(`bogmaw${d}`);
       k.at(-55, -36, 0.1 + slow * 0.12 - reach * 0.6, () => k.put('maw whisker'));
       k.at(4, -34, -0.1 - slow * 0.1 + reach * 0.5, () => k.put('maw whisker'), -0.85, 0.85);
     }, 1 + slow * 0.012 + reach * 0.06, 1 - slow * 0.016 + reach * 0.04);
-    k.at(20 - reach * 14, -12, 0.15 + slow * 0.1 + reach * 0.9, () => k.put('maw fin'), 1.1, 1.1);
+    k.at(27 - reach * 14, -25, -0.1 + slow * 0.1 + reach * 0.9, () => k.put('maw fin'), 1.1, 1.1);
     ctx.fillStyle = '#5c5140'; // it lies in its own mud
     ctx.beginPath(); ctx.ellipse(0, 3, 74, 6, 0, 0, 7); ctx.fill();
     if (dazed) return;

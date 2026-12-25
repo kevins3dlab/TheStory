@@ -16,6 +16,7 @@ The owner wants art that kids like and adults find cool, a balance between goofy
 - [x] Sunken Meadow: Mud Crab, Marsh Heron, Bog Snail
 - [x] Ember Wood: Ash Cub, Tarling, Coal Beetle
 - [x] The big ones: Old Stump, Bogmaw, Cinder Stag
+- [x] Nobody looks like a paper cut-out (owner, 2026-12-25): one strong line around the whole character, thin coloured lines inside, limbs that grow out of the body. Only items have a strong line of their own: weapons, shields, big hats, what bosses wear
 - [ ] The Drowned Bell: finer detail
 - [ ] Every other boss gets something of its own, not only a bigger monster with a hat: scars, armor, colours, a weapon
 - [ ] Helpers (toads, Burr), the chest, backgrounds, kingdom buildings and icons, where they do not fit any more

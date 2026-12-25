@@ -10,6 +10,7 @@ import { BOSS_LOOKS } from '../data/boss-looks.js';
 
 // ---------- Colours ----------
 const CREAM = '#fff6e0';
+const OUTLINE = '#15141f';
 export const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', ember: '255,120,50', ice: '120,200,255', rose: '255,110,160', venom: '150,235,70' };
 
 const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
@@ -58,9 +59,22 @@ function brush(ctx, way) {
       if (sh) strip(p, sh, -sh * 0.9, shade);
       if (li) strip(p, -li, li * 1.1, light);
       inside?.();
-      if (rim) strip(p, rim, rim * 0.55, rimColor, way < 0 ? 0.4 : 0.95); // quieter on monsters: a crowd of them has to stay calm
+      if (rim) strip(p, rim, rim * 0.55, rimColor, 0.3); // quiet: a bright edge on every part looks like a sticker
       ctx.restore();
       if (lw) b.line(p, line, way < 0 ? lw * 1.15 : lw);
+    },
+    // Lets what is painted so far fade away around the place where a limb grows out of the body. The body behind it shows through,
+    // so there is no line at the joint. The body has to be another part, and the joint has to lie well inside it.
+    melt(x, y, gone, whole) {
+      const g = ctx.createRadialGradient(x, y, gone, x, y, whole);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = g; ctx.fillRect(x - whole, y - whole, whole * 2, whole * 2); ctx.restore();
+    },
+    // The same for the lower edge of a part: it fades away between y1 and y2.
+    meltDown(y1, y2) {
+      const g = ctx.createLinearGradient(0, y1, 0, y2);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = g; ctx.fillRect(-300, y1, 600, 600); ctx.restore();
     },
     clip(d, draw) { ctx.save(); ctx.clip(shape(d)); draw(); ctx.restore(); },
     at(x, y, turn, draw) { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); draw(); ctx.restore(); },
@@ -85,7 +99,7 @@ export function forgetPictures() {
   for (const name in boxes) delete boxes[name];
 }
 // Every boss needs large pictures of its own. When too many are kept, all go, so a phone never runs out of memory. Called between two stages.
-const MOST_PICTURES = 350;
+const MOST_PICTURES = 500;
 export function tidyPictures() {
   if (pictures.size <= MOST_PICTURES) return;
   const old = [...pictures.values()];
@@ -117,6 +131,29 @@ function measure(name) {
 }
 
 // dye: { dye, strong }, a colour laid over the finished picture. Light and shadow stay.
+// The outline of a part: its shape in one dark colour, a little bigger all around. Soft lights do not count as shape.
+const RIM = 1.05;
+function outline(name, sharp) {
+  const key = `${name} ${sharp} outline`;
+  const made = pictures.get(key);
+  if (made) return made;
+  const box = (boxes[name] ??= measure(name));
+  const [w, h] = [Math.ceil(box.w * sharp), Math.ceil(box.h * sharp)];
+  const shape = blank(w, h);
+  const s = shape.getContext('2d');
+  s.setTransform(sharp, 0, 0, sharp, -box.x * sharp, -box.y * sharp);
+  parts[name].paint({ ...brush(s, parts[name].way), shine() {} });
+  const canvas = blank(w, h);
+  const ctx = canvas.getContext('2d');
+  for (let i = 0; i < 12; i++) ctx.drawImage(shape, Math.cos(i * Math.PI / 6) * RIM * sharp, Math.sin(i * Math.PI / 6) * RIM * sharp);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = OUTLINE;
+  ctx.fillRect(0, 0, w, h);
+  shape.width = shape.height = 0;
+  keep(pictures, key, canvas);
+  return canvas;
+}
+
 function picture(name, sharp, white, dye) {
   const key = `${name} ${sharp}${white ? ' white' : ''}${dye ? ` ${dye.dye} ${dye.strong}` : ''}`;
   const made = pictures.get(key);
@@ -160,6 +197,7 @@ function sharpness(ctx) {
 function puppet(ctx, flash = 0, dye = null) {
   const sharp = sharpness(ctx);
   return {
+    sharp,
     put(name) {
       const art = picture(name, sharp, false, dye);
       const { x, y } = boxes[name];
@@ -180,6 +218,28 @@ function puppet(ctx, flash = 0, dye = null) {
       ctx.restore();
     },
   };
+}
+
+// Draws a character as one solid body and not as a pile of cut-outs: first the outlines of all parts, then all parts on top.
+// So the strong line only goes around the whole character. draw(brushes, ctx) is called twice and has to do the same both times.
+// See-through characters get no outline, it would show through them.
+const nothing = new Proxy(() => nothing, { get: (_, name) => (name === Symbol.toPrimitive ? () => 1 : nothing), set: () => true });
+// Items stand out: a weapon, a shield, a big hat or what a boss wears on its head has a strong line of its own, also in front of the body.
+const ITEMS = /^(sword|shield|staff|bow|dagger|axe|crossbow|mage hat|witch hat|wear (?!flames).+)$/;
+function whole(ctx, flash, draw) {
+  const solid = ctx.globalAlpha === undefined || ctx.globalAlpha > 0.99;
+  const { sharp: full, at } = puppet(ctx);
+  const sharp = full > 3 ? full / 2 : full;
+  const line = (name) => {
+    if (/flame/.test(name)) return;
+    const art = outline(name, sharp);
+    ctx.drawImage(art, boxes[name].x, boxes[name].y, art.width / sharp, art.height / sharp);
+  };
+  if (solid) draw(() => ({ put: line, at }), nothing);
+  draw((dye) => {
+    const k = puppet(ctx, flash, dye);
+    return { at, put(name) { if (solid && ITEMS.test(name)) line(name); k.put(name); } };
+  }, ctx);
 }
 
 // A soft light. The picture of each colour is made once and stretched.
@@ -227,7 +287,7 @@ const soft = (b, way = 1) => ({
     const { deep = 0.42, glint = 0.28, vol, inside, sh = 3, li = 1.1, rim = 1, lw = 1.3 } = o;
     const [x1, y1, x2, y2] = spaceOf(d);
     b.solid(d, color, {
-      ...o, sh: sh * 0.38, li: li && 0.5, rim: rim && 0.6, rimColor: o.rimColor ?? '#e0b880', lw: lw && Math.min(1.05, lw * 0.82), line: o.line ?? mix(color, INK, 0.84),
+      ...o, sh: sh * 0.38, li: li && 0.5, rim: rim && 0.6, rimColor: o.rimColor ?? '#e0b880', lw: lw && Math.min(0.62, lw * 0.5), line: mix(color, INK, 0.72), // thin and coloured: the strong line goes around the whole character
       inside() {
         const g = b.ctx.createLinearGradient(...(vol ?? (way > 0 ? [x2 - (x2 - x1) * 0.12, y1, x1 + (x2 - x1) * 0.2, y2] : [x1 + (x2 - x1) * 0.12, y1, x2 - (x2 - x1) * 0.2, y2])));
         g.addColorStop(0, `rgba(255,250,235,${glint})`); g.addColorStop(0.42, 'rgba(120,130,150,0)'); g.addColorStop(1, `rgba(14,10,34,${deep})`);
@@ -842,6 +902,7 @@ hero('mage upper', (b) => {
 hero('mage fore', (b) => {
   fist(b, '#efbf9c');
   b.solid('M-3.600 -2 Q0 -3.500 3.700 -2 L6 6.500 L3 9 L0 7.800 L-3 9.400 L-6.300 6.500 Z', VIOLET, { deep: 0.55, inside: () => { b.line('M-6.500 5 L-3 7.700 L0 6.200 L3 7.400 L6.200 5', GOLD, 0.9); fold(b, 'M-1 0 L-3 5 M2 0 L3.500 5', '#2b1a5c'); } });
+  b.melt(0, -2.5, 0.8, 4); // the sleeve goes on over the elbow
 });
 
 // Archer: layered leather over a green tunic
@@ -949,6 +1010,7 @@ hero('witch upper', (b) => b.solid(UPPER, PLUM, { deep: 0.5, inside: () => { fol
 hero('witch fore', (b) => {
   b.solid('M-2.600 5 L2.800 5 L3.400 9 L4 12.800 L2 11 L1 13.800 L-0.700 11.300 L-2.200 13.300 L-3 9 Z', PALE, { sh: 1, rim: 0, inside: () => b.fill('M-4 5 H4 V8 H-4 Z', '#b9a878') }); // long nails
   b.solid('M-3.500 -2 Q0 -3.500 3.600 -2 L6 6 L3.300 5.600 L2 9 L-0.700 6.300 L-3.500 9.500 L-6 5.500 Z', PLUM, { deep: 0.55, inside: () => fold(b, 'M-1 0 L-3 5.500 M2 0 L3 5', '#2f1238') });
+  b.melt(0, -2.5, 0.8, 4);
 });
 
 // Hunter: a heavy coat, straps, traps
@@ -974,6 +1036,7 @@ hero('hunter upper', (b) => b.solid('M-3.600 -2.500 L3.800 -2.500 L3.900 9 Q0 11
 hero('hunter fore', (b) => {
   fist(b, '#65432f');
   b.solid('M-3.500 -2 Q0 -3.500 3.700 -2 L3.900 5 L-3.800 5 Z', SLATE, { deep: 0.5 });
+  b.melt(0, -2.5, 0.8, 4);
   b.solid('M-4.700 3 L-1.500 2.200 L1.500 3 L4.900 2.200 L4.500 6.800 L1.800 5.800 L-1.500 7.300 L-4.500 6.300 Z', RUST, { deep: 0.45, inside: () => b.line('M-2.500 3.500 V6 M1.500 3.500 V5.500', DEEP_RUST, 0.6) });
 });
 
@@ -987,7 +1050,8 @@ const LEG = 15;
 
 // swing (normal attack) and cast (skill): 1 just started, 0 finished.
 export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast = 0, flash = 0, sad = false }) {
-  const k = puppet(ctx, flash);
+  whole(ctx, flash, (brushes, ctx) => {
+  const k = brushes();
   const step = walking ? Math.sin(time * 11) : 0;
   const breath = Math.sin(time * 2.6);
   const bob = walking ? Math.abs(Math.cos(time * 11)) * 2.4 : breath * 0.5 + 0.5;
@@ -1012,6 +1076,7 @@ export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast 
   leg(-4.2, -4.8 - stance * 0.7 - drag, -step * 0.45, Math.max(0, -step) * 2.5);
   leg(5, 5.6 + stance, step * 0.45, Math.max(0, step) * 2.5);
   k.at(lunge, HIP - bob, 0, () => HEROES[cls].front(s)); // (0, 0) is now the middle of the hips
+  });
 }
 
 // An arm of two parts from the shoulder to the hand. The parts keep their length, the elbow bends down and back.
@@ -1353,7 +1418,8 @@ export function drawFallen(ctx, cls, since, time) {
     ctx.restore();
     return;
   }
-  const k = puppet(ctx);
+  whole(ctx, 0, (brushes, ctx) => {
+  const k = brushes();
   const land = t < 1 ? Math.sin(((t - 0.55) / 0.45) * Math.PI) * 0.16 : 0;
   const sob = Math.sin(time * 5) * 0.4 + Math.sin(time * 1.7) * 0.6;
   if (cls === 'fighter') k.at(-25, -3, -1.42, () => k.put('sword'), 0.9, 0.9);
@@ -1391,6 +1457,7 @@ export function drawFallen(ctx, cls, since, time) {
     if (cls === 'berserker') k.at(-12, -15, 0, () => k.put('berserker shoulder'), 0.9, 0.85);
     if (cls === 'fighter') k.at(33, -7, 0.95, () => k.put('shield'), 0.85, 0.72);
   }, 1 + land, 1 - land);
+  });
 }
 
 // ---------- Monster helpers ----------
@@ -1452,9 +1519,10 @@ beast('moss foot', (b) => {
   b.solid('M-7.500 0 Q-8 -7 0 -7.500 Q7 -7 6.500 0 Z', '#7b6d62', { sh: 2.2, rim: 0.8 });
   teeth(b, [[-5, 0.6], [-0.5, 0.8]], 3.2, '#e9dcc0');
 });
-beast('moss hand', (b) => { // a stone fist on a mossy arm
-  b.solid(shag(1, 1, 4.5, 4.5, 8, 2.5, 4), '#4f8a3c', { sh: 2, rim: 0, lw: 1.1 });
-  b.solid('M-6 5 L-3 1.500 L3.500 2 L6 6 L4 11.500 L-3 12 L-6.500 9 Z', STONE, { sh: 2, li: 1, rim: 0 });
+beast('moss hand', (b) => { // the shoulder is at (0, 0), a mossy arm with a stone fist to the left
+  b.solid('M8 -9 Q-3 -10 -9 -4 L-13 -5 L-12 -1 L-16 2 L-11 4 L-12 8 L-6 7 Q2 9 8 7 Z', '#5b9440', { sh: 2, rim: 0, lw: 1.1, deep: 0.3, glint: 0.1, inside: () => b.line('M-6 -4 q1 2.500 2 0.500 M-1 -5 q1 2.500 2 0.500 M-7 2 q1 2.500 2 0.500 M-2 1 q1 2.500 2 0.500', '#2f5f2a', 0.7) });
+  b.melt(8, -1, 4, 12);
+  b.solid('M-20 3 L-17 -1.500 L-11 -1 L-8 3 L-10 9 L-17 9.500 L-21 7 Z', STONE, { sh: 2, li: 1, rim: 0, inside: () => b.line('M-17 1 L-15 4 L-17 7 M-12 1 L-11 4', '#3a2f3a', 0.6) });
 });
 // A stalk that bends forward over the brow, with a glowing seed at the end. Its root is at (0, 0).
 beast('moss stalk', (b) => {
@@ -1490,9 +1558,10 @@ faces('mossling', (b, dazed) => {
 // ---------- Puddlekin: a small wave with a lily pad for a helmet ----------
 const WATER = '#3fa6bd';
 const wet = { rimColor: '#e6fffb', light: '#c9fbf6', shade: '#1f5f8a', line: '#0e3148' };
-beast('water fist', (b) => {
-  b.solid('M9 5 Q2 9 -4 6 L-10 11 L-8.500 4 L-15 5 L-10 -1 L-14 -6 L-6 -5.500 Q3 -9 9 -4 Z', '#4db4c6', { ...wet, sh: 2.4, li: 1.4 });
-  b.oval(-2, -3.5, 3, 1.1, '#ffffff', 0.85, -0.15);
+beast('water fist', (b) => { // a wave that comes out of the body at (18, 0)
+  b.solid('M22 9 Q8 8 2 7.500 Q-1 7 -4 6 L-10 11 L-8.500 4 L-15 5 L-10 -1 L-14 -6 L-6 -5.500 Q4 -10 22 -9 Z', '#45aabf', { ...wet, sh: 2.4, li: 1.4, deep: 0.3, glint: 0.1, inside: () => b.line('M20 -3 Q8 -5 -3 -1 M20 3 Q8 2 -4 3', '#c9fbf6', 0.5, 0.6) });
+  b.oval(-2, -3.5, 3, 1.1, '#ffffff', 0.7, -0.15);
+  b.melt(20, 0, 5, 16);
 });
 beast('water foot', (b) => {
   b.solid('M-27 0 L-23 -5 L-21 -2.500 L-16 -9 L-12 -3 L12 -3 L17 -9 L20 -3 L24 -6 L27 0 Q0 5 -27 0 Z', '#5cc0cf', { ...wet, sh: 2 });
@@ -1566,7 +1635,8 @@ beast('hog thorns front', (b) => {
 });
 beast('hog leg', (b) => {
   b.solid('M-6 -5 Q0 -12 6.500 -5 Q5 1 3.500 3 L4.500 7 L-6.500 7 L-4 3 Q-5 0 -6 -5 Z', '#bb7845', { sh: 2.4, li: 0, rim: 0, lw: 0 });
-  b.line('M-6 -5 Q-5 0 -4 3 L-6.500 7 L4.500 7 L3.500 3 Q5 1 6.500 -5', lineOf('#bb7845'), 1.3);
+  b.line('M-6 -5 Q-5 0 -4 3 L-6.500 7 L4.500 7 L3.500 3 Q5 1 6.500 -5', lineOf('#bb7845'), 1.1);
+  b.melt(0, -9, 3, 10);
   teeth(b, [[-4.5, 7.6], [0, 7.6]], 3.4, '#eadcc0');
 });
 faces('bramblehog', (b, dazed) => {
@@ -1591,7 +1661,7 @@ const BARK = '#8a5e40';
 const PLATE = '#a5734c';
 beast('stump roots', (b) => {
   const roots = ['M20 -20 Q46 -14 58 -6 Q70 -6 80 3 L64 1 L68 6 L50 2 L38 5 L10 4 Z', 'M-20 -20 Q-44 -16 -54 -7 Q-68 -7 -80 3 L-64 1 L-69 6 L-50 2 L-40 6 L-10 4 Z', 'M-22 -14 Q-28 -2 -40 5 L-22 3 L-16 7 L-6 2 L6 7 L14 3 L34 6 Q24 -4 20 -14 Z'];
-  roots.forEach((d, i) => b.solid(d, i === 2 ? BARK : '#6b4634', { sh: 3.5, li: 1.4, rim: 1.2 }));
+  roots.forEach((d) => b.solid(d, BARK, { sh: 3.5, li: 1.4, rim: 1.2, glint: 0.1 }));
   b.line('M30 -12 Q46 -8 56 0 M-28 -12 Q-44 -8 -54 0 M-12 -8 Q-14 -2 -20 2 M10 -8 Q12 -2 18 2', '#3c2430', 1.4);
 });
 beast('stump crown', (b) => { // broken branches, behind the trunk
@@ -1608,6 +1678,7 @@ faces('oldStump', (b, dazed) => {
       b.line('M-36 -47 Q-29 -24 -35 -4 M26 -91 Q32 -60 26 -28 M36 -83 Q40 -56 35 -30', '#c08c5c', 1.1, 0.8);
     },
   });
+  b.meltDown(-14, -1); // the trunk runs out into the roots
   for (const d of ['M-46 -58 L-38 -52 L-37 -34 L-44 -24 L-45 -40 Z', 'M26 -58 L41 -66 L42 -46 L37 -34 L30 -40 Z', 'M18 -28 L34 -30 L40 -12 L30 -4 L20 -12 Z', 'M-34 -18 L-20 -22 L-14 -8 L-22 2 L-36 -2 Z']) b.solid(d, PLATE, { sh: 3, li: 1.4, rim: 1.2, inside: () => b.line('M-44 -54 L-41 -30 M-40 -50 L-39 -36 M30 -56 L33 -42 M36 -60 L38 -42 M22 -24 L25 -10 M31 -26 L33 -10 M-28 -18 L-29 -4 M-22 -18 L-21 -4', '#5c3636', 0.7) });
   // Hollow eyes under one heavy brow
   for (const [x, out, w] of [[-23, -1, 12], [11, 1, 13]]) {
@@ -1632,10 +1703,17 @@ faces('oldStump', (b, dazed) => {
   b.solid('M38 -32 V-39 H45 V-32 Z', '#f0dcb8', { sh: 1.4, rim: 0, lw: 1.1 }); // mushroom
   b.solid('M31 -37 Q41 -53 53 -37 Q42 -33 31 -37 Z', RED, { sh: 2.6, li: 1.4, rim: 1 });
 });
-beast('stump arm', (b) => { // the shoulder is at (0, 0), the clawed hand hangs to the left
-  b.solid('M3 -11 Q-14 -18 -28 -8 Q-36 -2 -37 8 L-28 14 Q-26 4 -18 3 Q-6 2 3 9 Q12 0 3 -11 Z', '#7a5038', { sh: 4, li: 1.8, rim: 1.4, inside: () => b.line('M0 -5 Q-16 -10 -26 -2 Q-31 3 -32 9 M0 2 Q-10 -3 -18 -1', '#41252f', 1.6) });
-  b.solid('M-24 8 Q-26 -2 -38 0 Q-48 2 -49 12 L-58 20 L-52 38 L-49 22 L-44 20 L-46 42 L-38 22 L-34 21 L-32 38 L-27 20 L-19 26 Q-18 14 -24 8 Z', PLATE, { sh: 4, li: 1.8, rim: 1.4, inside: () => b.line('M-44 8 L-50 18 M-38 7 L-41 20 M-31 8 L-31 19', '#5c3636', 1.4) });
-  b.fill('M-55 28 L-52 38 L-50 27 Z M-46.500 32 L-46 42 L-42.500 31 Z M-34 30 L-32 38 L-30 29 Z', '#f0dcb0');
+beast('stump arm', (b) => { // the shoulder is at (0, 0) and grows out of the trunk, the clawed hand hangs to the left
+  b.solid('M8 -13 Q-10 -19 -26 -13 Q-43 -6 -48 8 L-59 20 L-53 38 L-48 23 L-44 21 L-46 42 L-38 23 L-35 21 L-32 38 L-28 20 L-19 26 Q-19 14 -25 8 Q-20 3 -12 5 Q-2 8 6 15 Q15 1 8 -13 Z', BARK, {
+    sh: 4, li: 1.8, rim: 1.4, deep: 0.3, glint: 0.14,
+    inside: () => {
+      b.line('M2 -9 Q-14 -12 -27 -4 Q-37 2 -41 12 L-44 20 M3 -2 Q-8 -5 -20 -1 Q-31 5 -33 18 M3 6 Q-4 1 -13 1 M-44 6 L-52 19 M-29 8 L-27 17', '#3a2029', 1.3);
+      b.line('M2 -8 Q-14 -11 -26.500 -3 M3 -1 Q-8 -4 -19 0 M-22 -10 Q-34 -4 -39 5', '#c08c5c', 0.6, 0.7);
+      b.line('M-12 -12 q4 -4 7 0 q-3 4 -7 0', '#3a2029', 0.9);
+    },
+  });
+  b.fill('M-55.500 28 L-53 38 L-50.500 28 Z M-46.500 32 L-46 42 L-42.500 31 Z M-34 30 L-32 38 L-30 29 Z', '#f0dcb0');
+  b.melt(9, 0, 4, 15);
 });
 
 // ---------- The chest ----------
@@ -1655,7 +1733,8 @@ beast('chest lid', (b) => { // the middle of its lower edge is at (0, 0)
 
 // worn: how far it is broken, 0 to 1. Light comes through the seam, more with every hit.
 export function drawChest(ctx, { worn = 0, flash = 0, time = 0 }) {
-  const k = puppet(ctx, flash);
+  whole(ctx, flash, (brushes, ctx) => {
+  const k = brushes();
   glow(ctx, 0, -22, 40 + worn * 14, 0.35 + worn * 0.45 + Math.sin(time * 5) * 0.05, GLOW.amber);
   k.put('chest box');
   const gap = 1.5 + worn * 3;
@@ -1663,6 +1742,7 @@ export function drawChest(ctx, { worn = 0, flash = 0, time = 0 }) {
   ctx.fillRect(-25, -25 - gap, 50, gap + 1);
   k.at(0, -25 - gap, 0, () => k.put('chest lid'));
   glow(ctx, 0, -26, 20 + worn * 14, worn * 0.7, GLOW.amber);
+  });
 }
 
 // t: 0 to 1. The lid flies away from the squad, light comes out, and everything fades.
@@ -1749,10 +1829,12 @@ beast('bell body', (b) => {
   b.solid('M-49 -6 Q-46 -40 0 -42 Q46 -40 49 -6 Q41 6 26 3 Q12 10 0 5 Q-14 10 -27 3 Q-41 7 -49 -6 Z', DEEP, { sh: 5, li: 1.6, rim: 1, rimColor: '#6fe6e0', light: '#2f6f86', shade: '#081423', line: '#050b14' });
   for (const [x, y, r] of [[-33, -14, 3], [33, -12, 3.4], [25, -20, 2], [-40, -5, 1.8]]) b.oval(x, y, r, r * 0.7, '#54e4dc', 0.55);
 });
-beast('bell arm', (b) => { // the shoulder is at (0, 0), the hand reaches down to the left
-  b.solid('M6 -8 Q-16 -14 -27 6 L-30 27 L-19 28 L-15 11 Q-6 2 8 9 Z', '#24566a', { ...drowned, sh: 4, li: 1.8, light: '#6cc4c4', shade: '#12304a', lw: 1.7 });
-  b.solid('M-31 23 L-18 23 L-10 33 L-15 34 L-14 42 L-21 36 L-24 44 L-28 36 L-36 42 L-34 34 L-42 34 Z', '#2f6f80', { ...drowned, sh: 2.4, li: 1.4, light: '#8ce0d8', shade: '#163a52', lw: 1.6 });
-  b.line('M-13 -3 L-17 -8 M-22 7 L-28 5', '#7de8dc', 1.6);
+beast('bell arm', (b) => { // reaches out from under the rim, one stream of cold water down to the claws
+  b.solid('M13 -14 L-9 -14 Q-25 -2 -28 12 L-31 23 L-43 33 L-34.500 33.500 L-37 43 L-28.500 37 L-24.500 46 L-20.500 37 L-13 43 L-14.500 34 L-8 33 L-17 23 Q-12 8 14 8 Z', '#26596c', {
+    ...drowned, sh: 3, li: 1.6, light: '#6cc4c4', shade: '#12304a', lw: 1.5, paint: b.fade(-12, 44, '#12304a', '#26596c', '#3a8894'),
+    inside: () => { b.line('M4 -10 Q-15 0 -20 14 L-23 26 M-3 -10 Q-20 0 -25 16 M-24 27 L-25 40 M-29 26 L-32 36 M-18 27 L-18 36', '#8ce0d8', 0.7, 0.55); b.line('M10 -2 Q-6 2 -13 16', '#0b1f33', 1, 0.7); },
+  });
+  b.line('M-14 0 L-19 -4 M-22 9 L-28 7', '#7de8dc', 1.2);
 });
 
 // ---------- Moving the monsters ----------
@@ -1762,7 +1844,8 @@ export const MONSTER_MOVES = {
     const squash = hop * 0.03 - reach * 0.06;
     k.at(-8 - hop * 1.5, -Math.max(0, hop) * 2, 0, () => k.put('moss foot'));
     k.at(10 + hop * 1.5, -Math.max(0, -hop) * 2, 0, () => k.put('moss foot'));
-    k.at(18, -16, -0.3 - hop * 0.15, () => k.put('moss hand'));
+    k.at(-14 - reach * 6, -11 - reach * 3, hop * 0.12 + reach * 0.45, () => k.put('moss hand'), 0.95 + reach * 0.5, 0.95 + reach * 0.35);
+    k.at(13, -15, 0.3 + hop * 0.15, () => k.put('moss hand'), -0.85, 0.85);
     k.at(0, -1, -reach * 0.16 + (dazed ? 0.06 : 0), () => {
       k.put(`mossling${d}`);
       wear(-4, -34, -0.06, 0.95);
@@ -1771,18 +1854,17 @@ export const MONSTER_MOVES = {
         k.at(-15, -8, dazed ? 0.35 : Math.sin(time * 3 + 1) * 0.2, () => k.put(dazed ? 'moss light out' : 'moss light'), 0.9, 0.9);
       }, 0.9, 0.9);
     }, 1 - squash, 1 + squash);
-    k.at(-22 - reach * 5, -12 - reach * 12, 0.35 + hop * 0.15 + reach * 1.5, () => k.put('moss hand'), 0.85 + reach * 0.4, 0.85 + reach * 0.4);
   },
   puddlekin({ k, time, reach, dazed, d, wear }) {
     const wave = dazed ? 0 : Math.sin(time * 6);
     k.at(0, 0, 0, () => k.put('water foot'), 0.92 + wave * 0.04, 1 + wave * 0.12);
+    k.at(-20 - reach * 14, -7 - wave * 0.6 - reach * 6, -0.15 + reach * 0.45, () => k.put('water fist'), 0.75 + reach * 0.65, 0.75 + reach * 0.45);
     k.at(19, -11 + wave, 0, () => k.put('water fist'), -0.68, 0.75);
     k.at(0, -1, -reach * 0.14 + (dazed ? 0.07 : 0), () => {
       k.put(`puddlekin${d}`);
       k.at(12, -40, 0.25 + wave * 0.06, () => k.put('water lily'), 0.85, 0.85);
       wear(-3, -38, -0.1, 0.95);
     }, 1 - wave * 0.035 + reach * 0.05, 1 + wave * 0.035 - reach * 0.05);
-    k.at(-20 - reach * 13, -6 - wave * 0.6 - reach * 10, -0.15 + reach * 0.9, () => k.put('water fist'), 0.7 + reach * 0.7, 0.7 + reach * 0.7);
   },
   cinderBat({ k, ctx, time, reach, dazed, d, wear }) {
     const flap = dazed ? 0.75 : Math.sin(time * 14);
@@ -1823,15 +1905,15 @@ export const MONSTER_MOVES = {
     const lift = -24 - ringing * 20 - (dazed ? -9 : slow * 2);
     const sway = ringing ? Math.sin(time * (5 + ringing * 5)) * (0.06 + ringing * 0.2) : slow * 0.025 + (dazed ? 0.09 : 0) - reach * 0.12;
     if (ringing) glow(ctx, 0, lift - 40, 80 + ringing * 60, 0.35 + ringing * 0.6, GLOW.cyan);
-    k.at(43, lift - 2, -0.15 - reach * 0.2, () => k.put('bell arm'), -0.9, 0.9 + (lift + 24) * -0.018);
     k.at(0, lift + 13, 0, () => k.put('bell body'));
+    k.at(40, lift + 2, -0.1 - reach * 0.2, () => k.put('bell arm'), -0.9, 0.86 + (lift + 24) * -0.018);
+    k.at(-40, lift + 2 - reach * 6, reach * 1.1, () => k.put('bell arm'), 1 + reach * 0.45, 0.92 + (lift + 24) * -0.018 + reach * 0.3);
     k.at(0, lift - 112, sway, () => k.at(0, 112, 0, () => {
       k.put('bell');
       if (open) k.put('bell open');
       if (shell) k.put('bell shell');
       k.at(-7 - reach * 4, -5, 0, () => k.put(`bell eyes${d}`));
     }));
-    k.at(-43, lift - 2 - reach * 26, reach * 1.2, () => k.put('bell arm'), 1 + reach * 0.35, 1 + (lift + 24) * -0.018 + reach * 0.2);
     if (dazed) return;
     ctx.fillStyle = '#8fe8f0';
     for (let i = 0; i < 4; i++) { // water drips from the rim
@@ -1843,10 +1925,10 @@ export const MONSTER_MOVES = {
     const slow = dazed ? 0 : Math.sin(time * 1.8);
     k.put('stump roots');
     k.at(0, -2, slow * 0.02 - reach * 0.1 + (dazed ? 0.05 : 0), () => {
-      k.at(38, -62, -0.1 + slow * 0.05 + reach * 0.2, () => k.put('stump arm'), -0.85, 0.85);
       k.at(0, 0, 0, () => k.put('stump crown'), 1, 0.88, slow * 0.012);
       k.put(`oldStump${d}`);
-      k.at(-38, -58, 0.05 + slow * 0.06 + (dazed ? -0.25 : 0) + reach * 1.25, () => k.put('stump arm'), 1 + reach * 0.12, 1 + reach * 0.12);
+      k.at(41, -58, -0.1 + slow * 0.05 + reach * 0.2, () => k.put('stump arm'), -0.85, 0.85);
+      k.at(-41, -56, 0.05 + slow * 0.06 + (dazed ? -0.25 : 0) + reach * 1.1, () => k.put('stump arm'), 1 + reach * 0.12, 1 + reach * 0.12);
     }, 1, 1 + slow * 0.008);
   },
 };
@@ -1860,11 +1942,13 @@ export function drawMonster(ctx, kind, { time = 0, swing = 0, flash = 0, dazed =
   ctx.save();
   if (look) ctx.scale(look.size, look.size);
   ctx.translate(-reach * (kind === 'oldStump' || look ? 6 : 11), 0);
-  const plain = puppet(ctx, flash);
+  whole(ctx, flash, (brushes, ctx) => {
+  const plain = brushes();
   MONSTER_MOVES[look?.like ?? kind]({
-    k: look?.strong ? puppet(ctx, flash, look) : plain, ctx, time: look ? time * 0.45 : time, reach, dazed, d: dazed ? ' dazed' : '',
+    k: look?.strong ? brushes(look) : plain, ctx, time: look ? time * 0.45 : time, reach, dazed, d: dazed ? ' dazed' : '',
     wear: (x, y, turn, size) => look && plain.at(x, y, turn, () => plain.put(`wear ${look.wears}`), size, size),
     ...state,
+  });
   });
   ctx.restore();
 }
@@ -1945,14 +2029,12 @@ hero('badger leg', (b) => b.solid('M-5 -9 L5 -9 L5.500 -2 L9 -1 L8.500 1.800 H-5
 hero('badger claws', (b) => b.solid('M-0.500 -1 L4 1.200 L-0.500 1.800 Z M-5 -0.500 L-0.500 1.700 L-5 2 Z', '#e8eef6', { sh: 0, li: 0, rim: 0, lw: 0.900 }));
 hero('badger tail', (b) => b.solid('M3 -4 Q-4 -10 -11 -8 L-8 -5 L-13 -3 L-8 -1 L-10 3 Q-2 4 3 1 Z', COAT, { sh: 1.800, li: 0.900, rim: 1, shade: '#3a3f58' }));
 
-function drawBadger(ctx, k, { time, walking, swing }) {
+function drawBadger(k, { time, walking, swing }) {
   const trot = walking ? Math.sin(time * 13) : 0;
   const bite = Math.sin(swing * Math.PI);
   const breath = Math.sin(time * 2.8);
   const bob = walking ? Math.abs(Math.cos(time * 13)) * 2 : breath * 0.4;
-  ctx.save();
-  ctx.translate(bite * 11, 0);
-  ctx.scale(0.8, 0.86);
+  k.at(bite * 11, 0, 0, () => {
   const leg = (x, turn, lift, size = 1) => k.at(x, -1 - lift, turn, () => { k.at(8, 0, 0, () => k.put('badger claws')); k.put('badger leg'); }, size, size);
   leg(-13, trot * 0.35, Math.max(0, trot) * 2, 0.92);
   leg(11 + bite * 4, -trot * 0.35 - bite * 0.3, Math.max(0, -trot) * 2 + bite * 4, 0.92);
@@ -1961,13 +2043,15 @@ function drawBadger(ctx, k, { time, walking, swing }) {
   k.at(17 + bite * 4, -14 - bob - bite * 2, -bite * 0.16 + breath * 0.02, () => k.put(bite > 0.25 ? 'badger head open' : 'badger head'));
   leg(-19, -trot * 0.35, Math.max(0, -trot) * 2);
   leg(6 + bite * 5, trot * 0.35 - bite * 0.35, Math.max(0, trot) * 2 + bite * 3);
-  ctx.restore();
+  }, 0.8, 0.86);
 }
 
 // Helpers hop, Burr trots. swing: 1 just attacked, 0 finished.
 export function drawHelper(ctx, kind, { time = 0, walking = false, swing = 0, flash = 0 }) {
-  const k = puppet(ctx, flash);
-  if (kind === 'badger') return drawBadger(ctx, k, { time, walking, swing });
+  whole(ctx, flash, (brushes) => drawHelperParts(brushes(), kind, { time, walking, swing }));
+}
+function drawHelperParts(k, kind, { time, walking, swing }) {
+  if (kind === 'badger') return drawBadger(k, { time, walking, swing });
   const size = kind === 'croaker' ? 1.6 : 0.82;
   const beat = kind === 'croaker' ? 5.5 : 9;
   const hop = walking ? Math.abs(Math.sin(time * beat)) : 0;
@@ -1975,14 +2059,12 @@ export function drawHelper(ctx, kind, { time = 0, walking = false, swing = 0, fl
   const air = hop * 5 + leap * 7;
   const breath = Math.sin(time * 3) * 0.02;
   const squash = walking || leap ? (air / 12) * 0.1 : breath;
-  ctx.save();
-  ctx.translate(leap * 9, 0);
-  ctx.scale(size, size);
+  k.at(leap * 9, 0, 0, () => {
   k.at(-13, -air * 0.4, -air * 0.035, () => k.put(`${kind} thigh`), 1, 1 + air * 0.02);
   k.at(9, -air * 0.8, -air * 0.03, () => k.put(`${kind} foot`), 0.95, 0.95);
   k.at(0, -air, -leap * 0.18 - hop * 0.05, () => k.put(leap > 0.25 ? `${kind} open` : kind), 1 - squash, 1 + squash);
   k.at(15, -air * 0.9, -air * 0.04, () => k.put(`${kind} foot`));
-  ctx.restore();
+  }, size, size);
 }
 
 // ---------- Normal attacks that fly ----------
@@ -1991,11 +2073,11 @@ export function drawShot(ctx, shot, time) {
     glow(ctx, 4, 0, 14, 0.5, GLOW.cyan);
     ctx.fillStyle = 'rgba(132,240,236,.35)';
     ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(-16, -2); ctx.lineTo(-16, 2); ctx.fill();
-    puppet(ctx).put('arrow');
+    whole(ctx, 0, (brushes) => brushes().put('arrow'));
   } else if (shot.kind === 'bolt') {
     ctx.fillStyle = 'rgba(214,232,246,.5)';
     ctx.beginPath(); ctx.moveTo(-46, 0); ctx.lineTo(-12, -2.6); ctx.lineTo(-12, 2.6); ctx.fill();
-    puppet(ctx).put('bolt');
+    whole(ctx, 0, (brushes) => brushes().put('bolt'));
   } else if (shot.kind === 'spore') {
     const r = 5 + Math.sin(time * 24) * 0.8;
     for (const [x, y, size] of [[-12, 2, 2.6], [-19, -2, 1.9], [-26, 1.5, 1.2]]) { ctx.fillStyle = 'rgba(150,235,70,.6)'; ctx.beginPath(); ctx.arc(x, y + Math.sin(time * 20 + x) * 1.5, size, 0, 7); ctx.fill(); }
