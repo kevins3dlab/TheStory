@@ -317,7 +317,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     ctx.setTransform(dots, 0, 0, dots, 0, 0);
     ctx.font = `bold ${width < 420 ? 12 : 13}px "Trebuchet MS", "Segoe UI", sans-serif`;
     ctx.lineJoin = 'round';
-    const wanted = `${canvas.width} ${!!ghost} ${JSON.stringify(layout)}`;
+    const wanted = `${canvas.width} ${dots} ${!!ghost} ${JSON.stringify(layout)}`;
     if (landLooks !== wanted) { // the land takes the longest and changes the least, so its picture is kept
       Object.assign(ground, { width: canvas.width, height: canvas.height });
       const paper = ground.getContext('2d');

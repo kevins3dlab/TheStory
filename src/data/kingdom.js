@@ -12,8 +12,7 @@ export const GROUPS = {
 // short: the name where there is little room. How each one looks, and how tall it is: ui/hand/town.js.
 // later: it stands there and can be moved, but does nothing yet.
 // levels: only for buildings that work. The first entry is level 1, which everybody starts with, or level 0 if start says so: then it is a ruin
-//   that has to be built first. since: the save version it came with. In an older save it gets a free place.
-// was: the name of what stood there before it, so it takes over that place.
+//   that has to be built first. since: the save version it came with. In an older save it gets a free place. was: what stood there before it, so it takes over that place.
 //   wood, stone, gold and seconds: what it takes to get to this level. An upgrade to level 3 has to fit in a Storehouse of level 2, and so on.
 //   perMinute and holds (camps): how much they make while the game is played, and how much can pile up there.
 //   holds and moreBag (Storehouse): how much of each it keeps, and how many places the bag has on top of BAG_SIZE.
@@ -72,7 +71,7 @@ export const BUILDINGS = [
   { id: 'cannon', name: 'Ember Cannon', short: 'Cannon', group: 'defense', size: 2, x: 8, y: 3, later: true, about: 'Will fire slow, strong shots at groups on the ground.' },
   // One corner of the land. The rest stays open.
   ...[[10, 5], [10, 6], [10, 8], [10, 9], [10, 10], [9, 10], [8, 10], [7, 10]].map(([x, y], i) => wall(i + 1, x, y)),
-  { ...wall(9, 10, 7), since: 16, was: 'gate' },
+  { ...wall(9, 10, 7), since: 17, was: 'gate' },
 ];
 
 // What the boss of a cleared stage leaves: this much wood and this much stone, and a little more with every stage.

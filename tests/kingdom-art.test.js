@@ -72,6 +72,32 @@ test('paths lead from the hall to every building, wherever they stand, and never
   }
 });
 
+test('a path reaches every building that can be reached, after any single move', () => {
+  const start = startLayout();
+  let tried = 0;
+  for (const id of ['bossGate', 'wall1', 'cannon']) for (let x = 0; x < 12; x++) for (let y = 0; y < 12; y++) {
+    const layout = move(start, id, x, y);
+    if (layout === start) continue;
+    tried++;
+    const open = [];
+    for (let i = 5; i < 8; i++) for (const [a, b] of [[i, 4], [i, 8], [4, i], [8, i]]) if (!buildingAt(layout, a, b)) open.push([a, b]);
+    const seen = new Set(open.map(String));
+    for (const [a, b] of open) for (const [i, j] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) {
+      if (i < 0 || j < 0 || i > 11 || j > 11 || seen.has(`${i},${j}`) || buildingAt(layout, i, j)) continue;
+      seen.add(`${i},${j}`); open.push([i, j]);
+    }
+    const { steps } = pathsOf(layout);
+    for (const b of BUILDINGS.filter((one) => !one.wall && one.id !== 'hall')) {
+      const { x: bx, y: by } = layout[b.id];
+      let can = false;
+      for (let i = 0; i < b.size; i++) for (const k of [[bx + i, by - 1], [bx + i, by + b.size], [bx - 1, by + i], [bx + b.size, by + i]]) can ||= seen.has(String(k));
+      const has = steps.some(([[ex, ey]]) => (ex % 1 === 0 || ey % 1 === 0) && ex >= bx && ex <= bx + b.size && ey >= by && ey <= by + b.size);
+      assert.equal(has, can, `${b.id} after ${id} went to ${x} ${y}`);
+    }
+  }
+  assert.ok(tried > 80, `${tried} moves`);
+});
+
 test('the land can be drawn, also while a building is moved', () => {
   for (const moving of [false, true]) {
     const { ctx, seen, open } = paper();

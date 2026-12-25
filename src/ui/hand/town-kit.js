@@ -24,7 +24,7 @@ export const MOSS = ['#1c4432', '#2e6a40', '#4c9446', '#86c24e', '#d0ec80'];
 const LIGHT = { glass: '#ffdc8a', paper: '#ffc650', core: '#fff6d0', shine: '255,205,110' }; // only for buildings that work
 
 const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
-export const mix = (a, b, t) => `#${[0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
+const mix = (a, b, t) => `#${[0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
 const n = (v) => +v.toFixed(2);
 
 // The tools for one building. (0, 0) of the canvas is its corner at the back. later: it does nothing yet, so it is pale and has no light.

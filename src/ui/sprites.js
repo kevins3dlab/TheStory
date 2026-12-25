@@ -37,7 +37,7 @@ export function forgetPictures() {
   lights.clear();
   for (const name in boxes) delete boxes[name];
 }
-// Every boss needs large pictures of its own. When they need too much memory, all go, so a phone never runs out of it. Called between two stages.
+// Every boss needs large pictures of its own. When they need too much memory, all go, so a phone never runs out of it. Called between two stages, and when a raid starts or ends.
 const MOST_DOTS = 14e6; // every dot needs 4 bytes, so about 56 MB
 export function tidyPictures() {
   const old = [...pictures.values()];

@@ -38,7 +38,8 @@ export function pathsOf(layout) {
     return all.filter(([a, b]) => free(a, b)).sort((a, b) => a[4] - b[4]).map(([a, b, dx, dy, cost]) => ({ x: a, y: b, cost, edge: [a + 0.5 - dx * 0.5, b + 0.5 - dy * 0.5] }));
   };
   const at = new Set(), steps = [];
-  const start = beside('hall')[0];
+  const doors = beside('hall').map((door) => ({ ...door, id: key(door.x, door.y) })); // a path may start on any free side of the hall
+  const [start] = doors;
   if (!start) return { at, steps };
   at.add(key(start.x, start.y));
   steps.push([start.edge, [start.x + 0.5, start.y + 0.5]]);
@@ -48,12 +49,16 @@ export function pathsOf(layout) {
   for (const id of others) {
     const goals = beside(id);
     if (!goals.length) continue;
-    const { cost, from } = search([...at], free);
+    const { cost, from } = search([...at, ...doors.map((door) => door.id).filter((id) => !at.has(id))], free);
     const goal = goals.filter((g) => cost.has(key(g.x, g.y))).sort((a, b) => cost.get(key(a.x, a.y)) + a.cost - cost.get(key(b.x, b.y)) - b.cost)[0];
     if (!goal) continue; // walled in
     steps.push([goal.edge, [goal.x + 0.5, goal.y + 0.5]]);
     for (let k = key(goal.x, goal.y); !at.has(k); k = from.get(k)) {
       at.add(k);
+      if (!from.has(k)) { // a new door
+        steps.push([doors.find((door) => door.id === k).edge, k.split(',').map((v) => Number(v) + 0.5)]);
+        break;
+      }
       steps.push([k, from.get(k)].map((one) => one.split(',').map((v) => Number(v) + 0.5)));
     }
   }

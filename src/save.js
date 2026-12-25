@@ -29,8 +29,9 @@ import { SLOTS, canUse, freshHero, freshProgress, growLineup, isValidLineup, rep
 // 14: also the Boss Gate and raids. An older page would throw both away, and put every building back to its first place.
 // 15: also the hunter and crossbows. An older page would throw both away.
 // 16: four heroes in the squad. An older page would throw the line-up away.
+// 17: no gate, one more wall. An older page would miss the gate and put every building back to its first place.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;

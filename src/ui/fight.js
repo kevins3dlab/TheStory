@@ -190,7 +190,7 @@ export function createFightView(canvas) {
         add({ kind: 'stand', x: e.x, up: 30, life: 0.6 });
         if (!lessMotion.matches) shake = Math.max(shake, 0.7);
         break;
-      case 'raidstart': tidy(game); say('The Drowned Bell', `Level ${e.level}`, 2.6); break;
+      case 'raidstart': say('The Drowned Bell', `Level ${e.level}`, 2.6); break;
       case 'ring':
         add({ kind: 'toll', x: e.x, up: 70, life: 0.9 });
         text(`ring ${e.monster}`, e.x + 118, GROUND - 120, 'DONG!', '#a8fff5', 30, 1.1);
@@ -262,7 +262,7 @@ export function createFightView(canvas) {
       case 'stageclear': tidy(game); say(`Stage ${stageName(e.stage)} clear!`, game.stage === e.stage ? 'Once more' : `On to stage ${stageName(game.stage)}`); break;
       case 'enter': tidy(game); say(`Stage ${stageName(e.stage)}`, areaName(e.stage)); break;
       case 'wipe': say('The lanterns went out...', 'Trying again', 2); break;
-      case 'restart': effects = []; texts = []; shake = 0; motion = {}; fade = 1; break;
+      case 'restart': tidy(game); effects = []; texts = []; shake = 0; motion = {}; fade = 1; break;
     }
   }
 
@@ -409,7 +409,7 @@ export function createFightView(canvas) {
     }
     hpBar(hero.x, 9, 42, part, part < 0.3 ? '#e4634f' : '#7fd67a');
     if (!hero.shield) return;
-    // From the right, over the green. So it shows at full HP too.
+    // From the right, over the green.
     const w = Math.max(3, 42 * Math.min(1, hero.shield.amount / maxHp(hero)));
     ctx.fillStyle = `rgb(${LIGHT})`;
     ctx.beginPath(); ctx.roundRect(hero.x + 21 - w, 9, w, 5, 2.5); ctx.fill();
