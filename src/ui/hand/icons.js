@@ -6,6 +6,7 @@ import { blob, burst, cloud, dart, flame, hoop, jag, lightning, moon, petal, plu
 import { lantern, RAMPS, shieldShape } from './skills.js';
 import { bubble, drop, eye, flask, MORE_RAMPS, mushroom } from './skills-more.js';
 import { NEW_PICTURES } from './skills-new.js';
+import { LATE_PICTURES } from './skills-26.js';
 import { axe } from './berserker.js';
 import { crossbow, iceBolt } from './hunter.js';
 import { crook } from './witch.js';
@@ -20,7 +21,7 @@ const trail = (ctx, x, y, r, from, to, w, cols, flat) => put(ctx, x, y, 0, 1, ()
 const rays = (ctx, cols, x = 24, y = 24) => burst(ctx, x, y, 34, 9, cols, 0.2, 0.46, 1);
 
 const PICTURES = {
-  ...NEW_PICTURES,
+  ...NEW_PICTURES, ...LATE_PICTURES,
   chop: [GOLD, (c) => { trail(c, 18, 28, 25, -2.7, 0.7, 15, GOLD); weapon(c, 'sword', 14, 17, 0.8, 0.5); }],
   shield: [BLUE, (c) => { rays(c, [BLUE[2], BLUE[3], '#ffffff'], 30, 22); shieldShape(c, 19, 25, 0.62, BLUE); burst(c, 39, 12, 7, 5, [SUN[0], SUN[2], SUN[4]], 0.2, 0.45, 1); burst(c, 40, 33, 5, 5, [SUN[0], SUN[2], SUN[4]], 1, 0.45, 1); }],
   bulwark: [IRON, (c) => { shieldShape(c, 11, 22, 0.44, IRON); shieldShape(c, 37, 22, 0.44, IRON); shieldShape(c, 24, 26, 0.64, IRON); twinkle(c, 35, 9, 8, IRON[1], '#ffffff'); }],

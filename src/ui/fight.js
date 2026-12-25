@@ -15,6 +15,7 @@ import { hoop, spike } from './hand/brushes.js';
 import { RAMPS } from './hand/skills.js';
 import { bubble, drop, MORE_RAMPS } from './hand/skills-more.js';
 import { hangLantern, netOver, paintFrog } from './hand/skills-new.js';
+import { arrowBurst, FIELDS, paintOath, paintStuck } from './hand/skills-26.js';
 import { drawAmbush, drawStore, PAIRS } from './hand/pairs.js';
 import { drawKindLight, echoes, ULTS } from './hand/ultimates.js';
 import { drawEmber, drawEmberFront, forgetEmber } from './hand/ember.js';
@@ -64,6 +65,7 @@ const ULT_FLASH = 0.16;
 const TWIN_TIME = 0.3; // the shadow at the monster
 // The numbers of what works together, see hand/pairs.js.
 const PAIR_NUMBERS = { shockwave: ['#ffd765', 23], shieldburst: ['#c8ecff', 18], twin: ['#c9a8ff', 14] };
+const TRADE_TIME = 0.5; // the rogue on the far side and back
 const LEAP_TIME = 0.32; // Burr in the air, and a hero who leaps
 const SHOVE_TIME = 0.22; // pushed back by a heavy bolt
 const ICE = '#8fdcff';
@@ -169,6 +171,11 @@ export function createFightView(canvas) {
         if (SKILLS[e.skill]?.kind === 'field') skillEffect(e.skill, 'hit', { x: e.toX, radius: SKILLS[e.skill].radius });
         break;
       case 'heroleap': Object.assign(moving(e.hero), { leap: 1, from: e.x - e.toX }); break;
+      case 'trade': Object.assign(moving(e.hero), { trade: 1, to: e.toX - e.x }); break;
+      case 'arrowburst':
+        add({ kind: 'arrowburst', x: e.x, up: 0, radius: e.radius, part: e.part, life: 0.8 });
+        if (!lessMotion.matches) shake = Math.max(shake, 0.4 + e.part * 0.5);
+        break;
       case 'gather': { // the net is dragged along to where it pulls
         const net = effects.findLast((one) => one.skill === e.skill && one.part === 'hit');
         if (net) net.toX = e.toX;
@@ -417,6 +424,7 @@ export function createFightView(canvas) {
       motion[key].swing = Math.max(0, motion[key].swing - dt / swingTime(key));
       motion[key].flash = Math.max(0, motion[key].flash - dt / FLASH_TIME);
       motion[key].slip = Math.max(0, (motion[key].slip ?? 0) - dt / SLIP_TIME);
+      if (motion[key].trade) motion[key].trade = Math.max(0, motion[key].trade - dt / TRADE_TIME);
       if (motion[key].leap) motion[key].leap = Math.max(0, motion[key].leap - dt / LEAP_TIME);
       if (motion[key].dash) motion[key].dash = Math.max(0, motion[key].dash - dt / TWIN_TIME);
       if (motion[key].shove) motion[key].shove = Math.max(0, motion[key].shove - dt / SHOVE_TIME);
@@ -448,16 +456,13 @@ export function createFightView(canvas) {
     // Behind the squad, so it never covers anybody.
     for (const e of effects) if (e.kind === 'chest') drawBroken(e);
     if (game.chest.here) drawStandingChest(game.chest.here);
+    for (const field of game.fields ?? []) drawField(field, true);
     for (const trap of game.traps ?? []) drawTrap(trap);
     // Furthest away first. A boss stands behind its helpers.
     const crowd = [...game.monsters].sort((a, b) => lane(a) - lane(b));
     for (const monster of crowd) drawOneMonster(monster);
     for (const e of effects) if (e.kind === 'gone') drawGone(e);
-    for (const { x, radius, left, all } of game.fields ?? []) {
-      ctx.save(); ctx.translate(x, 0); ctx.lineCap = ctx.lineJoin = 'round';
-      hangLantern(ctx, { radius, time, grown: Math.min(1, (all - left) / 0.3, left / 0.4), calm: lessMotion.matches });
-      ctx.restore();
-    }
+    for (const field of game.fields ?? []) drawField(field, false);
     // The giant stands behind the squad, the small ones before it. So everybody can be seen.
     const helpers = game.helpers ?? [];
     for (const helper of helpers) if (helper.kind === 'croaker') drawOneHelper(helper);
@@ -468,7 +473,7 @@ export function createFightView(canvas) {
     const busy = run && !lessMotion.matches ? run.who : null;
     if (game.light) for (const { x, fallen } of game.heroes) if (!fallen) shineOn(x, game.light);
     for (const hero of [...game.heroes].reverse()) if (!hero.fallen && hero !== busy) drawOneHero(hero);
-    for (const helper of helpers) if (helper.kind !== 'croaker' && !(busy && ULTIMATES[run.id].rides && helper.kind === 'badger')) drawOneHelper(helper);
+    for (const helper of helpers) if (helper.kind !== 'croaker' && !(busy && ULTIMATES[run.id].rides && helper.kind === 'badger')) drawOneHelper(onTop(game, helper));
     if (busy) drawBusy(run);
     for (const e of effects) if (e.kind === 'block') drawBlock(e, game.heroes.find((h) => h.cls === e.hero));
     for (const shot of game.shots) {
@@ -670,17 +675,19 @@ export function createFightView(canvas) {
     const swing = place?.swing ?? (place?.cast ? 0 : pose.swing);
     const cast = place?.cast ?? (place?.swing ? 0 : pose.cast);
     ctx.save();
-    const { leap = 0, from = 0 } = lessMotion.matches ? {} : pose;
-    ctx.translate(hero.x + from * leap, 0);
+    const { leap = 0, from = 0, trade = 0, to = 0 } = lessMotion.matches ? {} : pose;
+    const away = trade > 0.35 ? 1 : trade / 0.35; // at once on the far side, and back in a dash
+    ctx.translate(hero.x + from * leap + to * away, 0);
     glow(ctx, 0, -28, 62, 0.22);
     drawRage(rageOf(hero).anger);
     if (hero.standFor > 0) drawStand();
+    if (hero.oathFor > 0) round(() => paintOath(ctx, lessMotion.matches ? 0 : time, hero.oathFor));
     if (hero.store) drawStore(ctx, hero.store.part, lessMotion.matches ? 0 : time);
     shadow(20);
     ctx.save();
     if (place) ctx.translate(0, place.y);
     if (leap) ctx.translate(0, -Math.sin(leap * Math.PI) * 62);
-    ctx.scale(hero.dir, 1);
+    ctx.scale(trade > 0.35 ? -hero.dir : hero.dir, 1); // looks back at whom she cut
     if (place) { ctx.rotate(place.turn ?? 0); ctx.scale(place.size ?? 1, place.size ?? 1); }
     if (hero.storm && !lessMotion.matches && Math.sin(time * 20) < 0) ctx.scale(-1, 1); // goes on spinning
     const slip = lessMotion.matches ? 0 : Math.sin((pose.slip ?? 0) * Math.PI);
@@ -701,12 +708,24 @@ export function createFightView(canvas) {
     ctx.restore();
   }
 
+  // What a skill leaves on the ground, or over the road. under: behind the monsters.
+  function drawField({ skill, x, radius, left, all }, under) {
+    const calm = lessMotion.matches;
+    const d = { radius, time: calm ? 1 : time, grown: Math.max(0, Math.min(1, (all - left) / 0.3, left / 0.4)), calm };
+    ctx.save(); ctx.translate(x, 0); ctx.lineCap = ctx.lineJoin = 'round';
+    if (FIELDS[skill]) FIELDS[skill](ctx, d, under);
+    else if (!under) hangLantern(ctx, d);
+    ctx.restore();
+  }
+  const round = (paint) => { ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; paint(); ctx.restore(); };
+
   function drawOneHelper(helper) {
     const { swing, flash, leap = 0, from = 0 } = moving(`helper ${helper.id}`);
     const calm = lessMotion.matches;
     ctx.save();
     ctx.translate(helper.x + (calm ? 0 : from * leap), helper.kind === 'croaker' ? 0 : 5); // the small ones a little nearer than the heroes
     shadow(HELPERS[helper.kind].shadow);
+    if (helper.up) ctx.translate(0, -helper.up); // on top of the monster he holds down
     if (helper.luresFor > 0) { // everybody goes for Burr now
       const beat = calm ? 0 : Math.sin(time * 9) * 0.15;
       glow(ctx, 0, -14, 52, 0.55 + beat, '255,150,80');
@@ -718,6 +737,14 @@ export function createFightView(canvas) {
     ctx.scale(helper.dir || 1, 1);
     drawHelper(ctx, helper.kind, { time: (lessMotion.matches ? 0 : time) + helper.id * 0.4, walking: helper.moving && !lessMotion.matches, swing: lessMotion.matches ? 0 : swing, flash: flash * 0.6 });
     ctx.restore();
+  }
+
+  // Burr sits on the monster he holds down. Next to a boss he only climbs up a little.
+  function onTop(game, helper) {
+    const held = helper.holds && game.monsters.find((m) => m.id === helper.holds);
+    if (!held) return helper;
+    const { size } = MONSTERS[held.kind];
+    return { ...helper, x: held.x - (held.boss ? size * 0.42 : 4), moving: false, up: held.boss ? size * 0.3 : size * 0.62 + (lessMotion.matches ? 0 : Math.abs(Math.sin(time * 9)) * 4) };
   }
 
   // A helper sinks into the ground with a few bubbles.
@@ -879,6 +906,7 @@ export function createFightView(canvas) {
       ctx.beginPath(); ctx.ellipse(0, 3, size * 0.56, 8, 0, 0, 7); ctx.stroke();
     }
     if (monster.heldFor > 0) { ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; const small = monster.frogFor > 0 ? 40 : size; netOver(ctx, Math.max(46, small * 1.05), small + 6); ctx.restore(); }
+    if (monster.arrow) round(() => { ctx.translate(0, -size * 0.72); paintStuck(ctx, monster.arrow.part, time, lessMotion.matches); });
     if (monster.poison?.stacks) drawPoison(size, monster.poison.stacks, monster.id);
     if (monster.frozenFor > 0) drawIce(size, monster.id);
     if (dazed && !(monster.frozenFor > 0)) {
@@ -937,6 +965,7 @@ export function createFightView(canvas) {
         ctx.lineWidth = wide * (1 - t) + 1; ctx.strokeStyle = color; ctx.stroke();
       }
     }),
+    arrowburst: (e, t) => at(e, t, () => arrowBurst(ctx, lessMotion.matches ? 0.4 : t, e.radius, e.part)),
     // A helper pops out of the ground.
     sprout: (e, t) => at(e, t, () => {
       const far = lessMotion.matches ? 0.6 : Math.sqrt(t);
