@@ -138,7 +138,7 @@ export function createFightView(canvas) {
     }
     const t = { key, x, y, words, color, size, life, crit, age: 0 };
     // Move up until there is a free spot.
-    for (let tries = 0; tries < 5; tries++) {
+    for (let tries = 0; tries < 12; tries++) {
       const hit = texts.find((o) => Math.abs(o.x - t.x) < halfWidth(o) + halfWidth(t) && Math.abs(o.y - rise(o) - t.y) < (o.size + t.size) / 2);
       if (!hit) break;
       t.y = hit.y - rise(hit) - (hit.size + t.size) / 2 - 1;
