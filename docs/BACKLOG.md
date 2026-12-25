@@ -22,6 +22,10 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 6. The Chanter, the Stormguard and the chain fighter, in between where they fit
 7. The whole kingdom, with raiding friends, shields and revenge (18 and 21)
 
+**To talk about** (owner, 2026-12-25, order not decided yet):
+- After the skills at level 26, the other classes next? Proposal: one class at a time, the monk first, and a piece of the kingdom between two classes.
+- **Not too many skills, or new players get lost.** Proposal: 7 skills for each hero is the limit. More choice comes from gear and passives. A new player starts with one skill for each hero, and every new one is shown when it is learned.
+
 Everything else keeps its place in the list below.
 
 ## Next, in this order
