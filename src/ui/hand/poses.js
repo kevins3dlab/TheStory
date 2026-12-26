@@ -19,21 +19,20 @@ const OWN = {
     fling: { far: [[24, -22], [35, -24], 0], near: [[-17, -18], [-20, -13], 2.7], empty: true },
     slam: { far: [[20, -18], [13, -18], 0.1], near: [[6, -12], [24, -13], 1.15] }, // the sword goes into the ground
   },
-  berserker: { slam: { far: [[25, -15], [27.6, -13.8]], near: [[3, -14], [19, -17], 0.35], both: true } },
   hunter: { fling: { far: [[17, -10], [19, -6], 0.6], near: [[6, -14], [26, -17]] } }, // the crossbow hangs low, the other hand throws or points
 };
 for (const set of Object.values(SETS)) for (const [cls, poses] of Object.entries(OWN)) set[cls] = { ...set[cls], poses: { ...set[cls].poses, ...poses } };
 const SPECIAL = ['bash', 'fling', 'slam'];
 export const POSES = [...Object.keys(STANCE).filter((pose) => !SPECIAL.includes(pose)), 'blink'];
 // Which drawings follow each other for a skill, so the body does what the effect shows: 4 of them, from the first to the last moment.
-// A skill that is not here lifts the staff or the weapon (cast). The monk also has moves for one normal attack after the other.
+// A skill that is not here lifts the staff or the weapon (cast). combo: moves for one normal attack after the other.
 const BLOW = ['ready', 'strike', 'hold', 'hold'], SLAM = ['ready', 'slam', 'slam', 'slam'], AIM = ['ready', 'strike', 'strike', 'hold'], TOSS = ['cast', 'fling', 'fling', 'fling'];
 export const MOVES = {
   monk: monk.MOVES,
   chanter: chanter.MOVES,
   fighter: { heavySwing: BLOW, wideSweep: BLOW, shieldBump: ['ready', 'bash', 'bash', 'bash'], shieldThrow: ['ready', 'fling', 'fling', 'fling'], lanternBanner: SLAM, groundShaker: SLAM },
   rogue: { quickCuts: BLOW, weakSpot: BLOW, bladeSpin: ['ready', 'strike', 'hold', 'ready'], fanOfKnives: BLOW, flurry: ['strike', 'hold', 'strike', 'hold'], tradePlaces: BLOW, lightsOut: BLOW },
-  berserker: { bigChop: BLOW, wildSwing: BLOW, bloodFeast: BLOW, bloodOath: BLOW, recklessBlow: SLAM, leap: ['ready', 'cast', 'cast', 'slam'], redStorm: ['ready', 'strike', 'hold', 'strike'] },
+  berserker: berserker.MOVES,
   archer: Object.fromEntries(['twinArrows', 'longShot', 'pinningShot', 'netArrow', 'fireflyVolley', 'whistlingArrow', 'moonArrow'].map((id) => [id, AIM])),
   hunter: { heavyBolt: AIM, barbedBolts: AIM, frostTrap: TOSS, powderFlask: TOSS, netSnare: TOSS, getThemBurr: TOSS, goodBadger: TOSS },
 };

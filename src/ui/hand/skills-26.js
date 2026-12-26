@@ -6,7 +6,7 @@ import { lantern, RAMPS, scatter } from './skills.js';
 import { bubble, drop, MORE_RAMPS } from './skills-more.js';
 import { paintHelper } from './helpers.js';
 import { pen } from './pen.js';
-import { axe } from './berserker.js';
+import { axes } from './berserker.js';
 
 const TAU = Math.PI * 2;
 const { SUN, FIRE } = RAMPS;
@@ -202,7 +202,7 @@ export const LATE_PICTURES = {
   emberRain: [COAL, (c) => { for (const [x, h] of [[7, 19], [18, 25], [30, 22], [41, 18]]) flame(c, x, 48, h, 7, COAL, 2); for (const [x, y, r] of [[13, 15, 5], [28, 9, 4], [40, 20, 5]]) drop(c, x, y, r, 1.2, FIRE); }],
   whistlingArrow: [SONG, (c) => { for (const r of [22, 15]) hoop(c, 28, 20, r, r, 2.4, SONG); burst(c, 28, 20, 15, 9, [SONG[1], SUN[2], SUN[3], '#ffffff'], 0.2, 0.42, 1); dart(c, 30, 18, -0.785, 40, SONG, 6); }],
   tradePlaces: [DUSK, (c) => { slit(c, 24, 24, 0.7, 25, 5.5, DUSK); slit(c, 24, 24, -0.7, 25, 5.5, BLOOD); for (const [x, y, s] of [[9, 24, -1], [39, 24, 1]]) { const way = (g) => [[x + s * (9 + g), y], [x - s * (1 + g), y - 9 - g], [x - s * (1 + g), y + 9 + g]]; poly(c, way(2.4), DUSK[0]); poly(c, way(0), s > 0 ? DUSK[3] : BLOOD[3]); } }],
-  bloodOath: [OATH, (c) => { for (const [x, h] of [[6, 26], [16, 34], [32, 34], [42, 26]]) flame(c, x, 49, h, 8, OATH); put(c, 24, 33, 0, 0.54, () => axe(pen(c, { lw: 1.5 }), 0, 0, -Math.PI / 2)); drop(c, 10, 9, 4, Math.PI / 2, BLOOD); drop(c, 39, 8, 3.4, Math.PI / 2, BLOOD); }],
+  bloodOath: [OATH, (c) => { for (const [x, h] of [[6, 26], [16, 34], [32, 34], [42, 26]]) flame(c, x, 49, h, 8, OATH); put(c, 24, 27, 0, 0.44, () => axes(pen(c, { lw: 1.5 }))); drop(c, 10, 9, 4, Math.PI / 2, BLOOD); drop(c, 39, 8, 3.4, Math.PI / 2, BLOOD); }],
   swampGround: [MIRE, (c) => { blob(c, 24, 38, 23, 9, MIRE[0]); blob(c, 24, 38, 21, 7.4, MIRE[2]); blob(c, 20, 37, 14, 4, MIRE[3]); for (const [x, h] of [[7, 27], [14, 21], [42, 29]]) { stroke(c, [[x, 38], [x + 1, 38 - h]], MIRE[0], 4.4); stroke(c, [[x, 38], [x + 1, 38 - h]], MIRE[3], 2); poly(c, [[x - 2.4, 38 - h], [x - 1.6, 28 - h], [x + 3.6, 28 - h], [x + 4.4, 38 - h]], '#7a4628'); } bubble(c, 27, 25, 7.5, VENOM); bubble(c, 34, 12, 4.5, VENOM); bubble(c, 23, 11, 3, VENOM); }],
   goodBadger: [SETT, (c) => { burst(c, 24, 30, 32, 10, [BRASS[1], BRASS[2]], 0.2, 0.46, 1); put(c, 13, 41, 0, 0.84, () => paintHelper(c, 'badger', 'strike')); blob(c, 24, 47, 21, 7, '#2a2024'); blob(c, 24, 48, 19, 6, '#7ede4e'); }],
 };

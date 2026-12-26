@@ -81,7 +81,9 @@ export const MORE_SHAPES = {
     cast({ ctx, t }) {
       const p = out(clamp(held(t) * 2.6));
       ctx.translate(6, -26);
-      swoosh(ctx, 82, -2.6, -2.6 + p * 3.3, 50 * (1 - t * 0.5), COLD);
+      swoosh(ctx, 82, -2.6, -2.6 + p * 3.3, 40 * (1 - t * 0.5), COLD);
+      const q = out(clamp(held(t) * 2.6 - 0.25)); // the other axe, right behind it
+      if (q > 0) { ctx.save(); ctx.translate(-14, 8); swoosh(ctx, 74, -2.5, -2.5 + q * 3.1, 26 * (1 - t * 0.5), COLD); ctx.restore(); }
       if (t > 0.3) swoosh(ctx, 92, -1, 0.75, 8 * (1 - t), COLD, 1, 0);
     },
     hitUnder({ ctx, t }) { cracks(ctx, t, 52 * out(clamp(t * 4)), 4, COLD, 5); if (t < 0.6) burst(ctx, 0, -20, 32 + out(held(t)) * 40, 9, [COLD[2], COLD[3], COLD[4]], 0.3, 0.4); },
@@ -92,13 +94,13 @@ export const MORE_SHAPES = {
     },
   },
   swing: {
-    cast({ ctx, t }) { // rising, and torn into three
+    cast({ ctx, t }) { // the arms fly apart: one arc rises in front, a smaller one goes the other way
       const p = out(clamp(held(t) * 1.9));
       ctx.translate(16, -22); ctx.rotate(-0.34);
       const end = 2.5 - p * 3.6;
       swoosh(ctx, 106, 2.5, end, 46 * (1 - t * 0.5), COLD, 0.44, 1.6);
       swoosh(ctx, 120, 2, end + 0.12, 13 * (1 - t * 0.6), COLD, 0.44, 0);
-      swoosh(ctx, 62, 2.3, end + 0.3, 14 * (1 - t * 0.6), COLD, 0.44, 0);
+      swoosh(ctx, 74, 0.6, 0.6 + p * 3.3, 26 * (1 - t * 0.5), COLD, 0.44, 1.2);
       twinkle(ctx, Math.cos(end) * 104, Math.sin(end) * 46, 17 * (1 - t), COLD[1], '#ffffff');
     },
     hit({ ctx, t, radius }) {
@@ -108,10 +110,10 @@ export const MORE_SHAPES = {
   },
   feast: {
     castUnder({ ctx, t }) { glow(ctx, 0, -30, 66, 0.9 * Math.sin(clamp(t * 1.2) * Math.PI), '220,40,76'); },
-    cast({ ctx, t, far }) { // a low chop, then the strength of the hit flows back into the berserker
+    cast({ ctx, t, far }) { // two cuts that cross, then the strength of the hit flows back into the berserker
       const p = out(clamp(held(t, 9) * 4)), fade = 1 - clamp(t * 2);
       ctx.save(); ctx.translate(4, -24);
-      if (fade > 0.03) swoosh(ctx, 74, -1.9, -1.9 + p * 2.8, 38 * fade, BLOOD);
+      if (fade > 0.03) { swoosh(ctx, 74, -1.9, -1.9 + p * 2.8, 32 * fade, BLOOD); swoosh(ctx, 66, 1.5, 1.5 - p * 2.7, 26 * fade, BLOOD); }
       ctx.restore();
       for (let i = 0; i < 9; i++) {
         const q = clamp((t - 0.12 - i * 0.045) * 2.2);

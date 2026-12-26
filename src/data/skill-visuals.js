@@ -52,14 +52,14 @@ export const SKILL_VISUALS = {
   winterGround: { shape: 'winter', color: '132,168,255', accent: '240,248,255', life: 1.2, about: 'Tall spikes of ice break out of the ground.' },
 
   // Berserker: cold iron at first, then red
-  bigChop: { shape: 'cleave', color: '150,190,225', accent: '240,248,255', life: 0.5, about: 'The axe comes down like a gate, splinters fly.' },
-  wildSwing: { shape: 'swing', color: '95,175,215', accent: '225,245,255', life: 0.5, about: 'A ragged, rising arc with torn edges.' },
+  bigChop: { shape: 'cleave', color: '150,190,225', accent: '240,248,255', life: 0.5, about: 'Both axes come down like a gate, splinters fly.' },
+  wildSwing: { shape: 'swing', color: '95,175,215', accent: '225,245,255', life: 0.5, about: 'Two ragged arcs that fly apart, with torn edges.' },
   bloodFeast: { shape: 'feast', color: '196,30,78', accent: '255,200,190', life: 0.9, about: 'A low chop, and red drops fly back into the berserker.' },
   roar: { shape: 'roar', color: '236,212,165', accent: '255,250,232', life: 0.7, about: 'Rough rings of sound push everything back.' },
   leap: { shape: 'leap', color: '110,196,228', accent: '255,154,138', life: 0.6, about: 'A high jump, and the ground breaks where it ends.' },
   recklessBlow: { shape: 'reckless', color: '222,40,50', accent: '255,214,180', life: 0.65, about: 'A red wedge crashes down and cracks the ground.' },
   bloodOath: { shape: 'bloodOath', color: '200,16,40', accent: '255,140,110', life: 0.8, about: 'A sign of blood under the feet, and red fire that stays.' },
-  redStorm: { shape: 'storm', color: '205,44,66', accent: '255,186,140', life: 0.85, about: 'A red whirlwind with the axe flashing in it.' },
+  redStorm: { shape: 'storm', color: '205,44,66', accent: '255,186,140', life: 0.85, about: 'A red whirlwind with two axes flashing in it.' },
 
   // Witch: swamp green, plum and things that bubble
   thornSpit: { shape: 'thorn', color: '122,176,62', accent: '236,206,250', life: 0.4, about: 'A long thorn with a plum tip sticks in the monster.' },

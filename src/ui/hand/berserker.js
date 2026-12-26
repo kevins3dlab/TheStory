@@ -1,5 +1,5 @@
-// The berserker, drawn by hand: broad, wild and barefaced, with a mane, war paint and an axe as long as the body.
-// simple: a woodcutter's axe and a small fur. lantern: the skull of a beast with horns, and an axe that is hot inside.
+// The berserker, drawn by hand: broad, wild and barefaced, with a mane, war paint and an axe in each hand.
+// simple: two woodcutter's axes and a small fur. lantern: the skull of a beast with horns, and two axes that are hot inside.
 import { face } from './body.js';
 import { edge, gem, NIGHT, strips, TRIM } from './bits.js';
 import { dot, grooves, pits, rivet, shine, stitches, tufts } from './fine.js';
@@ -16,44 +16,17 @@ const HEAT = ['#4a0a0e', '#d4260e', '#ff6a1e', '#ffc860', '#fff8d8'];
 const PAINT = '#46bff0';
 const PAINT_DARK = '#123a5c';
 
-// ---------- The axes: held at (0, 0), pointing to the right, the edge looks down ----------
-const plainAxe = (p) => {
-  p.cel('M-17 -1.700 L48 -2.100 L48 2.100 L-17 1.700 Z', WOOD, { sh: 'M-18 .3 H50 V3 H-18 Z', inside: () => p.line('M-12 -3 L-10 3 M-8 -3 L-6 3 M7 -3 L9 3 M11 -3 L13 3', WOOD[0], 1) });
-  p.cel('M33 -2 L36 -12 L45 -9.500 L45 -2 Z', IRON, { sh: 'M41 -13 H47 V0 H38 Z', hi: 'M37 -9.500 L42 -8 L41.500 -6.500 L36.500 -7.500 Z' });
-  p.cel('M32 1 C32 9 27 15 19 18.500 C29 27.500 48 27.500 59 17.500 C52 14 48 9 47 1 Z', IRON, {
-    sh: 'M30 0 H49 L51 8 C44 12 36 12 29 9 Z', hi: 'M19 18.500 C30 25.500 47 25.500 59 17.500 L55 15.500 C46 21.500 32 21.500 23.500 16.500 Z', inside: () => p.line('M36 8 L38.500 13 M43 7.500 L42 11', IRON[1], 1),
-  });
-  p.cel('M31 -3.800 H48.500 V4.200 H31 Z', IRON, { sh: 'M30 .5 H50 V6 H30 Z', hi: 'M32.500 -2.800 H40 V-1.500 H32.500 Z' });
-  p.line('M35.500 -2.500 V3 M44 -2.500 V3', PAINT, 1.500);
-};
+// ---------- The axes: held at (0, 0), pointing to the right, the edge looks down, so a raised axe has it towards the enemy ----------
 const GRIP = ['#170c18', '#3c1a26', '#6c2c30', '#a04a3a', '#d88858'];
-const greatAxe = (p) => {
-  p.cel('M-21 -2 L54 -2.500 L54 2.500 L-21 2 Z', NIGHT, { sh: 'M-22 .3 H56 V4 H-22 Z', inside() { p.line('M14 -1.200 H31', NIGHT[4], 0.7); grooves(p, [[14, 0.4, 22, 1, 31, 0.2, 0.5]], NIGHT[0]); } });
-  p.cel('M-16 -2.700 H12 V2.700 H-16 Z', GRIP, { w: 0.9, sh: 'M-17 .5 H13 V4 H-17 Z', inside() { for (let x = -15; x < 13; x += 3.4) { p.line(`M${x} -3.500 L${x + 2.200} 3.500`, GRIP[0], 0.9); p.line(`M${x + 1} -2.400 L${x + 1.800} -.4`, GRIP[4], 0.6); } } }); // a grip of leather, wound around
-  for (const x of [-17, 12.500]) p.cel(`M${x} -3.400 H${x + 2.600} V3.400 H${x} Z`, TRIM, { w: 0.8, sh: `M${x - 1} .5 H${x + 4} V5 H${x - 1} Z` });
-  p.cel('M-20 -3 L-28 0 L-20 3 L-18 0 Z', IRON, { sh: 'M-29 .3 H-17 V4 H-29 Z', hi: 'M-25 -.6 L-20.500 -2.200 L-20 -.8 Z' });
-  // The small blade at the back.
-  p.cel('M35 -3 C35 -10 31 -15 23 -18.500 L33 -19.500 L35 -28 L42 -19.500 C49 -19 56 -21 62 -26 C61 -16 56 -9 54 -3 Z', NIGHT, { sh: 'M44 -30 L64 -28 V0 H41 Z', hi: 'M25 -18.300 L34 -18 L35.500 -25 L41 -17.500 C49 -16.500 56 -18.500 61 -23 L59 -18 C52 -14.500 44 -13.500 37 -15 Z',
-    inside() { p.line('M38 -12 C44 -10.500 50 -11 55 -13.500', TRIM[2], 0.9); p.line('M35.700 -24.500 L41.300 -17.200 C49 -16.200 56 -18.200 61 -22.700', '#d8e4ff', 0.6); grooves(p, [[44, -10, 45, -7, 44, -4, 0.6], [49, -10, 50, -7, 49, -4, 0.6]], NIGHT[0], NIGHT[4]); } });
-  // The big one: worn at the edge, with a golden line and signs, and hot inside.
-  p.cel('M33 2 C33 11 28 18 15 23.500 L26 25.500 L22 34 C27 36 32 36.900 37 37.100 L38.500 34.800 L40.500 37 C48 36.500 55 33.700 61 30 L61.300 27 L64 28 C67 25.600 70 23 73 20 L64 20.500 L68 12 C60 11.500 56 8 55 2 Z', NIGHT, {
-    sh: 'M31 0 H57 L60 10 C50 16 38 16 28 13 Z', deep: 'M31 0 H57 L57.500 5 C49 9.500 39 9.500 31.500 7 Z', hi: 'M15 23.500 L26 25.500 L22 34 C39 40 60 35 73 20 L64 20.500 L66 16.500 C55 26 42 29 31 28 L32 22 L22 21 Z',
-    inside() {
-      p.line('M23.500 33.200 C40 37.500 58 32.500 70.500 21', '#e6eeff', 0.9); // the sharp edge
-      p.line('M30 26.200 C41 27.600 54 24 64 15.500', TRIM[1], 1.500); p.line('M30 25.800 C41 27.200 54 23.600 64 15.100', TRIM[3], 0.7);
-      grooves(p, [[29, 30, 32, 31.500, 36, 31.300, 0.5], [44, 30.500, 48, 30.500, 52, 28.500, 0.5], [57, 26, 60, 24.500, 62.500, 22, 0.5]], NIGHT[2]);
-      shine(p, 45, 15, 15, '255,90,20', 0.55);
-      for (const [c, w] of [[HEAT[1], 3.2], [HEAT[2], 1.9], [HEAT[4], 0.7]]) p.line('M44 6 L42 13 L47 17 L44 23 M47 17 L55 18 L58 15 M42 13 L34 16 L32 19 M50 17.500 L51.500 12.500', c, w);
-      pits(p, [[37, 20, 0.7], [54, 13, 0.7], [39, 9, 0.6]], NIGHT[0], NIGHT[4]);
-    },
-  });
-  p.cel('M31 -5 H56 V5.200 H31 Z', IRON, { sh: 'M30 .6 H58 V7 H30 Z', hi: 'M33 -3.800 H50 V-2.400 H33 Z', inside() { p.line('M36.200 -6 V6 M50.800 -6 V6', IRON[1], 0.8); grooves(p, [[51.500, 3, 53, 1, 55, 2.500, 0.5]], IRON[1]); } });
-  for (const [x, y] of [[33.500, -2.700], [33.500, 3], [53.500, -2.700], [53.500, 3]]) rivet(p, x, y, 0.9, TRIM);
-  p.cel('M55 -4 L69 0 L55 4 Z', IRON, { sh: 'M54 .2 H70 L55 5 Z', hi: 'M56 -2.700 L64 -.6 L56 -.8 Z' });
-  gem(p, 43.5, 0, 6.500, 6, HEAT, 1); p.line('M40.500 -.5 L43.500 -4 L43.500 4', HEAT[4], 0.5);
+const plainAxe = (p) => {
+  p.cel('M-10 -1.700 L33 -2 L33 2 L-10 1.700 Z', WOOD, { sh: 'M-11 .3 H34 V3 H-11 Z', inside: () => grooves(p, [[8, -0.6, 13, -0.2, 18, -0.7, 0.5]], WOOD[0], WOOD[4]) });
+  p.cel('M-7 -2.400 H7 V2.400 H-7 Z', HIDE, { w: 0.8, inside() { for (let x = -6; x < 8; x += 3) p.line(`M${x} -3 L${x + 1.800} 3`, HIDE[0], 0.8); } });
+  p.cel('M20 -2 L22 -8.500 L29 -7 L30 -2 Z', IRON, { sh: 'M26 -10 H32 V0 H24 Z', hi: 'M22.500 -6.500 L26 -5.800 L25.500 -4.700 L22.200 -5.200 Z' });
+  p.cel('M18 1 C18 7 14 12 8 15 C16 22.500 32 22 41 13.500 C36 11 32.500 6 32 1 Z', IRON, { sh: 'M17 0 H33 L35 6 C29 9.500 22 9.500 16 7 Z', hi: 'M8 15 C17 21 31 20.500 41 13.500 L38 12 C31 17.500 19 17.500 12 13 Z', inside: () => grooves(p, [[21, 7, 22, 9.500, 21.500, 12, 0.6], [27, 6.500, 28, 9, 27, 11.500, 0.5], [30, 17, 32, 15, 33.500, 14.500, 0.4]], IRON[1], IRON[4]) });
+  p.cel('M17.500 -3.200 H32.500 V3.400 H17.500 Z', IRON, { sh: 'M16 .4 H34 V5 H16 Z', hi: 'M19 -2.300 H27 V-1.200 H19 Z' });
+  p.line('M20.500 -2.300 V2.500 M29.500 -2.300 V2.500', PAINT, 1.300);
 };
-// Short, for one hand.
-const hatchet = (p) => {
+const hotAxe = (p) => {
   p.cel('M-9 -1.700 L31 -2 L31 2 L-9 1.700 Z', NIGHT, { sh: 'M-10 .3 H32 V3 H-10 Z' });
   p.cel('M-7 -2.400 H7 V2.400 H-7 Z', GRIP, { w: 0.8, inside() { for (let x = -6; x < 8; x += 3) p.line(`M${x} -3 L${x + 1.800} 3`, GRIP[0], 0.8); } });
   p.cel('M-8.500 -2.600 L-13 0 L-8.500 2.600 Z', TRIM, { w: 0.8 });
@@ -64,9 +37,8 @@ const hatchet = (p) => {
 };
 // A charm on a cord always hangs straight down, whatever the axe does.
 const charm = (p) => { p.line('M0 0 C-1 3 1 5 0 8', TRIM[1], 1.200); p.fill(dot(0, 8.500, 1.700), PAINT_DARK); p.fill(dot(-0.2, 8.200, 1.100), PAINT); p.cel('M-1.800 10 C-1.500 14 -.5 17 1.500 19 C2.300 16 2.300 13 1.800 10 Z', BONE, { w: 0.8, sh: 'M.5 9 H4 V20 H1 Z' }); };
-// flip: the edge looks up, so it does not come near the head when the axe rests on the shoulder.
-const held = (draw, hangs = null) => (p, x, y, turn, flip) => {
-  p.at(x, y, turn, () => draw(p), 1, flip ? -1 : 1);
+const held = (draw, size, hangs = null) => (p, x, y, turn) => {
+  p.at(x, y, turn, () => draw(p), size);
   if (hangs !== null) p.at(x + Math.cos(turn) * hangs, y + Math.sin(turn) * hangs, 0, () => charm(p));
 };
 
@@ -143,28 +115,43 @@ function skull(p) { // the skull of a beast, worn like a hat: its teeth stand ov
 }
 
 // ---------- Poses ----------
-// Both hands on the axe: the near one high on the handle, the far one this much closer to its end.
-const grip = (x, y, turn, elbow, far) => ({ near: [elbow, [x, y], turn], far: [far, [x - Math.cos(turn) * 12, y - Math.sin(turn) * 12]], both: true });
-const poses = (rest) => ({
-  idle: { ...grip(-9, -20.500, rest, [-18, -19], [17, -16]), pull: 1 }, idle2: { ...grip(-9, -19.500, rest + 0.03, [-18, -18], [17, -15]), pull: 1 },
-  walk1: { ...grip(-10, -21, rest - 0.04, [-19, -20], [17, -17]), pull: 1 }, walk2: { ...grip(-9, -20.500, rest, [-18, -19], [17, -16]), pull: 1 }, walk3: { ...grip(-8, -20, rest + 0.04, [-17, -19], [17, -16]), pull: 1 }, walk4: { ...grip(-9, -20.500, rest, [-18, -19], [17, -16]), pull: 1 },
-  ready: grip(-16, -31, -2.52, [-22, -26], [8, -18]),
-  strike: { far: [[25, -15], [28.6, -19.5]], near: [[4, -12], [18, -16], -0.32], both: true }, hold: { far: [[24, -13], [26.7, -15.7]], near: [[2, -10], [16, -13], -0.24], both: true }, // both hands on the axe for the blow
-  cast: { far: [[21, -24], [25, -30]], near: [[-22, -32], [-26, -41], -2.25], pull: 1 }, fallen: { far: [[17, -14], [23, -6]], near: [[-15, -14], [-18, -11], -2.72] },
-});
+// An axe in each hand, so there is always one that can hit: a cut with the near one, a cut with the far one, or both at once.
+const both = (nx, ny, nt, fx, fy, ft, elbows = [[-18, -20], [19, -18]]) => ({ near: [elbows[0], [nx, ny], nt], far: [elbows[1], [fx, fy], ft] });
+const poses = {
+  idle: both(-19, -16, -2.42, 23, -17, -0.86), idle2: both(-19, -15, -2.38, 23, -16, -0.82),
+  walk1: both(-20, -18, -2.5, 24, -18, -0.9), walk2: both(-19, -16, -2.42, 23, -17, -0.86), walk3: both(-18, -14, -2.34, 21, -16, -0.8), walk4: both(-19, -16, -2.42, 23, -17, -0.86),
+  ready: both(-20, -36, -2.7, 22, -18, -0.7, [[-21, -28], [18, -18]]), // the near one goes back
+  strike: both(18, -17, -0.18, 14, -36, -1.5, [[4, -12], [22, -32]]), // and cuts, while the far one goes up
+  second: both(12, -9, 0.75, 27, -18, -0.05, [[2, -10], [22, -14]]), // the far one follows
+  hold: both(10, -8, 0.85, 26, -14, 0.25, [[1, -10], [22, -12]]),
+  over: both(-16, -42, -2.15, 17, -42, -1.35, [[-19, -34], [20, -34]]), // both high up
+  chop: both(16, -13, 0.12, 27, -17, -0.12, [[3, -12], [22, -14]]), // and down together
+  slam: both(14, -10, 0.62, 25, -13, 0.45, [[2, -12], [22, -12]]),
+  cross: both(15, -19, -0.3, -5, -15, -3.0, [[2, -11], [10, -10]]), // the arms cross in front of the chest
+  wide: both(-22, -25, 2.75, 26, -25, -0.32, [[-16, -20], [18, -20]]), // and fly apart
+  cast: both(-20, -19, 2.5, 24, -20, 0.35, [[-18, -26], [20, -26]]), // a roar with open arms
+  fallen: both(-18, -11, -2.72, 24, -7, 0.1, [[-15, -14], [17, -14]]),
+};
+const stance = {
+  second: { body: [10, 3], lean: 0.3, head: [1, 1, -0.16], back: [[1, -6], [-4, 0], 0.2], front: [[21, -10], [21, 0], 0], wind: 6, mood: 'shout' },
+  over: { body: [-1, -2], lean: -0.14, head: [0, 0, 0.02], back: [[-7, -8], [-9, 0], 0], front: [[9, -9], [9, 0], 0], wind: -2, mood: 'shout' },
+  chop: { body: [9, 4], lean: 0.36, head: [1, 1, -0.2], back: [[0, -6], [-5, 0], 0.2], front: [[21, -10], [21, 0], 0], wind: 6, mood: 'shout' },
+  cross: { body: [2, 2], lean: 0.12, head: [0, 1, -0.02], back: [[-6, -7], [-8, 0], 0], front: [[11, -8], [11, 0], 0], wind: 2, mood: 'shut' },
+  wide: { body: [5, 1], lean: 0.1, head: [0, 0, -0.08], back: [[-5, -7], [-10, 0], 0.1], front: [[16, -9], [16, 0], 0], wind: 6, mood: 'shout' },
+};
 
 export const simple = {
-  ...legs,
-  far: { sleeve: SKIN, hand: SKIN, cuff: wrap, w: ARM }, near: { sleeve: SKIN, hand: SKIN, cuff: wrap, w: ARM, weapon: held(plainAxe), shoulder: (p, x, y) => furShoulder(p, x, y, FUR) },
+  ...legs, stance, farOver: true,
+  far: { sleeve: SKIN, hand: SKIN, cuff: wrap, w: ARM, weapon: held(plainAxe, 1.12) }, near: { sleeve: SKIN, hand: SKIN, cuff: wrap, w: ARM, weapon: held(plainAxe, 1.12), shoulder: (p, x, y) => furShoulder(p, x, y, FUR) },
   back: (p, w) => backFur(p, w, FUR),
   torso(p) { chest(p, () => p.cel('M1 -20 h6 v6 h-6 Z', IRON, { sh: 'M0 -17 h8 v4 h-8 Z' })); ruff(p, FUR); },
   head(p, w, mood) { mane(p, w); visage(p, mood, 0); fringe(p, w); band(p); braid(p); },
-  poses: poses(-2.46),
+  poses,
 };
 export const lantern = {
-  ...legs, trousers: NIGHT, boot: NIGHT, top: DARK_FUR,
-  far: { sleeve: SKIN, hand: SKIN, cuff: guard, w: ARM },
-  near: { sleeve: SKIN, hand: SKIN, cuff: guard, w: ARM, weapon: held(greatAxe, 28), shoulder(p, x, y) {
+  ...legs, trousers: NIGHT, boot: NIGHT, top: DARK_FUR, stance, farOver: true,
+  far: { sleeve: SKIN, hand: SKIN, cuff: guard, w: ARM, weapon: held(hotAxe, 1.2) },
+  near: { sleeve: SKIN, hand: SKIN, cuff: guard, w: ARM, weapon: held(hotAxe, 1.2, 15), shoulder(p, x, y) {
     furShoulder(p, x, y, DARK_FUR);
     p.at(x, y, 0, () => { // iron jaws over the fur
       p.cel('M-9 1 L-19 -9 L-10 -8 L-11 -16 L-3 -9.500 C3 -10 7 -6 7.500 -1 L4 3 L2.500 -.5 L-.5 4 L-3 0 L-6 4.500 Z', NIGHT, { sh: 'M-20 -8 C-8 -5 0 -5 9 -3 V6 H-12 Z', hi: 'M-7 -6.500 C-4 -8.500 1 -8 3 -5.500 L-1 -5 Z', inside: () => grooves(p, [[-9, -7, -8, -4, -9, -1.500, 0.5], [2, -4, 3, -2.500, 2.500, -1, 0.5]], NIGHT[0], NIGHT[4]) });
@@ -179,11 +166,16 @@ export const lantern = {
     ruff(p, DARK_FUR);
   },
   head(p, w, mood) { mane(p, w); visage(p, mood, 1); fringe(p, w); skull(p); braid(p); },
-  poses: poses(-2.5),
+  poses,
 };
-export const axe = held(greatAxe);
-// Only for the sample: an axe in each hand.
-export const twin = { ...lantern, far: { ...lantern.far, weapon: held(hatchet) }, near: { ...lantern.near, weapon: held(hatchet, 14) }, farOver: true, poses: { ...lantern.poses,
-  idle: { far: [[19, -19], [23.5, -16], -0.55], near: [[-16, -20], [-17, -16], -2.2], pull: 1 },
-  ready: { far: [[14, -20], [18, -18], 0.2], near: [[-21, -32], [-22, -38], -2.2] },
-  strike: { far: [[4, -20], [8, -14], 2.6], near: [[4, -12], [18, -16], -0.2] } } };
+// For the icons: one axe, or two that cross.
+export const axe = held(hotAxe, 1.700);
+export const axes = (p) => { for (const side of [-1, 1]) p.at(side * -15, 26, 0, () => axe(p, 0, 0, -Math.PI * 0.29), side, 1); };
+
+// Every skill moves both axes: down together, crossed and torn apart, or all the way around. A normal attack is a quick one-two, every third one is a chop with both.
+const ONE_TWO = ['ready', 'strike', 'second'];
+export const MOVES = {
+  combo: [ONE_TWO, ONE_TWO, ['over', 'chop', 'chop']],
+  bigChop: ['over', 'chop', 'chop', 'hold'], wildSwing: ['cross', 'wide', 'wide', 'second'], bloodFeast: ['cross', 'wide', 'strike', 'second'], bloodOath: ['cross', 'wide', 'wide', 'second'],
+  recklessBlow: ['over', 'slam', 'slam', 'slam'], leap: ['ready', 'over', 'over', 'slam'], redStorm: ['cross', 'wide', 'wide', 'wide'], roar: ['cross', 'cast', 'cast', 'cast'],
+};

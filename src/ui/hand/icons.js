@@ -9,7 +9,7 @@ import { NEW_PICTURES } from './skills-new.js';
 import { LATE_PICTURES } from './skills-26.js';
 import { MONK_PICTURES } from './skills-monk.js';
 import { CHANTER_PICTURES } from './skills-chanter.js';
-import { axe } from './berserker.js';
+import { axe, axes } from './berserker.js';
 import { crossbow, iceBolt } from './hunter.js';
 import { crook } from './witch.js';
 import { paintHelper } from './helpers.js';
@@ -50,12 +50,12 @@ const PICTURES = {
   dark: [NIGHT, (c) => { burst(c, 24, 24, 27, 12, [NIGHT[2], NIGHT[1]], 0.2, 0.72, 1); blob(c, 24, 24, 16, 16, NIGHT[0]); slit(c, 24, 24, -0.9, 25, 5, NIGHT); twinkle(c, 15, 17, 4, NIGHT[1], NIGHT[3]); twinkle(c, 34, 32, 4, NIGHT[1], NIGHT[3]); petal(c, 13, 34, 1, 0.9, NIGHT[0], ROSE[2]); }],
 
   // berserker
-  cleave: [COLD, (c) => { trail(c, 16, 30, 28, -2.5, 0.4, 16, COLD); weapon(c, 'axe', 11, 38, -0.85, 0.52); }],
-  swing: [COLD, (c) => { trail(c, 22, 24, 23, 2.9, -0.5, 17, COLD, 0.8); weapon(c, 'axe', 12, 14, 0.35, 0.5); trail(c, 24, 22, 26, 1.9, -0.1, 5, COLD, 0.8); }],
-  feast: [BLOOD, (c) => { rays(c, [BLOOD[1], BLOOD[2]]); weapon(c, 'axe', 9, 41, -0.8, 0.52); drop(c, 12, 14, 5.500, 2.4, BLOOD); drop(c, 25, 9, 3.500, 2.6, BLOOD); plus(c, 36, 36, 8, LEAF[0], '#a8ffa0'); }],
+  cleave: [COLD, (c) => { trail(c, 16, 30, 28, -2.5, 0.4, 16, COLD); weapon(c, 'axe', 8, 30, -0.75, 0.42); weapon(c, 'axe', 14, 43, -0.75, 0.46); }],
+  swing: [COLD, (c) => { trail(c, 22, 24, 23, 2.9, -0.5, 17, COLD, 0.8); weapon(c, 'axe', 25, 26, 0.35, 0.42); weapon(c, 'axe', 21, 28, -2.6, 0.42); trail(c, 24, 22, 26, 1.9, -0.1, 5, COLD, 0.8); }],
+  feast: [BLOOD, (c) => { rays(c, [BLOOD[1], BLOOD[2]]); put(c, 24, 25, 0, 0.42, () => axes(pen(c, { lw: 1.5 }))); drop(c, 12, 14, 5.500, 2.4, BLOOD); drop(c, 25, 9, 3.500, 2.6, BLOOD); plus(c, 24, 39, 7, LEAF[0], '#a8ffa0'); }],
   roar: [BONE, (c) => { for (const [r, w] of [[23, 4], [16, 3.500]]) hoop(c, 24, 24, r, r * 0.94, w, BONE); poly(c, [[13, 14], [20, 11], [24, 13], [28, 11], [35, 14], [37, 26], [32, 36], [24, 39], [16, 36], [11, 26]], BLOOD[0]); poly(c, [[15.500, 16], [32.500, 16], [34, 26], [30, 33.500], [24, 36], [18, 33.500], [14, 26]], BLOOD[1]); blob(c, 24, 31, 6.500, 4.500, '#ff7a88'); for (const [x, s] of [[17, 1], [31, 1]]) poly(c, [[x - 3.500, 15], [x + 3.500, 15], [x, 26 * s]], '#ffffff'); for (const x of [19, 29]) poly(c, [[x - 2.500, 35], [x + 2.500, 35], [x, 27]], '#ffffff'); }],
-  reckless: [BLOOD, (c) => { burst(c, 24, 38, 27, 10, [BLOOD[1], BLOOD[2], BLOOD[3]], 0.2, 0.45, 0.9); stroke(c, [[4, 45], [14, 41], [24, 44], [33, 40], [45, 45]], BLOOD[0], 5); stroke(c, [[4, 45], [14, 41], [24, 44], [33, 40], [45, 45]], BLOOD[4], 1.600); weapon(c, 'axe', 20, 5, 1.3, 0.56); }],
-  storm: [BLOOD, (c) => { trail(c, 24, 14, 23, 0.2, 3.1, 13, BLOOD, 0.4); weapon(c, 'axe', 9, 22, -0.15, 0.5); trail(c, 24, 25, 18, 0.1, 2.9, 12, BLOOD, 0.4); trail(c, 24, 35, 13, 0.1, 2.9, 10, BLOOD, 0.4); }],
+  reckless: [BLOOD, (c) => { burst(c, 24, 38, 27, 10, [BLOOD[1], BLOOD[2], BLOOD[3]], 0.2, 0.45, 0.9); stroke(c, [[4, 45], [14, 41], [24, 44], [33, 40], [45, 45]], BLOOD[0], 5); stroke(c, [[4, 45], [14, 41], [24, 44], [33, 40], [45, 45]], BLOOD[4], 1.600); weapon(c, 'axe', 9, 6, 1.1, 0.46); weapon(c, 'axe', 22, 4, 1.1, 0.5); }],
+  storm: [BLOOD, (c) => { trail(c, 24, 14, 23, 0.2, 3.1, 13, BLOOD, 0.4); weapon(c, 'axe', 26, 22, 0.1, 0.4); weapon(c, 'axe', 21, 24, 3.24, 0.4); trail(c, 24, 25, 18, 0.1, 2.9, 12, BLOOD, 0.4); trail(c, 24, 35, 13, 0.1, 2.9, 10, BLOOD, 0.4); }],
   // hunter
   bolt: [STEEL, (c) => { rays(c, [STEEL[1], STEEL[2]], 34, 14); weapon(c, 'crossbow', 19, 29, -0.785, 0.5); put(c, 27, 21, 0, 0.62, () => iceBolt(pen(c, { lw: 1.5 }), 0, 0, -0.785)); }],
   trap: [ICE, (c) => { hoop(c, 24, 39, 19, 6, 3, ICE); for (const s of [-1, 1]) { poly(c, [[24, 38], [24 + s * 9, 38], [24 + s * 21, 20], [24 + s * 17, 6], [24 + s * 13, 13], [24 + s * 12, 7], [24 + s * 9, 16], [24 + s * 13, 24]], STEEL[0]); poly(c, [[24, 36], [24 + s * 8, 36], [24 + s * 18.500, 20], [24 + s * 16.500, 10.500], [24 + s * 13.500, 17], [24 + s * 11.500, 12], [24 + s * 10.800, 17], [24 + s * 15, 24]], STEEL[s < 0 ? 3 : 2]); } snowflake(c, 24, 25, 9, 0.52, ICE[0], '#ffffff', 2.200); }],
@@ -80,7 +80,7 @@ const ULT_PICTURES = {
   thousandShadows: [VIOLET, (c) => { rays(c, [VIOLET[1], VIOLET[2]]); for (let i = 0; i < 6; i++) slit(c, 24, 24, -0.75 + i * 0.52, 24, 3.6, VIOLET); burst(c, 24, 24, 12, 8, [VIOLET[2], VIOLET[4], '#ffffff'], 0.2, 0.34, 1); weapon(c, 'dagger', 12, 38, -0.785, 0.62); }],
   greatLantern: [FIRE, (c) => { for (const [x, h] of [[14, 24], [24, 32], [34, 24]]) put(c, x, 20, 0.35, 1, () => flame(c, 0, 0, h, 8, FIRE)); burst(c, 24, 28, 25, 10, [FIRE[1], FIRE[2], FIRE[3]], 0.2, 0.6, 1); put(c, 24, 28, 0.12, 1.25, () => lantern(c, 0, 0, 1)); }],
   moonfall: [LIME, (c) => { blob(c, 31, 16, 15, 15, '#1d5a34'); blob(c, 31, 16, 13.5, 13.5, '#a4e88a'); blob(c, 29.5, 14.5, 11.5, 11.5, '#e2ffc4'); blob(c, 34, 18, 3, 2.6, '#a4e88a'); blob(c, 27, 10, 2, 1.8, '#a4e88a'); for (const [x, y] of [[8, 33], [19, 43], [36, 45]]) put(c, x, y, 2, 0.72, () => dart(c, 0, 0, 0, 20, LIME, 14)); }],
-  bloodMoon: [CRIMSON, (c) => { blob(c, 24, 21, 20, 20, '#2c0612'); blob(c, 24, 21, 18.5, 18.5, '#b01e30'); blob(c, 22.5, 19.5, 16, 16, '#e04038'); blob(c, 31, 12, 3, 2.6, '#b01e30'); for (const [x, h] of [[7, 14], [17, 19], [31, 19], [41, 14]]) flame(c, x, 48, h, 6, BLOOD); weapon(c, 'axe', 17, 35, -0.95, 0.5); }],
+  bloodMoon: [CRIMSON, (c) => { blob(c, 24, 21, 20, 20, '#2c0612'); blob(c, 24, 21, 18.5, 18.5, '#b01e30'); blob(c, 22.5, 19.5, 16, 16, '#e04038'); blob(c, 31, 12, 3, 2.6, '#b01e30'); for (const [x, h] of [[7, 14], [17, 19], [31, 19], [41, 14]]) flame(c, x, 48, h, 6, BLOOD); put(c, 24, 26, 0, 0.44, () => axes(pen(c, { lw: 1.5 }))); }],
   frogRain: [VENOM, (c) => { cloud(c, [[8, 6, 9], [22, 4, 11], [37, 6, 10]], POND); for (const [x, y] of [[6, 26], [43, 25], [40, 42]]) drop(c, x, y, 3, Math.PI / 2, VENOM); put(c, 21, 43, -0.12, 0.92, () => paintHelper(c, 'toadling', 'strike')); }],
   greatBadger: [ICE, (c) => { rays(c, [ICE[1], ICE[2]]); for (const [x, h, l] of [[5, 26, -3], [43, 28, 3]]) spike(c, x, 48, h, 6, l, ICE); put(c, 13, 47, 0, 0.98, () => paintHelper(c, 'badger', 'idle')); snowflake(c, 9, 10, 6, 0.4, ICE[0], '#ffffff', 1.8); }],
 };
