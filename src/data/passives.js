@@ -34,7 +34,7 @@ export const PASSIVES = {
   openWounds: { cls: 'rogue', name: 'Open Wounds', level: 10, perSecond: 0.15, time: 10, wounds: 5, about: 'Critical hits make a monster bleed.' },
   shadowTwin: { cls: 'rogue', name: 'Shadow Twin', level: 14, share: 0.2, after: 0.25, solidShare: 0.65, about: 'A shadow repeats every hit. Smoke Cloak makes it solid.' },
   // Its numbers are the drain and healPerSecond of the berserker in classes.js.
-  bloodThirst: { cls: 'berserker', name: 'Blood Thirst', level: 1, feeds: 1.5, limit: 1.15, about: 'Dealing damage gives HP back, and more of it from bleeding monsters.' },
+  bloodThirst: { cls: 'berserker', name: 'Blood Thirst', level: 1, feeds: 1.5, limit: 1.2, about: 'Dealing damage gives HP back, and more of it from bleeding monsters.' },
   redHarvest: { cls: 'berserker', name: 'Red Harvest', level: 14, power: 2, boss: 5, reach: 120, spread: 0.5, tenth: 0.1, about: 'A bleeding monster that falls bursts and makes the ones beside it bleed. A boss bursts again and again.' },
   huntingTogether: { cls: 'hunter', name: 'Hunting Together', level: 1, more: 0.4, time: 6, heal: 0.03, petHeal: 0.06, about: 'Burr the badger is always there. A bolt on a monster that Burr has bitten does more damage and heals them both.' },
   slowVenom: { cls: 'witch', name: 'Slow Venom', level: 1, perSecond: 0.1, most: 10, time: 10, spread: 0.5, to: 2, reach: 150, faster: 1.5, sip: 0.008, about: 'Hits by the witch and her helpers add poison. It jumps on when a monster falls. Bites of her helpers heal her a little.' },

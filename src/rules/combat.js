@@ -111,7 +111,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => lasting({ ...progress.heroes[cls], cls })),
     bench: Object.keys(progress.heroes).filter((cls) => !progress.lineup.includes(cls)).map((cls) => lasting({ ...progress.heroes[cls], cls })),
-    monsters: [], helpers: [], traps: [], fields: [], bursts: [], answers: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
+    monsters: [], helpers: [], traps: [], fields: [], bursts: [], harvests: [], answers: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
     fans: [], voices: [], ...noChant(), // the Chanter: fans in the air, critical hits that will be heard again, and rules/chant.js
     ulting: null, light: null, // the ultimate that goes on and the light after one, see rules/ultimates.js
   };
@@ -159,6 +159,7 @@ function resetPositions(game) {
   game.helpers = [];
   game.traps = [];
   game.fields = [];
+  game.harvests = []; // bleeding monsters that burst, see Red Harvest
   game.bursts = []; // shields of light that are gone and still have to burst
   game.answers = []; // of Counter Stance, which still have to land
   Object.assign(game, { fans: [], voices: [], ...noChant() });
@@ -436,6 +437,7 @@ export function step(game, dt) {
   trapsWait(game, dt);
   fieldsWork(game, dt);
   shieldsBurst(game);
+  harvestsLand(game);
   answersLand(game);
   fansFly(game, dt);
   voicesSound(game, dt);
@@ -1737,9 +1739,11 @@ function voicesSound(game, dt) {
 // Also when the rogue has fallen. Nobody is healed by it. A monster that falls to it is cleared like any other.
 function bleeds(game, monster, dt) {
   if (monster.hp <= 0) return;
+  const { wounds } = monster;
   const lost = bleed(monster, dt);
   if (!lost) return;
   loses(monster, lost);
+  if (monster.hp <= 0) monster.wounds = wounds; // it did fall while bleeding, also to the very last drop
   emit(game, { type: 'damage', monster: monster.id, amount: Math.round(lost), x: monster.x, bleed: true });
   earns(game, 'rogue', 'bleed');
 }
@@ -1767,19 +1771,24 @@ function poisonJumps(game, fallen) {
 }
 
 // Red Harvest: a bleeding monster bursts, hurts everybody close by and leaves a wound on them. On a boss it hurts the boss too. It heals nobody.
-// Whoever falls to it bursts in the next step, so this never runs in circles.
+// It lands in the next moment in which monsters can fall, like the shields of light. So nobody it beats hits back, and one after the other bursts.
 function harvest(game, monster) {
   const hero = monster.wounds.length ? standing(game).find((h) => passive(h, 'redHarvest')) : null;
   if (!hero) return;
-  const { power, boss, reach, spread } = PASSIVES.redHarvest;
-  const { x, wounds: [deepest] } = monster;
+  const { power, boss } = PASSIVES.redHarvest;
   const damage = heroStats(hero).atk * rageOf(hero).power * (1 + chantBonus(game).more) * (monster.boss ? boss : power);
-  emit(game, { type: 'harvest', hero: hero.cls, monster: monster.id, x, radius: reach });
-  for (const m of alive(game, x, reach)) {
-    const through = getsThrough(m, damage);
-    loses(m, through);
-    if (m !== monster) openWound(m, deepest.perSecond / PASSIVES.openWounds.perSecond, spread);
-    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, harvest: true });
+  game.harvests.push({ hero: hero.cls, id: monster.id, x: monster.x, damage, deepest: monster.wounds[0].perSecond });
+}
+function harvestsLand(game) {
+  const { reach, spread } = PASSIVES.redHarvest;
+  for (const { hero, id, x, damage, deepest } of game.harvests.splice(0)) {
+    emit(game, { type: 'harvest', hero, monster: id, x, radius: reach });
+    for (const m of alive(game, x, reach)) {
+      const through = getsThrough(m, damage);
+      loses(m, through);
+      if (m.id !== id) openWound(m, deepest / PASSIVES.openWounds.perSecond, spread);
+      emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, harvest: true });
+    }
   }
 }
 

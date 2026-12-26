@@ -115,7 +115,7 @@ test('the burst leaves half of the deepest wound, and nothing happens without a 
     openWound(monsters[0], 400);
     change({ hero, monsters });
     monsters[0].hp = 0;
-    return [harvests(run(game, DT)).length, monsters[1].wounds.length];
+    return [harvests(run(game, 3 * DT)).length, monsters[1].wounds.length];
   };
   assert.deepEqual(fall({}), [1, 1]);
   assert.deepEqual(fall({ level: redHarvest.level - 1 }), [0, 0]);
@@ -124,7 +124,7 @@ test('the burst leaves half of the deepest wound, and nothing happens without a 
   const { game, monsters } = alone('berserker', { at: [40, 90] });
   openWound(monsters[0], 1000);
   monsters[0].hp = 0;
-  run(game, DT);
+  run(game, 3 * DT);
   near(monsters[1].wounds[0].perSecond, 1000 * openWounds.perSecond * redHarvest.spread);
 });
 
@@ -132,8 +132,22 @@ test('a bleeding boss bursts once for each tenth of its HP, and healing it does 
   const { game, monsters: [boss] } = alone('berserker', { kinds: ['oldStump'], friends: true });
   assert.ok(boss.boss);
   openWound(boss, 1e-3);
-  const after = (part) => { boss.hp = boss.maxHp * part; return harvests(run(game, DT)).length; };
+  const after = (part) => { boss.hp = boss.maxHp * part; return harvests(run(game, 2 * DT)).length; };
   assert.deepEqual([after(1), after(0.95), after(0.89), after(0.885), after(0.95), after(0.88), after(0.79), after(0.42)], [0, 0, 1, 0, 0, 0, 1, 1]);
+});
+
+test('whoever falls to a burst does not hit back, and the last drop of a wound also counts', () => {
+  const { game, hero, monsters } = alone('berserker', { at: [40, 60] });
+  openWound(monsters[0], 1000);
+  monsters[0].hp = 0;
+  Object.assign(monsters[1], { hp: 1, atk: 100, attackIn: DT * 1.5, stunFor: 0, touch: 200, reach: 200 });
+  const before = hero.hp;
+  assert.equal(harvests(run(game, 5 * DT)).length, 2);
+  assert.ok(hero.hp >= before && !game.monsters.length);
+  const { game: other, monsters: [m] } = alone('berserker');
+  openWound(m, 100);
+  m.hp = 100 * openWounds.perSecond * (openWounds.time - 0.5);
+  assert.equal(harvests(run(other, openWounds.time + 1)).length, 1);
 });
 
 test('the cards say it with the real numbers', () => {
