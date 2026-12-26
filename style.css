@@ -203,7 +203,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 #hero-bring { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
 #hero-about { color: var(--soft); font-size: .95rem; }
 #hero-tabs { display: flex; gap: 4px; margin: 14px 0; border-bottom: 2px solid var(--line); }
-#hero-tabs button { min-width: min(6rem, 30%); border-bottom: 0; border-radius: 8px 8px 0 0; background: none; }
+#hero-tabs button { flex: 0 1 7rem; min-width: 0; padding-inline: 2px; font-size: clamp(0.78rem, 3.9vw, 1rem); border-bottom: 0; border-radius: 8px 8px 0 0; background: none; }
 #hero-tabs [aria-selected="true"] { background: var(--amber); border-color: var(--amber); color: var(--night); font-weight: bold; }
 .skill-icon { flex: none; width: 36px; height: 36px; border-radius: 6px; }
 .grow { flex: 1; min-width: 0; }

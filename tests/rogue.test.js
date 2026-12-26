@@ -326,8 +326,8 @@ test('the page of a hero: only the open tab is built, and the strong hit is not 
   assert.ok(/Skill bar/.test(innerHTML) && !/class="worn"/.test(innerHTML));
   assert.ok(/Warm Glow/.test(innerHTML) && !/Ember Toss/.test(innerHTML));
   assert.equal([...innerHTML.matchAll(/<li class="skill/g)].length, 6);
-  assert.deepEqual(['gear', 'skills', 'passives'].map((id) => part(`tab-${id}`).attributes['aria-selected']), ['false', 'true', 'false']);
-  assert.equal([...part('hero-tabs').innerHTML.matchAll(/role="tab"/g)].length, 3, 'no empty tabs');
+  assert.deepEqual(['gear', 'skills', 'ultimates', 'passives'].map((id) => part(`tab-${id}`).attributes['aria-selected']), ['false', 'true', 'false', 'false']);
+  assert.equal([...part('hero-tabs').innerHTML.matchAll(/role="tab"/g)].length, 4, 'no empty tabs');
   open('fighter');
   assert.match(part('hero-tab').innerHTML, /Shield Bump/, 'the same tab for the next hero');
 });

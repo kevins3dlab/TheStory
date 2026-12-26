@@ -26,6 +26,7 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 **Rules for skills** (agreed with the owner, 2026-12-25), so new players do not get lost:
 - 7 skills for each hero is the limit, 4 places on the bar. More choice comes from gear and passives.
 - One class at a time, never several at once.
+- **Later: several ultimates and passives for each hero to choose from** (owner, 2026-12-25). Each has its own tab on the page of a hero, so there is room. This is where builds come from, not from more skills.
 - The game fills empty places on the bar by itself, and Auto plays them. Nobody has to study anything at the start. Choosing well only matters later, when the bosses get harder.
 
 Everything else keeps its place in the list below.

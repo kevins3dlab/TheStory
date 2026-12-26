@@ -10,7 +10,7 @@ import { bagFull, betterFor } from '../rules/gear.js';
 import { heroStats } from '../rules/levels.js';
 import { everyone } from '../rules/heroes.js';
 import { hasPassive, passivesOf } from '../rules/passives.js';
-import { ultimateOf, ultimateOfClass } from '../rules/ultimates.js';
+import { ultimateOf } from '../rules/ultimates.js';
 import { canUse, placeInLineup, skillsOf } from '../rules/team.js';
 import { createSteady } from './steady.js';
 import { drawPortrait } from './fight.js';
@@ -40,14 +40,14 @@ const FILLS = {
   witch: 'Faster for the witch: poison at work.',
   hunter: 'Faster for the hunter: traps that close, and the bites of Burr.',
 };
-function ultimateCard(hero) {
-  const id = ultimateOfClass(hero.cls);
-  if (!id) return '';
+function ultimateCard(hero, id) {
   const { name, level, about } = ULTIMATES[id];
-  const learned = !!ultimateOf(hero);
-  return `<h4>Ultimate</h4><ul class="passives"><li class="skill${learned ? '' : ' locked'}"><canvas class="skill-icon" data-ultimate="${id}" aria-hidden="true"></canvas>
-    <div class="grow"><strong>${name}</strong><p>${about}</p><p>Fills up while you fight, with every skill and every beaten monster. ${FILLS[hero.cls]} Knocking a boss down or stopping its big moment fills it for the whole squad.</p><p class="when">${learned ? 'It has its own button in the fight.' : `Learned at level ${level}.`}</p></div></li></ul><h4>Passives</h4>`;
+  const learned = ultimateOf(hero) === id;
+  return `<li class="skill${learned ? '' : ' locked'}"><canvas class="skill-icon" data-ultimate="${id}" aria-hidden="true"></canvas>
+    <div class="grow"><strong>${name}</strong><p>${about}</p><p>Fills up while you fight, with every skill and every beaten monster. ${FILLS[hero.cls]} Knocking a boss down or stopping its big moment fills it for the whole squad.</p><p class="when">${learned ? 'It has its own button in the fight.' : `Learned at level ${level}.`}</p></div></li>`;
 }
+
+const ultimatesOf = (cls) => Object.keys(ULTIMATES).filter((id) => ULTIMATES[id].cls === cls); // one for now, more may come
 
 // What each passive does, with its real numbers.
 const BURR = HELPERS.badger;
@@ -98,9 +98,15 @@ export const TABS = {
       </div>`;
     },
   },
+  ultimates: {
+    name: 'Ultimates',
+    key: (game, hero) => [ultimateOf(hero)],
+    html: (game, hero) => `<ul class="passives">${ultimatesOf(hero.cls).map((id) => ultimateCard(hero, id)).join('')}</ul>
+      <p class="hint">The biggest moment of a hero. It has its own bar and takes no place on the skill bar.</p>`,
+  },
   passives: {
-    name: 'Powers',
-    key: (game, hero) => [ultimateOf(hero), ...passivesOf(hero.cls).filter((id) => hasPassive(hero, id))],
+    name: 'Passives',
+    key: (game, hero) => [...passivesOf(hero.cls).filter((id) => hasPassive(hero, id))],
     html(game, hero) {
       const one = (id) => {
         const { name, level } = PASSIVES[id];
@@ -108,7 +114,7 @@ export const TABS = {
         return `<li class="skill${learned ? '' : ' locked'}"><canvas class="skill-icon" data-passive="${id}" aria-hidden="true"></canvas>
           <div class="grow"><strong>${name}</strong><p>${PASSIVE_WORDS[id](PASSIVES[id], heroStats(hero))}</p><p class="when">${learned ? 'Always on.' : `Learned at level ${level}.`}</p></div></li>`;
       };
-      return `${ultimateCard(hero)}<ul class="passives">${passivesOf(hero.cls).map(one).join('')}</ul>
+      return `<ul class="passives">${passivesOf(hero.cls).map(one).join('')}</ul>
         <p class="hint">A passive works by itself and takes no place on the skill bar.</p>`;
     },
   },

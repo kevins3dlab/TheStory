@@ -6,7 +6,8 @@ All names and numbers are first guesses. Measuring decides.
 
 ## Who this is
 - Joins after 3-5, so there is somebody new in the third area too. Whoever is past it gets the monk right away.
-- Close up, with a long staff. Wide trousers, wrapped arms, a string of big wooden beads, deep teal and white. Calm face, very fast hands.
+- **Fights with bare fists** (wish of the owner, 2026-12-25): fast punches and kicks, close up. No staff. The first look has wrapped fists, the Lantern gear two big gauntlets that glow.
+- Wide trousers, a long braid, a string of big wooden beads, deep teal and white. Calm face, very fast hands.
 - **Not a second rogue.** The rogue lives from lucky hits on one monster. The monk hits many times and decides who may stand.
 
 ## Passive: Off Balance
@@ -18,12 +19,12 @@ All names and numbers are first guesses. Measuring decides.
 | Skill | From level | What it does |
 |---|---|---|
 | Rising Palm | 1 | Throws one monster into the air. 2 rings. |
-| Staff Sweep | 6 | Trips a group. 1 ring each. |
+| Low Sweep | 6 | A low kick all around trips a group. 1 ring each. |
 | Flowing Step | 12 | Runs through the monsters to the furthest one, dodges everything for a moment, and comes back. |
 | Echo Palm | 16 | One blow, and its echo runs on through everybody behind. The more rings a monster has, the harder it hits. |
 | Deep Breath | 20 | Heals the monk and whoever is most hurt, a little each. |
 | Still Water | 26 | Stands calm for 3 seconds: every hit on the monk is turned aside and answered with a blow and a ring. |
-| Falling Mountain | 30 | The staff comes down on a whole group. Everybody with 3 rings or more topples at once. |
+| Falling Mountain | 30 | The fist goes into the ground, and rocks rise under a whole group. Everybody with 3 rings or more topples at once. |
 
 Strong hit: **Bead Strike**, a hard blow with a ring at once.
 
