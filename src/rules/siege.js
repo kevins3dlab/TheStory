@@ -18,7 +18,7 @@ const { step: STEP } = SIEGE;
 const NEARLY = 1e-9; // adding up many small steps is never exact
 const MAX_EVENTS = 600;
 const SPOTS = [[0, 0], [1, 0.3], [-1, 0.3], [0.5, -0.9], [-0.5, -0.9]]; // where each one of a group stands around the tap
-const HERO_SPOTS = [[0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]; // to the middle of the land and to the side
+const HERO_SPOTS = [[0.4, 1.1], [0.4, -1.1], [-0.6, 3], [-0.6, -3]]; // to the middle of the land and to the side: a wide row, so each can be seen
 const SETTLE = 1.2; // seconds
 const CROWD = 1.6; // how far a fighter in the second row reaches at a wall
 const PARTS = [0.66, 0.33]; // a building cracks when its HP pass these
@@ -54,7 +54,7 @@ export function newSiege({ camp, heroes, army, seed }) {
       ...thing(`b${i}`, x, y, toughness(kind, level)), kind, level, size: BUILDINGS.find((b) => b.id === kind).size, cd: 0, aim: null,
     })),
     walls: camp.walls.map(([x, y], i) => thing(`w${i}`, x, y, toughness('wall', wallLevel(camp)))),
-    waiting: { ...Object.fromEntries(Object.keys(WARRIORS).map((kind) => [kind, Math.ceil((army[kind] ?? 0) / SIEGE.group)])), heroes: heroes.length ? 1 : 0 },
+    waiting: { ...Object.fromEntries(Object.keys(WARRIORS).map((kind) => [kind, Math.ceil((army[kind] ?? 0) / SIEGE.group)])), heroes: heroes.length },
     army: { ...army }, squad: heroes.map(({ cls, level, gear, skill }) => ({ cls, level, gear: structuredClone(gear), skill })),
   };
 }
@@ -92,19 +92,28 @@ const heroOf = (siege, cls) => siege.units.find((unit) => unit.cls === cls && !u
 export const mayDeploy = (siege, x, y) => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x <= LAND && y <= LAND
   && ![...siege.buildings, ...siege.walls].some((one) => farFrom(one, x, y) < SIEGE.free);
 
+// what: a kind of warrior for a group, the class of one hero, or 'heroes' for everybody of the squad who is not there yet.
+export const isWaiting = (siege, cls) => siege.squad.some((one) => one.cls === cls) && !siege.units.some((unit) => unit.cls === cls);
 export function deploy(siege, what, x, y) {
+  if (isWaiting(siege, what)) {
+    if (siege.over || !mayDeploy(siege, x, y)) return false;
+    siege.waiting.heroes--;
+    bringPet(siege, addUnit(siege, newHero(siege.squad.find((one) => one.cls === what)), x, y));
+    return did(siege, { do: 'deploy', what, x, y });
+  }
   if (siege.over || !Object.hasOwn(siege.waiting, what) || !siege.waiting[what] || !mayDeploy(siege, x, y)) return false;
-  siege.waiting[what]--;
   if (what === 'heroes') {
+    siege.waiting.heroes = 0;
     const [dx, dy] = [LAND / 2 - x, LAND / 2 - y];
     const long = Math.sqrt(dx * dx + dy * dy) || 1;
-    const front = [...siege.squad].sort((a, b) => !!CLASSES[a.cls].shot - !!CLASSES[b.cls].shot); // close-up heroes first
+    const front = siege.squad.filter(({ cls }) => isWaiting(siege, cls)).sort((a, b) => !!CLASSES[a.cls].shot - !!CLASSES[b.cls].shot); // close-up heroes first
     front.forEach((one, i) => {
       const [ahead, side] = HERO_SPOTS[i % HERO_SPOTS.length];
       const hero = addUnit(siege, newHero(one), x + (dx * ahead - dy * side) / long, y + (dy * ahead + dx * side) / long);
       bringPet(siege, hero);
     });
   } else {
+    siege.waiting[what]--;
     const sent = siege.units.filter((unit) => unit.kind === what && !unit.owner).length;
     for (const [sx, sy] of SPOTS.slice(0, siege.army[what] - sent)) addUnit(siege, newWarrior(what, siege.army.level ?? 1), x + sx, y + sy);
   }

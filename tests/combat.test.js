@@ -52,7 +52,11 @@ test('each class walks up to its own range, stops there and attacks', () => {
   }
 });
 
-test('heroes and camera never go backwards, in every line-up', () => {
+// A small step, only by a close-up hero, and only while somebody from further ahead in the line-up is up.
+const stepsAside = (game, h, before) => ['fighter', 'rogue', 'berserker', 'monk'].includes(h.cls) && before - h.x < 12
+  && game.heroes.slice(0, game.heroes.indexOf(h)).some((one) => !one.fallen && ['fighter', 'rogue', 'berserker', 'monk'].includes(one.cls));
+
+test('heroes and camera never go backwards, in every line-up, except to let a friend back in front', () => {
   for (const lineup of LINEUPS) {
     const game = newGame();
     changeLineup(game, lineup);
@@ -65,7 +69,7 @@ test('heroes and camera never go backwards, in every line-up', () => {
         assert.ok(game.camera >= before.camera, 'camera');
         for (const h of game.heroes) {
           if (events.includes(`revive ${h.cls}`)) revives++;
-          else assert.ok(h.x >= before[h.cls], `${h.cls} in ${lineup}`);
+          else if (!stepsAside(game, h, before[h.cls])) assert.ok(h.x >= before[h.cls], `${h.cls} in ${lineup}`);
         }
       }
       before = { camera: game.camera, ...Object.fromEntries(game.heroes.map((h) => [h.cls, h.x])) };
@@ -518,4 +522,20 @@ test('an arrow whose target is beaten flies on to the next monster, or ends quie
     assert.equal(second.hp < second.maxHp, neighbour);
     assert.equal(takeEvents(game).some((e) => e.type === 'impact'), neighbour);
   }
+});
+
+test('a close-up hero who gets up again takes the place in front, and the others go on hitting', () => {
+  const game = newGame();
+  changeLineup(game, ['fighter', 'rogue', 'mage', 'archer']);
+  const [fighter, rogue] = game.heroes;
+  const calm = () => { for (const m of game.monsters) Object.assign(m, { hp: 1e6, maxHp: 1e6 }); for (const h of game.heroes) if (!h.fallen) h.hp = maxHp(h); };
+  run(game, 15, calm);
+  Object.assign(fighter, { fallen: true, hp: 0, reviveIn: 8 });
+  run(game, 8, calm);
+  assert.ok(rogue.x > fighter.x || fighter.returning);
+  takeEvents(game);
+  run(game, 8, calm);
+  assert.ok(!fighter.fallen && fighter.x > rogue.x + 30, `fighter ${fighter.x}, rogue ${rogue.x}`);
+  const hits = takeEvents(game).filter((e) => e.type === 'attack').map((e) => e.hero);
+  assert.ok(hits.includes('fighter') && hits.includes('rogue'));
 });

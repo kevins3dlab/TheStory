@@ -115,6 +115,7 @@ Everything else keeps its place in the list below.
    - Mage: Lantern Circle leaves a lantern over each friend that catches one deadly hit.
    - Each also has to be worth it against a single boss.
    - **Rules for every skill of a future hero** (owner, 2026-12-25): it starts, feeds or sets off a chain, or changes what you want to do next. Damage or healing alone is not enough. It can be seen clearly in the fight. It works on one boss too. It fits the class, and it goes together with at least one other hero.
+   - Done 2026-12-25: every hero can go into a raid at a place of their own, and the team for raids is chosen apart from the squad of the stages.
 25. **Raid items** (owner, 2026-12-25): a row of things to throw into a raid on the kingdom map, next to the groups and the skills. Bit by bit, with our own names and look. First ideas:
    - A healing lantern: put it down, and everybody in its light is healed.
    - A war horn: everybody near it is faster and hits harder for a while.

@@ -1,4 +1,5 @@
 // The words for the raids on camps, shared by their page and the kingdom. No rules in here.
+import { CLASSES } from '../data/classes.js';
 import { CAMPS, SIEGE_AGAIN, SIEGE_OPENS } from '../data/siege.js';
 import { campOf } from '../rules/siege-progress.js';
 import { stageName } from '../rules/stages.js';
@@ -24,8 +25,10 @@ export function giftWords({ kingdom: { sieges } }, id) {
 }
 
 export function groupWords(what, waiting) {
-  const left = Object.values(waiting).reduce((sum, n) => sum + n, 0);
-  return `${what === 'heroes' ? 'The squad goes in' : `${MANY[what]} go in`}. ${left ? `${left} ${left === 1 ? 'group' : 'groups'} left.` : 'Everybody is in the fight.'}`;
+  const { heroes, ...groups } = waiting;
+  const left = Object.values(groups).reduce((sum, n) => sum + n, 0);
+  const still = [left && `${left} ${left === 1 ? 'group' : 'groups'}`, heroes && `${heroes} ${heroes === 1 ? 'hero' : 'heroes'}`].filter(Boolean).join(' and ');
+  return `${what === 'heroes' ? 'The squad goes in' : CLASSES[what] ? `${CLASSES[what].name} goes in` : `${MANY[what]} go in`}. ${still ? `${still} left.` : 'Everybody is in the fight.'}`;
 }
 
 export const endWords = ({ why, lanterns }) => ({

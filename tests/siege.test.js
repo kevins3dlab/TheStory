@@ -50,7 +50,7 @@ test('every camp fits on the land, has one hall, and its groups can only go down
 
 test('groups: five warriors for each tap, all heroes at once, and only on free land', () => {
   const siege = start({ squad: ['fighter', 'mage'], army: { militia: 7, slinger: 5, level: 1 } });
-  assert.deepEqual(siege.waiting, { militia: 2, slinger: 1, heroes: 1 });
+  assert.deepEqual(siege.waiting, { militia: 2, slinger: 1, heroes: 2 });
   for (const [x, y] of [[12, 12], [9.5, 12], [-1, 3], [3, 25], [NaN, 3], ['3', 3]]) assert.equal(deploy(siege, 'militia', x, y), false);
   assert.equal(deploy(siege, 'dragon', 2, 2), false);
   assert.equal(deploy(siege, 'constructor', 2, 2), false);
@@ -63,6 +63,24 @@ test('groups: five warriors for each tap, all heroes at once, and only on free l
   assert.deepEqual(siege.units.slice(7).map((unit) => unit.cls), ['fighter', 'mage']);
   assert.ok(siege.units.every(({ x, y }) => x >= 0 && y >= 0 && x < LAND && y < LAND));
   assert.equal(siege.log.length, 3);
+});
+
+test('heroes can go in one by one, each at a place of their own, and all at once in a wide row', () => {
+  const squad = ['fighter', 'rogue', 'mage', 'hunter'];
+  const siege = start({ squad });
+  assert.ok(deploy(siege, 'mage', 2, 2));
+  assert.deepEqual([siege.waiting.heroes, siege.units.length, siege.units[0].x, siege.units[0].y], [3, 1, 2, 2]);
+  assert.equal(deploy(siege, 'mage', 2, 2), false, 'only once');
+  assert.equal(deploy(siege, 'witch', 2, 2), false, 'not in this squad');
+  assert.equal(deploy(siege, 'rogue', 12, 12), false, 'not into the camp');
+  assert.ok(deploy(siege, 'heroes', 2, 12));
+  assert.equal(siege.waiting.heroes, 0);
+  const row = siege.units.filter((unit) => unit.cls);
+  assert.deepEqual(row.map((unit) => unit.cls).sort(), [...squad].sort());
+  for (const a of row) for (const b of row) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 1.8, `${a.cls} and ${b.cls}`);
+  assert.equal(deploy(siege, 'heroes', 2, 12), false);
+  stepSiege(siege, 3);
+  assert.deepEqual(replay({ camp: small(), heroes: siege.squad, army: siege.army, seed: 1, log: siege.log }).log.slice(0, 2), siege.log.slice(0, 2));
 });
 
 test('a stronger Lantern Hall makes stronger warriors', () => {

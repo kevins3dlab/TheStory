@@ -630,7 +630,11 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 #siege-squad li { display: grid; grid-template-columns: repeat(2, minmax(0, 52px)); justify-content: center; gap: 4px; padding: 5px 4px; border-radius: 9px; background: var(--deep); }
 #siege-squad strong { grid-column: 1 / -1; overflow: hidden; font-size: .85rem; line-height: 1.2; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 #siege-squad .meter { grid-column: 1 / -1; height: 7px; margin: 0 0 2px; }
-#siege-squad .away, #siege-squad .down { opacity: .5; }
+#siege-squad .down { opacity: .5; }
+#siege-squad .away .siege-skill, #siege-squad .away .siege-ult, #siege-squad .away .meter { opacity: .5; }
+#siege-squad li:not(.away) .siege-send, #siege-squad .away strong { display: none; }
+#siege-squad .siege-send { grid-column: 1 / -1; height: 30px; margin: -3px 0; font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
+#siege-squad .siege-send[aria-pressed="true"] { outline: 2px solid var(--amber); }
 #siege-squad button { position: relative; height: 46px; min-height: 0; padding: 0; overflow: hidden; border-radius: 8px; touch-action: manipulation; }
 #siege-squad canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 #siege-squad button i { position: absolute; inset: 0; pointer-events: none; }
@@ -657,6 +661,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
   #siege-squad { grid-column: 2; gap: 3px; }
   #siege-squad strong { font-size: .72rem; }
   #siege-squad button { height: 36px; }
+  #siege-squad .siege-send { font-size: .68rem; border-width: 2px; }
   #siege-foot { grid-column: 2; align-self: start; }
   #siege-foot button { flex: 1; min-width: 0; padding: 4px; font-size: .85rem; }
   #siege-page { padding-block: 6px; }

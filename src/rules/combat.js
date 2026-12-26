@@ -57,6 +57,8 @@ export const MAX_DT = 0.1;
 export const MAX_EVENTS = 200;
 const GAP = 55; // space between heroes while walking
 const BEHIND = 46; // close-up heroes stand this far behind each other, so nobody and no HP bar is hidden
+const ROOM = 70; // from this near the one who comes back is let through
+const STEP_BACK = 110;
 const LEAD = 200; // where the front hero sits, measured from the left screen edge
 const OFFSCREEN = 30; // how far outside the left edge a revived hero starts
 const SPAWN_AHEAD = 800; // past the right edge of the widest screen
@@ -488,8 +490,20 @@ export function rangeIn(row, { cls }) {
   return shot ? range : range + BEHIND * Math.max(0, row.filter((h) => !CLASSES[h.cls].shot).findIndex((h) => h.cls === cls));
 }
 
-// Whoever is still on the way back lines up behind the others, because nobody makes room by stepping back.
-const rangeOf = (game, hero) => rangeIn(standing(game).sort((a, b) => a.returning - b.returning), hero);
+const rangeOf = (game, hero) => rangeIn(standing(game), hero);
+
+// Somebody who stands further ahead in the line-up is back. Close-up heroes behind that place step aside, or the one who came back would
+// stay in the last row and never be hit again, and Stand Firm, rage and Counter Stance live from that.
+function makesRoom(game, hero, dt) {
+  if (CLASSES[hero.cls].shot || hero.leapt || hero.returning || hero.storm || inUltimate(game, hero)) return;
+  const close = standing(game).filter((h) => !CLASSES[h.cls].shot);
+  const ahead = close[close.indexOf(hero) - 1];
+  if (!ahead) return void (hero.yields = false);
+  if ((ahead.returning || ahead.yields) && ahead.x > hero.x - ROOM && ahead.x > game.camera + OFFSCREEN) hero.yields = true;
+  const target = targetOf(game, hero);
+  if (!target || hero.x <= ahead.x - BEHIND || hero.x <= game.camera + OFFSCREEN) hero.yields = false;
+  if (hero.yields && target.x - hero.x < rangeOf(game, hero) - 6) hero.x -= STEP_BACK * dt;
+}
 
 const targetOf = (game, hero) => {
   // A returning hero steps fully onto the screen before stopping to fight.
@@ -519,6 +533,7 @@ function moveHeroes(game, dt) {
 
     const onlyBehind = game.monsters.length > 0 && game.monsters.every((m) => m.x < hero.x);
     hero.moving = !targetOf(game, hero) && (entering || !onlyBehind);
+    makesRoom(game, hero, dt);
     if (!hero.moving) continue;
     // Ahead of your place: stroll. Behind it: hurry. Never backwards.
     const pace = Math.min(1.6, Math.max(fighting ? 1 : 0.5, 1 + behind / 80));
@@ -1751,7 +1766,7 @@ function checkFalls(game) {
     if (hero.hp <= 0 && inUltimate(game, hero)) hero.hp = 1;
     if (hero.hp > 0 || refusesToFall(game, hero)) continue;
     hero.ult.wanted = 0;
-    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, moving: false, guardFor: 0, counterFor: 0, flyFor: 0, shield: null, wanted: [], ...noPairs() });
+    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, yields: false, moving: false, guardFor: 0, counterFor: 0, flyFor: 0, shield: null, wanted: [], ...noPairs() });
     // Arrows already flying still land, but a fallen hero cannot let go of any more.
     game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0 || shot.had);
     emit(game, { type: 'fall', hero: hero.cls, x: hero.x });

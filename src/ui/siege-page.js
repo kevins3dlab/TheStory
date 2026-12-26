@@ -6,7 +6,7 @@ import { lookAt } from '../data/looks.js';
 import { CAMPS, SIEGE_OPENS } from '../data/siege.js';
 import { SKILLS } from '../data/skills.js';
 import { ULTIMATES } from '../data/ultimates.js';
-import { deploy, leave, mayDeploy, setAuto, stepSiege, takeSiegeEvents, useSkill, useUltimate } from '../rules/siege.js';
+import { deploy, isWaiting, leave, mayDeploy, setAuto, stepSiege, takeSiegeEvents, useSkill, useUltimate } from '../rules/siege.js';
 import { campOf, isCampOpen } from '../rules/siege-progress.js';
 import { everyone } from '../rules/everyone.js';
 import { siegeSquad } from '../rules/siege-reward.js';
@@ -110,28 +110,30 @@ export function createSiegePage({ onSquad = () => {}, onStart, onPay, onBack }) 
     plates = {};
     $('siege-squad').replaceChildren(...[...siege.squad].reverse().map(({ cls, level, skill }) => {
       const el = document.createElement('li'), ult = ultimateOf({ cls, level });
-      el.innerHTML = `<strong>${CLASSES[cls].name}</strong><span class="meter"><i></i></span>
+      el.innerHTML = `<button type="button" class="siege-send" data-send="${cls}" aria-pressed="false">${CLASSES[cls].name}</button><strong>${CLASSES[cls].name}</strong><span class="meter"><i></i></span>
         <button type="button" class="siege-skill" data-use="${cls}" aria-label="${skill ? SKILLS[skill].name : 'No skill'}" title="${skill ? SKILLS[skill].name : ''}" ${skill ? '' : 'disabled'}><canvas aria-hidden="true"></canvas><i></i></button><button type="button" class="siege-ult" data-ult="${cls}" ${ult ? `aria-label="${ULTIMATES[ult].name}, ultimate" title="${ULTIMATES[ult].name}"` : 'disabled aria-label="No ultimate yet"'}><canvas aria-hidden="true"></canvas><i></i></button>`;
       const [one, two] = [el.querySelector('.siege-skill'), el.querySelector('.siege-ult')];
       if (skill) keepDrawn(one.querySelector('canvas'), (c) => drawSkillIcon(c, skill));
       if (ult) keepDrawn(two.querySelector('canvas'), (c) => drawUltIcon(c, ult));
-      plates[cls] = { el, fill: el.querySelector('.meter i'), meter: el.querySelector('.meter'), skill: one, ult: two, looks: '' };
+      plates[cls] = { el, fill: el.querySelector('.meter i'), meter: el.querySelector('.meter'), skill: one, ult: two, send: el.querySelector('.siege-send'), looks: '' };
       return el;
     }));
   }
 
   function showPlates() {
     for (const cls of Object.keys(plates)) {
-      const { el, fill, meter, skill, ult } = plates[cls], unit = siege.units.find((one) => one.cls === cls);
+      const { el, fill, meter, skill, ult, send } = plates[cls], unit = siege.units.find((one) => one.cls === cls);
       const hp = unit ? unit.hp / unit.maxHp : 1;
       const left = unit ? unit.skill.left / unit.skill.all : 0, charge = unit?.ult.charge ?? 0;
-      const looks = `${hp.toFixed(3)} ${left.toFixed(2)} ${charge.toFixed(2)} ${unit?.down} ${!!unit}`;
+      const looks = `${hp.toFixed(3)} ${left.toFixed(2)} ${charge.toFixed(2)} ${unit?.down} ${!!unit} ${group === cls} ${!!siege.over}`;
       if (looks === plates[cls].looks) continue;
       plates[cls].looks = looks;
       fill.style.transform = `scaleX(${hp})`;
       meter.classList.toggle('low', hp < 0.35);
       el.classList.toggle('down', !!unit?.down);
       el.classList.toggle('away', !unit);
+      send.setAttribute('aria-pressed', String(group === cls));
+      send.disabled = !!unit || !!siege.over;
       skill.style.setProperty('--left', left.toFixed(2));
       skill.classList.toggle('ready', !!unit && !unit.down && left <= 0);
       ult.style.setProperty('--full', charge.toFixed(2));
@@ -140,13 +142,13 @@ export function createSiegePage({ onSquad = () => {}, onStart, onPay, onBack }) 
   }
 
   function showGroups() {
-    if (!siege.waiting[group]) group = (!siege.over && GROUPS.find((one) => siege.waiting[one])) || null;
+    if (!siege.waiting[group] && !isWaiting(siege, group)) group = (!siege.over && GROUPS.find((one) => siege.waiting[one])) || null;
     for (const one of GROUPS) {
       const button = $(`siege-put-${one}`), n = siege.waiting[one];
       button.disabled = !n || !!siege.over;
       const pressed = String(one === group);
       if (button.dataset.pressed !== pressed) button.setAttribute('aria-pressed', button.dataset.pressed = pressed);
-      setText($(`siege-left-${one}`), one === 'heroes' ? (n ? 'ready' : 'in the fight') : `${n} left`);
+      setText($(`siege-left-${one}`), one === 'heroes' ? (n === siege.squad.length ? 'all at once' : n ? `${n} left` : 'in the fight') : `${n} left`);
     }
   }
 
@@ -172,7 +174,9 @@ export function createSiegePage({ onSquad = () => {}, onStart, onPay, onBack }) 
     const what = group;
     const onLand = (n) => Math.min(LAND - 0.4, Math.max(0.4, n)); // a tap into the woods means the edge of the land
     if (!deploy(siege, what, onLand(x), onLand(y))) return say('Too close. Tap outside the red ground.');
-    showGroups();
+    // The next hero is ready at once, so the four can go in with four taps.
+    if (Object.hasOwn(plates, what)) group = siege.squad.find(({ cls }) => isWaiting(siege, cls))?.cls ?? null;
+    showGroups(); showPlates();
     say(groupWords(what, siege.waiting));
   }
 
@@ -204,6 +208,7 @@ export function createSiegePage({ onSquad = () => {}, onStart, onPay, onBack }) 
   $('siege-squad').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button || !siege) return;
+    if (button.dataset.send) { group = button.dataset.send; showGroups(); showPlates(); say(`${CLASSES[group].name}: tap where they go in.`); }
     if (button.dataset.use) useSkill(siege, button.dataset.use);
     if (button.dataset.ult) useUltimate(siege, button.dataset.ult);
   });
