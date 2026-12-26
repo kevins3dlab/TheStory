@@ -123,6 +123,12 @@ Everything else keeps its place in the list below.
    - A powder keg: breaks walls.
    - A smoke jar: towers do not see who is inside.
    - A limited number for each raid, chosen before it starts. A building in the kingdom could make and improve them. Later also for raiding friends, so they have to be counted by the server.
+26. **Info cards** (owner, 2026-12-25): what a skill or an item does, right where you see it, without going into a menu. Does not need the download version.
+   - PC: rest the mouse on it. Phone and tablet: press and hold. Keyboard: when it is chosen. A short tap still uses the skill.
+   - Skills, strong hits, ultimates and passives: picture, name, what it does, seconds to wait, real damage with the gear and level of now.
+   - Items: picture, name, rarity, stats, better or worse than what is worn. Ready for bonus lines later.
+   - Then: effects on monsters (cracks, bleeding, poison), warriors, raid items and buildings.
+   - Our own look, one card for the whole game.
 
 ## Why effects, gear and dungeons matter
 Leveling is the only way forward today, and that gets boring (owner, 2026-12-24). A player should always have several things to build on: hero level, passives, better gear, gear levels, the right bonus lines, and the materials for them.
