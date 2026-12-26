@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAX_STAGE } from '../src/data/monsters.js';
 import { MAX_LEVEL, expNeeded } from '../src/rules/levels.js';
-import { noGear, putInBag } from '../src/rules/gear.js';
+import { OVER, noGear, putInBag } from '../src/rules/gear.js';
 import { freshProgress } from '../src/rules/team.js';
 import { newGame, progressOf, step } from '../src/rules/combat.js';
 import { sanitise } from '../src/save.js';
@@ -96,7 +96,7 @@ test('bad items are dropped, misplaced ones go to the bag, and cleaning twice ch
   assert.deepEqual([clean.heroes.fighter.gear.weapon.id, clean.heroes.fighter.gear.hat, clean.heroes.mage.gear.weapon], [20, null, null]);
   assert.equal(clean.nextItem, 24, 'above every number in use');
   assert.deepEqual(sanitise(clean), clean);
-  assert.equal(sanitise({ bag: Array.from({ length: 5000 }, (_, i) => item(i + 1)) }).bag.length, 80, 'never more than the biggest bag');
+  assert.equal(sanitise({ bag: Array.from({ length: 5000 }, (_, i) => item(i + 1)) }).bag.length, 80 + OVER, 'never more than the biggest bag and the gifts');
   for (const bag of [null, 'x', {}, 5]) assert.deepEqual(sanitise({ bag, heroes: { mage: { gear: bag } } }).bag, []);
 });
 
@@ -112,5 +112,5 @@ test('item numbers stay unique whatever the save says, and a huge bag never thro
     assert.deepEqual(sanitise(again), again);
   }
   const huge = sanitise({ bag: Array.from({ length: 300_000 }, (_, i) => hat(i + 1)) });
-  assert.deepEqual([huge.bag.length, huge.nextItem], [80, 81]);
+  assert.deepEqual([huge.bag.length, huge.nextItem], [80 + OVER, 81 + OVER]);
 });

@@ -8,7 +8,7 @@ import { MAX_STAGE } from '../src/data/monsters.js';
 import { changeGear, changeLineup, newGame, progressOf, spawnFight, step, takeEvents } from '../src/rules/combat.js';
 import { EXTRA, MAIN } from './kit.js';
 import { callChest } from '../src/rules/chest.js';
-import { betterFor, isWeaker, noGear, putInBag, rollDrop, rollPrize, takeOff, wear, wearBest } from '../src/rules/gear.js';
+import { OVER, betterFor, isWeaker, noGear, putInBag, rollDrop, rollPrize, takeOff, wear, wearBest } from '../src/rules/gear.js';
 import { everyone, shareExp } from '../src/rules/heroes.js';
 import { MAX_LEVEL, expNeeded, monsterExp } from '../src/rules/levels.js';
 import { equip, freshHero, freshProgress, setManual, unequip, unlockSkills } from '../src/rules/team.js';
@@ -109,7 +109,7 @@ test('whoever has to be earned comes to the bench: one level under the weakest i
   const ids = [...game.bag, ...everyone(game).flatMap((h) => Object.values(h.gear))].filter(Boolean).map((i) => i.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(Math.max(...ids) < game.nextItem);
-  assert.equal(game.bag.length, BAG_SIZE, 'no room in the bag is needed');
+  assert.equal(game.bag.length, BAG_SIZE + 1, 'no room in the bag is needed, not for the first clear either');
 });
 
 test('once and only once: not on 2-2, not on a second clear, not after a reload', () => {
@@ -398,8 +398,8 @@ test('a hero whose stage is not cleared is taken out, the gear goes to the bag, 
   assert.deepEqual([Object.keys(clean.heroes), clean.lineup, clean.bag.map((i) => i.id)], [[...START, 'witch', 'hunter'], START, [1, 5, 6]]);
   assert.deepEqual([clean.heroes.fighter.level, clean.heroes.mage.gear.hat.id], [9, 7]);
   assert.deepEqual(sanitise(copy(clean)), clean);
-  const packed = sanitise({ ...freshProgress(), stage: 4, heroes, bag: Array.from({ length: BAG_SIZE }, (_, i) => item(i + 10)) });
-  assert.equal(packed.bag.length, BAG_SIZE);
+  const packed = sanitise({ ...freshProgress(), stage: 4, heroes, bag: Array.from({ length: BAG_SIZE + OVER }, (_, i) => item(i + 10)) });
+  assert.equal(packed.bag.length, BAG_SIZE + OVER);
   assert.ok(packed.bag.every((i) => i.id >= 10), 'the bag itself comes first');
   assert.deepEqual(classes(newGame(clean).bench), ['witch', 'hunter']);
 });

@@ -6,7 +6,7 @@ import { ACCESSORIES, GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
 import { CLASSES, SQUAD, STARTING_LINEUP } from './data/classes.js';
 import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
-import { FILTERS, canWear, noGear, slotsFor, tierAt } from './rules/gear.js';
+import { FILTERS, OVER, canWear, noGear, slotsFor, tierAt } from './rules/gear.js';
 import { cleanGlow, cleanLines, cleanTurns, familyOf, isArmor, isFamily, ownFamily, packItem, unpackItem, withLines } from './rules/gear-lines.js';
 import { RAIDS, REWARD } from './data/raids.js';
 import { LANTERNS, OIL } from './data/kindle.js';
@@ -247,7 +247,7 @@ function cleanGear(raw, out) {
     }
   }
   const bag = (Array.isArray(raw.bag) ? raw.bag : []).map((item) => clean(item)).filter(Boolean);
-  out.bag = [...bag, ...misplaced].slice(0, bagSize(out));
+  out.bag = [...bag, ...misplaced].slice(0, bagSize(out) + OVER);
   const kept = [...out.bag, ...Object.values(out.heroes).flatMap((hero) => Object.values(hero.gear))].filter(Boolean);
   for (const item of kept) withAllLines(item, came.get(item.id));
   let next = kept.reduce((top, item) => Math.max(top, item.id), 0) + 1;

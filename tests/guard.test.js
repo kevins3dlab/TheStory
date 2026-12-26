@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { START, judge } from '../server/guard.js';
 import { CLASSES } from '../src/data/classes.js';
 import { typeFor } from './kit.js';
-import { GEAR_SLOTS } from '../src/data/gear.js';
+import { GEAR, GEAR_SLOTS } from '../src/data/gear.js';
 import { CAMPS } from '../src/data/siege.js';
 import { callChest } from '../src/rules/chest.js';
 import { changeGear, enterStage, newGame, progressOf, step, takeEvents } from '../src/rules/combat.js';
@@ -137,14 +137,16 @@ test('several workers: honest upgrades at once pass, but not for free, too fast,
 });
 
 test('an upgrade started with the shorter times of version 27, just before the update, passes once', () => {
-  const before = sanitise({ ...best(20), gold: 5e6 }, T0);
+  const old = structuredClone({ ...best(20), gold: 5e6 });
+  for (const { gear } of Object.values(old.heroes)) for (const slot of Object.keys(gear)) if (GEAR[gear[slot]?.type]?.accessory) gear[slot] = null; // there were none then
+  const before = sanitise(old, T0, 27);
   for (const id of WORKING) before.kingdom.levels[id] = 4;
   Object.assign(before.kingdom.levels, { hall: 5, store: 5 });
   Object.assign(before.kingdom.stock, { wood: 15000, stone: 15000 });
   const game = newGame(structuredClone(before));
   assert.ok(startUpgrade(game, 'yard', T0));
   game.kingdom.works[0].until = T0 + 3 * 3600_000; // it was 3 hours, now it is 10
-  const problem = (version, now = T0 + 60_000) => judge(before, sanitise(progressOf(game), now, version), null, T0, now, version).problem;
+  const problem = (version, now = T0 + 60_000) => judge(before, sanitise(progressOf(game), now), null, T0, now, version).problem;
   assert.deepEqual([problem(27), problem(28)], [null, 'built too fast']);
   runKingdom(game.kingdom, 0, T0 + 3 * 3600_000);
   assert.deepEqual([problem(27, T0 + 3 * 3600_000), problem(27)], [null, 'built too fast'], 'also when it is ready, but not before');

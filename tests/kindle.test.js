@@ -12,7 +12,7 @@ import { canPay, itemOf } from '../src/rules/reroll.js';
 import { freshProgress } from '../src/rules/team.js';
 import { cleanItem, packed, sanitise } from '../src/save.js';
 import { judge } from '../server/guard.js';
-import { kindlePanel } from '../src/ui/kindle-panel.js';
+import { kindleNeed } from '../src/ui/kindle-panel.js';
 import { nameOf } from '../src/ui/gear-parts.js';
 
 const dice = (seed = 7) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -56,7 +56,7 @@ test('ten lanterns make the own number 40% stronger and leave the lines alone, a
   assert.equal(valueOf(full, full.lines[0]), valueOf(plain, plain.lines[0]));
   assert.equal(nameOf(full), 'Epic Iron Sword +10');
   assert.deepEqual([helpsToKindle(make('shoes', 8, 'legendary')), helpsToKindle(make('shoes', 3))], [false, true]);
-  assert.match(kindlePanel(rich(), make('shoes', 8, 'legendary')), /at its limit/);
+  assert.match(kindleNeed(rich(), make('shoes', 8, 'legendary')).html, /at its limit/);
 });
 
 test('lanterns stay on their item: a new find starts dark, and half comes back from dismantling', () => {
@@ -160,4 +160,32 @@ test('clearing a stage gives lamp oil, and the cheat check wants every lantern p
   const free = (p) => { Object.assign(p, structuredClone(start)); p.bag[0].lit = 10; };
   assert.match(judged(free, spent), /oil.*gold/);
   assert.match(judged((p) => { Object.assign(p, structuredClone(start)); delete p.bag[1].lit; }), /lantern went out/);
+});
+
+test('the first clear of a stage gives one accessory, also with a full bag, and only once', () => {
+  const start = sanitise({ ...freshProgress(), stage: 5, cleared: 4, fight: 9, repeat: true, nextItem: 1e4 });
+  for (const hero of Object.values(start.heroes)) hero.level = 40;
+  for (let id = 1; id <= 40; id++) start.bag.push(make('hat', 1, 'rare', { id }));
+  const game = newGame(start, dice(2)), gifts = [];
+  for (let i = 0; i < 6000 && game.cleared < 5; i++) {
+    step(game, 0.1);
+    for (const event of takeEvents(game)) if (event.type === 'drop' && GEAR[event.item.type].accessory) gifts.push(event.left);
+  }
+  assert.deepEqual([game.cleared, gifts, game.bag.length], [5, [false], 41]);
+  assert.equal(sanitise(JSON.parse(JSON.stringify(progressOf(game)))).bag.length, 41, 'loading keeps it');
+  assert.equal(putInBag(game, make('hat', 1)), null, 'but nothing else fits');
+});
+
+test('the first save after the update passes the cheat check, also with finds from while the server was away', () => {
+  const old = JSON.parse(JSON.stringify({ ...freshProgress(), stage: 25, cleared: 24, gold: 1000, nextItem: 100 })), T = Date.UTC(2026, 0, 1);
+  for (const hero of Object.values(old.heroes)) hero.level = 30;
+  const server = sanitise(structuredClone(old), NaN, 29);
+  for (const finds of [0, 1, 3, 30]) {
+    const mine = structuredClone(old);
+    for (let i = 0; i < finds; i++) mine.bag.push(make('hat', 5, 'rare', { id: mine.nextItem++ }));
+    const after = sanitise(mine, NaN, 29);
+    assert.equal(judge(server, after, null, T, T + 180_000, 29).problem, null, `${finds} finds`);
+    after.cleared = 30;
+    assert.match(judge(server, after, null, T, T + 1000, 29).problem, /stages/);
+  }
 });

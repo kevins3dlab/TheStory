@@ -8,7 +8,7 @@ import { isSpecial } from '../rules/gear-lines.js';
 import { everyone } from '../rules/heroes.js';
 import { canPay, hasLines, chancesOf, itemOf, mostHits, priceOf, rankUpOf, turnsOf } from '../rules/reroll.js';
 import { litOf, withLight } from '../rules/kindle.js';
-import { kindlePanel } from './kindle-panel.js';
+import { kindleNeed, kindlePanel } from './kindle-panel.js';
 import { drawGearIcons, effectOf, exact, howMuch, iconOf, lineWords, nameOf } from './gear-parts.js';
 
 const $ = (id) => document.getElementById(id);
@@ -200,7 +200,14 @@ export function createRerollPage({ onReroll, onTake, onKindle, onBack }) {
     $('kindle-box').hidden = !lanterns;
     $('reroll-say').classList.toggle('unseen', lanterns);
     if ($('reroll-say').textContent !== words) $('reroll-say').textContent = words;
-    if (lanterns) return put($('kindle-box'), kindlePanel(game, item, flare, words));
+    if (lanterns) {
+      const { can, look, html } = kindleNeed(game, item, words);
+      put($('kindle-box'), kindlePanel(item, flare));
+      put($('kindle-need'), html);
+      $('kindle-need').className = look;
+      if ($('kindle-go')) $('kindle-go').disabled = !can;
+      return;
+    }
     if (!hasLines(item)) {
       for (const part of ['reroll-lines', 'reroll-do', 'reroll-auto', 'reroll-chances', 'reroll-up']) $(part).hidden = true;
       $('kindle-box').hidden = false;

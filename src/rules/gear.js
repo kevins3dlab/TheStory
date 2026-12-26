@@ -1,5 +1,6 @@
 // Gear rules: what drops, who may wear it, and what happens in the bag.
 // An item is { id, type, tier, rank, lines, glow }, and armor also has a family, see gear-lines.js. A "state" here only needs heroes, bench, bag, nextItem, gold, dust and kingdom, so a running game fits.
+import { MAX_STAGE } from '../data/monsters.js';
 import { ACCESSORIES, BENCH_WEAPON, DROP_CHANCE, GEAR, GEAR_SLOTS, RANKS, STAGES_PER_TIER, TIERS } from '../data/gear.js';
 import { LANTERNS } from '../data/kindle.js';
 import { STARTING_LINEUP } from '../data/classes.js';
@@ -88,8 +89,10 @@ export function rollPrize(tier, odds, random, joined, squad = joined) {
 export const bagFull = (state) => state.bag.length >= bagSize(state);
 
 // Every item gets a number of its own, and numbers are never used again. Returns the item, or null if the bag is full.
-export function putInBag(state, drop) {
-  if (bagFull(state)) return null;
+// always: gifts come once, so they go in anyway. There are at most OVER of them, and a save keeps that many more, see save.js.
+export const OVER = MAX_STAGE;
+export function putInBag(state, drop, always = false) {
+  if (bagFull(state) && !always) return null;
   const item = { id: state.nextItem++, ...drop };
   state.bag.push(item);
   return item;

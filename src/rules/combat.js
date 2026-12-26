@@ -2088,11 +2088,12 @@ function clearDefeated(game) {
 // The item goes in the bag. Nobody puts it on by themselves. With a full bag it stays on the road.
 function dropFrom(game, monster, more) {
   leave(game, rollDrop(game.stage, monster.boss, game.random, joinedOf(game), squadOf(game), more), monster);
-  if (monster.boss) leave(game, rollAccessory(game.stage, game.random, joinedOf(game), squadOf(game), game.stage > game.cleared), monster);
+  if (monster.boss && game.stage <= game.cleared) leave(game, rollAccessory(game.stage, game.random, joinedOf(game), squadOf(game)), monster);
 }
-function leave(game, drop, monster) {
+// always: also with a full bag, which then holds one more.
+function leave(game, drop, monster, always = false) {
   if (drop && isUnwanted(game, drop)) emit(game, { type: 'melt', item: drop, ...melt(game, drop), x: monster.x });
-  else if (drop) emit(game, { type: 'drop', item: drop, left: !putInBag(game, drop), x: monster.x });
+  else if (drop) emit(game, { type: 'drop', item: drop, left: !putInBag(game, drop, always), x: monster.x });
 }
 
 // Heroes on the bench gain levels and skills quietly: they are not in the fight, and the news is about the fight.
@@ -2158,7 +2159,10 @@ function winStage(game) {
   const time = roundTime(game.clock);
   const newBest = time !== null && !(game.best[stage] <= time);
   if (newBest) game.best[stage] = time;
+  const first = stage > game.cleared;
   game.cleared = Math.max(game.cleared, stage);
+  // Only now, so it comes once, also if the squad falls to the helpers of the boss.
+  if (first) leave(game, rollAccessory(stage, game.random, joinedOf(game), squadOf(game), true), { x: Math.max(...game.heroes.map((h) => h.x)) + 60 }, true);
   game.wipes = 0;
   game.oil += OIL.boss;
   freshStart(game);

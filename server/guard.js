@@ -7,6 +7,7 @@ import { BUNDLE, WORKERS } from '../src/data/kingdom.js';
 import { RAIDS, REWARD } from '../src/data/raids.js';
 import { mostExp } from '../src/rules/chest.js';
 import { goldFor, tierAt } from '../src/rules/gear.js';
+import { GEAR } from '../src/data/gear.js';
 import { OIL } from '../src/data/kindle.js';
 import { packItem } from '../src/rules/gear-lines.js';
 import { costBetween, lightBack, litOf } from '../src/rules/kindle.js';
@@ -146,14 +147,24 @@ function lanterns(old, have) {
   return cost;
 }
 
-// was and after: progress that sanitise made. budget: from the save before, or null. since: when that was saved, now: the time, in milliseconds.
+// Before 30 there were no accessories, so all in such a save are the gift that sanitise just gave. The browser may have found something since that save,
+// and then its gift has other numbers. So the gift counts as new here, not as what was there.
+function withoutGifts(was) {
+  const gear = (worn) => Object.fromEntries(Object.entries(worn).map(([slot, item]) => [slot, item && GEAR[item.type].accessory ? null : item]));
+  const heroes = Object.fromEntries(Object.entries(was.heroes).map(([cls, hero]) => [cls, { ...hero, gear: gear(hero.gear) }]));
+  const gifts = itemsOf(was).length - itemsOf({ bag: was.bag, heroes }).length;
+  return { ...was, heroes, nextItem: was.nextItem - gifts };
+}
+
+// last (was) and after: progress that sanitise made. budget: from the save before, or null. since: when that was saved, now: the time, in milliseconds.
 // Gives back { budget, problem }. problem: null, or a few words for the owner about what cannot be true.
 // version: of the save before. Before 28 upgrades took less time, some only 0.3 of what they take now, and one of those may have been started
 // just before the update. Before 27 there were no bonus lines. Then the page may have given an item other lines than the server did, because an
 // old piece of armor takes the family of whoever wears it. So only what it was already counts.
 // isSigned(item): whether a reroll of the server made it, see rolls.js.
-export function judge(was, after, budget, since, now, version = SAVE_VERSION, isSigned = () => true) {
+export function judge(last, after, budget, since, now, version = SAVE_VERSION, isSigned = () => true) {
   const older = version < 27;
+  const was = version < 30 ? withoutGifts(last) : last;
   const sign = ({ id, type, tier, family }) => JSON.stringify(older ? [id, type, tier] : [id, type, tier, family]); // what a reroll never changes
   // Somebody who started fresh has less than before. Then everything counts from the beginning.
   // Then their items have the same numbers as other ones before.
@@ -195,7 +206,7 @@ export function judge(was, after, budget, since, now, version = SAVE_VERSION, is
   const prizes = fresh.filter(({ tier }) => tier > tierAt(open));
   if (prizes.length > raids.prizes || prizes.some(({ tier }) => tier > raids.tier)) problems.push('an item is too good');
   const finds = after.nextItem - before.nextItem;
-  spend('finds', finds);
+  spend('finds', finds - (version < 30 ? have.filter(({ type }) => GEAR[type].accessory).length : 0));
   spend('legends', fresh.filter(({ rank }) => rank === 'legendary').length);
 
   const rolled = rerolls(have.map((is) => ({ is, was: old.get(is.id) })), older, isSigned);

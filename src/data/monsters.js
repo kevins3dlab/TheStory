@@ -83,7 +83,7 @@ export const MORE_HP = [{ after: 10, boss: 1.03, small: 1.18, beside: 1.03 }, { 
 export const LINES_PAY = [
   { after: 1, hp: 1.08, small: 1.08, bossAtk: 1 }, { after: 4, hp: 1.18, small: 1.18, bossAtk: 1.04 }, { after: 7, hp: 1.27, small: 1.2, bossAtk: 1.04 },
   { after: 10, hp: 1.43, small: 1.32, bossAtk: 1.1 }, { after: 14, hp: 1.68, small: 1.45, bossAtk: 1.12 }, { after: 19, hp: 1.8, small: 1.5, bossAtk: 1.25 }, { after: 20, hp: 2.35, small: 2.4, bossAtk: 1.6 },
-  { after: 23, hp: 2.35, small: 3.2, bossAtk: 1.6 }, { after: 26, hp: 2.5, small: 4.1, bossAtk: 1.78 },
+  { after: 23, hp: 2.35, small: 3.1, bossAtk: 1.6 }, { after: 26, hp: 2.5, small: 3.2, bossAtk: 1.78 },
 ];
 // How many times its attack in bosses.js the boss of each stage has. A script found these with all 35 squads: at the level of the boss (below), in gear
 // of the stage before, about half of the tries are won. The first four are easier on purpose. So the numbers go up and down with the tricks, but how hard the bosses are only goes up.

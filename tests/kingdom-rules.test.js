@@ -7,7 +7,7 @@ import { createGearActions } from '../src/gear-actions.js';
 import { BAG_SIZE } from '../src/data/gear.js';
 import { BUILDINGS, WORKERS } from '../src/data/kingdom.js';
 import { newGame, progressOf, step, takeEvents } from '../src/rules/combat.js';
-import { bagFull, putInBag } from '../src/rules/gear.js';
+import { OVER, bagFull, putInBag } from '../src/rules/gear.js';
 import { WORKING, bagSize, buildingOf, campHolds, collect, freeWorkers, freshKingdom, hireHurdle, hireWorker, hurdle, mendLayout, move, nextOf, readyToUpgrade, runKingdom, startLayout, startLevel, startUpgrade, storeHolds, takeBundle, worksOf } from '../src/rules/kingdom.js';
 import { freshProgress } from '../src/rules/team.js';
 import { withLines } from '../src/rules/gear-lines.js';
@@ -222,7 +222,7 @@ test('a tampered or damaged kingdom is repaired part by part, and no item is los
   // The number of the hall is gone. The Storehouse keeps its level, so 80 items stay 80.
   const saved = clean(at({ hall: 'x', store: 5 }), { bag: hats(80), nextItem: 81 });
   assert.deepEqual([saved.kingdom.levels.hall, saved.bag.length], [5, 80]);
-  assert.equal(clean(at({}), { bag: hats(80) }).bag.length, 40);
+  assert.equal(clean(at({}), { bag: hats(80) }).bag.length, 40 + OVER);
   for (const id of ['forge', 'constructor', 'store', 7]) assert.equal(clean(at({}, { works: [{ id, until: NOW }] })).kingdom.works.length, 0, String(id));
   assert.equal(clean(at({ hall: 5 }, { works: [{ id: 'hall', until: NOW }] })).kingdom.works.length, 0, 'there is no level 6');
 });
@@ -267,5 +267,5 @@ test('a Storehouse level that cannot be read never costs items', () => {
   }
   for (const kingdom of [undefined, null, 'x', []]) assert.equal(sanitise({ ...good, kingdom }, 0).bag.length, 80);
   // A level that can be read counts.
-  assert.equal(sanitise({ ...good, kingdom: { ...good.kingdom, levels: { ...good.kingdom.levels, store: 2 } } }, 0).bag.length, 50);
+  assert.equal(sanitise({ ...good, kingdom: { ...good.kingdom, levels: { ...good.kingdom.levels, store: 2 } } }, 0).bag.length, 50 + OVER);
 });

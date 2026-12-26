@@ -212,8 +212,9 @@ Players should know why they play a stage and what they can get there.
 - **The map says it:** choosing a stage shows the reward for the first clear, the tier, the chances of the ranks, the gold, and what drops more often.
 
 ## The Guide (owner, 2026-12-26)
-As clear and detailed as the best guides that players of big games write. A page in the game: how to start, every class with its skills and passives, which effects work together, gear, lanterns and rerolls, bosses, the kingdom and raids.
-It takes its numbers from the data files, so it is never out of date. Built when the first part of the game is complete. Every new system gets its page from then on.
+As clear and detailed as the best guides that players of big games write: how to start, every class with its skills and passives, which effects work together, gear, lanterns and rerolls, bosses, the kingdom and raids.
+**Not inside the game** (owner): too much for it, and too small to read on a phone. It goes to a Discord server of the game, with a channel for each class and each kind of content, and one for the news of every update. A website may follow.
+The text is kept as files in this repository, with the numbers from the data files, and is posted from there. So Discord and a website can use the same text. Keys for posting are secrets and never go into the repository.
 
 ## Sound and voices (owner, 2026-12-26)
 Sounds that fit each action, made by the browser itself. Short shouts for each hero, and the name of the ultimate. Each skill names its sound in its data, so new heroes get theirs the same way. With a volume, a mute button, and a limit on how many sound at once. Voices: a few samples first, then a decision.

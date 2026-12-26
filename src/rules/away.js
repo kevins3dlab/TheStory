@@ -16,7 +16,7 @@ export function farmAway(progress, minutes, random = Math.random) {
   const game = newGame(progress, random);
   takeEvents(game);
   const { repeat, auto, stage: home } = game;
-  const before = { gold: game.gold, cleared: game.cleared, next: game.nextItem, levels: levelsOf(game) };
+  const before = { gold: game.gold, oil: game.oil, cleared: game.cleared, next: game.nextItem, levels: levelsOf(game) };
   game.auto = true;
   const left = [];
   let found = 0;
@@ -66,7 +66,7 @@ function keepTheBest(game, left, next) {
     const worst = game.bag.filter(({ id }) => id >= next).sort((a, b) => rankOf(a) - rankOf(b))[0];
     if (!worst || rankOf(worst) >= rankOf(item)) break;
     game.bag = game.bag.filter((one) => one !== worst);
-    putInBag(game, item);
+    putInBag(game, item, true);
   }
   return left.length;
 }
