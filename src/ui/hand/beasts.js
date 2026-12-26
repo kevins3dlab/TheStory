@@ -6,6 +6,7 @@ import { drownedBell } from './beast-bell.js';
 import { EMBERS } from './beasts-ember.js';
 import { MEADOW } from './beasts-meadow.js';
 import { mossling, oldStump } from './fine-beasts.js';
+import { bramblehog, cinderBat, puddlekin } from './fine-beasts-small.js';
 import { MOSS, DEEP_MOSS, OLD_MOSS, STONE, SLATE, WATER, PLUM, TIDE, LEAF, PETAL, BAT, EMBER, NIGHT, SOOT, FUR, RED_FUR, GREY_FUR, THORN, BONE, GOLD, CLOTH, WOOD, BARK, PIG, MOUTH, oval, ball, eyes, mouth, rock, cap, candle, crown, link, claws, leaf, spines, press, wing } from './beast-kit.js';
 
 export const BEAST_POSES = {
@@ -24,34 +25,12 @@ export function beastPoseAt({ time = 0, swing = 0, dazed = false }) {
 }
 
 // ---------- The four small ones ----------
-function puddlekin(p, m) {
-  const r = Math.max(0, m.arm); // an arm of water shoots out
-  p.at(-17, -14, 0.05, () => p.cel(`M4 -5 C-2 -8 ${-(6 + r * 9)} -7 ${-(8 + r * 14)} -8 L${-(15 + r * 18)} -9 L${-(11 + r * 15)} -4 L${-(17 + r * 19)} -1 L${-(11 + r * 15)} 2 L${-(13 + r * 16)} 7 C${-(5 + r * 8)} 6 0 6 4 4 Z`, WATER, { sh: 'M-60 1 H6 V9 H-60 Z', hi: `M-2 -4.500 H${-(5 + r * 10)} V-3 H-2 Z` }));
-  p.cel('M-29 0 C-33 -4 -27 -7 -23 -6 H22 C28 -8 33 -3 28 0 C10 3 -10 3 -29 0 Z', WATER, { sh: 'M-30 -1 H30 V4 H-30 Z', hi: 'M-24 -4 H-14 V-3 H-24 Z' });
-  press(p, m, () => {
-    p.cel('M21 -20 C28 -22 31 -17 29 -11 C33 -9 31 -4 25 -5 L19 -8 Z', WATER, { sh: 'M20 -12 L32 -14 V-2 H18 Z' });
-    p.cel('M-23 -4 C-26 -20 -22 -39 0 -40 C22 -39 26 -20 24 -4 C16 0 -15 0 -23 -4 Z', WATER, { sh: 'M8 -42 C18 -30 18 -12 6 0 H27 V-42 Z M-26 -7 C-8 -1 12 -2 27 -8 V2 H-26 Z', hi: 'M-19 -24 C-19 -30 -16 -33 -13 -34 L-15 -22 Z', inside: () => { p.fill(oval(15, -14, 2.600), WATER[4]); p.fill(oval(11, -22, 1.600), WATER[4]); p.line('M8 -7 C11 -5 15 -5 18 -7', WATER[1], 1.200); } });
-    eyes(p, -14.500, 0.500, -20, 0.95, m, { iris: ['#d0486a', '#ffa0b0'], brow: WATER[0], angry: 0.7 });
-    mouth(p, -7, -11, 8, m, { teeth: 3, tall: 0.95 });
-    p.cel('M-30 -31 C-24 -44 0 -51 19 -43 C27 -39 30 -33 28 -28 C22 -31 17 -31 12 -29 L8 -34 L4 -28 C-8 -27 -20 -28 -30 -31 Z', LEAF, { sh: 'M-32 -30 C-14 -31 6 -34 30 -36 V-24 H-32 Z M10 -48 C20 -40 18 -34 14 -28 L32 -26 V-44 Z', hi: 'M-22 -36 C-16 -42 -8 -45 0 -45 L-4 -42 C-10 -41 -16 -38 -20 -35 Z', inside: () => p.line('M19 -42 C6 -38 -10 -35 -26 -33 M4 -44 L-2 -37 M-8 -43 L-12 -36', LEAF[1], 1.200) });
-    p.at(13, -44, 0.15, () => { for (const [a, s] of [[-0.8, 0.42], [0.8, 0.42], [-0.35, 0.52], [0.35, 0.52], [0, 0.58]]) leaf(p, 0, 0, s, a, PETAL); });
-  });
-}
 const batHead = (p, m, cols, inner, look) => { // a body that is almost all head
   for (const [x, a] of [[-9, -0.24], [10, 0.3]]) p.at(x, -12, a, () => { p.cel('M-7 2 C-8 -10 -4 -19 1 -24 C6 -17 8 -8 7 2 Z', cols, { sh: 'M2 -26 C6 -16 6 -8 4 3 H10 V-26 Z' }); p.fill('M-3.500 1 C-4 -7 -1.500 -13 .8 -16 C3 -12 4 -5 3.500 1 Z', inner[2]); });
   p.cel('M-19 2 C-20 -11 -11 -18 1 -18 C13 -18 21 -10 20 3 L23 6 L18 8 L18 13 L12 12.500 L9 18 L4 14.500 L-1 19 L-5 14.500 L-11 17 L-12 11.500 L-18 11 L-16.500 7 L-22 5 Z', cols, { sh: 'M7 -20 C16 -10 16 6 6 20 H26 V-20 Z M-20 9 C-8 14 8 14 22 6 V22 H-20 Z', hi: 'M-14 -6 C-12 -11 -8 -14 -3 -15 L-6 -11 L-10 -9 L-11 -4 Z' });
   eyes(p, -10, 5, -1, 1.02, m, look);
   mouth(p, -2.500, 7, 8, m, { teeth: 2, tall: 1.05 });
 };
-function cinderBat(p, m) {
-  p.at(0, -34, m.lean, () => {
-    const up = m.arm < 0 ? 12 : m.arm > 0.5 ? -8 : m.sq ? -4 : 6;
-    wing(p, 14, -2, up, 1, BAT, EMBER); wing(p, -13, -1, up, -1, BAT, EMBER, 0.92);
-    for (const x of [-6, 7]) claws(p, x, 17, 0.55, 0.1, BAT, 3);
-    batHead(p, m, BAT, EMBER, { brow: BAT[0], iris: ['#e0502a', '#ffc24a'] });
-    p.cel('M-6 -17 C-10 -24 -5 -27 -5 -34 C1 -30 1 -26 4 -29 C8 -24 7 -20 4 -16 C1 -14 -4 -14 -6 -17 Z', EMBER, { hi: 'M-3 -17 C-5 -21 -2 -23 -2 -26 C2 -23 3 -19 1 -16 Z' });
-  });
-}
 const hog = (p, m, cols, spikes, { snout = PIG, tusk = 1, back, brow, more } = {}) => { // low, long and full of spines
   for (const x of [-14, -3, 12, 21]) p.cel(`M${x - 4} -8 L${x - 4.500} 0 H${x + 4.500} L${x + 4} -8 Z`, cols, { sh: `M${x} -9 H${x + 6} V1 H${x - 1} Z`, inside: () => p.fill(`M${x - 5} -2 H${x + 5} V1 H${x - 5} Z`, cols[0]) });
   press(p, m, () => {
@@ -64,10 +43,6 @@ const hog = (p, m, cols, spikes, { snout = PIG, tusk = 1, back, brow, more } = {
     p.cel(`M-27 -7 C-31 -8 -33 -12 -32 ${-(15 + tusk * 3)} C-29 -13 -25 -12 -23 -8 Z`, BONE, { sh: 'M-28 -6 L-26 -14 H-20 V-5 Z' });
   });
 };
-function bramblehog(p, m) {
-  hog(p, m, FUR, [[27, -13, 19, 5, 1.35], [22, -20, 22, 5.5, 0.95], [-10, -26, 17, 5, -0.35], [15, -25, 26, 6, 0.6], [-2, -28, 23, 5.5, -0.05], [7, -27, 27, 6, 0.28]], { brow: '#3a1420' });
-  p.at(0, 0, m.lean, () => { for (const [x, y] of [[-6, -33], [13, -35]]) ball(p, x, y, 3.4, CLOTH, 1); });
-}
 
 // ---------- The ten bosses. They are drawn small too, with a thinner line, and shown big ----------
 function bigMoss(p, m) { // a walking hill with a little forest on it
