@@ -12,6 +12,8 @@
 //   POST /api/chat/mute    { as, name, on }
 //   POST /api/chat/seen    { as, with, id }     read up to this message. with: like to
 import { isIP } from 'node:net';
+import { promisify } from 'node:util';
+import { gunzip } from 'node:zlib';
 import { checkNewLogin, createAccounts, nameKey } from './accounts.js';
 import { createChat } from './chat.js';
 import { createLimits } from './limits.js';
@@ -20,11 +22,12 @@ import { DEVICE_DAYS, SESSION_DAYS, createSessions } from './sessions.js';
 
 export const MAX_BODY = 32 * 1024;
 const GIVE_UP = 1024 * 1024;
+const unpack = promisify(gunzip);
 const BODY_TIME = 10_000; // a save is tiny, so this is plenty on a slow phone
 const DAY_SECONDS = 24 * 60 * 60;
 const STATUS = {
   name: 400, password: 400, bad: 400, login: 401, wrong: 401, forbidden: 403, invite: 403, full: 403, missing: 404, method: 405,
-  taken: 409, conflict: 409, switched: 409, newer: 409, version: 409, size: 413, type: 415, slow: 429,
+  taken: 409, conflict: 409, impossible: 409, switched: 409, newer: 409, version: 409, size: 413, type: 415, slow: 429,
   damaged: 500, accounts: 500, 'invite-file': 500,
 };
 
@@ -110,15 +113,26 @@ async function readBody(req) {
     clearTimeout(tooSlow);
   }
   if (size > MAX_BODY) throw new PlayerError('size', 'That is too big to be a save.');
+  let text = Buffer.concat(chunks);
+  const packed = req.headers['content-encoding'];
+  if (packed !== undefined && packed !== 'gzip') throw new PlayerError('type', 'Expected gzip or nothing.');
+  if (packed) {
+    try {
+      text = await unpack(text, { maxOutputLength: MAX_BODY }); // a tiny file can unpack into a huge one
+    } catch (error) {
+      if (error.code === 'ERR_BUFFER_TOO_LARGE') throw new PlayerError('size', 'That is too big to be a save.');
+      throw new PlayerError('bad', 'That cannot be unpacked.');
+    }
+  }
   let body;
-  try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { /* handled below */ }
+  try { body = JSON.parse(text.toString('utf8')); } catch { /* handled below */ }
   if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new PlayerError('bad', 'Expected a JSON object.');
   return body;
 }
 
-// hashing and now are only changed by tests.
-export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.now } = {}) {
-  const players = createPlayers(dir, { now });
+// hashing, now and fair are only changed by tests.
+export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.now, fair } = {}) {
+  const players = createPlayers(dir, { now, fair });
   const accounts = createAccounts(dir, players, { hashing });
   const sessions = createSessions(dir, { now });
   const limits = createLimits(now);

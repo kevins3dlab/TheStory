@@ -3,9 +3,12 @@
 // Accounts and saves go in users/. Set USERS_DIR to use another folder.
 // PUBLIC_ORIGIN and CLIENT_IP_HEADER are for playing through a tunnel, see README.md.
 import { createServer } from 'node:http';
-import { readFile, realpath } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
+import { brotliCompress, constants, gzip } from 'node:zlib';
 import { addressOf, createApi, readPublicOrigin, siteOf, toldAddress } from './server/api.js';
 import { holdFolder, usersFolder } from './server/files.js';
 
@@ -37,6 +40,24 @@ async function findFile(url) {
     return null;
   }
 }
+
+// Files are packed once and then kept, until they change on the disk.
+const PACKERS = {
+  br: (body) => promisify(brotliCompress)(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }),
+  gzip: (body) => promisify(gzip)(body, { level: 9 }),
+};
+const kept = new Map(); // by file: { when, tag, body, br, gzip }
+async function readKept(file) {
+  const { mtimeMs, size } = await stat(file);
+  const when = `${mtimeMs} ${size}`;
+  if (kept.get(file)?.when !== when) {
+    const body = await readFile(file);
+    kept.set(file, { when, body, tag: `W/"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"` });
+  }
+  return kept.get(file);
+}
+// How the browser wants it: 'br', 'gzip' or null.
+const packerFor = (accepts = '') => Object.keys(PACKERS).find((name) => accepts.split(',').some((one) => one.trim() === name || (one.trim().startsWith(`${name};`) && !/q=0(\.0*)?$/.test(one.trim())))) ?? null;
 
 // The page may only use its own files, and no other site may show it in a frame.
 const HEADERS = {
@@ -110,10 +131,16 @@ async function answer(req, res, site, answerApi) {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'Not allowed');
   const file = await findFile(req.url);
-  let body = null;
-  try { body = file && await readFile(file); } catch { /* it went away just now */ }
-  if (body === null) return send(404, 'text/plain', 'Not found');
-  return send(200, TYPES[extname(file).toLowerCase()], body);
+  let found = null;
+  try { found = file && await readKept(file); } catch { /* it went away just now */ }
+  if (!found) return send(404, 'text/plain', 'Not found');
+  const about = { ETag: found.tag, Vary: 'Accept-Encoding' };
+  const type = TYPES[extname(file).toLowerCase()];
+  if (req.headers['if-none-match']?.split(',').some((tag) => tag.trim() === found.tag)) return send(304, type, undefined, about); // the browser has it
+  const how = type === TYPES['.png'] ? null : packerFor(req.headers['accept-encoding']);
+  if (!how) return send(200, type, found.body, about);
+  found[how] ??= PACKERS[how](found.body); // a promise, so many visitors at once pack it only once
+  return send(200, type, await found[how], { ...about, 'Content-Encoding': how });
 }
 
 async function main() {
