@@ -101,6 +101,7 @@ export function createFightView(canvas) {
   let time = 0;
   let effects = [];
   let texts = [];
+  let watched = []; // the monsters of the fight on the screen
   let shake = 0;
   let motion = {}; // per hero or monster: how far through a swing or flash they are
   let banner = null;
@@ -150,12 +151,18 @@ export function createFightView(canvas) {
       return;
     }
     const t = { key, x, y, words, color, size, life, crit, age: 0 };
-    const { instead, ...place } = placeFor(t, texts, { halfWidth, rise, chance: Math.random() });
+    const { instead, ...place } = placeFor(t, texts, { halfWidth, rise, lowest: faceOf(key), faces: watched.filter(({ boss }) => boss).map(faceIn), chance: Math.random() });
     if (instead) texts.splice(texts.indexOf(instead), 1);
     Object.assign(t, place);
     texts.push(t);
     if (texts.length > MAX_TEXTS) texts.shift();
   }
+  // Hair, horns and hats may be covered by numbers, a face never. The number of whoever was hit is the last word of the key.
+  function faceOf(key) {
+    const hit = watched.find(({ id }) => key.trim().split(' ')[1] === String(id));
+    return Math.min(172, GROUND - (hit ? MONSTERS[hit.kind].size * 0.84 : 0));
+  }
+  const faceIn = ({ kind, x }) => { const { size } = MONSTERS[kind]; return { x: x - size * 0.07, y: GROUND - size * 0.54, size: size * 0.32, half: size * 0.22 }; };
   const heightOf = (t) => Math.max(t.size * 0.6 + 2, t.y - rise(t)); // never out at the top
   const rise = (t) => 18 * (t.age / t.life);
   const lane = (monster) => (monster.boss ? -LANE : ((monster.id % 3) - 1) * LANE);
@@ -175,6 +182,7 @@ export function createFightView(canvas) {
   }
 
   function onEvent(game, e) {
+    watched = game.monsters;
     const monster = e.monster && game.monsters.find((m) => m.id === e.monster);
     switch (e.type) {
       case 'attack': // an attack ends the skill pose
