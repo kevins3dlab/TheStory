@@ -13,6 +13,7 @@ import { blob, burst, flame, hoop, out, pick, puff } from './hand/brushes.js';
 import { DUST, FIRE, paintCracks, paintFlag, paintItem, paintRuin, SMOKE } from './hand/camp.js';
 import { drawBuilding, tallOf } from './hand/town.js';
 import { U } from './hand/town-kit.js';
+import { paintChant, paintTune, paintVerse } from './hand/skills-chanter.js';
 import { ULTS } from './hand/ultimates.js';
 import { paintLand, putLand } from './kingdom-paint.js';
 import { panned, toLand, toScreen, viewOf, zoomed } from './kingdom-view.js';
@@ -24,7 +25,7 @@ const EFFECT = 0.026; // the same for the effects, which were drawn for the stag
 const SWING = 0.42, CAST = 0.6, FLASH = 0.16; // seconds
 export const ITEM_NAMES = { lantern: 'Healing Lantern', horn: 'War Horn' };
 const MOST_EFFECTS = 60, MOST_NUMBERS = 26;
-const RING = { fighter: '#ffc93a', rogue: '#ff6a9a', mage: '#b48cff', archer: '#8ae05a', berserker: '#7cc4ff', witch: '#c8f050', hunter: '#8fe0ff', monk: '#5af0d0' };
+const RING = { fighter: '#ffc93a', rogue: '#ff6a9a', mage: '#b48cff', archer: '#8ae05a', berserker: '#7cc4ff', witch: '#c8f050', hunter: '#8fe0ff', monk: '#5af0d0', chanter: '#ffa84a' };
 
 export const startHalf = (width) => Math.min(30, Math.max(9.5, width / 40));
 export const layoutOf = (siege) => {
@@ -141,7 +142,7 @@ export function createSiegeView(canvas) {
     return { x: one.x + size / 2, y: one.y + size / 2, size, up: 0.4 };
   };
   const swing = (unit) => { const m = moving(unit.id); if (m.swing < 0.35) { m.swing = 1; m.hits++; } };
-  function skillEffect(skill, part, d) { if (partOf(skill, part) || partOf(skill, `${part}Under`)) add({ kind: 'skill', skill, part, life: visualOf(skill).life, ...d }); }
+  function skillEffect(skill, part, d) { if (partOf(skill, part) || partOf(skill, `${part}Under`)) add({ kind: 'skill', skill, part, tune: camp.chant?.id, life: visualOf(skill).life, ...d }); }
 
   function hit(siege, e, unit) {
     if (unit) { // one of us
@@ -232,6 +233,8 @@ export function createSiegeView(canvas) {
       }
     }
     if (flag) drawFlag(flagAt, dots);
+    const singer = siege.chant && siege.units.find((unit) => unit.cls === 'chanter' && !unit.down);
+    if (singer) { const at = places.get(singer.id); put2(at.x, at.y, 0, view.half * HERO, () => { ctx.translate(0, -112); paintChant(ctx, siege.chant, calm() ? 0 : time); }); }
     for (const { kind, one, at } of all) bar(one, kind === 'unit' ? at : null);
     for (const zone of siege.zones ?? []) drawItem(zone);
     for (const one of shots) drawFlying(one);
@@ -289,6 +292,7 @@ export function createSiegeView(canvas) {
       ctx.beginPath(); ctx.ellipse(0, 0, 25, 12, 0, 0, 7);
       ctx.fillStyle = 'rgba(20,26,50,.32)'; ctx.fill();
       ctx.lineWidth = 3.4; ctx.strokeStyle = RING[unit.cls] ?? '#ffffff'; ctx.stroke();
+      if (camp.chant) paintTune(ctx, camp.chant.id, calm() ? 0 : time, camp.chant.full > 0);
     });
   }
 
@@ -301,6 +305,7 @@ export function createSiegeView(canvas) {
       const look = lookAt(cleared).id;
       if (unit.down) { ctx.globalAlpha = 0.75; drawFallen(ctx, unit.cls, at.since, 0, look); ctx.globalAlpha = 1; return; }
       if (unit.cls) {
+        if (unit.cls === 'chanter' && camp.verse > 0) paintVerse(ctx, calm() ? 0 : time, Math.min(1, camp.verse * 2));
         drawHero(ctx, unit.cls, { ...d, look, cast: m.big > 0 ? 0.5 : m.cast, skill: m.skill, hits: m.hits, calm: calm() });
         if (unit.guard) { ctx.scale(0.8, 0.8); const { id } = unit.guard; if (id && partOf(id, 'aura')) drawPart(ctx, id, 'aura', { t: 0, time: calm() ? 0 : time }); else hoop(ctx, 0, -32, 34, 40, 4, ['#1a4c8a', '#4aa0e8', '#a8dcff', '#d8f2ff', '#ffffff']); }
       } else if (unit.owner) drawHelper(ctx, unit.kind, d);

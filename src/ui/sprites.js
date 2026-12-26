@@ -4,6 +4,7 @@
 // How it works: heroes, helpers and monsters are drawn by hand (see hand/): every pose is one finished picture.
 // It is painted once on a small canvas of its own. A frame then only moves those pictures, so it draws fast.
 import { blob, burst, dart, poly } from './hand/brushes.js';
+import { lightFan } from './hand/chanter.js';
 import { drawSpark, paintChestBox, paintChestLid } from './hand/props.js';
 import { lifeOf, liven } from './hand/life.js';
 import { BEASTS, BEAST_POSES, beastPoseAt, paintBeast } from './hand/beasts.js';
@@ -301,6 +302,10 @@ export function drawShot(ctx, shot, time) {
   } else if (shot.kind === 'ball') { // of the cannon, with a glowing fuse
     glow(ctx, 0, 0, 26, 0.7, GLOW.ember);
     blob(ctx, 0, 0, 11.6, 11.6, '#141226'); blob(ctx, 0, 0, 10, 10, '#34365a'); blob(ctx, -3, -3.4, 4.4, 3.8, '#7078a0');
+  } else if (shot.kind === 'fan') { // the Chanter: a spinning fan of light
+    glow(ctx, 0, 0, 24, 0.7, GLOW.amber);
+    poly(ctx, [[-34, 0], [-4, -7], [-4, 7]], '#d88a1c'); poly(ctx, [[-26, 0], [-4, -4.500], [-4, 4.500]], '#fff0a8');
+    lightFan(ctx, 0, 0, 0.46, time * 24, 1.2);
   } else if (shot.kind === 'bolt') {
     glow(ctx, 0, 0, 18, 0.5, GLOW.ice);
     dart(ctx, 15, 0, 0, 20, SHOTS.bolt, 22);

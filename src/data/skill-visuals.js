@@ -80,4 +80,14 @@ export const SKILL_VISUALS = {
   deepBreath: { shape: 'deepBreath', color: '110,250,200', accent: '236,255,246', life: 1, about: 'Strength rises out of the ground.' },
   counterStance: { shape: 'counterStance', color: '18,150,140', accent: '255,226,140', life: 0.6, about: 'Hard air closes around the guard.' },
   mountainBreaker: { shape: 'mountainBreaker', color: '140,148,172', accent: '204,212,222', life: 0.9, shake: 1, about: 'Thick blocks of stone break out of the ground.' },
+
+  // Chanter: sun yellow silk, wine red, golden bells. Fan Wave and Change of Tune take the colour of the chant that goes on
+  fanSnap: { shape: 'fanSnap', color: '255,201,60', accent: '216,68,106', life: 0.45, about: 'Two fans snap shut like scissors.' },
+  fanWave: { shape: 'fanWave', color: '150,236,150', accent: '255,240,168', life: 0.6, about: 'A gust with silk in it rolls over the road.' },
+  changeOfTune: { shape: 'changeOfTune', color: '255,222,120', accent: '200,255,224', life: 0.9, about: 'A new sign rises, and silk in its colour whirls around the Chanter.' },
+  encore: { shape: 'encore', color: '255,186,52', accent: '255,240,168', life: 0.8, about: 'A golden ring turns around a friend, like a wheel that starts again.' },
+  flyingFans: { shape: 'flyingFans', color: '240,98,120', accent: '255,201,60', life: 0.75, about: 'Two spinning fans fly out and come back, with trails of silk.' },
+  bellOfEchoes: { shape: 'bellOfEchoes', color: '232,164,40', accent: '255,246,200', life: 0.7, about: 'A golden bell hangs in the air, and rings of sound run out of it.' },
+  secondVoice: { shape: 'secondVoice', color: '224,140,214', accent: '251,232,255', life: 0.9, about: 'Two waves of song, one strong and one pale.' },
+  danceOfSilk: { shape: 'danceOfSilk', color: '255,138,88', accent: '255,201,60', life: 1, shake: 0.7, about: 'A whirl of yellow and red cloth with two fans flying in it.' },
 };

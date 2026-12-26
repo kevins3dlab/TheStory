@@ -10,11 +10,13 @@ import { blob, burst, clamp, cloud, dart, flame, hoop, out, petal, pick, poly, p
 import { lantern, RAMPS } from './skills.js';
 import { bubble, drop, MORE_RAMPS } from './skills-more.js';
 import { lightFist, MONK_RAMPS } from './skills-monk.js';
+import { bell, CHANTER_RAMPS, lightFan, ribbon, sign, TUNES } from './skills-chanter.js';
 import { ULTIMATES } from '../../data/ultimates.js';
 
 const { GOLD, STEEL, FIRE, SUN, ICE, VIOLET, LIME, PAPER } = RAMPS;
 const { BLOOD, BOG, VENOM, MUD, POND, RIME } = MORE_RAMPS;
 const { JADE, SILK } = MONK_RAMPS;
+const { SILK: CLOTH, WINE } = CHANTER_RAMPS;
 const FLURRY = ['strike', 'cross', 'kick', 'cross', 'strike', 'upper']; // what the monk does in the storm, one drawing for each blow
 const MOONLIGHT = ['#1d5a34', '#4fa85a', '#a4e88a', '#e2ffc4', '#ffffff'];
 const between = (v, a, b) => clamp((v - a) / (b - a));
@@ -327,7 +329,35 @@ export const ULTS = {
       if (p > 0.5) { burst(ctx, way * 16, y, 42 * fade, 9, [JADE[1], SUN[3], '#ffffff'], e.n, 0.36, 1); hoop(ctx, way * 14, y, 8 + 22 * t, 14 + 44 * t, 5 * fade, JADE); }
     },
   },
+
+  // ---------- chanter: all three signs rise, and wings of golden cloth open. The wings stay as long as the verse lasts, see paintVerse ----------
+  lastVerse: {
+    color: '#ffe28a', size: 28, night: ['46,14,40', 0.5], life: 0.8, shake: 0.6,
+    place({ at: now }, x) { // sings, floating a little, and then goes on fighting with the wings
+      if (now >= VERSE) return { x, y: 0 };
+      return { x, y: -20 * Math.sin(between(now, 0.2, VERSE) * Math.PI), move: now < 0.2 ? 'gather' : now < 1.35 ? 'sing' : 'cast', cast: 0.5 };
+    },
+    sky(ctx, { at: now }, { x }) {
+      const up = out(between(now, 0.05, 0.5)), k = up * (1 - between(now, VERSE - 0.35, VERSE));
+      if (k <= 0.02) return;
+      glow(ctx, x, -70, 230 * k, 0.85, '255,206,90');
+      for (let i = 0; i < 9; i++) { const a = -Math.PI * (0.04 + (i / 8) * 0.92) + Math.sin(now * 2 + i) * 0.03; slit(ctx, x + Math.cos(a) * 130, -40 + Math.sin(a) * 120, a, 92 * k, (i % 2 ? 6 : 10) * k, i % 2 ? WINE : CLOTH); } // like the ribs of a giant fan
+      ['wind', 'stone', 'ember'].forEach((id, i) => { const [dx, dy] = [[-104, -104], [104, -104], [0, -176]][i], s = k * out(between(now, 0.15 + i * 0.12, 0.55 + i * 0.12)); hoop(ctx, x + dx, dy, 34 * s, 34 * s, 3.4, TUNES[id]); sign(ctx, id, x + dx, dy, 2.3 * s); });
+      for (let i = 0; i < 4; i++) ribbon(ctx, (u) => { const a = now * 3.2 + i * Math.PI / 2 - u * 2; return [x + Math.cos(a) * (62 + u * 26), 2 - (1 - u) * 118 * k + Math.sin(a) * 15]; }, 8 * k, i % 2 ? WINE : CLOTH, 12);
+    },
+    over(ctx, { at: now }, { x }) { // waves over the whole squad, low, so nobody is hidden
+      for (let i = 0; i < 3; i++) { const t = between(now, 0.25 + i * 0.22, 1.05 + i * 0.22); if (t > 0 && t < 1) hoop(ctx, x, 4, 250 * out(t), 27 * out(t), 9 * (1 - t) + 0.4, Object.values(TUNES)[i]); }
+      if (now < VERSE) for (let i = 0; i < 6; i++) { const q = (now * 0.9 + i * 0.37) % 1, side = i % 2 ? 1 : -1; bell(ctx, x + side * (46 + pick(i) * 70), -6 - q * 120, 0.42 * Math.sin(q * Math.PI)); }
+    },
+    hit(ctx, e, t) { // only if the verse ends with a blow
+      const p = out(t), fade = 1 - t;
+      glow(ctx, 0, -40, 150, 0.8 * fade, '255,206,90'); hoop(ctx, 0, 4, 150 * p, 20 * p, 10 * fade + 0.5, CLOTH);
+      burst(ctx, 0, -34, 60 * (0.5 + p * 0.5) * (1 - t * 0.5), 10, [WINE[1], CLOTH[2], '#ffffff'], 0.2, 0.4, 0.9);
+      for (const s of [-1, 1]) lightFan(ctx, s * 70 * p, -40, 1.1 * fade, t * 14 * s, 1.1, s > 0 ? CLOTH : WINE);
+    },
+  },
 };
+const VERSE = 1.6; // seconds of the big show. The verse itself lasts longer
 
 // Where a shadow of the rogue stands for the cut with this number: from all sides, also from above.
 const SIDES = [[-34, 0], [36, -6], [-20, -52], [30, -40], [-42, -18], [24, 0]];

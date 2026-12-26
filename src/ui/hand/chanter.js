@@ -2,6 +2,7 @@
 // simple: a head scarf and fans of paper and wood. lantern: a golden wing in the hair, a long veil and fans with blades that glow.
 import { face } from './body.js';
 import { edge, gem, NIGHT, oval, TRIM } from './bits.js';
+import { blob, poly } from './brushes.js';
 
 const SKIN = ['#4a201c', '#a05c40', '#c8845a', '#e8a874', '#ffd4a0'];
 const HAIR = ['#160818', '#2e122c', '#4a1e3e', '#6c3050', '#b8687c'];
@@ -45,6 +46,24 @@ export function fan(p, x, y, turn, open = 1, look = DAWN_FAN) {
     });
     p.cel(oval(0, 0, 3), TRIM, { w: 0.9 });
   });
+}
+// A fan of light, for whatever flies. (x, y) is where its ribs meet, and it opens along turn. Only 8 pieces, so two of them can fly at once.
+export const SILK = ['#6a2c10', '#d88a1c', '#ffc93c', '#fff0a8', '#ffffff']; // line, deep, base, light, white
+export function lightFan(ctx, x, y, s, turn, open = 1, cols = SILK) {
+  if (s <= 0.03) return;
+  const wide = 0.1 + open, N = 6, at = (i, r) => { const a = (i / N - 0.5) * 2 * wide; return [Math.cos(a) * r, Math.sin(a) * r]; };
+  const all = Array.from({ length: N + 1 }, (_, i) => i);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(s, s);
+  const blades = (g) => [at(0, 0), ...all.flatMap((i) => [at(i - 0.32, 30 + g), at(i, 42 + g * 1.6), at(i + 0.32, 30 + g)])];
+  poly(ctx, blades(2.2), cols[0]); poly(ctx, blades(0), cols[4]);
+  poly(ctx, [at(0, 7), ...all.flatMap((i) => (i < N ? [at(i, 31), at(i + 0.5, 28.5)] : [at(i, 31)])), at(N, 7)], cols[2]);
+  ctx.fillStyle = cols[3]; ctx.beginPath(); // every second half fold lies in the light
+  for (let i = 0; i < N; i++) { ctx.moveTo(...at(i, 7)); ctx.lineTo(...at(i, 31)); ctx.lineTo(...at(i + 0.5, 28.5)); ctx.lineTo(...at(i + 0.5, 7)); }
+  ctx.fill();
+  ctx.strokeStyle = cols[1]; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(0, 0, 21, -wide, wide); ctx.stroke();
+  ctx.strokeStyle = cols[0]; ctx.lineWidth = 1.5; ctx.beginPath(); for (const i of all) { ctx.moveTo(0, 0); ctx.lineTo(...at(i, 30)); } ctx.stroke();
+  blob(ctx, 0, 0, 4, 4, cols[0]);
+  ctx.restore();
 }
 // pull: how far each fan is open, [far, near]. Below zero the hand is empty, because the fan flies.
 const holding = (look, side) => (p, x, y, turn, pull) => { const open = pull?.[side] ?? 1; if (open >= 0) fan(p, x, y, turn, open, look); };

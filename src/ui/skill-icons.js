@@ -13,7 +13,7 @@ const DARK_STEEL = '#93a5ba';
 const WOOD = '#a5683c';
 
 // The corner and the frame, one colour for each class.
-const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8', witch: '#5f8f3a', hunter: '#4a7fb0', monk: '#2a9c90' };
+const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8', witch: '#5f8f3a', hunter: '#4a7fb0', monk: '#2a9c90', chanter: '#d8a02a' };
 const ownerOf = (id) => SKILLS[id]?.cls ?? Object.keys(CLASSES).find((cls) => CLASSES[cls].strong.id === id);
 
 // Pens. s: filled shape with a dark outline. n: the same without the outline, for details. l: a line with a dark outline. t: a line without it.
@@ -65,6 +65,10 @@ const PASSIVE_ICONS = {
   } },
   offBalance: { cls: 'monk', color: '44,196,168', accent: '255,220,120', draw: (p) => { // rings that tilt more and more
     for (const [y, r, turn, c] of [[17.500, 8, 0.08, 1], [12, 6, -0.14, 1], [7, 4, 0.22, 2]]) p.at(12, y, turn, 1, () => p.l(`M${-r} 0 A${r} ${r * 0.34} 0 1 0 ${r} 0 A${r} ${r * 0.34} 0 1 0 ${-r} 0 Z`, c, 1.700));
+  } },
+  rhythm: { cls: 'chanter', color: '255,206,74', accent: '255,246,200', draw: (p) => { // a small bell, and the eight beats around it
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU - Math.PI / 2; p.d(12 + Math.cos(a) * 8.6, 12 + Math.sin(a) * 8.6, 1.25, i < 5 ? 2 : '#a8563c'); }
+    p.s('M12 5.800 Q15.600 6.400 15.400 11 L17 15 H7 L8.600 11 Q8.400 6.400 12 5.800 Z', 1); p.n('M10.300 8.200 Q9.800 10 9.900 12.200 L11 12.200 Q10.800 9.600 11.400 7.600 Z', '#ffffff'); p.d(12, 16.600, 1.300, 2);
   } },
   huntingTogether: { cls: 'hunter', color: '224,156,90', accent: '232,246,255', draw: (p) => { crossbow(p, 9.5, 9, -0.6, 0.72); paw(p, 15.5, 15.5, 0.95, 1); } },
   bloodThirst: { cls: 'berserker', color: '205,34,58', accent: '255,200,190', draw: (p) => {
