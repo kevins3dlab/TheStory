@@ -153,7 +153,7 @@ Details are in DESIGN.md, BUILDS.md and KINGDOM.md.
 The squad goes on farming while the browser is closed, for as long as there is energy. A hidden tab or a small window is online and costs none.
 How it works is in tasks/step37-energy-and-hidden-tab.md, and the numbers are in src/data/energy.js.
 - Watch: whether half speed, 30 minutes for each energy and 16 at most feel fair.
-- Idea: let the player choose that finds which do not fit in the bag are dismantled.
+- **Next: dismantle finds by themselves (owner, 2026-12-26).** Beside "Dismantle weaker gear" in the bag: off, Rare, or Rare and Epic, with "keep it if it is better for any of my heroes". Never Unique or Legendary. Also while away. A filter for glow lines may come later.
 
 ## Workers in the kingdom (built, step 34)
 More than one building can be upgraded at the same time. Every worker does one building.

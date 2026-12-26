@@ -30,13 +30,13 @@ export function farmAway(progress, minutes, random = Math.random) {
         if (event.left) left.push(event.item);
       }
     }
-    if (back > 0) {
+    if (back > 0 && game.wipes < LOST) {
       back -= MAX_DT;
       if (back <= 0) { game.repeat = repeat; enterStage(game, hard); }
     } else if (game.wipes >= LOST && game.stage > 1) {
-      hard = game.stage;
+      if (back <= 0) hard = game.stage; // lost there too: one more stage back
       back = PRACTICE;
-      enterStage(game, hard - 1);
+      enterStage(game, game.stage - 1);
       game.repeat = true;
     }
   }

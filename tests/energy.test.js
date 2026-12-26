@@ -41,7 +41,7 @@ test('playing earns energy up to the most, and being away earns none', async () 
   const w = await setup();
   assert.equal((await w.players.load(w.id)).energy.count, ENERGY.start);
   await w.save();
-  for (let i = 0; i < 30; i++) { w.time += MINUTE; await w.save(); }
+  for (let i = 0; i < 15; i++) { w.time += MINUTE; await w.save(); }
   assert.deepEqual((await w.players.load(w.id)).energy, { count: ENERGY.start + 1, part: 0 });
   let energy = cleanEnergy({ count: ENERGY.most - 1, part: ENERGY.play - 10 });
   energy = afterSave(energy, 60_000, true);
@@ -150,4 +150,10 @@ test('the words of the card', () => {
   assert.match(awayWords({ minutes: 60, used: 2 }), /all the time/);
   assert.deepEqual(farmedLines({ from: 11, stage: 13, cleared: 2, gold: 1234, levels: [['mage', 3, 5]], ranks: { epic: 2, legendary: 1 }, found: 9, lost: 4 }),
     [['Stage', '2-1 to 2-3'], ['Gold', '+1,234'], ['Mage', 'Level 3 to 5'], ['Legendary finds', '+1', 'legendary'], ['Epic finds', '+2', 'epic'], ['Left behind', '4 of 9, the bag was full']]);
+});
+
+test('a squad that is far too weak goes back until it can win something', () => {
+  const lost = sanitise({ ...freshProgress(), stage: 9, cleared: 8 });
+  const { report } = farmAway(lost, 480, dice());
+  assert.ok(report.gold > 0 && report.stage >= 9, JSON.stringify(report));
 });

@@ -17,7 +17,7 @@ import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, pa
 import { ULTS } from './hand/ultimates.js';
 import { paintLand, putLand } from './kingdom-paint.js';
 import { panned, toLand, toScreen, viewOf, zoomed } from './kingdom-view.js';
-import { CRIT, label, number } from './letters.js';
+import { CRIT, critical, label, number } from './letters.js';
 import { drawFallen, drawHelper, drawHero, drawShot, drawWarrior, glow, tidyPictures } from './sprites.js';
 
 const HERO = 0.034, WARRIOR = 0.026; // their size, for each dot of half a place
@@ -381,8 +381,10 @@ export function createSiegeView(canvas) {
   function drawNumber(one) {
     const t = one.age / one.life, [x, y] = toScreen(view, one.x + one.by, one.y - one.by, one.up);
     ctx.globalAlpha = Math.min(1, (1 - t) * 2.6);
-    const size = one.size * Math.min(1.25, Math.max(0.85, view.half / 16)) * (one.crit && !calm() ? 1 + 0.35 * Math.max(0, 1 - one.age / 0.12) : 1);
-    (/^[+-]?\d/.test(one.words) ? number : label)(ctx, one.crit ? `${one.words}!` : one.words, Math.min(view.width - 24, Math.max(24, x)), Math.max(12, y - (calm() ? 8 : out(t) * 24)), size, one.color, one.crit ? CRIT.edge : undefined);
+    const size = one.size * Math.min(1.25, Math.max(0.85, view.half / 16)) * (one.crit ? 1.15 : 1);
+    const place = [Math.min(view.width - 24, Math.max(24, x)), Math.max(12, y - (calm() ? 8 : out(t) * 24))];
+    if (one.crit) critical(ctx, one.words, ...place, size, one.age, calm());
+    else (/^[+-]?\d/.test(one.words) ? number : label)(ctx, one.words, ...place, size, one.color);
     ctx.globalAlpha = 1;
   }
 

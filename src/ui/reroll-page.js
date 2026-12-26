@@ -31,6 +31,11 @@ export function createRerollPage({ onReroll, onTake, onBack }) {
     return lines && of === game && itemOf(game, one)?.turns?.join() === lines.turns.join() ? lines : null;
   }
 
+  // The same game was loaded again: what is not chosen yet still waits.
+  function goOn(from, to) {
+    for (const one of waitingFor.values()) if (from && one.of === from) one.of = to;
+  }
+
   // Opens on this item. cls: the hero it was looked at with.
   function choose(item, cls) {
     [id, hero, kind, locks, fresh, sure, words, want, least, shown] = [item, cls, 'glow', [], waitingOn(item, 'glow'), false, '', [], 1, ''];
@@ -201,5 +206,5 @@ export function createRerollPage({ onReroll, onTake, onBack }) {
     draw();
   }
 
-  return { choose, update, isRolling: () => rolling };
+  return { choose, update, goOn, forget: () => waitingFor.clear(), isRolling: () => rolling };
 }

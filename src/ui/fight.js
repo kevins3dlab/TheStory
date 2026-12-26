@@ -21,7 +21,8 @@ import { arrowBurst, FIELDS, paintOath, paintStuck } from './hand/skills-26.js';
 import { drawAmbush, drawStore, PAIRS } from './hand/pairs.js';
 import { paintBadLuck, paintBodyguard, paintCareful, paintDeepen, paintFlow, paintLastNote, paintSpree } from './hand/moments.js';
 import { drawKindLight, echoes, ULTS } from './hand/ultimates.js';
-import { CRIT, label as paintLabel, number as paintNumber } from './letters.js';
+import { placeFor } from './number-places.js';
+import { CRIT, critical, label as paintLabel, number as paintNumber } from './letters.js';
 import { drawEmber, drawEmberFront, forgetEmber } from './hand/ember.js';
 import { drawForest, drawForestFront, forgetForest } from './hand/forest.js';
 import { drawMeadow, drawMeadowFront, forgetMeadow } from './hand/meadow.js';
@@ -138,25 +139,20 @@ export function createFightView(canvas) {
 
   // Floating words. The same key within a short time adds up in one number, so a crowd does not bury the screen in digits.
   const KEEP_ADDING = 0.4;
-  const halfWidth = (t) => (String(t.words).length + (t.crit ? 0.6 : 0)) * t.size * (isNumber(t) ? 0.35 : 0.29) + 3; // number() is wider than label()
+  const halfWidth = (t) => (String(t.words).length + (t.crit ? 0.3 : 0)) * t.size * (isNumber(t) ? 0.35 : 0.29) + 3; // number() is wider than label()
   function text(key, x, y, words, color, size, life = 0.8, crit = false, adding = KEEP_ADDING) {
     const same = texts.find((t) => t.key === key && t.age < adding);
     if (same) {
       if (typeof words === 'number') same.words += words;
       else same.words = words;
       if (size >= same.size) Object.assign(same, { size, color });
-      same.age = Math.min(same.age, 0.1);
+      same.age = Math.min(same.age, crit ? 0.05 : 0.1); // a critical hit bursts in again
       return;
     }
     const t = { key, x, y, words, color, size, life, crit, age: 0 };
-    // Move up until there is a free spot.
-    for (let tries = 0; tries < 12; tries++) {
-      const hit = texts.find((o) => Math.abs(o.x - t.x) < halfWidth(o) + halfWidth(t) && Math.abs(o.y - rise(o) - t.y) < (o.size + t.size) / 2);
-      if (!hit) break;
-      t.y = hit.y - rise(hit) - (hit.size + t.size) / 2 - 1;
-      if (t.y < 14) Object.assign(t, { x: hit.x + halfWidth(hit) + halfWidth(t) + 2, y }); // full up to the top: go on beside it
-    }
-    t.y = Math.max(14, t.y);
+    const { instead, ...place } = placeFor(t, texts, { halfWidth, rise, chance: Math.random() });
+    if (instead) texts.splice(texts.indexOf(instead), 1);
+    Object.assign(t, place);
     texts.push(t);
     if (texts.length > MAX_TEXTS) texts.shift();
   }
@@ -1367,10 +1363,8 @@ export function createFightView(canvas) {
     const side = halfWidth(e) + 4; // keep the whole word on the screen
     const x = Math.min(left + width - side, Math.max(left + side, e.x));
     ctx.globalAlpha = Math.min(1, (1 - e.age / e.life) * 2.5);
-    if (e.crit) { // jumps out for a moment
-      const jump = lessMotion.matches ? 1 : 1 + 0.35 * Math.max(0, 1 - e.age / 0.12);
-      number(`${e.words}!`, x, heightOf(e), e.size * jump, e.color, CRIT.edge);
-    } else (isNumber(e) ? number : label)(e.words, x, heightOf(e), e.size, e.color);
+    if (e.crit) critical(ctx, e.words, x, heightOf(e), e.size, e.age, lessMotion.matches);
+    else (isNumber(e) ? number : label)(e.words, x, heightOf(e), e.size, e.color);
     ctx.globalAlpha = 1;
   }
 

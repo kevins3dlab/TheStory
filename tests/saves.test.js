@@ -20,7 +20,7 @@ function browser(start = {}) {
   const storage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k) };
   return { data, cookies, json: (key) => JSON.parse(data.get(key) ?? 'null'), getStorage: () => storage };
 }
-function openTab(where, { loseReplies = false, pickBrowser } = {}) {
+function openTab(where, { loseReplies = false, failAway = '', pickBrowser } = {}) {
   const tab = { notes: [], stopped: [], expired: 0, puts: 0, loseReplies };
   tab.saves = createSaves({
     getStorage: where.getStorage,
@@ -30,6 +30,7 @@ function openTab(where, { loseReplies = false, pickBrowser } = {}) {
     onExpired: () => { tab.expired++; },
     fetch: async (path, options) => {
       if (options.method === 'PUT') tab.puts++;
+      if (path === '/api/away' && failAway === 'never') throw new Error('no answer');
       const origin = `http://127.0.0.1:${world.port}`;
       const cookie = [...where.cookies].map(([k, v]) => `${k}=${v}`).join('; ');
       const response = await fetch(origin + path, { ...options, headers: { ...options.headers, origin, cookie } });
@@ -37,6 +38,7 @@ function openTab(where, { loseReplies = false, pickBrowser } = {}) {
         const [name, value] = line.split(';')[0].split('=');
         if (value) where.cookies.set(name, value); else where.cookies.delete(name);
       }
+      if (path === '/api/away' && failAway) { await response.text(); throw new Error('reply lost'); }
       if (tab.loseReplies && options.method === 'PUT') { await response.text(); throw new Error('reply lost'); }
       return response;
     },
@@ -387,4 +389,41 @@ test('unsent progress from before the update is upgraded after a reload', async 
   await start();
   const { progress } = await openTab(where).saves.open();
   assert.deepEqual([progress.gold, progress.bag, where.json(backupKey(id)).version], [55, [], SAVE_VERSION]);
+});
+
+test('if farming the time away fails, the game opens all the same, and the time waits', async () => {
+  const where = browser();
+  const tab = openTab(where);
+  await newPlayer(tab);
+  await tab.saves.open();
+  await tab.saves.save(gold(5));
+  world.time += 60 * 60 * 1000;
+  for (const answered of [false, true]) { // the server never did it, or it did and the answer got lost
+    const next = openTab(where, { failAway: answered ? 'late' : 'never' });
+    const opened = await next.saves.open();
+    assert.equal(opened.farmed?.used ?? 0, answered ? 2 : 0);
+    assert.ok(answered ? opened.progress.gold > 5 : opened.progress.gold === 5);
+    await next.saves.save({ ...opened.progress, gold: opened.progress.gold + 1 });
+    assert.deepEqual(next.stopped, []);
+    await next.saves.save(gold(5));
+  }
+});
+
+test('before loading again after a sleep the page keeps what the server does not know, and nothing is farmed too little', async () => {
+  const where = browser();
+  const tab = openTab(where);
+  await newPlayer(tab);
+  await tab.saves.open();
+  await tab.saves.save(gold(5));
+  world.time += 60 * 60 * 1000;
+  const puts = tab.puts;
+  assert.equal(await tab.saves.keep(gold(8)), true);
+  assert.equal(tab.puts, puts, 'the server is not told');
+  assert.equal(await tab.saves.isNewest(), true);
+  const opened = await tab.saves.open();
+  assert.deepEqual([opened.farmed.used, opened.progress.gold], [2, 8 + opened.farmed.gold]);
+  const other = await elsewhere(tab);
+  await other.saves.open();
+  await other.saves.save(gold(77));
+  assert.equal(await tab.saves.isNewest(), false);
 });

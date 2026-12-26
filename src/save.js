@@ -463,11 +463,22 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
   }
 
   // The squad farmed while the game was closed: the server plays that now. First it has to know all that this browser knows.
+  // If that does not work, the game still opens, and the time away stays for the next time.
   async function farmTheTime(s) {
     if (s.savedSeq !== s.seq) await (s.sending = send(s, s.seq, false));
     if (s.stopped) throw new SaveError('stopped', s.stopped);
+    if (s.expired) throw new SaveError('login', 'Please log in.');
     if (s.savedSeq !== s.seq) return null; // it stays for the next time
-    const { revision, progress, report } = await api('POST', '/api/away', { player: s.id, version: SAVE_VERSION, baseRevision: s.base }, AWAY_TIMEOUT);
+    let answer;
+    try {
+      answer = await api('POST', '/api/away', { player: s.id, version: SAVE_VERSION, baseRevision: s.base }, AWAY_TIMEOUT);
+    } catch (error) {
+      if (['login', 'switched', 'version'].includes(error.code)) throw error;
+      answer = await api('GET', '/api/save', null, AWAY_TIMEOUT); // it may have worked and only the answer got lost
+      if (answer.id !== s.id) throw new SaveError('switched', 'Another account was logged in on this browser. Press Try again.');
+      if (answer.revision === s.base) return null;
+    }
+    const { revision, progress, report } = answer;
     s.base = revision;
     s.text = tidy(progress, now());
     writeBackup(s);
@@ -494,7 +505,7 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
     s.stopped = message;
     // The backup stays, and the next time this player is opened here it is compared with the server again.
     if (s.savedSeq !== s.seq && (takenOver(s) || !s.backedUp)) putAside(s.id, backupOf(s));
-    if (!s.closing) onStopped(message);
+    if (!s.closing && s === session) onStopped(message);
   }
 
   const ELSEWHERE = "This account's save was changed somewhere else, such as another tab or browser. This one stopped, so nothing newer is overwritten.";
@@ -571,8 +582,28 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
     if (!s.closing) onExpired(s.backedUp);
   }
 
+  // The page is about to load the save again. Keeps the progress in this browser without telling the server, whose last save says since when
+  // nobody was here. Without room for that the server gets it. Gives back whether it is safe.
+  async function keep(progress) {
+    const s = session;
+    if (!s || s.stopped) return true; // nothing of ours to keep
+    const text = tidy(progress, now());
+    if (text !== s.text) Object.assign(s, { text, seq: s.seq + 1 });
+    if (s.savedSeq === s.seq || takenOver(s)) return true;
+    writeBackup(s);
+    if (s.backedUp) return true;
+    await save(progress);
+    return s.savedSeq === s.seq || s.stopped !== '';
+  }
+
+  // Whether the last save on the server is from this page, or somebody went on playing somewhere else.
+  async function isNewest() {
+    const { id, revision } = await api('GET', '/api/save');
+    return !session || (id === session.id && revision <= session.base);
+  }
+
   // Whether the game on the screen may carry on as it is, without loading it again.
   const isOpen = () => session !== null && !session.stopped && !session.expired;
 
-  return { me, logIn, signUp, logOut, changePassword, open, save, isOpen, now, reroll, energy: () => energy };
+  return { me, logIn, signUp, logOut, changePassword, open, save, isOpen, keep, isNewest, now, reroll, energy: () => energy };
 }

@@ -37,7 +37,7 @@ let playerName = '';
 let nextFrame = 0;
 let last = 0;
 let beat = 0; // when the game went on last, on the clock of the device, which also counts while it sleeps
-let savedAt = 0;
+let savedAt = 0; // on the clock of the page, which nobody can set back
 let running = false;
 const heroOf = (cls) => everyone(game).find((h) => h.cls === cls);
 
@@ -56,7 +56,7 @@ const saves = createSaves({
     landing.forms(`Your log in has ended. Log in again to carry on where you were.${backedUp ? '' : ' Keep this page open until then: this browser could not keep a copy of your latest progress.'}`);
   },
 });
-const asleep = () => running && Date.now() - beat > GONE;
+const asleep = () => Date.now() - beat > GONE; // then nothing is sent, because the last save tells the server since when
 const save = (how) => { if (game && !asleep()) saves.save(progressOf(game), how); }; // how: see save.js
 
 // ---------- the fight and the pages over it ----------
@@ -190,18 +190,23 @@ function frame(now) {
 function onBeat() {
   if (!running) return;
   if (performance.now() - last > 200) goOn(performance.now()); // no frame for a while
-  if (running && Date.now() - savedAt > AUTOSAVE) { savedAt = Date.now(); save({ calm: true }); }
+  if (running && performance.now() - savedAt > AUTOSAVE) { savedAt = performance.now(); save({ calm: true }); }
 }
 
 // After a long sleep the time counts as away: the save is loaded again, and the server plays what the energy is enough for.
 async function wakeUp() {
+  siegePage.settle();
   pauseGame();
-  game = null;
   landing.wait();
+  let newest = true;
   for (let i = 0; i < 5; i++) { // the connection may need a moment too
-    try { await saves.me(); break; } catch { await new Promise((done) => { setTimeout(done, 2000); }); }
+    try { newest = await saves.isNewest(); break; } catch (error) {
+      if (error.code !== 'offline') break;
+      await new Promise((done) => { setTimeout(done, 2000); });
+    }
   }
-  landing.start();
+  if (!newest) landing.pause('This account was played somewhere else in the meantime. Continue here only if nobody plays there any more.', 'Continue');
+  else landing.start();
 }
 
 // ---------- starting, pausing and logging out ----------
@@ -244,10 +249,12 @@ function pauseGame() {
 
 async function play() {
   // After logging in again the game is still here. Anything else starts from the saved progress.
-  if (!game || !saves.isOpen()) {
+  // After a long pause the save is loaded again too, because the squad may have farmed.
+  if (!game || !saves.isOpen() || (asleep() && await saves.keep(progressOf(game)))) {
+    const same = game;
     game = null;
     const { name, progress, news, farmed } = await saves.open();
-    if (playerName && name !== playerName) pages.stop(); // somebody else starts at the fight
+    if (playerName && name !== playerName) { pages.stop(); rerollPage.forget(); } // somebody else starts at the fight
     playerName = name;
     $('player-name').textContent = name;
     $('change').reset();
@@ -258,6 +265,7 @@ async function play() {
     $('news').textContent = WELCOME;
     game = newGame(progress);
     startScreen();
+    rerollPage.goOn(same, game);
     energy.hide();
     showGame();
     return energy.showAway(farmed);

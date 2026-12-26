@@ -208,11 +208,11 @@ function fightWords(t, calm, events) {
   return words;
 }
 
-test('a critical hit shows a bigger number with a mark, above the heroes and the HP bars', (t) => {
+test('a critical hit shows a much bigger number, above the heroes and the HP bars', (t) => {
   for (const calm of [false, true]) {
     const words = fightWords(t, calm, ({ monsters: [m] }) => [
       { type: 'damage', monster: m.id, amount: 40, x: m.x, skill: null, crit: false }, { type: 'damage', monster: m.id, amount: 80, x: m.x, skill: 'weakSpot', crit: true }]);
-    const [plain, crit] = ['40', '80!'].map((text) => words.find((w) => w.text === text));
+    const [plain, crit] = ['40', '80'].map((text) => words.find((w) => w.text === text));
     const size = ({ font }) => Number(font.match(/([\d.]+)px/)[1]);
     assert.ok(size(crit) >= size(plain) * 1.8 && crit.y < plain.y);
     assert.ok(crit.y + size(crit) / 2 < 246 - 78, 'over every head');
