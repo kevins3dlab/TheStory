@@ -3,7 +3,7 @@ import { newGame, changeLineup, enterStage, leaveRaid, progressOf, startRaid, ta
 import { callChest, chestPercent } from './rules/chest.js';
 import { everyone } from './rules/heroes.js';
 import { collect, startUpgrade } from './rules/kingdom.js';
-import { paySiege, setSiegeSquad, startSiege } from './rules/siege-reward.js';
+import { paySiege, setArmy, setSiegeSquad, startSiege } from './rules/siege-reward.js';
 import { stageName } from './rules/stages.js';
 import { equip, setManual, unequip } from './rules/team.js';
 import { createGearActions } from './gear-actions.js';
@@ -14,6 +14,7 @@ import { createFightView, drawWelcome } from './ui/fight.js';
 import { createHeroPage } from './ui/hero-page.js';
 import { createHeroesPage } from './ui/heroes-page.js';
 import { createHud } from './ui/hud.js';
+import { createInfoCard } from './ui/info-card.js';
 import { createKingdomPage } from './ui/kingdom-page.js';
 import { createLanding, setUpForm } from './ui/landing.js';
 import { createMapPage } from './ui/map-page.js';
@@ -85,6 +86,7 @@ const kingdomPage = createKingdomPage({
 });
 const siegePage = createSiegePage({
   onSquad(squad) { if (game && setSiegeSquad(game, squad)) save(); },
+  onArmy(groups) { if (game && setArmy(game, groups)) save(); },
   onStart: (camp, skills) => game && startSiege(game, camp, skills),
   onPay(siege) { const paid = game && paySiege(game, siege); save(); return paid; },
   onBack: () => pages.back(),
@@ -113,6 +115,7 @@ const pages = createPages({
     if (name === 'kingdom') kingdomPage.open(game);
   },
 });
+const infoCard = createInfoCard(() => game);
 const nav = createNav({ onGo: (name) => (name === 'fight' ? pages.close() : pages.open(name)) });
 
 $('reset').onclick = () => {
@@ -161,6 +164,7 @@ function showGame() {
 }
 
 function pauseGame() {
+  infoCard.hide();
   cancelAnimationFrame(nextFrame);
   $('app').hidden = true;
 }

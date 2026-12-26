@@ -443,7 +443,7 @@ test('a full bag and full gear fit in a save with plenty of room', async () => {
   const body = save(id, revision, Number.MAX_SAFE_INTEGER);
   let next = 1e12 - 100; // the longest ids there can be
   const item = (type) => ({ id: next++, type, tier: 8, rank: 'legendary' });
-  body.progress.kingdom.levels = { hall: 5, lumber: 5, quarry: 5, store: 5, bossGate: 5 };
+  body.progress.kingdom.levels = { hall: 5, lumber: 5, quarry: 5, store: 5, bossGate: 5, barracks: 5, yard: 5, camp: 5 };
   body.progress.bag = Array.from({ length: BAG_SIZE * 2 }, () => item('gloves'));
   const weapons = { fighter: 'sword', rogue: 'dagger', mage: 'staff', archer: 'bow' };
   for (const [cls, hero] of Object.entries(body.progress.heroes)) {

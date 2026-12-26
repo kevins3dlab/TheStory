@@ -147,7 +147,7 @@ test('the plates stand like the squad in the fight: 1st place on the right', (t)
   const { part } = fakePage(t);
   part('gauge').children = [];
   const hud = createHud({});
-  const names = () => part('plates').children.map((plate) => plate.innerHTML.match(/<strong>(\w+)/)[1]);
+  const names = () => part('plates').children.map((plate) => plate.innerHTML.match(/<strong[^>]*>(\w+)/)[1]);
   const game = newGame();
   hud.update(game, []);
   assert.deepEqual(names(), ['Archer', 'Mage', 'Rogue', 'Fighter']);

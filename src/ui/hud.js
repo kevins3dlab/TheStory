@@ -72,7 +72,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     $('plates').replaceChildren(...[...game.heroes].reverse().map((h) => {
       const el = document.createElement('div');
       el.className = 'plate';
-      el.innerHTML = `<div class="top"><strong>${CLASSES[h.cls].name}</strong><span class="passive" hidden>${passivesOf(h.cls).map(() => '<canvas aria-hidden="true" hidden></canvas>').join('')}<span class="unseen"></span></span><span class="state"></span></div><div class="meter"><i></i><b></b></div><div class="meter exp"><i></i></div><span class="exp-say unseen"></span><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>${ultButton(h.cls)}`;
+      el.innerHTML = `<div class="top"><strong data-info="hero ${h.cls}">${CLASSES[h.cls].name}</strong><span class="passive" hidden>${passivesOf(h.cls).map((id) => `<canvas aria-hidden="true" data-info="passive ${h.cls} ${id}" hidden></canvas>`).join('')}<span class="unseen"></span></span><span class="state"></span></div><div class="meter"><i></i><b></b></div><div class="meter exp"><i></i></div><span class="exp-say unseen"></span><ul class="icons" aria-label="${CLASSES[h.cls].name} skills">${skillSlot(h.cls).repeat(SLOTS)}</ul>${ultButton(h.cls)}`;
       const slots = [...el.querySelectorAll('.icons li')].map((li) => ({
         el: li, id: null, button: li.querySelector('button'), canvas: li.querySelector('canvas'), order: li.querySelector('b'), say: li.querySelector('.say'), empty: li.querySelector('.none'),
       }));
@@ -94,7 +94,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
   function ultButton(cls) {
     const id = ultimateOfClass(cls);
     if (!id) return '';
-    return `<button type="button" class="ult" data-ult="${cls}" aria-label="${ULTIMATES[id].name}, ultimate" title="${ULTIMATES[id].name}" aria-describedby="ult-${cls}"><i></i><canvas aria-hidden="true"></canvas><span class="name" aria-hidden="true">${ULTIMATES[id].name}</span><b class="time" aria-hidden="true"></b></button><span id="ult-${cls}" class="ult-say" hidden></span>`;
+    return `<button type="button" class="ult" data-ult="${cls}" aria-label="${ULTIMATES[id].name}, ultimate" data-info="ultimate ${cls} ${id}" aria-describedby="ult-${cls}"><i></i><canvas aria-hidden="true"></canvas><span class="name" aria-hidden="true">${ULTIMATES[id].name}</span><b class="time" aria-hidden="true"></b></button><span id="ult-${cls}" class="ult-say" hidden></span>`;
   }
 
   // The gauge fills by fighting, see CHARGE in data/ultimates.js. In steps, so it is not touched on every frame. A big moment lights it up.
@@ -130,6 +130,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     slot.empty.hidden = !!id;
     if (!id) return delete slot.button.dataset.skill;
     slot.button.dataset.skill = id;
+    slot.button.dataset.info = `skill ${slot.button.dataset.cls} ${id}`;
     drawSkillIcon(slot.canvas, id);
   }
 
@@ -151,9 +152,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
       const state = [order, manual, left > 0, h.fallen].join();
       if (state === slot.state) return;
       slot.state = state;
-      const name = `${SKILLS[id].name}, ${manual ? 'Manual' : 'Auto'}`;
-      slot.button.setAttribute('aria-label', name);
-      slot.button.title = name;
+      slot.button.setAttribute('aria-label', `${SKILLS[id].name}, ${manual ? 'Manual' : 'Auto'}`);
       slot.button.setAttribute('aria-pressed', order > 0);
       slot.button.setAttribute('aria-disabled', h.fallen);
       slot.el.classList.toggle('manual', manual);
@@ -181,7 +180,6 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     plate.learned = learned.join();
     plate.passive.hidden = !learned.length;
     const names = learned.map((id) => PASSIVES[id].name).join(', ');
-    plate.passive.title = names;
     plate.passive.querySelector('.unseen').textContent = `${learned.length > 1 ? 'Passives' : 'Passive'}: ${names}`;
     plate.passive.querySelectorAll('canvas').forEach((canvas, i) => {
       canvas.hidden = !learned.includes(ids[i]);

@@ -66,12 +66,15 @@ test('clearing a stage drops one bundle, and uses no luck of the fight', () => {
 
 test('whatever is upgraded first, the next cost fits in the Storehouse, and nobody gets stuck', () => {
   const seen = new Set();
+  // The army buildings give nothing that another upgrade needs, so they are looked at apart.
+  const ARMY = ['barracks', 'camp', 'yard'];
   const visit = (levels) => {
-    const name = Object.values(levels).join();
+    const name = WORKING.filter((id) => !ARMY.includes(id)).map((id) => levels[id]).join();
     if (seen.has(name)) return;
     seen.add(name);
     const state = rich(levels);
-    const can = WORKING.filter((id) => !hurdle(state, id));
+    const can = WORKING.filter((id) => !ARMY.includes(id) && !hurdle(state, id));
+    for (const id of ARMY) assert.equal(hurdle(state, id)?.kind ?? null, levels.hall === 1 ? 'hall' : null, `${id} at ${name}`);
     assert.ok(can.length || name === '5,5,5,5,5', `stuck at ${name}`);
     for (const id of can) visit({ ...levels, [id]: levels[id] + 1 });
   };
@@ -170,7 +173,7 @@ test('a tampered or damaged kingdom is repaired part by part, and no item is los
   const clean = (kingdom, more) => sanitise({ ...freshProgress(), ...more, kingdom }, NOW);
   for (const odd of [null, 5, [], 'x', {}, { stock: 1, camps: [], levels: 'a', work: 3, layout: null }]) assert.deepEqual(clean(odd).kingdom, freshKingdom());
   const { kingdom } = clean(at({ hall: 99, lumber: -3, quarry: 2.9 }, { stock: { wood: 1e9, stone: '5' }, camps: { wood: 1e9, stone: -1 } }));
-  assert.deepEqual(kingdom.levels, { hall: 5, lumber: 1, quarry: 2, store: 1, bossGate: 0 });
+  assert.deepEqual(kingdom.levels, { hall: 5, lumber: 1, quarry: 2, store: 1, bossGate: 0, barracks: 1, yard: 1, camp: 1 });
   assert.deepEqual([kingdom.stock, kingdom.camps], [{ wood: 200, stone: 0 }, { wood: campHolds(kingdom, 'wood'), stone: 0 }]);
   // The number of the hall is gone. The Storehouse keeps its level, so 80 items stay 80.
   const saved = clean(at({ hall: 'x', store: 5 }), { bag: hats(80), nextItem: 81 });

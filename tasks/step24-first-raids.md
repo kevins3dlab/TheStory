@@ -77,3 +77,13 @@ Nobody may end up weaker than on the day before. All numbers are first guesses, 
 **Seven more camps**, up to ten, each with an idea of its own that asks for something else (many towers on one side, a ring in a ring, cannons that punish a crowd, a long way in, two villages, a wall maze, the fortress at the end). The last ones ask for a good army and good heroes. For heroes around level 21 to 45. Own names, a second band after Crowhold.
 
 Done when: each of the four kinds is worth bringing somewhere, a second item changes when you act, the ten camps rise evenly, today's players have the same army or a better one, old saves load.
+
+### How part 2 came out
+Measured with `node tests/siege-measure.js`: the army of a typical player at the level of each camp, four squads, eight sides.
+- With a good plan every camp gives 2.7 to 3.0 lanterns, everybody at one place with skills on Auto 2.1 to 2.9, and without skills 0 to 1.8.
+- Each kind is the best choice in at least two camps. The Militia wins only in the first two, and the lead of the Slingers is small.
+- The steps between the camps are not all the same: Foxwatch and Powder Row are only a little harder than the one before.
+- Militia, Slingers and the last two levels of the Lantern Hall became stronger, or a big army would hardly count beside heroes of level 40.
+- What players have at level 21 to 45 is a guess until somebody is there. Then measure again.
+- The biggest raid has 74 fighters and 84 pieces of wall, more than planned. The rules need less than 1 ms for each step. Not tried yet: a slow phone.
+- `tests/siege-balance-1` to `4` hold these results. They run side by side.

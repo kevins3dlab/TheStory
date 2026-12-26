@@ -26,7 +26,7 @@ export function drawGearIcons(root) {
 export const wornGear = (hero, page, full) => `<ul class="worn" aria-label="Worn by the ${CLASSES[hero.cls].name}">${Object.entries(GEAR_SLOTS).map(([slot, { name }]) => {
   const item = hero.gear[slot];
   if (!item) return `<li class="slot empty">${name}: empty</li>`;
-  return `<li class="slot">${iconOf(item)}<span class="words"><strong>${nameOf(item)}</strong><small>${effectOf(item)}</small></span>
+  return `<li class="slot" data-info="item ${hero.cls} ${Number(item.id)}">${iconOf(item)}<span class="words"><strong>${nameOf(item)}</strong><small>${effectOf(item)}</small></span>
     <button type="button" id="${page}-off-${slot}" data-do="takeOff" data-value="${slot}" aria-label="Take off ${nameOf(item)}"${full ? ' disabled' : ''}>Take off</button></li>`;
 }).join('')}</ul>`;
 

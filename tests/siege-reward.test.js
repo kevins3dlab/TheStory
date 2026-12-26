@@ -1,11 +1,11 @@
 // From the game into a siege and back: which camps are open, what is paid, and what is saved.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CAMPS, SIEGE_AGAIN } from '../src/data/siege.js';
+import { CAMPS, RAID_ITEMS, SIEGE_AGAIN } from '../src/data/siege.js';
 import { newGame, progressOf } from '../src/rules/combat.js';
 import { freshKingdom, runKingdom } from '../src/rules/kingdom.js';
 import { isCampOpen } from '../src/rules/siege-progress.js';
-import { paySiege, startSiege } from '../src/rules/siege-reward.js';
+import { armyChoice, groupsAllowed, itemsOpen, kindsOpen, paySiege, setArmy, startSiege } from '../src/rules/siege-reward.js';
 import { deploy } from '../src/rules/siege.js';
 import { freshProgress } from '../src/rules/team.js';
 import { SAVE_VERSION, sanitise } from '../src/save.js';
@@ -22,7 +22,7 @@ const won = (state, id, lanterns) => Object.assign(startSiege(state, id), { over
 test('the first camp opens with stage 1-5, and each other one with a lantern at the one before', () => {
   assert.equal(startSiege(game(4), one.id), null);
   const state = game();
-  assert.deepEqual(CAMPS.map(({ id }) => isCampOpen(state, id)), [true, false, false]);
+  assert.deepEqual(CAMPS.map(({ id }) => isCampOpen(state, id)), CAMPS.map((_, i) => i === 0));
   assert.equal(startSiege(state, two.id), null);
   assert.equal(startSiege(state, 'nowhere'), null);
   assert.equal(paySiege(state, won(state, one.id, 0)).opens, null);
@@ -121,4 +121,67 @@ test('the team for the camps is a choice of its own, is saved, and leaves the sq
   }
   game.bench = [];
   assert.deepEqual(siegeSquad(game), stages, 'somebody chosen is not here');
+});
+
+// ---------- the army and the items ----------
+
+const START = { militia: 4, slinger: 2, shieldbearer: 0, wallbreaker: 0 };
+
+test('without a choice the army of the day before comes along, and Militia fills a bigger Camp', () => {
+  const state = game();
+  assert.deepEqual([armyChoice(state), groupsAllowed(state), kindsOpen(state), itemsOpen(state)], [START, 6, ['militia', 'slinger'], []]);
+  const siege = startSiege(state, one.id);
+  assert.deepEqual(siege.army, { militia: 20, slinger: 10, shieldbearer: 0, wallbreaker: 0, level: 5, barracks: 1, yard: 1 });
+  assert.deepEqual([siege.waiting.militia, siege.waiting.slinger, siege.items], [4, 2, { lantern: 0, horn: 0 }]);
+  state.kingdom.levels.camp = 5;
+  assert.deepEqual(armyChoice(state), { ...START, militia: 8 });
+  state.kingdom.levels.barracks = 5;
+  assert.deepEqual([startSiege(state, one.id).army.militia, startSiege(state, one.id).waiting.militia], [56, 8]);
+});
+
+test('an army is chosen in groups: only open kinds, no more than the Camp holds, and it is remembered', () => {
+  const state = game();
+  for (const bad of [null, 5, [], {}, { militia: 0 }, { militia: 7 }, { militia: -1, slinger: 3 }, { militia: 1.5 }, { militia: NaN }, { militia: '3' }, { toString: 1 }, { dragon: 1 }, { shieldbearer: 1 }, JSON.parse('{"__proto__":1}')]) {
+    assert.equal(setArmy(state, bad), false, JSON.stringify(bad));
+  }
+  assert.equal('army' in state.kingdom.sieges, false);
+  assert.ok(setArmy(state, { slinger: 3 }));
+  assert.deepEqual(armyChoice(state), { militia: 0, slinger: 3, shieldbearer: 0, wallbreaker: 0 });
+  state.kingdom.levels.barracks = 3;
+  assert.deepEqual(kindsOpen(state), ['militia', 'slinger', 'shieldbearer', 'wallbreaker']);
+  const mixed = { militia: 1, slinger: 1, shieldbearer: 2, wallbreaker: 2 };
+  assert.ok(setArmy(state, mixed));
+  const siege = startSiege(state, one.id);
+  assert.deepEqual([siege.army.shieldbearer, siege.army.wallbreaker, siege.waiting.shieldbearer, siege.waiting.wallbreaker], [4, 6, 2, 2]);
+  assert.deepEqual(sanitise(JSON.parse(JSON.stringify(progressOf(state)))).kingdom.sieges.army, mixed);
+  state.kingdom.levels.barracks = 1;
+  assert.deepEqual(armyChoice(state), START, 'it does not fit any more');
+});
+
+test('the save keeps a good army and throws bad ones away, and an older kingdom gets level 1', () => {
+  assert.equal(SAVE_VERSION, 24, 'an older page would throw the new levels away');
+  const saved = JSON.parse(JSON.stringify(progressOf(game())));
+  const clean = (army) => sanitise({ ...saved, kingdom: { ...saved.kingdom, sieges: { ...saved.kingdom.sieges, army } } }).kingdom.sieges.army;
+  assert.deepEqual(clean({ militia: 2, wallbreaker: 1 }), { militia: 2, slinger: 0, shieldbearer: 0, wallbreaker: 1 });
+  for (const bad of ['x', 3, null, [], {}, [1, 2], { toString: 1 }, { constructor: 1, militia: 1 }, { militia: -1 }, { militia: 11 }, { militia: 6, slinger: 6 }, { militia: NaN }, { militia: null }, { militia: 0.5 }, { militia: Infinity }]) assert.equal(clean(bad), undefined, JSON.stringify(bad));
+  const { barracks, camp, yard, ...levels } = saved.kingdom.levels;
+  assert.deepEqual(sanitise({ ...saved, kingdom: { ...saved.kingdom, levels } }, NaN, 23).kingdom, saved.kingdom);
+});
+
+test('the items come with the first lantern of their camp, also for who has it already', () => {
+  const state = game();
+  state.kingdom.sieges.best = { [one.id]: 3, [two.id]: 1 };
+  assert.deepEqual(itemsOpen(state), ['lantern']);
+  state.kingdom.sieges.best[three.id] = 1;
+  assert.deepEqual(itemsOpen(state), ['lantern', 'horn']);
+  assert.deepEqual(startSiege(state, one.id).items, { lantern: 1, horn: 1 });
+  assert.deepEqual([RAID_ITEMS.lantern.camp, RAID_ITEMS.horn.camp], [two.id, three.id]);
+});
+
+test('ten camps, each for stronger heroes and with a better reward than the last', () => {
+  assert.equal(CAMPS.length, 10);
+  CAMPS.slice(1).forEach((camp, i) => {
+    assert.ok(camp.level > CAMPS[i].level, camp.id);
+    for (const what of ['wood', 'stone', 'gold']) assert.ok(camp.reward[what] > CAMPS[i].reward[what], `${camp.id} ${what}`);
+  });
 });

@@ -5,19 +5,20 @@
 //   units: fighters. Those with cls are heroes. down: fallen or gone. target: the building they go for. hits: what they are hitting now
 //   due: what still has to land: { in: seconds, ... }. A shot of the camp has at, a heal has mend, everything else is a blow of the army
 //   still, more, less, slow of a building: see SIEGE_SKILLS in data/siege.js
+//   items: what can still be thrown. zones: where something thrown works now, { kind, x, y, radius, left, all, next }. next: seconds until it heals again
 //   log: every command that worked, with the step it came in. falls: how many buildings and walls are gone
 // Until the first group is down, time stands still.
 import { CLASSES } from '../data/classes.js';
 import { BUILDINGS, LAND } from '../data/kingdom.js';
-import { HALL_POWER, HEROES, LEVELS, SHOOTS, SIEGE, SIEGE_ULTIMATES, TOUGH, WARRIORS } from '../data/siege.js';
+import { HALL_POWER, HEROES, LEVELS, RAID_ITEMS, SHOOTS, SIEGE, SIEGE_ULTIMATES, TOUGH, WARRIORS } from '../data/siege.js';
 import { heroStats } from './levels.js';
-import { canReach, farFrom, isClear, moveTo, nextStep, ownPlace } from './siege-path.js';
+import { canReach, farFrom, isClear, meetsWall, moveTo, nextStep, ownPlace } from './siege-path.js';
 import { bringPet, castSkill, castUltimate, siegeSkill, siegeSkillsOf, ultimateAt } from './siege-skills.js';
 
 const { step: STEP } = SIEGE;
 const NEARLY = 1e-9; // adding up many small steps is never exact
 const MAX_EVENTS = 600;
-const SPOTS = [[0, 0], [1, 0.3], [-1, 0.3], [0.5, -0.9], [-0.5, -0.9]]; // where each one of a group stands around the tap
+const SPOTS = [[0, 0], [1, 0.3], [-1, 0.3], [0.5, -0.9], [-0.5, -0.9], [0, 1.1], [1.3, -0.6]]; // where each one of a group stands around the tap
 const HERO_SPOTS = [[0.4, 1.1], [0.4, -1.1], [-0.6, 3], [-0.6, -3]]; // to the middle of the land and to the side: a wide row, so each can be seen
 const SETTLE = 1.2; // seconds
 const CROWD = 1.6; // how far a fighter in the second row reaches at a wall
@@ -43,21 +44,25 @@ function random(siege) {
 
 // ---------- the start ----------
 
-// heroes: [{ cls, level, gear, skill }]. A skill that does not fit is replaced. army: { militia, slinger, level }, level: of the Lantern Hall.
-export function newSiege({ camp, heroes, army, seed }) {
+// heroes: [{ cls, level, gear, skill }]. A skill that does not fit is replaced. army: how many warriors of each kind, and the levels of the kingdom
+// they follow from: { militia, slinger, ..., level, barracks, yard }, level: of the Lantern Hall. items: a list of what can be thrown, 'lantern' and 'horn'.
+export function newSiege({ camp, heroes, army, items = [], seed }) {
   const thing = (id, x, y, hp) => ({ id, x, y, hp, maxHp: hp, fallen: false, still: 0, more: null, less: null, slow: null });
   const toughness = (kind, level) => Math.round((TOUGH[kind] ?? TOUGH.other) * LEVELS.hp[level - 1] * (camp.tough ?? 1));
   return {
-    camp: camp.id, sharp: camp.sharp ?? 1, tick: 0, time: 0, left: SIEGE.time, rest: 0, luck: seed | 0, auto: true, falls: 0, share: 0, lanterns: 0, over: null, log: [], events: [], due: [],
+    camp: camp.id, sharp: camp.sharp ?? 1, tick: 0, time: 0, left: SIEGE.time, rest: 0, luck: seed | 0, auto: true, falls: 0, share: 0, lanterns: 0, over: null, log: [], events: [], due: [], zones: [],
+    items: Object.fromEntries(Object.keys(RAID_ITEMS).map((item) => [item, items.includes(item) ? 1 : 0])),
     units: [],
     buildings: camp.buildings.map(({ kind, x, y, level }, i) => ({
       ...thing(`b${i}`, x, y, toughness(kind, level)), kind, level, size: BUILDINGS.find((b) => b.id === kind).size, cd: 0, aim: null,
     })),
-    walls: camp.walls.map(([x, y], i) => thing(`w${i}`, x, y, toughness('wall', wallLevel(camp)))),
-    waiting: { ...Object.fromEntries(Object.keys(WARRIORS).map((kind) => [kind, Math.ceil((army[kind] ?? 0) / SIEGE.group)])), heroes: heroes.length },
+    walls: camp.walls.map(([x, y], i) => thing(`w${i}`, x, y, Math.round(toughness('wall', wallLevel(camp)) * (camp.stone ?? 1)))),
+    waiting: { ...Object.fromEntries(Object.keys(WARRIORS).map((kind) => [kind, Math.ceil((army[kind] ?? 0) / groupSize(kind, army.barracks))])), heroes: heroes.length },
     army: { ...army }, squad: heroes.map(({ cls, level, gear, skill }) => ({ cls, level, gear: structuredClone(gear), skill })),
   };
 }
+const levelOf = (id, level = 1) => BUILDINGS.find((b) => b.id === id).levels[level - 1];
+export const groupSize = (kind, barracks) => WARRIORS[kind].group + (WARRIORS[kind].grows ? levelOf('barracks', barracks).more : 0);
 const wallLevel = ({ buildings }) => buildings.find(({ kind }) => kind === 'hall')?.level ?? 1; // walls are as good as the hall
 
 function newHero({ cls, level, gear, skill }) {
@@ -71,10 +76,10 @@ function newHero({ cls, level, gear, skill }) {
     room: healPerSecond, hot: null, sure: false, standFor: 0, standIn: 0,
   };
 }
-function newWarrior(kind, level) {
-  const { hp, atk, every, range, speed } = WARRIORS[kind];
-  const power = HALL_POWER[level - 1] ?? 1;
-  return { kind, hp: hp * power, maxHp: hp * power, atk: atk * power, every, range, speed };
+export function newWarrior(kind, { level = 1, yard }) {
+  const { hp, atk, every, range, speed, through } = WARRIORS[kind];
+  const power = HALL_POWER[level - 1] * levelOf('yard', yard).power;
+  return { kind, hp: hp * power, maxHp: hp * power, atk: atk * power, every, range, speed, ...(through ? { through } : {}) };
 }
 function addUnit(siege, unit, x, y) {
   const full = { id: `u${siege.units.length}`, x, y, face: 0, act: 'idle', cd: 0, down: false, target: null, hits: null, guard: null, lures: 0, ...unit };
@@ -115,7 +120,7 @@ export function deploy(siege, what, x, y) {
   } else {
     siege.waiting[what]--;
     const sent = siege.units.filter((unit) => unit.kind === what && !unit.owner).length;
-    for (const [sx, sy] of SPOTS.slice(0, siege.army[what] - sent)) addUnit(siege, newWarrior(what, siege.army.level ?? 1), x + sx, y + sy);
+    for (const [sx, sy] of SPOTS.slice(0, Math.min(groupSize(what, siege.army.barracks), siege.army[what] - sent))) addUnit(siege, newWarrior(what, siege.army), x + sx, y + sy);
   }
   return did(siege, { do: 'deploy', what, x, y });
 }
@@ -127,6 +132,16 @@ export function useSkill(siege, cls) {
 export function useUltimate(siege, cls) {
   const hero = heroOf(siege, cls);
   return !siege.over && !!hero && castUltimate(siege, hero, (event) => emit(siege, event)) && did(siege, { do: 'ultimate', cls });
+}
+// Throws something on any place of the land, also into the camp. Only when somebody is there already.
+export function useItem(siege, item, x, y) {
+  if (siege.over || !siege.units.length || !Object.hasOwn(siege.items, item) || !siege.items[item]) return false;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > LAND || y > LAND) return false;
+  siege.items[item]--;
+  const { time, radius } = RAID_ITEMS[item];
+  siege.zones.push({ kind: item, x, y, radius, left: time, all: time, next: 0 });
+  emit(siege, { type: 'item', item, x, y, radius });
+  return did(siege, { do: 'item', item, x, y });
 }
 export function setAuto(siege, on) {
   if (siege.over || siege.auto === !!on) return false;
@@ -262,6 +277,31 @@ function runDue(siege) {
   for (const one of now) land(siege, one);
 }
 
+// ---------- what was thrown ----------
+
+const isIn = (zone, unit) => (unit.x - zone.x) ** 2 + (unit.y - zone.y) ** 2 <= zone.radius ** 2;
+
+function runZones(siege) {
+  for (const zone of siege.zones) {
+    const { heal: part, every } = RAID_ITEMS[zone.kind];
+    zone.left -= STEP;
+    if (!part) continue;
+    if (zone.next <= NEARLY) {
+      zone.next += every;
+      for (const unit of siege.units) {
+        const amount = Math.min(unit.maxHp - unit.hp, unit.maxHp * part);
+        if (unit.down || amount <= 0 || !isIn(zone, unit)) continue;
+        unit.hp += amount;
+        emit(siege, { type: 'zoneheal', at: unit.id, x: unit.x, y: unit.y, amount: Math.round(amount) });
+      }
+    }
+    zone.next -= STEP;
+  }
+  siege.zones = siege.zones.filter(({ left }) => left > NEARLY);
+}
+// How many times as fast a fighter walks and hits here.
+const hasteOf = (siege, unit) => 1 + siege.zones.reduce((most, zone) => Math.max(most, isIn(zone, unit) ? RAID_ITEMS[zone.kind].faster ?? 0 : 0), 0);
+
 // ---------- the camp ----------
 
 const fade = (one, what) => { if (one[what] && (one[what].left -= STEP) <= NEARLY) one[what] = null; };
@@ -273,11 +313,13 @@ function aimOf(siege, tower, { range, splash }) {
   if (!near.length) return null;
   const lure = near.find((unit) => unit.lures > 0);
   if (lure) return lure;
+  const shields = near.filter((unit) => WARRIORS[unit.kind]?.towers);
+  const pool = shields.length ? shields : near;
   if (splash) { // where most of them stand
-    const crowd = near.map((unit) => near.filter((other) => (other.x - unit.x) ** 2 + (other.y - unit.y) ** 2 <= splash * splash).length);
-    return near[crowd.indexOf(Math.max(...crowd))];
+    const crowd = pool.map((unit) => near.filter((other) => (other.x - unit.x) ** 2 + (other.y - unit.y) ** 2 <= splash * splash).length);
+    return pool[crowd.indexOf(Math.max(...crowd))];
   }
-  return near.find((unit) => unit.id === tower.aim) ?? near.reduce((a, b) => (far(b) < far(a) ? b : a)); // stays with one until it falls or is out of reach
+  return pool.find((unit) => unit.id === tower.aim) ?? pool.reduce((a, b) => (far(b) < far(a) ? b : a)); // stays with one until it falls or is out of reach
 }
 
 function runBuilding(siege, one) {
@@ -299,9 +341,22 @@ function runBuilding(siege, one) {
 // ---------- the army ----------
 
 function chooseTarget(siege, unit) {
-  const far = (one) => farFrom(one, unit.x, unit.y) - (unit.cls && SHOOTS[one.kind] ? HEROES.near : 0);
+  const { towers, breaks } = WARRIORS[unit.kind] ?? {};
+  const nearer = unit.cls ? HEROES.near : towers ? LAND * 2 : 0;
+  const far = (one) => farFrom(one, unit.x, unit.y) - (SHOOTS[one.kind] ? nearer : 0);
   const all = upright(siege.buildings).map((one) => ({ one, far: far(one) })).sort((a, b) => a.far - b.far);
-  return all.find(({ one }) => canReach(siege, unit, one))?.one ?? null; // what stands behind other buildings comes later
+  const open = ({ one }) => canReach(siege, unit, one); // what stands behind other buildings comes later
+  return (breaks && all.find((at) => open(at) && meetsWall(siege, unit, at.one)) || all.find(open))?.one ?? null;
+}
+
+// The one big blow of a wallbreaker, and then it is gone.
+function blowUp(siege, unit, one) {
+  const { breaks, blast } = WARRIORS[unit.kind];
+  const [x, y] = [one.x + (one.size ?? 1) / 2, one.y + (one.size ?? 1) / 2];
+  emit(siege, { type: 'wallbreak', x, y, by: unit.id });
+  if (one.kind) hurtBuilding(siege, one, unit.atk);
+  else for (const wall of upright(siege.walls)) if (farFrom(wall, x, y) <= blast) hurtBuilding(siege, wall, unit.atk * breaks);
+  falling(siege, unit, true);
 }
 
 function attack(siege, unit, one) {
@@ -310,6 +365,7 @@ function attack(siege, unit, one) {
   unit.hits = one.id;
   unit.face = Math.atan2(one.y + size / 2 - unit.y, one.x + size / 2 - unit.x); // only for the screen
   if (unit.cd > NEARLY) return;
+  if (WARRIORS[unit.kind]?.breaks) return blowUp(siege, unit, one);
   unit.cd = unit.every / (1 + (unit.hot?.faster ?? 0));
   const by = unit.cls ?? unit.kind;
   if (unit.range <= SIEGE.reach) {
@@ -322,7 +378,8 @@ function attack(siege, unit, one) {
 }
 
 function runUnit(siege, unit) {
-  unit.cd = Math.max(0, unit.cd - STEP);
+  const haste = hasteOf(siege, unit);
+  unit.cd = Math.max(0, unit.cd - STEP * haste);
   fade(unit, 'guard');
   unit.lures = Math.max(0, (unit.lures ?? 0) - STEP);
   if (unit.leaves !== undefined && (unit.leaves -= STEP) <= NEARLY) return falling(siege, unit, true);
@@ -335,10 +392,12 @@ function runUnit(siege, unit) {
     if (unit.ult.open) unit.ult.charge = Math.min(1, unit.ult.charge + STEP / SIEGE_ULTIMATES.fill);
   }
   let target = unit.target && byId(siege.buildings, unit.target);
-  if (!target || target.fallen) {
+  const { breaks } = WARRIORS[unit.kind] ?? {};
+  if (!target || target.fallen || (breaks && unit.saw !== siege.falls)) { // a new gap changes where a wallbreaker is needed
+    if (breaks) unit.saw = siege.falls;
     target = chooseTarget(siege, unit);
     unit.target = target?.id ?? null;
-    unit.spot = target ? ownPlace(siege, unit, target) : null;
+    unit.spot = target && !breaks ? ownPlace(siege, unit, target) : null;
     unit.settle = SETTLE;
   }
   unit.hits = null;
@@ -359,7 +418,7 @@ function runUnit(siege, unit) {
   const [dx, dy] = [x - unit.x, y - unit.y];
   const far = Math.sqrt(dx * dx + dy * dy);
   if (far < NEARLY) return;
-  const go = Math.min(far, unit.speed * STEP);
+  const go = Math.min(far, unit.speed * STEP * haste);
   unit.act = 'walk';
   unit.face = Math.atan2(dy, dx);
   moveTo(siege, unit, unit.x + (dx / far) * go, unit.y + (dy / far) * go);
@@ -390,6 +449,7 @@ function tick(siege) {
   siege.time = siege.tick * STEP;
   siege.left = Math.max(0, SIEGE.time - siege.time);
   runDue(siege);
+  runZones(siege);
   for (const one of siege.buildings) runBuilding(siege, one);
   for (const unit of siege.units) if (!unit.down) runUnit(siege, unit);
   spread(siege);
@@ -412,8 +472,8 @@ export function stepSiege(siege, dt) {
 }
 
 // Plays a siege again from its commands, to the end. What is not possible is left out, so a log from outside can be anything.
-export function replay({ camp, heroes, army, seed, log }) {
-  const siege = newSiege({ camp, heroes, army, seed });
+export function replay({ camp, heroes, army, items, seed, log }) {
+  const siege = newSiege({ camp, heroes, army, items, seed });
   const last = Math.ceil(SIEGE.time / STEP);
   for (const command of Array.isArray(log) ? log : []) {
     if (!Number.isInteger(command?.tick) || command.tick < siege.tick || command.tick > last) continue;
@@ -423,6 +483,7 @@ export function replay({ camp, heroes, army, seed, log }) {
     if (command.do === 'deploy') deploy(siege, command.what, command.x, command.y);
     else if (command.do === 'skill') useSkill(siege, command.cls);
     else if (command.do === 'ultimate') useUltimate(siege, command.cls);
+    else if (command.do === 'item') useItem(siege, command.item, command.x, command.y);
     else if (command.do === 'auto') setAuto(siege, command.on);
     else if (command.do === 'leave') leave(siege);
   }

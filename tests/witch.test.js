@@ -81,7 +81,7 @@ test('clearing 1-5 brings the witch once: one level under the weakest, in Rare g
 });
 
 test('an old save that has cleared 1-5 gets her at the next start, and nobody loses anything', () => {
-  assert.equal(SAVE_VERSION, 23);
+  assert.equal(SAVE_VERSION, 24);
   const old = { stage: 9, cleared: 8, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'witch' }]);
@@ -445,7 +445,7 @@ test('the words have the real numbers and fit a phone', (t) => {
 // Every event of 15 minutes on 1-10, in short. First made with the game as it was before the witch existed,
 // and made again, for 1-10, with the game as it was before every stage had its own boss. 1-10 kept its monsters and its boss.
 // Only what drops may differ, because branches are now among the finds. If other numbers of the game are changed on purpose, make new ones.
-// The boss event says since then which boss it is, so that is left out.
+// The boss event says since then which boss it is, and an attack where it goes, so both are left out.
 // Made once more for four heroes. With three heroes and without the factor FOUR, the old numbers still came out.
 // The two with the archer in 2nd place were made again when heroes who get up no longer stop off the screen.
 // And once more for what works together (step 14, part 1). With the new parts off and the old numbers of the skills, the old ones still came out.
@@ -466,7 +466,10 @@ test('squads without the witch play exactly as before: same luck, same fights', 
     const seen = [];
     for (let i = 0; i < 30 * 60 * 15; i++) {
       step(game, 1 / 30);
-      for (const { item, ...e } of takeEvents(game)) if (e.type !== 'join') seen.push(e.type === 'boss' ? '{"type":"boss"}' : JSON.stringify(e, (key, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
+      for (const { item, ...e } of takeEvents(game)) {
+        if (e.type === 'attack') delete e.toX;
+        if (e.type !== 'join') seen.push(e.type === 'boss' ? '{"type":"boss"}' : JSON.stringify(e, (key, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
+      }
     }
     assert.equal(createHash('sha256').update(seen.join()).digest('hex').slice(0, 16), was, line);
   }

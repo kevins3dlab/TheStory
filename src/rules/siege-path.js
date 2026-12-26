@@ -40,9 +40,10 @@ export function farFrom({ x, y, size = 1 }, px, py) {
 }
 
 // For each place: how far it is to a place from where the target can be hit, and the next place on the way. next is -1 where one can hit it.
-function waysTo(siege, target, reach) {
+// through: what a piece of wall counts, see SIEGE.
+function waysTo(siege, target, reach, through = SIEGE.through) {
   const { grid, ways } = mapOf(siege);
-  const key = `${target.id} ${reach}`;
+  const key = `${target.id} ${reach} ${through}`;
   if (ways.has(key)) return ways.get(key);
   const far = new Int32Array(LAND * LAND).fill(FAR);
   const next = new Int16Array(LAND * LAND).fill(-1);
@@ -61,7 +62,7 @@ function waysTo(siege, target, reach) {
         const from = ny * LAND + nx;
         if (nx < 0 || ny < 0 || nx >= LAND || ny >= LAND || grid[from] === BUILDING) continue;
         if (dx && dy && (grid[cell] || grid[from] || grid[y * LAND + nx] || grid[ny * LAND + x])) continue; // never around a corner or slanted into a wall
-        const cost = n + (dx && dy ? SLANTED : STRAIGHT) + (grid[cell] === WALL ? SIEGE.through * STRAIGHT : 0);
+        const cost = n + (dx && dy ? SLANTED : STRAIGHT) + (grid[cell] === WALL ? through * STRAIGHT : 0);
         if (cost >= far[from]) continue;
         far[from] = cost;
         next[from] = cell;
@@ -74,7 +75,7 @@ function waysTo(siege, target, reach) {
   return made;
 }
 
-export const canReach = (siege, unit, target) => waysTo(siege, target, unit.range).far[cellOf(unit.x, unit.y)] < FAR;
+export const canReach = (siege, unit, target) => waysTo(siege, target, unit.range, unit.through).far[cellOf(unit.x, unit.y)] < FAR;
 
 export function isClear(siege, unit, x, y) {
   const steps = Math.ceil(Math.max(Math.abs(x - unit.x), Math.abs(y - unit.y)) / 0.2);
@@ -104,7 +105,7 @@ export function ownPlace(siege, unit, target) {
 
 // Where to go now: { x, y }, and wall if that piece of wall is in the way and has to fall first.
 export function nextStep(siege, unit, target) {
-  const { next } = waysTo(siege, target, unit.range);
+  const { next } = waysTo(siege, target, unit.range, unit.through);
   const { grid, walls } = mapOf(siege);
   let cell = cellOf(unit.x, unit.y);
   let [x, y] = middle(cell);
@@ -116,6 +117,14 @@ export function nextStep(siege, unit, target) {
     [x, y] = [nx, ny];
   }
   return { x, y };
+}
+
+// Is there a wall on the way of this fighter to the target?
+export function meetsWall(siege, unit, target) {
+  const { next } = waysTo(siege, target, unit.range, unit.through);
+  const { grid } = mapOf(siege);
+  for (let cell = cellOf(unit.x, unit.y); cell >= 0; cell = next[cell]) if (grid[cell] === WALL) return true;
+  return false;
 }
 
 // Moves if the place is free, otherwise along the side of what is in the way. The edge of the land holds everybody back.

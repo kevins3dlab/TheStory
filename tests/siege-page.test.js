@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { fakePage } from './fake-page.js';
 import { CAMPS, SIEGE_OPENS } from '../src/data/siege.js';
 import { newGame } from '../src/rules/combat.js';
-import { paySiege, startSiege } from '../src/rules/siege-reward.js';
+import { armyChoice, groupsAllowed, paySiege, setArmy, startSiege } from '../src/rules/siege-reward.js';
 import { mayDeploy } from '../src/rules/siege.js';
 import { clockWords, endWords, giftWords, gotWords, groupWords, hurdleWords } from '../src/ui/siege-words.js';
 
@@ -96,4 +96,28 @@ test('whoever goes away in the middle of a siege keeps the lanterns that are won
   page.update(game, [], 0.1);
   assert.equal(paid, 1);
   assert.equal(game.kingdom.sieges.best[CAMPS[0].id], 2);
+});
+
+test('the army: more and fewer groups, never above the Camp, never nobody', async (t) => {
+  const { part } = fakePage(t);
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const { createSiegePage } = await import('../src/ui/siege-page.js');
+  const game = newGame();
+  game.cleared = SIEGE_OPENS.stage;
+  const page = createSiegePage({ onArmy: (groups) => setArmy(game, groups), onStart() {}, onPay() {}, onBack() {} });
+  part('siege-page').hidden = false;
+  page.open(game);
+  const press = (id, kind, by) => {
+    const button = { id, disabled: false, dataset: { kind, by }, closest: () => button, focus() {} };
+    part('siege-kinds').dispatchEvent(Object.defineProperty(new Event('click'), 'target', { value: button }));
+  };
+  const full = armyChoice(game), all = (army) => Object.values(army).reduce((a, b) => a + b, 0);
+  assert.equal(all(full), groupsAllowed(game));
+  press('siege-less-militia', 'militia', '-1');
+  assert.equal(armyChoice(game).militia, full.militia - 1);
+  press('siege-more-slinger', 'slinger', '1');
+  assert.equal(armyChoice(game).slinger, full.slinger + 1);
+  press('siege-more-slinger', 'slinger', '1');
+  assert.equal(all(armyChoice(game)), groupsAllowed(game), 'one too many is not taken');
+  assert.match(part('siege-kinds').innerHTML, /Opens with level 2 of the Barracks/);
 });

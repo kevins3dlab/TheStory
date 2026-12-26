@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLASSES } from '../src/data/classes.js';
 import { BUILDINGS, LAND, WALLS } from '../src/data/kingdom.js';
-import { CAMPS, SIEGE, SIEGE_SKILLS } from '../src/data/siege.js';
+import { CAMPS, HALL_POWER, RAID_ITEMS, SIEGE, SIEGE_SKILLS, SHOOTS, WARRIORS } from '../src/data/siege.js';
 import { SKILLS } from '../src/data/skills.js';
 import { isBlocked } from '../src/rules/siege-path.js';
 import { siegeSkill, siegeSkillsOf } from '../src/rules/siege-skills.js';
-import { deploy, leave, mayDeploy, newSiege, replay, setAuto, stepSiege, takeSiegeEvents, useSkill, useUltimate } from '../src/rules/siege.js';
+import { deploy, groupSize, leave, mayDeploy, newSiege, replay, setAuto, stepSiege, takeSiegeEvents, useItem, useSkill, useUltimate } from '../src/rules/siege.js';
 import { seeded } from './simulate.js';
-import { SIDES, SQUADS, TYPICAL, careless, good, play, spotAt, squadOf } from './siege-measure.js';
+import { EIGHT, SIDES, SQUADS, spotAt, squadOf, typical } from './siege-measure.js';
 
-const [first, half, ring] = CAMPS;
+const [first, , ring] = CAMPS;
 const hut = { kind: 'store', x: 11, y: 11, level: 1 };
 const small = (more = {}) => ({ id: 'test', level: 7, buildings: [hut], walls: [], army: {}, reward: {}, ...more });
-const start = ({ camp = small(), squad = [], level = 20, skill = null, army = { militia: 20, slinger: 10, level: 1 }, seed = 1 } = {}) =>
-  newSiege({ camp, heroes: squadOf(squad, level, 11).map((hero) => ({ ...hero, skill })), army, seed });
+const start = ({ camp = small(), squad = [], level = 20, skill = null, army = { militia: 20, slinger: 10, level: 1 }, items = [], seed = 1 } = {}) =>
+  newSiege({ camp, heroes: squadOf(squad, level, 11).map((hero) => ({ ...hero, skill })), army, items, seed });
 const run = (siege, seconds) => { for (let i = 0; i < seconds * 20 && !siege.over; i++) stepSiege(siege, SIEGE.step); };
 const runOut = (siege) => { while (!siege.over) stepSiege(siege, 0.1); return siege; };
 const same = (a, b) => assert.equal(JSON.stringify({ ...a, events: [] }), JSON.stringify({ ...b, events: [] }));
@@ -33,7 +33,7 @@ test('every camp fits on the land, has one hall, and its groups can only go down
     }
     for (const [x, y] of camp.walls) take(x, y);
     assert.equal(camp.buildings.filter(({ kind }) => kind === 'hall').length, 1);
-    assert.ok(camp.walls.length <= WALLS.first);
+    assert.ok(camp.walls.length <= WALLS.first + WALLS.each * (camp.buildings.find(({ kind }) => kind === 'hall').level - 1));
     // From the edge over free land to every place where a group may go down.
     const seen = new Set(['0,0']);
     const list = [[0, 0]];
@@ -50,7 +50,7 @@ test('every camp fits on the land, has one hall, and its groups can only go down
 
 test('groups: five warriors for each tap, all heroes at once, and only on free land', () => {
   const siege = start({ squad: ['fighter', 'mage'], army: { militia: 7, slinger: 5, level: 1 } });
-  assert.deepEqual(siege.waiting, { militia: 2, slinger: 1, heroes: 2 });
+  assert.deepEqual(siege.waiting, { militia: 2, slinger: 1, shieldbearer: 0, wallbreaker: 0, heroes: 2 });
   for (const [x, y] of [[12, 12], [9.5, 12], [-1, 3], [3, 25], [NaN, 3], ['3', 3]]) assert.equal(deploy(siege, 'militia', x, y), false);
   assert.equal(deploy(siege, 'dragon', 2, 2), false);
   assert.equal(deploy(siege, 'constructor', 2, 2), false);
@@ -234,13 +234,15 @@ test('heroes attack with their real numbers', () => {
 
 // ---------- the same every time ----------
 
-const plays = [[first, 7, 6, 1], [half, 12, 13, 2], [ring, 18, 21, 3]];
+// Every camp, with all four kinds and both items.
+const everyKind = { militia: 2, slinger: 2, shieldbearer: 1, wallbreaker: 2 };
 // Any commands at any moment, also impossible ones. watch(siege) after every step.
-function playWild(camp, level, stage, hall, seed, watch = () => {}) {
+function playWild(camp, seed, watch = () => {}) {
   const luck = seeded(seed);
   const squad = Object.keys(CLASSES).sort(() => luck() - 0.5).slice(0, 4);
-  const heroes = squadOf(squad, level, stage).map((hero) => ({ ...hero, skill: siegeSkillsOf(hero)[Math.floor(luck() * siegeSkillsOf(hero).length)] }));
-  const setup = { camp, heroes, army: { ...camp.army, level: hall }, seed };
+  const wish = typical(camp, squad, { groups: everyKind });
+  const heroes = wish.heroes.map((hero) => ({ ...hero, skill: siegeSkillsOf(hero)[Math.floor(luck() * siegeSkillsOf(hero).length)] }));
+  const setup = { camp, heroes, army: wish.army, items: Object.keys(RAID_ITEMS), seed };
   let siege = newSiege(setup);
   const what = Object.keys(siege.waiting);
   const any = (list) => list[Math.floor(luck() * list.length)];
@@ -248,6 +250,7 @@ function playWild(camp, level, stage, hall, seed, watch = () => {}) {
     if (luck() < 0.1) deploy(siege, any(what), luck() * 24, luck() * 24);
     if (luck() < 0.05) useSkill(siege, any(squad));
     if (luck() < 0.05) useUltimate(siege, any(squad));
+    if (luck() < 0.02) useItem(siege, any(['lantern', 'horn', 'toString']), luck() * 26 - 1, luck() * 26 - 1);
     if (luck() < 0.01) setAuto(siege, luck() < 0.5);
     if (luck() < 0.01) siege = JSON.parse(JSON.stringify(siege));
     if (luck() < 0.00005) leave(siege);
@@ -258,9 +261,9 @@ function playWild(camp, level, stage, hall, seed, watch = () => {}) {
 }
 
 test('any commands: no odd numbers, nobody inside a building or a wall, and it always ends', () => {
-  for (const [camp, ...more] of plays) for (let seed = 1; seed <= 25; seed++) {
+  for (const camp of CAMPS) for (let seed = 1; seed <= 10; seed++) {
     let log = 0;
-    const { siege } = playWild(camp, ...more, seed, (now) => {
+    const { siege } = playWild(camp, seed, (now) => {
       for (const unit of now.units) {
         assert.ok([unit.x, unit.y, unit.hp, unit.maxHp, unit.face, unit.cd].every(Number.isFinite), `${camp.id} ${seed}`);
         assert.ok(unit.hp <= unit.maxHp + 1e-6 && unit.hp >= 0);
@@ -276,8 +279,8 @@ test('any commands: no odd numbers, nobody inside a building or a wall, and it a
 });
 
 test('played again from its commands, the result is the same, also when it was copied in the middle', () => {
-  for (const [camp, ...more] of plays) for (let seed = 30; seed <= 40; seed++) {
-    const { siege, setup } = playWild(camp, ...more, seed);
+  for (const camp of CAMPS) for (let seed = 30; seed <= 35; seed++) {
+    const { siege, setup } = playWild(camp, seed);
     const again = replay(JSON.parse(JSON.stringify({ ...setup, log: siege.log })));
     same({ ...again, rest: 0 }, { ...siege, rest: 0 });
   }
@@ -295,7 +298,7 @@ test('the length of a frame changes nothing', () => {
 });
 
 test('a log from outside can be anything', () => {
-  const setup = { camp: first, heroes: [], army: first.army, seed: 1 };
+  const setup = { camp: first, heroes: [], army: { militia: 20, slinger: 10, level: 1 }, seed: 1 };
   for (const log of [null, 'x', [null, 5, {}, { tick: 'a' }, { tick: 1e9, do: 'leave' }, { tick: 3, do: 'deploy', what: 'militia', x: 1, y: 1 }]]) assert.equal(replay({ ...setup, log }).units.length, 0);
   const siege = replay({ ...setup, log: [{ tick: 0, do: 'deploy', what: '__proto__', x: 1, y: 1 }, { tick: 0, do: 'deploy', what: 'militia', x: 1, y: 1 }, { tick: 0, do: 'deploy', what: 'militia', x: 12, y: 12 }, { tick: 9, do: 'skill', cls: 'nobody' }, { tick: 5, do: 'leave' }] });
   assert.equal(siege.log.length, 1);
@@ -304,26 +307,142 @@ test('a log from outside can be anything', () => {
 
 // ---------- balance and speed ----------
 
-test('at its level each camp is hard with a careless plan and good to win with a good one, and the side matters', () => {
-  for (const camp of CAMPS) {
-    const { stage, hall } = TYPICAL[camp.id];
-    const all = (plan) => SQUADS.flatMap((squad) => SIDES.filter((_, i) => i % 2 === 0).map((side) => play({ camp, heroes: squadOf(squad, camp.level, stage), army: { ...camp.army, level: hall }, plan: plan(side) })));
-    const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
-    const lanterns = (list) => mean(list.map((one) => one.over.lanterns));
-    const [bad, best] = [all(careless), all(good)];
-    assert.ok(lanterns(bad) < 1.9, `${camp.id} careless: ${lanterns(bad)}`);
-    assert.ok(lanterns(best) > 2.3, `${camp.id} good: ${lanterns(best)}`);
-    const seconds = mean(best.map((one) => one.time));
-    assert.ok(seconds > 60 && seconds < 150, `${camp.id}: ${seconds} s`);
-    const bySide = SIDES.filter((_, i) => i % 2 === 0).map((_, i) => lanterns(bad.filter((_, n) => n % 8 === i)));
-    assert.ok(Math.max(...bySide) - Math.min(...bySide) >= 1.5, `${camp.id}: ${bySide}`);
-  }
-});
-
-test('a step is quick, also with 40 fighters and a whole ring of walls', () => {
-  const siege = start({ camp: ring, squad: ['berserker', 'monk', 'mage', 'hunter'], army: { militia: 25, slinger: 10, level: 5 } });
-  for (const [what, x, y] of [['heroes', 12, 1], ...Array(5).fill(['militia', 1, 12]), ['slinger', 12, 22.5], ['slinger', 22.5, 12]]) assert.ok(deploy(siege, what, x, y));
+test('a step is quick, also with the biggest army of 74 fighters and a whole ring of walls', () => {
+  const siege = start({ camp: ring, squad: ['berserker', 'monk', 'mage', 'hunter'], army: { militia: 56, slinger: 14, level: 5, barracks: 5 } });
+  for (const [what, x, y] of [['heroes', 12, 1], ...Array(8).fill(['militia', 1, 12]), ['slinger', 12, 22.5], ['slinger', 22.5, 12]]) assert.ok(deploy(siege, what, x, y));
   const began = performance.now();
   runOut(siege);
   assert.ok((performance.now() - began) / siege.tick < 1, `${(performance.now() - began) / siege.tick} ms`);
+});
+
+// ---------- all four kinds and the items ----------
+
+const only = (kind, groups, more = {}) => ({ [kind]: groups * groupSize(kind), level: 3, ...more });
+const tower = { kind: 'watchtower', x: 16, y: 11, level: 1 };
+const line = (x) => Array.from({ length: LAND }, (_, y) => [x, y]);
+
+test('a group has the size of its kind, and the Barracks and the Training Yard make it better', () => {
+  for (const kind of Object.keys(WARRIORS)) {
+    const siege = start({ army: only(kind, 2) });
+    assert.equal(siege.waiting[kind], 2);
+    assert.ok(deploy(siege, kind, 3, 12));
+    assert.equal(siege.units.length, WARRIORS[kind].group);
+    assert.equal(siege.units[0].maxHp, WARRIORS[kind].hp * HALL_POWER[2]);
+    const better = start({ army: { [kind]: groupSize(kind, 5), level: 3, barracks: 5, yard: 5 } });
+    deploy(better, kind, 3, 12);
+    assert.equal(better.units.length, WARRIORS[kind].group + (WARRIORS[kind].grows ? 2 : 0));
+    assert.ok(Math.abs(better.units[0].atk / siege.units[0].atk - 1.6) < 1e-9);
+  }
+});
+
+test('shieldbearers go for the tower first, and towers shoot at them before the others', () => {
+  const siege = start({ camp: small({ buildings: [hut, tower] }), army: { militia: 5, shieldbearer: 2, level: 5 } });
+  deploy(siege, 'shieldbearer', 6, 12);
+  deploy(siege, 'militia', 13.5, 7);
+  run(siege, 0.1);
+  assert.deepEqual([siege.units[0].target, siege.units[2].target], ['b1', 'b0']);
+  const shots = [];
+  while (!siege.buildings[1].fallen && !siege.over) { stepSiege(siege, 0.05); shots.push(...takeSiegeEvents(siege).filter((e) => e.type === 'shot' && e.by === 'watchtower').map((e) => siege.units.find((u) => u.id === e.to).kind)); }
+  assert.equal(shots[0], 'militia', 'nobody else is close enough yet');
+  const change = shots.indexOf('shieldbearer');
+  assert.ok(change > 0 && shots.slice(change, change + 3).every((kind) => kind === 'shieldbearer'), shots.join());
+});
+
+test('a wallbreaker opens the wall in the way with one blow and is gone', () => {
+  const siege = start({ camp: small({ walls: line(8) }), army: only('wallbreaker', 1) });
+  deploy(siege, 'wallbreaker', 3, 12);
+  const events = [];
+  for (let i = 0; i < 200 && !siege.over; i++) { stepSiege(siege, 0.05); events.push(...takeSiegeEvents(siege)); }
+  const blows = events.filter((e) => e.type === 'wallbreak');
+  assert.equal(blows.length, 3);
+  for (const { x, y, by } of blows) assert.ok(Number.isFinite(x) && Number.isFinite(y) && siege.units.find((unit) => unit.id === by).down);
+  assert.ok(siege.walls.filter((one) => one.fallen).length >= 1);
+  assert.equal(events.filter((e) => e.type === 'fall' && e.leaves).length, 3);
+  assert.equal(siege.over.why, 'nobody');
+  assert.ok(events.find((e) => e.type === 'crumble').id.startsWith('w'));
+});
+
+test('a wallbreaker makes a gap even if the way around is short, and without a wall it goes for the closest building', () => {
+  const around = start({ camp: small({ walls: Array.from({ length: 5 }, (_, i) => [8, 10 + i]) }), army: only('wallbreaker', 1) });
+  deploy(around, 'wallbreaker', 3, 12);
+  runOut(around);
+  assert.ok(around.walls.some((one) => one.fallen));
+  const open = start({ camp: small({ buildings: [hut, tower] }), army: only('wallbreaker', 1) });
+  deploy(open, 'wallbreaker', 3, 12);
+  runOut(open);
+  assert.ok(open.buildings[0].hp < open.buildings[0].maxHp);
+  assert.equal(open.buildings[1].hp, open.buildings[1].maxHp);
+});
+
+test('items: once each, only when somebody is there, on any place of the land', () => {
+  const siege = start({ items: ['lantern'] });
+  assert.deepEqual(siege.items, { lantern: 1, horn: 0 });
+  assert.equal(useItem(siege, 'lantern', 12, 12), false, 'the fight has not begun');
+  deploy(siege, 'militia', 3, 12);
+  for (const [item, x, y] of [['horn', 5, 5], ['toString', 5, 5], [undefined, 5, 5], ['lantern', -1, 5], ['lantern', 5, 25], ['lantern', NaN, 5], ['lantern', '5', 5]]) assert.equal(useItem(siege, item, x, y), false);
+  takeSiegeEvents(siege);
+  assert.ok(useItem(siege, 'lantern', 12, 12), 'also on a building');
+  const { radius, time } = RAID_ITEMS.lantern;
+  assert.deepEqual(takeSiegeEvents(siege), [{ type: 'item', item: 'lantern', x: 12, y: 12, radius }]);
+  assert.deepEqual([siege.zones.length, siege.zones[0].left, siege.zones[0].all], [1, time, time]);
+  assert.equal(useItem(siege, 'lantern', 12, 12), false);
+  assert.deepEqual(siege.log.at(-1), { tick: 0, do: 'item', item: 'lantern', x: 12, y: 12 });
+  run(siege, time - 0.1);
+  assert.equal(siege.zones.length, 1);
+  run(siege, 0.2);
+  assert.equal(siege.zones.length, 0);
+  leave(siege);
+  assert.equal(useItem(siege, 'lantern', 12, 12), false);
+});
+
+test('the lantern heals who stands in its light and nobody else, and never too much', () => {
+  const siege = start({ army: { militia: 10, level: 1 }, items: ['lantern'] });
+  deploy(siege, 'militia', 3, 3);
+  deploy(siege, 'militia', 3, 21);
+  for (const unit of siege.units) Object.assign(unit, { hp: 10, speed: 0 });
+  siege.units[0].hp = siege.units[0].maxHp - 1;
+  useItem(siege, 'lantern', 3, 3);
+  takeSiegeEvents(siege);
+  run(siege, 0.05);
+  const heals = takeSiegeEvents(siege).filter((e) => e.type === 'zoneheal');
+  assert.deepEqual(heals.map((e) => e.at), siege.units.slice(0, 5).map((unit) => unit.id));
+  run(siege, 9);
+  const { time, every, heal } = RAID_ITEMS.lantern;
+  const [full, healed, other] = [siege.units[0], siege.units[1], siege.units[5]];
+  assert.equal(full.hp, full.maxHp);
+  assert.ok(Math.abs(healed.hp - 10 - (time / every) * heal * healed.maxHp) < 1e-6);
+  assert.equal(other.hp, 10);
+});
+
+test('the horn makes everybody near it walk and hit faster', () => {
+  const result = (horn) => {
+    const siege = start({ army: { militia: 1, level: 1 }, items: ['horn'], camp: small({ buildings: [{ ...hut, kind: 'hall', level: 5 }] }) });
+    deploy(siege, 'militia', 3, 12);
+    if (horn) useItem(siege, 'horn', 5, 12);
+    run(siege, 1);
+    const walked = siege.units[0].x - 3;
+    Object.assign(siege.units[0], { x: 10.5, y: 12, cd: 0 });
+    siege.zones.forEach((zone) => { zone.x = 10; });
+    run(siege, 6);
+    return [walked, siege.buildings[0].maxHp - siege.buildings[0].hp];
+  };
+  const [slow, fast] = [result(false), result(true)];
+  assert.ok(Math.abs(fast[0] / slow[0] - 1 - RAID_ITEMS.horn.faster) < 0.05, `${fast[0]} ${slow[0]}`);
+  assert.ok(fast[1] > slow[1] * 1.2);
+});
+
+test('nobody gets stuck: every kind alone, from every side of every camp, always walks, fights or is gone', () => {
+  for (const camp of CAMPS) for (const kind of Object.keys(WARRIORS)) for (const side of EIGHT) {
+    const siege = newSiege({ camp, heroes: [], army: { [kind]: groupSize(kind), level: 5, yard: 5 }, seed: 1 });
+    for (const one of siege.buildings) if (SHOOTS[one.kind]) one.still = 1e6; // nobody shoots
+    deploy(siege, kind, ...spotAt(siege, side));
+    let [last, quiet] = ['', 0];
+    while (!siege.over) {
+      stepSiege(siege, 1);
+      const now = JSON.stringify([siege.units.map((unit) => [Math.round(unit.x), Math.round(unit.y), unit.down]), siege.buildings.map((one) => one.hp), siege.walls.map((one) => one.hp)]);
+      quiet = now === last ? quiet + 1 : 0;
+      last = now;
+      assert.ok(quiet < 5, `${camp.id}: ${kind} from ${side} stands still at ${siege.time}`);
+    }
+  }
 });

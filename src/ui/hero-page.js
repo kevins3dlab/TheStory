@@ -1,8 +1,6 @@
 // The page of one hero: who they are, a way into the squad, and tabs. Only the open tab is built.
 import { lookAt } from '../data/looks.js';
 import { CLASSES } from '../data/classes.js';
-import { TOPPLE } from '../data/effects.js';
-import { HELPERS } from '../data/helpers.js';
 import { PASSIVES } from '../data/passives.js';
 import { ULTIMATES } from '../data/ultimates.js';
 import { SKILLS } from '../data/skills.js';
@@ -17,6 +15,7 @@ import { createSteady } from './steady.js';
 import { drawPortrait } from './fight.js';
 import { drawGearIcons, percent, wornGear } from './gear-parts.js';
 import { PLACES, expOf } from './heroes-page.js';
+import { FILLS, PASSIVE_WORDS } from './info-words.js';
 import { drawPassiveIcon, drawSkillIcon, drawUltIcon, keepDrawn } from './skill-icons.js';
 
 const $ = (id) => document.getElementById(id);
@@ -27,43 +26,16 @@ const modeButton = (hero, id) => {
   const [now, other] = manual ? ['Manual', 'Auto'] : ['Auto', 'Manual'];
   return `<button type="button" class="mode${manual ? ' manual' : ''}" id="mode-${id}" data-do="${other.toLowerCase()}" data-value="${id}" aria-label="${now}: ${SKILLS[id].name}. Change to ${other}">${now}</button>`;
 };
-const skillIcon = (id) => `<canvas class="skill-icon" data-skill="${id}" aria-hidden="true"></canvas>`;
+const skillIcon = (id) => `<canvas class="skill-icon" data-info="skill ${SKILLS[id].cls} ${id}" data-skill="${id}" aria-hidden="true"></canvas>`;
 
-const exact = (part) => `${Math.round(part * 1000) / 10}%`; // 3.5%
-
-// What fills the ultimate of each class faster, see CHARGE.jobs in data/ultimates.js.
-const FILLS = {
-  fighter: 'Faster for the fighter: taking hits, and catching them on the shield.',
-  rogue: 'Faster for the rogue: critical hits and bleeding.',
-  mage: 'Faster for the mage: healing, and bursting ice.',
-  archer: 'Faster for the archer: hitting marked monsters.',
-  berserker: 'Faster for the berserker: fighting with low HP.',
-  witch: 'Faster for the witch: poison at work.',
-  hunter: 'Faster for the hunter: traps that close, and the bites of Burr.',
-  monk: 'Faster for the monk: every ring, and every monster that topples.',
-};
 function ultimateCard(hero, id) {
   const { name, level, about } = ULTIMATES[id];
   const learned = ultimateOf(hero) === id;
-  return `<li class="skill${learned ? '' : ' locked'}"><canvas class="skill-icon" data-ultimate="${id}" aria-hidden="true"></canvas>
+  return `<li class="skill${learned ? '' : ' locked'}"><canvas class="skill-icon" data-info="ultimate ${hero.cls} ${id}" data-ultimate="${id}" aria-hidden="true"></canvas>
     <div class="grow"><strong>${name}</strong><p>${about}</p><p>Fills up while you fight, with every skill and every beaten monster. ${FILLS[hero.cls]} Knocking a boss down or stopping its big moment fills it for the whole squad.</p><p class="when">${learned ? 'It has its own button in the fight.' : `Learned at level ${level}.`}</p></div></li>`;
 }
 
 const ultimatesOf = (cls) => Object.keys(ULTIMATES).filter((id) => ULTIMATES[id].cls === cls); // one for now, more may come
-
-// What each passive does, with its real numbers.
-const BURR = HELPERS.badger;
-const PASSIVE_WORDS = {
-  shieldWall: (p) => `${exact(p.chance)} of all hits land on the shield. Such a hit does ${exact(p.block)} less damage, on top of what the shoes take off, and gives ${exact(p.heal)} of the missing HP back, so it helps most when badly hurt, but never more than ${exact(p.healPerSecond)} of max HP in a second. During Stand Firm every hit lands on the shield.`,
-  overflow: (p) => `Every heal by the mage's skills also gives a shield of light worth ${exact(p.gift)} of the heal, and all healing above full HP goes into it too. The shield takes damage before the HP does. It holds up to ${exact(p.most)} of max HP and fades after ${p.time} seconds. A tap on a healing skill also works at full HP. When a shield is used up or fades, it bursts and does ${exact(p.burst)} of the mage's attack to every monster close to whoever wore it.`,
-  piercing: (p) => `An arrow that hits a monster flies on to the next one behind it and does ${exact(p.share)} of the damage there. Arrows that hit a whole group do not fly on.`,
-  openWounds: (p) => `A critical hit makes the monster bleed: ${exact(p.perSecond)} of that damage again every second, for ${p.time} seconds. Up to ${p.wounds} wounds add up, and every new critical hit starts the time again for all.`,
-  shadowTwin: (p) => `A shadow repeats every hit a moment later, for ${exact(p.share)} of the damage. Smoke Cloak makes it solid for ${SKILLS.smokeCloak.solid} seconds, and then it does ${exact(p.solidShare)}. It opens no wounds and heals nobody.`,
-  slowVenom: (p) => `Every hit by the witch and her helpers leaves poison on the monster. One poison does ${exact(p.perSecond)} of her attack every second. Up to ${p.most} add up, for ${p.time} seconds, and every new one starts the time again. When the monster falls, half of its poison jumps to the ${p.to} closest ones. On a chilled or frozen monster it works ${exact(p.faster - 1)} faster. Every bite of a helper gives her ${exact(p.sip)} of her max HP back. A toadling that goes leaves ${HELPERS.toadling.bursts.poison} poison on everything nearby.`,
-  huntingTogether: (p) => `Burr the badger is always there, with ${exact(BURR.hp)} of the hunter's HP and ${exact(BURR.atk)} of the attack. Every bite leaves a scent on the monster for ${p.time} seconds. The next bolt of a normal attack, Heavy Bolt or Barbed Bolts does ${exact(p.more)} more damage, gives ${exact(p.heal)} of max HP back to the hunter and ${exact(p.petHeal)} to Burr, and uses the scent up. When Burr falls, it comes back after ${BURR.back} seconds, but not while the hunter is down.`,
-  offBalance: (p) => `Normal attacks are punch, punch, kick. The kick puts a ring under a normal monster, and so does every daze by a friend. With ${TOPPLE.rings} rings it topples: it lies there for ${TOPPLE.time} seconds, and the monk gets ${exact(p.heal)} of max HP back, but never more than ${exact(p.healPerSecond)} in a second. After that it stands firm for ${TOPPLE.rest} seconds: no ring, daze, ice, net or pin takes hold. On a boss every ring fills ${exact(p.boss)} of its stagger bar instead, less after every knockdown, and gives ${exact(p.bossHeal)} of max HP back.`,
-  bloodThirst(p, { drain, drainRage, healPerSecond }) { return `${exact(drain)} of all damage comes back as HP, and up to ${exact(drain + drainRage)} when badly hurt, but never more than ${exact(healPerSecond)} of max HP in a second.`; },
-};
 
 // Every tab: its name, what it depends on (it is built again when that changes), and what is in it.
 // A new tab, such as looks, is one more entry here.
@@ -86,7 +58,7 @@ export const TABS = {
       const full = !hero.equipped.includes(null);
       return `<div class="columns">
         <div><h3>Skill bar</h3><ul class="equipped">${hero.equipped.map((id, i) => `<li>${id
-          ? `<button type="button" class="slot" id="slot-${i}" data-do="unequip" data-value="${i}" aria-label="Remove ${SKILLS[id].name}">
+          ? `<button type="button" class="slot" id="slot-${i}" data-info="skill ${hero.cls} ${id}" data-do="unequip" data-value="${i}" aria-label="Remove ${SKILLS[id].name}">
               ${skillIcon(id)}<span class="grow">${SKILLS[id].name}</span><small>Remove</small></button>${modeButton(hero, id)}`
           : `<div class="slot empty">Place ${i + 1} is empty</div>`}</li>`).join('')}</ul>
           <p class="hint">Auto: goes off by itself. Manual: only when you tap it in the fight. While the fight says "Skills: Manual", every skill waits for your tap.</p></div>

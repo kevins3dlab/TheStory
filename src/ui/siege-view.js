@@ -9,7 +9,7 @@ import { buildingOf } from '../rules/kingdom.js';
 import { mayDeploy } from '../rules/siege.js';
 import { drawPart, partOf, visualOf } from './effects.js';
 import { blob, burst, flame, hoop, out, pick, puff } from './hand/brushes.js';
-import { DUST, FIRE, paintCracks, paintFlag, paintRuin, SMOKE } from './hand/camp.js';
+import { DUST, FIRE, paintCracks, paintFlag, paintItem, paintRuin, SMOKE } from './hand/camp.js';
 import { drawBuilding, tallOf } from './hand/town.js';
 import { U } from './hand/town-kit.js';
 import { ULTS } from './hand/ultimates.js';
@@ -21,6 +21,7 @@ import { drawFallen, drawHelper, drawHero, drawShot, drawWarrior, glow, tidyPict
 const HERO = 0.034, WARRIOR = 0.026; // their size, for each dot of half a place
 const EFFECT = 0.026; // the same for the effects, which were drawn for the stages
 const SWING = 0.42, CAST = 0.6, FLASH = 0.16; // seconds
+export const ITEM_NAMES = { lantern: 'Healing Lantern', horn: 'War Horn' };
 const MOST_EFFECTS = 60, MOST_NUMBERS = 26;
 const RING = { fighter: '#ffc93a', rogue: '#ff6a9a', mage: '#b48cff', archer: '#8ae05a', berserker: '#7cc4ff', witch: '#c8f050', hunter: '#8fe0ff', monk: '#5af0d0' };
 
@@ -125,7 +126,12 @@ export function createSiegeView(canvas) {
         const { life, shake: jolt = 0 } = ULTS[e.id];
         add({ kind: 'ult', ...e, type: undefined, radius: Math.max(60, e.radius * SIEGE.place), life });
         if (e.last || ULTIMATES[e.id].count === 1) shake = Math.max(shake, jolt);
-      } else if (e.type === 'heal') say(e, `+${e.amount}`, '#8df08a', 15);
+      } else if (e.type === 'item') {
+        add({ kind: e.item === 'horn' ? 'call' : 'light', x: e.x, y: e.y, life: 0.7, size: e.radius });
+        banner = { words: ITEM_NAMES[e.item], age: 0, life: 1.4, lantern: true };
+      } else if (e.type === 'zoneheal') { if (unitOf(e.at)?.cls) say({ ...e, id: e.at }, `+${e.amount}`, '#8df08a', 13); else add({ kind: 'spark', x: e.x, y: e.y, life: 0.5 }); }
+      else if (e.type === 'wallbreak') { add({ kind: 'blast', x: e.x, y: e.y, life: 0.6 }); add({ kind: 'dust', x: e.x, y: e.y, up: 0.3, life: 0.8, size: 1 }); shake = Math.max(shake, 0.4); }
+      else if (e.type === 'heal') say(e, `+${e.amount}`, '#8df08a', 15);
       else if (e.type === 'lantern') banner = { words: e.n === 1 ? 'First lantern!' : e.n === 2 ? 'Second lantern!' : 'All three lanterns!', age: 0, life: 1.8, lantern: true };
     }
   }
@@ -210,6 +216,7 @@ export function createSiegeView(canvas) {
     if (chosen) drawZone(siege);
     if (dark && !calm()) { ctx.fillStyle = `rgba(${dark.night[0]},${dark.night[1] * dark.far * 0.8})`; ctx.fillRect(-9, -9, width + 18, height + 18); }
     for (const unit of siege.units) if (unit.cls && !unit.down) ringUnder(unit);
+    for (const zone of siege.zones ?? []) drawField(zone);
     drawEffects(true);
     const all = sorted(siege, places);
     const hall = siege.buildings.find((one) => one.kind === 'hall');
@@ -225,6 +232,7 @@ export function createSiegeView(canvas) {
     }
     if (flag) drawFlag(flagAt, dots);
     for (const { kind, one, at } of all) bar(one, kind === 'unit' ? at : null);
+    for (const zone of siege.zones ?? []) drawItem(zone);
     for (const one of shots) drawFlying(one);
     drawEffects(false);
     for (const one of numbers) drawNumber(one);
@@ -248,6 +256,29 @@ export function createSiegeView(canvas) {
       });
     }
     if (one.still > 0) put2(at[0], at[1], tallOf(buildingOf(one.kind), one.level) + 0.2, k, () => { for (let i = 0; i < 3; i++) { const a = time * 4 + i * 2.1; burst(ctx, Math.cos(a) * 20, Math.sin(a) * 7, 8, 5, ['#6a4a10', '#ffd65a', '#fff6d0'], a, 0.45, 1); } });
+  }
+
+  // A healing lantern or a war horn: its ground, and the thing itself over it. The ground is a circle on the land, so it is flat on the screen.
+  const FIELD = { lantern: ['255,214,90', '#ffe28a'], horn: ['255,110,50', '#ffb070'] };
+  function drawField({ kind, x, y, radius, left, all }) {
+    const [glowing, line] = FIELD[kind], [sx, sy] = toScreen(view, x, y), wide = radius * view.half * Math.SQRT2, fade = Math.min(1, left * 2, (all - left) * 5 + 0.2);
+    ctx.save(); ctx.globalAlpha = fade; ctx.translate(sx, sy); ctx.scale(1, 0.5);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, wide);
+    g.addColorStop(0, `rgba(${glowing},.6)`); g.addColorStop(0.75, `rgba(${glowing},.26)`); g.addColorStop(1, `rgba(${glowing},.12)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, wide, 0, 7); ctx.fill();
+    ctx.strokeStyle = line; ctx.lineWidth = 3; ctx.stroke();
+    if (!calm()) { const t = (time * (kind === 'horn' ? 1.4 : 0.6)) % 1; ctx.globalAlpha = fade * (1 - t); ctx.beginPath(); ctx.arc(0, 0, wide * t, 0, 7); ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawItem({ kind, x, y, left, all }) {
+    const age = all - left, drop = calm() ? 0 : Math.max(0, 1 - age * 4) ** 2 * 60, sway = calm() ? 0 : Math.sin(time * 3) * 2;
+    put2(x, y, 0, view.half * 0.036, () => {
+      ctx.globalAlpha = Math.min(1, left * 2);
+      blob(ctx, 0, 0, 20, 8, 'rgba(20,26,50,.35)');
+      glow(ctx, 0, -30, 60, 0.7, FIELD[kind][0]);
+      ctx.translate(0, -8 - drop + sway); paintItem(ctx, kind);
+      ctx.globalAlpha = 1;
+    });
   }
 
   function ringUnder(unit) {
@@ -312,6 +343,9 @@ export function createSiegeView(canvas) {
     }
   }
   const SMALL = {
+    light: (e, t) => { glow(ctx, 0, -20, 130 * out(t), 0.8 * (1 - t), '255,220,110'); hoop(ctx, 0, 0, 80 * out(t), 40 * out(t), 7 * (1 - t) + 0.5, ['#8a4408', '#ffb42a', '#ffd76a', '#fff2b8', '#ffffff']); },
+    call: (e, t) => { for (let i = 0; i < 3; i++) { const q = out(Math.max(0, Math.min(1, t * 1.4 - i * 0.2))); if (q) hoop(ctx, 0, -10, 90 * q, 45 * q, 8 * (1 - q) + 0.5, FIRE); } },
+    spark: (e, t) => { ctx.globalAlpha = 1 - t; for (let i = 0; i < 3; i++) burst(ctx, (i - 1) * 11, -20 - t * 26 - pick(i) * 10, 5, 4, ['#1f6a2a', '#7ff08a', '#e4ffd8'], 0, 0.4, 0.5); ctx.globalAlpha = 1; },
     puff: (e, t) => { ctx.globalAlpha = 1 - t; for (let i = 0; i < 3; i++) puff(ctx, -8 - i * 6 * out(t), 3 + i * 4 - t * 18, e.size * (0.6 + t), SMOKE); ctx.globalAlpha = 1; },
     gone: (e, t) => { ctx.globalAlpha = 1 - t; for (let i = 0; i < 4; i++) puff(ctx, (i - 1.5) * 13 * out(t), -14 - pick(i) * 18 - t * 16, 10 * (1 - t * 0.6), DUST); ctx.globalAlpha = 1; },
     dust: (e, t) => {

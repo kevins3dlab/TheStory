@@ -16,6 +16,8 @@ export const GROUPS = {
 //   wood, stone, gold and seconds: what it takes to get to this level. An upgrade to level 3 has to fit in a Storehouse of level 2, and so on.
 //   perMinute and holds (camps): how much they make while the game is played, and how much can pile up there.
 //   holds and moreBag (Storehouse): how much of each it keeps, and how many places the bag has on top of BAG_SIZE.
+//   kinds and more (Barracks): which warriors can come on a raid, and how many more are in a group of those that grow. groups (Camp): how many groups can come.
+//   power (Training Yard): how many times as strong the warriors are. See WARRIORS in data/siege.js. does: what the level does, in words for the page.
 // The walls are not in BUILDINGS: a layout has a list of them. first: how many pieces there are at level 1 of the Lantern Hall, each: how many more with every level.
 export const WALLS = { first: 60, each: 10 };
 export const WALL = { id: 'wall', name: 'Wall', short: 'Wall', group: 'defense', size: 1, wall: true, later: true, about: 'Will slow attackers down and lead them past the towers.' };
@@ -63,9 +65,30 @@ export const BUILDINGS = [
       { wood: 1700, stone: 1700, gold: 50000, seconds: 2700 },
       { wood: 6000, stone: 6000, gold: 350000, seconds: 10800 },
     ] },
-  { id: 'barracks', name: 'Barracks', short: 'Barracks', group: 'army', size: 2, x: 6, y: 10, later: true, about: 'Will train warriors. A higher level will unlock new kinds.' },
-  { id: 'yard', name: 'Training Yard', short: 'Yard', group: 'army', size: 2, x: 6, y: 13, later: true, about: 'Will make each kind of warrior stronger.' },
-  { id: 'camp', name: 'Camp', short: 'Camp', group: 'army', size: 2, x: 7, y: 16, later: true, about: 'Will be the place where the army gathers. Its size will limit how many warriors can come on a raid.' },
+  { id: 'barracks', name: 'Barracks', short: 'Barracks', group: 'army', size: 2, x: 6, y: 10, about: 'Trains the warriors for the raids. A higher level opens new kinds, and later makes the groups bigger.',
+    levels: [
+      { kinds: ['militia', 'slinger'], more: 0, does: 'trains Militia and Slingers' },
+      { wood: 60, stone: 60, gold: 400, seconds: 30, kinds: ['militia', 'slinger', 'shieldbearer'], more: 0, does: 'also trains Shieldbearers' },
+      { wood: 350, stone: 350, gold: 5000, seconds: 300, kinds: ['militia', 'slinger', 'shieldbearer', 'wallbreaker'], more: 0, does: 'also trains Wallbreakers' },
+      { wood: 1600, stone: 1600, gold: 45000, seconds: 2700, kinds: ['militia', 'slinger', 'shieldbearer', 'wallbreaker'], more: 1, does: 'trains all four kinds, with 1 warrior more in each group of Militia and Slingers' },
+      { wood: 5800, stone: 5800, gold: 350000, seconds: 10800, kinds: ['militia', 'slinger', 'shieldbearer', 'wallbreaker'], more: 2, does: 'trains all four kinds, with 2 warriors more in each group of Militia and Slingers' },
+    ] },
+  { id: 'yard', name: 'Training Yard', short: 'Yard', group: 'army', size: 2, x: 6, y: 13, about: 'Makes every kind of warrior stronger, on top of what the Lantern Hall does.',
+    levels: [
+      { power: 1, does: 'the warriors have their normal strength' },
+      { wood: 50, stone: 70, gold: 400, seconds: 30, power: 1.15, does: 'all warriors have 15% more HP and attack' },
+      { wood: 300, stone: 400, gold: 5000, seconds: 300, power: 1.3, does: 'all warriors have 30% more HP and attack' },
+      { wood: 1400, stone: 1800, gold: 45000, seconds: 2700, power: 1.45, does: 'all warriors have 45% more HP and attack' },
+      { wood: 5500, stone: 6500, gold: 350000, seconds: 10800, power: 1.6, does: 'all warriors have 60% more HP and attack' },
+    ] },
+  { id: 'camp', name: 'Camp', short: 'Camp', group: 'army', size: 2, x: 7, y: 16, about: 'The place where the army gathers. Its level says how many groups can come on a raid.',
+    levels: [
+      { groups: 6, does: '6 groups can come on a raid' },
+      { wood: 70, stone: 50, gold: 400, seconds: 30, groups: 7, does: '7 groups can come on a raid' },
+      { wood: 400, stone: 300, gold: 5000, seconds: 300, groups: 8, does: '8 groups can come on a raid' },
+      { wood: 1800, stone: 1400, gold: 45000, seconds: 2700, groups: 9, does: '9 groups can come on a raid' },
+      { wood: 6500, stone: 5500, gold: 350000, seconds: 10800, groups: 10, does: '10 groups can come on a raid' },
+    ] },
   { id: 'lodge', name: "Heroes' Lodge", short: 'Lodge', group: 'army', size: 2, x: 10, y: 15, later: true, about: 'Will be the home of the heroes. Here you will choose who defends and who raids.' },
   { id: 'forge', name: 'Forge', short: 'Forge', group: 'army', size: 2, x: 16, y: 7, later: true, about: 'Will work on gear for the heroes.' },
   { id: 'watchtower', name: 'Watchtower', short: 'Tower', group: 'defense', size: 1, x: 15, y: 15, later: true, about: 'Will shoot arrows at attackers.' },

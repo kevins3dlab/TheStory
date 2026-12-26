@@ -51,3 +51,24 @@ export function paintRuin(ctx, size, seed, wall = false) {
     else p.at(a, b, (q() - 0.5) * 0.5, () => p.cel('M-6 1.500 L-5 -4 L0 -6.500 L5 -4.500 L6.500 1 C3 3.500 -3 3.600 -6 1.500 Z', i % 2 ? STONE : SLATE, { sh: 'M0 -7 L2 -1 L0 4 H9 V-7 Z' }), s);
   });
 }
+
+// ---------- the things to throw into a raid ----------
+const LAMP = { iron: ['#22203c', '#4c4a70', '#7a7aa4', '#b4b8d8', '#ffffff'], glass: ['#8a4408', '#e08a1c', '#ffc23a', '#ffe88a', '#ffffff'], horn: ['#4a2418', '#8c5a34', '#cc9a5c', '#f2d294', '#fff6dc'], band: ['#5a200c', '#a8441a', '#e0701f', '#ffa040', '#ffe0a0'] };
+// Both stand on (0, 0) and are about 60 high.
+export function paintItem(ctx, item) {
+  const p = pen(ctx);
+  if (item === 'lantern') {
+    p.line('M-9 -52 C-9 -66 9 -66 9 -52', LAMP.iron[0], 5); p.line('M-9 -52 C-9 -66 9 -66 9 -52', LAMP.iron[3], 2.4);
+    p.cel('M-14 -40 H14 L17 -10 H-17 Z', LAMP.glass, { w: 1.8, sh: 'M4 -42 H20 V-8 H-19 C-2 -12 5 -22 4 -42 Z', hi: 'M-10 -36 h6 l-1 14 h-7 Z' });
+    p.cel('M0 -35 C7 -27 8 -21 5 -15 C3 -12 -3 -12 -5 -15 C-8 -21 -3 -26 0 -35 Z', LAMP.glass.slice(0, 2).concat(['#ffffff', '#ffffff', '#ffffff']), { w: 0.6 });
+    p.line('M-7 -40 L-8 -10 M7 -40 L8 -10', LAMP.iron[1], 2);
+    p.cel('M-19 -40 L-11 -53 H11 L19 -40 Z', LAMP.iron, { w: 1.8, sh: 'M2 -55 H22 V-38 H-20 V-43 H6 Z', hi: 'M-9 -50 h8 l-2 4 h-9 Z' });
+    p.cel('M-20 -11 H20 L17 -1 H-17 Z', LAMP.iron, { w: 1.8, sh: 'M-22 -6 H22 V1 H-22 Z' });
+  } else {
+    p.cel('M-25 -20 C-20 -4 4 0 16 -14 C23 -22 24 -34 22 -44 L36 -52 C42 -30 36 -8 18 2 C-2 12 -26 4 -31 -16 Z', LAMP.horn, { w: 1.9, sh: 'M-32 -14 C-20 4 6 6 22 -8 C32 -18 36 -34 34 -50 L44 -54 V8 H-32 Z', hi: 'M-14 -7 C-4 -3 6 -6 13 -12 L11 -15 C4 -9 -4 -8 -12 -10 Z' });
+    p.cel('M17 -43 C20 -52 33 -60 42 -57 C42 -50 29 -41 20 -40 Z', LAMP.band, { w: 1.7, sh: 'M18 -40 C28 -44 38 -50 43 -58 V-38 Z' });
+    p.cel('M-33 -23 L-23 -25 L-21 -17 L-31 -13 Z', LAMP.band, { w: 1.5 });
+    p.cel('M4 -8 L11 -14 L20 -3 L12 3 Z', LAMP.band, { w: 1.4 });
+    p.line('M-25 -14 C-22 22 10 24 15 0', LAMP.band[0], 2.6);
+  }
+}

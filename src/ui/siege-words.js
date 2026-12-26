@@ -5,7 +5,17 @@ import { campOf } from '../rules/siege-progress.js';
 import { stageName } from '../rules/stages.js';
 import { goodsWords, timeWords } from './kingdom-words.js';
 
-const MANY = { militia: 'Militia', slinger: 'Slingers' };
+const MANY = { militia: 'Militia', slinger: 'Slingers', shieldbearer: 'Shieldbearers', wallbreaker: 'Wallbreakers' };
+
+// What opens a kind of warrior.
+export const ARMY_HURDLE = { militia: '', slinger: '', shieldbearer: 'Opens with level 2 of the Barracks.', wallbreaker: 'Opens with level 3 of the Barracks.' };
+export const armyWords = (all, most) => `${all} of ${most} groups.${all < most ? ` There is room for ${most - all} more.` : ''} A better Camp holds more, the Training Yard and the Lantern Hall make them stronger.`;
+
+// The things to throw. tap: what to do. used: said afterwards.
+export const ITEMS = {
+  lantern: { name: 'Healing Lantern', about: 'Heals everybody in its light. Once in each raid.', hurdle: `Won with the first lantern of ${campOf('tollBend').name}.`, tap: 'tap the ground, also inside the camp.', used: 'The lantern shines. Everybody in its light is healed.' },
+  horn: { name: 'War Horn', about: 'Everybody near it is faster and hits more often. Once in each raid.', hurdle: `Won with the first lantern of ${campOf('crowhold').name}.`, tap: 'tap the ground, also inside the camp.', used: 'The horn sounds. Forward!' },
+};
 
 // 180 is 3:00.
 export const clockWords = (left) => { const s = Math.ceil(left); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };

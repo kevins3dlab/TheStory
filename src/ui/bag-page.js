@@ -66,7 +66,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     const now = hero.gear[slotOf(item)];
     const versus = !fits ? `${CLASSES[cls].name} only`
       : `${more > 0 ? '▲ Better' : more < 0 ? '▼ Weaker' : '= Same'}: ${now ? `wears ${percent(bonusOf(now))}` : 'slot empty'}`;
-    return `<li class="item" id="item-${item.id}" tabindex="-1" aria-label="${nameOf(item)}, tier ${item.tier}">${iconOf(item)}
+    return `<li class="item" id="item-${item.id}" data-info="item ${chosen} ${item.id}" tabindex="-1" aria-label="${nameOf(item)}, tier ${item.tier}">${iconOf(item)}
       <span class="words"><strong>${TIERS[item.tier - 1].name} ${name}</strong><span class="rank rank-${item.rank}">${RANKS[item.rank].name}</span>
         <small>${effectOf(item)}</small><small class="${fits && more > 0 ? 'better' : ''}">${versus}</small></span>
       <span class="actions"><button type="button" id="wear-${item.id}" data-do="wear" data-value="${item.id}" aria-label="Wear ${nameOf(item)}"${fits ? '' : ' disabled'}${fits && more > 0 ? ' class="primary"' : ''}>Wear</button>

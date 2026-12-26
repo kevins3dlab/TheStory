@@ -1,0 +1,161 @@
+// What the info cards say: a skill, an ultimate, a passive, a hero or an item, with the real numbers of right now. No page parts, see info-card.js.
+// Every word comes from the data files. From an item only its numbers and known keys are used, never text.
+import { CLASSES } from '../data/classes.js';
+import { TOPPLE } from '../data/effects.js';
+import { GEAR, GEAR_SLOTS, RANKS, TIERS } from '../data/gear.js';
+import { HELPERS } from '../data/helpers.js';
+import { PASSIVES } from '../data/passives.js';
+import { WARRIORS } from '../data/siege.js';
+import { SKILLS } from '../data/skills.js';
+import { ULTIMATES } from '../data/ultimates.js';
+import { bonusOf, canWear, goldFor, slotOf } from '../rules/gear.js';
+import { everyone } from '../rules/heroes.js';
+import { heroStats } from '../rules/levels.js';
+import { hasPassive } from '../rules/passives.js';
+import { groupSize, newWarrior } from '../rules/siege.js';
+import { ultimateOf } from '../rules/ultimates.js';
+import { ITEMS } from './siege-words.js';
+
+const number = (n) => Math.round(n).toLocaleString('en');
+const percent = (part) => `${Math.round(part * 100)}%`;
+export const exact = (part) => `${Math.round(part * 1000) / 10}%`; // 3.5%
+
+
+// What fills the ultimate of each class faster, see CHARGE.jobs in data/ultimates.js.
+export const FILLS = {
+  fighter: 'Faster for the fighter: taking hits, and catching them on the shield.',
+  rogue: 'Faster for the rogue: critical hits and bleeding.',
+  mage: 'Faster for the mage: healing, and bursting ice.',
+  archer: 'Faster for the archer: hitting marked monsters.',
+  berserker: 'Faster for the berserker: fighting with low HP.',
+  witch: 'Faster for the witch: poison at work.',
+  hunter: 'Faster for the hunter: traps that close, and the bites of Burr.',
+  monk: 'Faster for the monk: every ring, and every monster that topples.',
+};
+
+// What each passive does, with its real numbers.
+const BURR = HELPERS.badger;
+export const PASSIVE_WORDS = {
+  shieldWall: (p) => `${exact(p.chance)} of all hits land on the shield. Such a hit does ${exact(p.block)} less damage, on top of what the shoes take off, and gives ${exact(p.heal)} of the missing HP back, so it helps most when badly hurt, but never more than ${exact(p.healPerSecond)} of max HP in a second. During Stand Firm every hit lands on the shield.`,
+  overflow: (p) => `Every heal by the mage's skills also gives a shield of light worth ${exact(p.gift)} of the heal, and all healing above full HP goes into it too. The shield takes damage before the HP does. It holds up to ${exact(p.most)} of max HP and fades after ${p.time} seconds. A tap on a healing skill also works at full HP. When a shield is used up or fades, it bursts and does ${exact(p.burst)} of the mage's attack to every monster close to whoever wore it.`,
+  piercing: (p) => `An arrow that hits a monster flies on to the next one behind it and does ${exact(p.share)} of the damage there. Arrows that hit a whole group do not fly on.`,
+  openWounds: (p) => `A critical hit makes the monster bleed: ${exact(p.perSecond)} of that damage again every second, for ${p.time} seconds. Up to ${p.wounds} wounds add up, and every new critical hit starts the time again for all.`,
+  shadowTwin: (p) => `A shadow repeats every hit a moment later, for ${exact(p.share)} of the damage. Smoke Cloak makes it solid for ${SKILLS.smokeCloak.solid} seconds, and then it does ${exact(p.solidShare)}. It opens no wounds and heals nobody.`,
+  slowVenom: (p) => `Every hit by the witch and her helpers leaves poison on the monster. One poison does ${exact(p.perSecond)} of her attack every second. Up to ${p.most} add up, for ${p.time} seconds, and every new one starts the time again. When the monster falls, half of its poison jumps to the ${p.to} closest ones. On a chilled or frozen monster it works ${exact(p.faster - 1)} faster. Every bite of a helper gives her ${exact(p.sip)} of her max HP back. A toadling that goes leaves ${HELPERS.toadling.bursts.poison} poison on everything nearby.`,
+  huntingTogether: (p) => `Burr the badger is always there, with ${exact(BURR.hp)} of the hunter's HP and ${exact(BURR.atk)} of the attack. Every bite leaves a scent on the monster for ${p.time} seconds. The next bolt of a normal attack, Heavy Bolt or Barbed Bolts does ${exact(p.more)} more damage, gives ${exact(p.heal)} of max HP back to the hunter and ${exact(p.petHeal)} to Burr, and uses the scent up. When Burr falls, it comes back after ${BURR.back} seconds, but not while the hunter is down.`,
+  offBalance: (p) => `Normal attacks are punch, punch, kick. The kick puts a ring under a normal monster, and so does every daze by a friend. With ${TOPPLE.rings} rings it topples: it lies there for ${TOPPLE.time} seconds, and the monk gets ${exact(p.heal)} of max HP back, but never more than ${exact(p.healPerSecond)} in a second. After that it stands firm for ${TOPPLE.rest} seconds: no ring, daze, ice, net or pin takes hold. On a boss every ring fills ${exact(p.boss)} of its stagger bar instead, less after every knockdown, and gives ${exact(p.bossHeal)} of max HP back.`,
+  bloodThirst(p, { drain, drainRage, healPerSecond }) { return `${exact(drain)} of all damage comes back as HP, and up to ${exact(drain + drainRage)} when badly hurt, but never more than ${exact(healPerSecond)} of max HP in a second.`; },
+};
+
+
+// ---------- cards: { icon: [kind, id], name, sub, rank, about, rows: [[what, how much, 'better' or 'worse']], hint } ----------
+
+// The damage of one use against no armor, without luck and rage. A skill that is always critical counts as such.
+function hitRows(hero, { power, hits = 1, crit, kind, every, turns, ram, bounces }) {
+  const { atk, critPower } = heroStats(hero);
+  const one = (times) => number(atk * times * (crit ? critPower : 1));
+  const rows = [];
+  if (ram) rows.push(['Damage', one(ram.power)]);
+  if (kind === 'field') {
+    if (power) rows.push(['Damage', `${one(power)} ${every && every !== 1 ? `every ${every}s` : 'every second'}`]);
+  } else if (power) rows.push([kind === 'counter' ? 'Answer' : 'Damage', hits > 1 ? `${hits} × ${one(power)}` : bounces ? `${1 + bounces.count} × ${one(power)}` : one(power)]);
+  if (turns) rows.push(['More turns', `up to ${turns.most} × ${one(turns.power)}`]);
+  return rows;
+}
+
+function skillCard(hero, id) {
+  const strong = CLASSES[hero.cls].strong.id === id;
+  const skill = strong ? CLASSES[hero.cls].strong : SKILLS[id];
+  const { maxHp, atk } = heroStats(hero);
+  const rows = hitRows(hero, skill);
+  if (skill.kind === 'heal' && skill.self) rows.push(['Heals', `${number(maxHp * skill.amount)} HP`]);
+  else if (['heal', 'healAll'].includes(skill.kind)) rows.push(['Heals', `${percent(skill.amount)} of max HP`]);
+  if (skill.cost) rows.push(['Costs', `${number(maxHp * skill.cost)} HP`]);
+  if (skill.helper) {
+    const { hp, atk: part } = HELPERS[skill.helper];
+    rows.push([skill.count > 1 ? 'Each has' : 'It has', `${number(maxHp * hp)} HP, ${number(atk * part)} attack`]);
+  }
+  rows.push(['Ready again', `every ${skill.cd}s`]);
+  const locked = !strong && hero.level < skill.level;
+  return {
+    icon: ['skill', id], name: skill.name, sub: `${CLASSES[hero.cls].name}, ${strong ? 'strong hit' : 'skill'}`, about: strong ? `By itself, on Auto and on Manual: ${skill.about}.` : skill.about, rows,
+    hint: locked ? `From level ${skill.level}.` : '',
+  };
+}
+
+function ultimateCard(hero, id) {
+  const { name, about, level, power, count, last } = ULTIMATES[id];
+  const { atk } = heroStats(hero);
+  const rows = [];
+  if (count) rows.push(['Damage', count > 1 ? `${count} × ${number(atk * power)}` : number(atk * power)]);
+  if (last) rows.push(['Last blow', `${number(atk * last.power)}${last.each ? ' for each cut' : ''}`]);
+  return { icon: ['ultimate', id], name, sub: `${CLASSES[hero.cls].name}, ultimate`, about, rows, hint: ultimateOf(hero) === id ? `Fills up while you fight. ${FILLS[hero.cls]}` : `Learned at level ${level}.` };
+}
+
+// As strong as they are with the buildings of the kingdom right now.
+function raidRows({ kingdom: { levels } }, kind) {
+  const { hp, atk, every } = newWarrior(kind, { level: levels.hall, yard: levels.yard });
+  const { breaks } = WARRIORS[kind];
+  return [['In each group', number(groupSize(kind, levels.barracks))], ['HP', number(hp)], ['Damage', breaks ? `${number(atk)}, once` : `${number(atk)} every ${every}s`], breaks && ['On walls', number(atk * breaks)]].filter(Boolean);
+}
+
+const passiveCard = (hero, id) => ({
+  icon: ['passive', id], name: PASSIVES[id].name, sub: `${CLASSES[hero.cls].name}, passive`, about: PASSIVE_WORDS[id](PASSIVES[id], heroStats(hero)), rows: [],
+  hint: hasPassive(hero, id) ? 'Always on.' : `Learned at level ${PASSIVES[id].level}.`,
+});
+
+function heroCard(hero) {
+  const { name, about, dodge, strong } = CLASSES[hero.cls];
+  const { maxHp, atk, attackEvery, block, critChance, critPower } = heroStats(hero);
+  return {
+    icon: null, name, sub: `Level ${hero.level}`, about,
+    rows: [
+      ['HP', number(maxHp)], ['Attack', number(atk)], ['One attack every', `${attackEvery.toFixed(2)}s`], block && ['Damage taken', `${percent(block)} less`],
+      dodge && ['Dodges', percent(dodge)], critChance && ['Critical hits', `${percent(critChance)}, ${critPower} × damage`], [strong.name, `${hitRows(hero, strong)[0][1]} every ${strong.cd}s`],
+    ].filter(Boolean),
+    hint: '',
+  };
+}
+
+const wornBy = (game, item) => everyone(game).find((h) => Object.values(h.gear).some((one) => one?.id === item.id));
+const STATS = [ // what changes on a hero, and how to write it. less: smaller is better
+  ['HP', (s) => s.maxHp, number], ['Attack', (s) => s.atk, (n) => n.toFixed(1)], ['One attack every', (s) => s.attackEvery, (n) => `${n.toFixed(2)}s`, true], ['Less damage taken', (s) => s.block, exact],
+];
+// hero: whom it is compared with. What they wear now against how they would be with this item.
+function itemCard(game, hero, item) {
+  const slot = slotOf(item), { cls } = GEAR[item.type], { name, about, stat } = GEAR_SLOTS[slot];
+  const by = wornBy(game, item), now = hero.gear[slot];
+  const rows = [['Gives', `${stat === 'block' ? '' : '+'}${exact(bonusOf(item))} ${about}`]];
+  const fits = canWear(hero.cls, item);
+  if (fits) {
+    const before = heroStats(by ? { ...hero, gear: { ...hero.gear, [slot]: null } } : hero), after = heroStats({ ...hero, gear: { ...hero.gear, [slot]: item } });
+    for (const [what, read, write, less] of STATS) {
+      const [a, b] = [read(before), read(after)].map(write);
+      if (a !== b) rows.push([what, `${a} → ${b}`, read(after) > read(before) !== !!less ? 'better' : 'worse']);
+    }
+  }
+  if (!by) rows.push(['Dismantle', `${number(goldFor([item]))} gold`]);
+  return {
+    icon: ['gear', item.type], rank: item.rank, name: `${TIERS[item.tier - 1].name} ${GEAR[item.type].name}`, sub: `${RANKS[item.rank].name}, tier ${Number(item.tier)}, ${name.toLowerCase()}`,
+    about: by ? `Worn by the ${CLASSES[by.cls].name}. This is what it adds:` : !fits ? `Only for the ${CLASSES[cls].name}.` : now ? `On the ${CLASSES[hero.cls].name}, instead of ${RANKS[now.rank].name} ${TIERS[now.tier - 1].name} ${GEAR[now.type].name}:` : `On the ${CLASSES[hero.cls].name}, where nothing is worn yet:`,
+    rows, hint: '',
+  };
+}
+
+// what: "skill rogue flurry", "ultimate mage greatLantern", "passive monk offBalance", "hero witch", "item rogue 12", "raid militia", "raid lantern". Gives back a card, or null if there is none.
+export function infoOf(game, what = '') {
+  const [kind, cls, id] = what.split(' ');
+  if (kind === 'raid') {
+    const one = Object.hasOwn(WARRIORS, cls) ? WARRIORS[cls] : Object.hasOwn(ITEMS, cls) ? ITEMS[cls] : null;
+    return one && { icon: null, name: one.name, sub: ITEMS[cls] ? 'To throw into the camp' : 'Warriors', about: one.about, rows: ITEMS[cls] ? [] : raidRows(game, cls), hint: '' };
+  }
+  const hero = everyone(game).find((h) => h.cls === cls);
+  if (!hero) return null;
+  if (kind === 'hero') return heroCard(hero);
+  if (kind === 'skill' && (SKILLS[id]?.cls === cls || CLASSES[cls].strong.id === id)) return skillCard(hero, id);
+  if (kind === 'ultimate' && ULTIMATES[id]?.cls === cls) return ultimateCard(hero, id);
+  if (kind === 'passive' && PASSIVES[id]?.cls === cls) return passiveCard(hero, id);
+  if (kind !== 'item') return null;
+  const item = [...game.bag, ...everyone(game).flatMap((h) => Object.values(h.gear))].find((one) => one?.id === Number(id));
+  return item ? itemCard(game, wornBy(game, item) ?? hero, item) : null;
+}

@@ -20,7 +20,8 @@ export function timeWords(ms) {
 
 // What a building does at this level, in one line.
 export function doesWords(id, level) {
-  const { perMinute, holds, moreBag } = buildingOf(id).levels[level - 1];
+  const { perMinute, holds, moreBag, does } = buildingOf(id).levels[level - 1];
+  if (does) return does;
   if (id === 'hall') return `the other buildings can go up to level ${level}`;
   const raid = Object.values(RAIDS).find((one) => one.building === id);
   if (raid) return `${raid.name} can be fought up to level ${level}`;
