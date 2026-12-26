@@ -21,7 +21,7 @@ export const RAIDS = {
     name: 'The Drowned Bell', building: 'bossGate', boss: 'drownedBell',
     helpers: { kind: 'puddlekin', at: [0.75, 0.5, 0.25], count: [2, 2, 3], hp: 0.02, atk: 0.3 },
     levels: [
-      { heroes: 20, hp: 666000, atk: 315, wood: 300, stone: 300, gold: 20000, tier: 6, odds: { epic: 70, unique: 25, legendary: 5 } },
+      { heroes: 20, hp: 666000, atk: 315, wood: 300, stone: 300, gold: 20000, tier: 6, odds: { epic: 70, unique: 30 } },
       { heroes: 25, hp: 1007000, atk: 455, wood: 500, stone: 500, gold: 40000, tier: 7, odds: { epic: 70, unique: 25, legendary: 5 } },
       { heroes: 30, hp: 1585000, atk: 670, wood: 900, stone: 900, gold: 80000, tier: 8, odds: { epic: 65, unique: 28, legendary: 7 } },
       { heroes: 35, hp: 2368000, atk: 915, wood: 1400, stone: 1400, gold: 150000, tier: 8, odds: { epic: 40, unique: 45, legendary: 15 } },
