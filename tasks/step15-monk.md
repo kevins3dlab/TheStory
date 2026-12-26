@@ -6,7 +6,8 @@ All names and numbers are first guesses. Measuring decides.
 
 ## Who this is
 - Joins after 3-5, so there is somebody new in the third area too. Whoever is past it gets the monk right away.
-- Close up, with a long staff. Wide trousers, wrapped arms, a string of big wooden beads, deep teal and white. Calm face, very fast hands.
+- **Fights with bare fists** (wish of the owner, 2026-12-25): fast punches and kicks, close up. The first look has wrapped fists, the Lantern gear two big gauntlets that glow.
+- Wide trousers, a long braid, a string of big wooden beads, deep teal and white.
 - **Not a second rogue.** The rogue lives from lucky hits on one monster. The monk hits many times and decides who may stand.
 
 ## Passive: Off Balance
