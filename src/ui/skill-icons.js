@@ -5,6 +5,7 @@ import { SKILLS } from '../data/skills.js';
 import { SKILL_VISUALS } from '../data/skill-visuals.js';
 import { paintGear } from './hand/gear.js';
 import { HAND_ICONS, paintUltIcon } from './hand/icons.js';
+import { STAND_IN_ICONS } from './stand-ins.js';
 
 const TAU = Math.PI * 2;
 const INK = '#0d111b';
@@ -43,6 +44,7 @@ const cross = (p, x, y, size, color) => p.at(x, y, 0, size, () => p.s('M-1.5 -5 
 const spark = (p, x, y, size, color) => p.at(x, y, 0, size, () => p.s('M0 -5 L1.3 -1.3 L5 0 L1.3 1.3 L0 5 L-1.3 1.3 L-5 0 L-1.3 -1.3 Z', color));
 
 export const ICONS = {
+  ...STAND_IN_ICONS,
   ...HAND_ICONS,
 };
 

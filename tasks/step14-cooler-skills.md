@@ -1,5 +1,5 @@
 # Step 14: Cooler skills, and two more for every hero
-Status: part 1 and the ultimates (step 23) are done. Part 2, the skills at level 16, is built and drawn too (2026-12-25). Next is part 3, the skills at level 26.
+Status: part 1 and the ultimates (step 23) are done. Part 2, the skills at level 16, is built and drawn too (2026-12-25). Part 3, the skills at level 26: the rules are built (2026-12-25), the drawings are next.
 Goal: every hero gets what makes the hunter so much fun: parts that work together, and a moment that feels powerful.
 
 All names and numbers are first guesses. Measuring decides.
@@ -39,7 +39,12 @@ This also brings more control (net, frog, pull, slow), more weakening (hex, swam
    - Of several slows only the strongest counts. Small and Green cools a boss down like a hex.
    - The camera does not follow a leap until the others have caught up, so nobody is left off the screen.
    - Bosses from 2-9 on have more HP for it. On 2-9, 2-10, 3-5, 3-7 and 3-9 they also hit a little harder, because HP alone changed nothing there.
-3. The seven skills at level 26.
+3. The seven skills at level 26. Numbers: src/data/skills.js. Decided while building:
+   - Of the banner and a guard like Stand Firm only the stronger counts. The banner also covers helpers and Burr.
+   - The rogue is back at once after Trade Places, so nobody can be left behind. The run is only something to see.
+   - During the Blood Oath nobody else can heal the berserker, but shields still work. Healers on Auto look after somebody else meanwhile.
+   - By themselves these skills wait for a boss or a group with enough HP left, and nobody lays a third thing on the ground. A tap does not mind.
+   - Bosses and monsters stay as they are: the new skills only come on the bar if the player puts them there, and then the squad gets a little faster, not more.
 
 ## What has to stay right
 - No squad more than about 20% faster at bosses than the next. Whoever falls behind is lifted.

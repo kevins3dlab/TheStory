@@ -20,3 +20,7 @@ export const HEX = { less: 0.25, time: 6, least: 2 };
 // FROG: pace: how fast a frog hops, as a part of the monster's own speed. less: how much less damage a boss does instead. The stronger of this and a hex counts.
 export const HOLD = { slower: 0.25 };
 export const FROG = { pace: 0.4, less: 0.35 };
+// PIN: a boss under Burr. slower: how much slower it is. Of all slows only the strongest counts.
+// GROUND: most: by itself nobody lays another field or trap while this many lie there, so a phone screen stays readable. A tap does not mind.
+export const PIN = { slower: 0.3 };
+export const GROUND = { most: 2 };

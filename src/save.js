@@ -33,8 +33,10 @@ import { SLOTS, canUse, equip, freshHero, freshProgress, growLineup, isValidLine
 // 17: no gate, one more wall. An older page would miss the gate and put every building back to its first place.
 // 18: four times the land, and a list of walls. An older page would put every building back to its first place.
 // 19: also the skills of level 16. An older page would throw them off the skill bar.
+// 20: the same for the skills of level 26.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
+const CAME = { 16: 19, 26: 20 }; // the skills of this level came with this version
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
 export const backupKey = (id) => `lantern-squad-backup-${id}`;
@@ -205,8 +207,8 @@ function cleanHero(cls, saved, version) {
       if (typeof id === 'string' && canUse(hero, id) && !hero.equipped.includes(id)) hero.equipped[slot] = id;
     }
     replaceLostSkills(hero, saved.equipped.map(newName));
-    // Whoever was above level 16 before there were skills for it gets the new one now, but only in a free place.
-    if (version < 19) for (const id of skillsOf(cls)) if (SKILLS[id].level === 16) equip(hero, id);
+    // Whoever was above level 16 or 26 before there were skills for it gets the new one now, but only in a free place.
+    for (const id of skillsOf(cls)) if (version < CAME[SKILLS[id].level]) equip(hero, id);
   }
   // Always in the same order, so the same settings are the same text.
   if (Array.isArray(saved.manual)) {

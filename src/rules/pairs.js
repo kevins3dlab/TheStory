@@ -5,7 +5,8 @@
 // twinFor: seconds the shadow is still solid. 0: only a thin one
 // ambush:  how many wounds the next hit opens, which is also critical. 0: a normal hit
 // echoes:  hits that the shadow still has to repeat
-export const noPairs = () => ({ store: null, storm: null, twinFor: 0, ambush: 0, echoes: [] });
+// oathFor: seconds that the Blood Oath still lasts, 0 otherwise. oathFaster: how much faster the attacks are meanwhile
+export const noPairs = () => ({ store: null, storm: null, twinFor: 0, ambush: 0, echoes: [], oathFor: 0, oathFaster: 0 });
 
 // kept: the damage a guard kept away. skill: that guard.
 export function storeUp(hero, kept, { stores, keeps, back }, maxHp) {
@@ -23,6 +24,7 @@ export function letOut(hero) {
 
 export function fadePairs(hero, dt) {
   hero.twinFor = Math.max(0, hero.twinFor - dt);
+  hero.oathFor = Math.max(0, hero.oathFor - dt);
   if (hero.store && (hero.store.left -= dt) <= 0) hero.store = null;
 }
 

@@ -464,7 +464,7 @@ test('Roar dazes everything nearby and nothing far away', () => {
 });
 
 test('every berserker skill is in the plan, and the biggest one fits beside the others of level 30', () => {
-  assert.deepEqual(skillsOf('berserker').map((id) => SKILLS[id].level), [1, 8, 12, 16, 20, 30]);
+  assert.deepEqual(skillsOf('berserker').map((id) => SKILLS[id].level), [1, 8, 12, 16, 20, 26, 30]);
   assert.ok(SKILLS.redStorm.power >= SKILLS.groundShaker.power && SKILLS.redStorm.power <= SKILLS.fallingStar.power);
 });
 
