@@ -2,7 +2,7 @@
 // Each is a function (p, m): p is the pen, m says what the body does in this drawing.
 //   sq: pressed down a little (breathing), lean: turn of the body, arm: -1 pulled back to 1 all the way out, open: mouth, out: dazed
 import { pen } from './pen.js';
-import { drownedBell } from './beast-bell.js';
+import { drownedBell } from './fine-bell.js';
 import { EMBERS } from './beasts-ember.js';
 import { MEADOW } from './beasts-meadow.js';
 import { mossling, oldStump } from './fine-beasts.js';
