@@ -206,6 +206,21 @@ test('rows wait while something is pressed, and a press right after they moved m
   assert.match(part('meter-back').textContent, /Fighter/);
 });
 
+test('the result of a boss stays to read while the next boss fights', (t) => {
+  const { part, update, press } = panel(t);
+  press('meter-tab');
+  update([{ type: 'boss', kind: 'oldStump' }, hit('rogue', 90)]);
+  press('meter-last');
+  assert.equal(part('meter-share-0').textContent, '100%', 'the first boss is seen live');
+  update([{ type: 'defeat', kind: 'oldStump' }]);
+  press('meter-hero-0');
+  const read = () => [part('meter-back').textContent, part('meter-did-0').textContent];
+  const before = read();
+  update([{ type: 'boss', kind: 'oldStump' }]);
+  update([hit('fighter', 10)]);
+  assert.deepEqual(read(), before);
+});
+
 test('it also works where nothing can be remembered', (t) => {
   const { part, press } = panel(t);
   globalThis.localStorage = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };

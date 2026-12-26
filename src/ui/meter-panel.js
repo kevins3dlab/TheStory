@@ -78,7 +78,8 @@ export function createMeterPanel() {
   let playing = null; // the game, for who is in the squad and what they wear
   let open = wasOpen();
   let boss = false; // the boss fights are looked at, not this run
-  let picked = null; // the id of an older boss fight, or null for the newest
+  let picked = null; // the id of a boss fight, or null for the newest that has ended
+  let squad = []; // who was in the last run
   let hero = null; // whose skills are shown
   let choosing = false; // the list of boss fights is open
   let shownAt = -Infinity; // when the numbers were last looked at
@@ -92,7 +93,8 @@ export function createMeterPanel() {
   let skillsMade = 0;
 
   const fights = () => (meter.boss ? [meter.boss, ...meter.bosses] : meter.bosses);
-  const measured = () => (boss ? fights().find((one) => one.id === picked) ?? fights()[0] ?? null : meter.run);
+  // A result stays to read while the next boss already fights.
+  const measured = () => (boss ? fights().find((one) => one.id === picked) ?? meter.bosses[0] ?? meter.boss : meter.run);
   const hide = (id, hidden) => { if ($(id).hidden !== hidden) $(id).hidden = hidden; };
 
   function drawIcon(id, what, draw) {
@@ -120,11 +122,12 @@ export function createMeterPanel() {
   }
 
   function showHeroes(now) {
-    const squad = playing.heroes.map(({ cls }) => cls);
+    if (!meter.over) squad = playing.heroes.map(({ cls }) => cls);
     const look = lookAt(playing.cleared).id;
-    const rows = now ? heroRows(now, now === meter.run && !meter.over ? squad : []).slice(0, PLACES) : [];
+    const rows = now ? heroRows(now, now === meter.run ? squad : []).slice(0, PLACES) : [];
     if (rows.map(({ cls }) => cls).sort().join() !== [...places].sort().join()) {
       if (down) return; // other heroes would come under the finger
+      if (places.length) settledAt = performance.now() + SETTLE;
       places = rows.map(({ cls }) => cls);
       order = '';
     }

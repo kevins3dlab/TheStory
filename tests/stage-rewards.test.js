@@ -221,7 +221,7 @@ test('the map shows the rewards of every stage, and the button collects once and
   assert.deepEqual([part('map-unpaid').hidden, part('map-collect').textContent, part('map-unpaid-words').textContent], [false, 'Collect rewards', `${sum.gold.toLocaleString('en')} gold and ${sum.oil} lamp oil for stages you cleared before.`]);
   assert.match(part('map-first').innerHTML, /Not yet.*Ring.*Rare or Epic/s);
   press('choose', 5);
-  assert.match(part('map-first').innerHTML, /Ready to collect/);
+  assert.match(part('map-first').innerHTML, /Gold and oil ready/);
   press('collect');
   press('collect');
   assert.deepEqual([paidTimes, part('map-unpaid').hidden, part('map-collect').attributes['aria-disabled'], part('map-collect').disabled], [1, false, 'true', false], 'it keeps its place and the focus');

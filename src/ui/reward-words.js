@@ -15,7 +15,7 @@ const OIL = icon('oil', 'M8 1.500c3 4 4.500 6 4.500 8.500a4.500 4.500 0 0 1-9 0C
 const typeFor = (game, slot) => Object.keys(GEAR).find((type) => GEAR[type].slot === slot && (!GEAR[type].cls || GEAR[type].cls === game.heroes[0].cls));
 const nameFor = (slot) => (slot === 'weapon' ? 'Weapons' : Object.values(GEAR).find((one) => one.slot === slot).many);
 
-const STATES = { paid: '\u2713 Collected', ready: 'Ready to collect', open: 'Not yet' };
+const STATES = { paid: '\u2713 Collected', ready: 'Gold and oil ready', open: 'Not yet' };
 const stateOf = ({ cleared, rewarded }, stage) => (stage <= rewarded ? 'paid' : stage <= cleared ? 'ready' : 'open');
 
 // Where a rank is found for the first time.
