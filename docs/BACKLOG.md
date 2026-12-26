@@ -229,3 +229,9 @@ The three areas of today are only the first three. Players want to go on and kee
 - **New gear with every area:** higher tiers, later new ranks and new looks. The best rank that can be found depends on the area: Epic in area 1, Unique in area 2, Legendary in area 3.
 - **Nobody has to go back to an old area for gear.** Every new tier has all kinds of items.
 - Numbers, lists and tests may never count on exactly three areas or thirty stages.
+
+## The lobby of the Boss Gate (owner, 2026-12-26)
+Today the raid takes the squad that is fighting on the stage, and nobody sees who goes in. The Boss Gate gets a page of its own.
+- **First:** choose the raid, the level and four heroes with their skills. The raid squad is saved on its own, so the squad on the stage stays as it is. The page shows what the boss does, who in the squad can stop the bell or break the shell, the reward, and a button for practice.
+- **Built with places for others in mind:** four places, each with a hero and an owner. Today all four are your own.
+- **Later, live raids with two or more players:** invite somebody by their name in the game, everybody brings heroes, everybody says "ready". Every fight runs in the browser of one player today, so for this the server has to run the fight and send it to everybody. A big step, with a plan of its own. Goes together with raiding friends.
