@@ -29,10 +29,16 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 - Fighter, **Bodyguard**: catches a part of the hits on the friend who is most hurt.
 - Mage, **Warm and Cold**: after a heal the next attack skill is stronger, after an attack skill the next heal.
 - Archer, **Steady Eye**: every arrow on the same monster hits harder than the last. A new target starts again.
-- Berserker, **Red Harvest**: every beaten monster makes the berserker faster for a while.
+- Berserker, **Red Harvest**: a monster that is beaten bursts and hurts the ones beside it, so one can set off the next. On a boss it happens each time the boss loses a tenth of its HP.
 - Witch, **Bad Luck**: a monster full of her poison sometimes misses.
 - Hunter, **Patience**: the longer a trap waits, the harder it snaps.
-- Monk, **Flowing Hands**: when a monster topples, the next skill is ready sooner.
+- Monk, **Flowing Hands**: every skill that is not the same as the last one makes the next stronger. The same one twice starts again.
+- What makes a passive good, and the test for each of these: (1) it is seen in the fight, (2) it changes what you want to do, (3) it goes with the skills the hero already has, (4) it also works on a boss.
+- **Big passives with a price**, for the time when a hero can choose. A strong gain, and something real is given up, so it is a choice and not just more:
+  - Mage, **Glass Lantern**: skills do much more damage, but no shield of light for the mage.
+  - Berserker, **No Way Back**: rage never goes down in a fight, but nobody else can heal the berserker.
+  - Archer, **One Arrow**: shoots half as often, and every arrow is a critical hit.
+  - Witch, **Two Hexes**: a second curse on the same monster, but both last a shorter time.
 - Later more of them, and then a choice: which passives a hero uses (14).
 
 **Rules for skills** (agreed with the owner, 2026-12-25), so new players do not get lost:
