@@ -87,3 +87,23 @@ Measured with `node tests/siege-measure.js`: the army of a typical player at the
 - What players have at level 21 to 45 is a guess until somebody is there. Then measure again.
 - The biggest raid has 74 fighters and 84 pieces of wall, more than planned. The rules need less than 1 ms for each step. Not tried yet: a slow phone.
 - `tests/siege-balance-1` to `4` hold these results. They run side by side.
+
+## Part 3 in detail: your own defence
+The owner gave the OK on 2026-12-25. Nobody attacks you yet: that comes with raids on friends. Until then **Test my kingdom** shows how good your defence is.
+
+**What works and gets levels** (5 each, never higher than the Lantern Hall, costs in line with the other buildings):
+- **Three Watchtowers and two Ember Cannons.** One of each stands from the start, the others are ruins that have to be built first, like the Boss Gate. With only one tower there would be nothing to arrange.
+- **Walls:** one level for all pieces together, so nobody has to upgrade a hundred of them. More pieces still come with the Lantern Hall.
+- Every other building is tougher with its own level.
+
+**The edge stays free.** Two places all around the land can hold nothing, so attackers always find room to go in. A building of an old save that stands there moves to the closest free place, walls there go back to the pieces that are left.
+
+**Test my kingdom:**
+- Your army and team, as chosen for the camps, against your own buildings where they stand now. Opens together with the raids.
+- It costs nothing, brings nothing and breaks nothing for real. As often as you like. Your saved places and levels never change.
+- Afterwards: how long the defence held, what fell first, and where the wall broke first.
+- Same rules as a camp, so it can be worked out again on the server later, when friends raid each other.
+
+**Strength:** your own buildings have their own table of HP and damage for each level, measured against the army and heroes of a player at the same level of the Lantern Hall. With everything upgraded and a sensible ring of walls, a careless attack gets 0 to 1 lanterns and a good one about 2. With the places of the first day the attacker wins. A better placed defence with the same levels has to make a clear difference.
+
+Done when: each upgrade makes the defence measurably better, a good ring of walls is worth it, tests leave the save untouched, old saves lose nothing but walls at the edge, it works at 320 px, all tests pass, and the checker passes it.
