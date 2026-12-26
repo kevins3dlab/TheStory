@@ -677,6 +677,7 @@ function castSkill(game, hero, id, target, tapped) {
     if (!next) return false;
     used({ toX: hero.x, targets: [hero.cls] });
     sing(game, next, skill.old);
+    if (tapped) game.tune = next;
     return true;
   }
   if (skill.sticks || skill.kind === 'bell') target = strongestOf(alive(game, hero.x, rangeOf(game, hero))) ?? target;
@@ -924,12 +925,13 @@ function hitOf(game, hero, skill, id, ambush = 0) {
   const crit = !!skill.crit || ambush > 0 || (chance > 0 && game.random() < chance);
   const { anger, power, drain } = rageOf(hero);
   const fury = 1 + (furyOf(game, hero)?.rage ?? 0) * anger;
-  const damage = atk * skill.power * power * fury * (1 + chantBonus(game).more) * (crit ? critPower : 1);
+  const { more } = chantBonus(game);
+  const damage = atk * skill.power * power * fury * (1 + more) * (crit ? critPower : 1);
   const hit = {
     skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
     cracks: skill.cracks ?? 0, marks: !!skill.mark, freezes: !!skill.freeze, shatters: !!skill.shatters, critHeal: crit ? critHeal : 0,
   };
-  hit.venom = venomOf(hero, atk);
+  hit.venom = venomOf(hero, atk) * (1 + more);
   hit.poison = hit.venom ? skill.poison ?? 1 : 0;
   hit.hexes = !!skill.hex;
   hit.wounds = passive(hero, 'openWounds') ? Math.max(skill.wounds ?? 0, crit ? Math.max(1, ambush) : 0) : 0; // how many
@@ -1407,12 +1409,13 @@ function callHelpers(game, hero, target, skill, id) {
 
 function helpersAct(game, dt) {
   const front = Math.max(...standing(game).map((h) => h.x));
+  const more = 1 + chantBonus(game).more;
   game.helpers.forEach((helper, place) => {
     if (isUntouchable(game, helper)) return void (helper.moving = false);
     const target = heldBy(game, helper) ?? nearest(game.monsters.filter((m) => m.hp > 0), helper.x);
     if (!helperActs(helper, target, front, place, dt)) return;
     emit(game, { type: 'helperattack', helper: helper.id, kind: helper.kind, x: helper.x, monster: target.id });
-    const bitten = land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk, by: helper.owner, venom: helper.venom, poison: helper.venom ? 1 : 0, scents: !!HELPERS[helper.kind].scents });
+    const bitten = land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk * more, by: helper.owner, venom: helper.venom * more, poison: helper.venom ? 1 : 0, scents: !!HELPERS[helper.kind].scents });
     const owner = game.heroes.find((h) => h.cls === helper.owner);
     const sip = passive(owner, 'slowVenom')?.sip;
     if (bitten && sip && !owner.fallen) heal(game, owner, maxHp(owner) * sip);
@@ -1555,9 +1558,10 @@ function sing(game, id, keep) {
 }
 
 // With every new wave the Chanter begins what fits. Only somebody with Change of Tune on Manual decides alone.
+const playerPicks = (game, hero) => hero.equipped.includes('changeOfTune') && !goesByItself(game, hero, 'changeOfTune');
 function chooseChant(game) {
   const hero = chanterOf(game);
-  if (!hero || !game.chant || (hero.equipped.includes('changeOfTune') && !goesByItself(game, hero, 'changeOfTune'))) return;
+  if (!hero || !game.chant || game.chant.old || playerPicks(game, hero)) return; // two at once last as long as they should
   const id = bestChant(squadIsHurt(game), bossIsHere(game));
   if (id !== game.chant.id) sing(game, id);
 }
@@ -1567,7 +1571,8 @@ function chantGoesOn(game, dt) {
   if (!hero) return void Object.assign(game, noChant());
   if (game.chant) return fadeChant(game, dt);
   game.chant = newChant(null);
-  sing(game, bestChant(squadIsHurt(game), bossIsHere(game)));
+  // After a fall or on a new stage the player's last choice comes back. game.tune: that one, or not there.
+  sing(game, (playerPicks(game, hero) && game.tune) || bestChant(squadIsHurt(game), bossIsHere(game)));
 }
 
 // Only skills, and each way of Flying Fans that hits. During a full Rhythm the count waits. Never an echo, a ring of the bell, poison or a helper.

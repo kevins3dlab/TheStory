@@ -482,3 +482,50 @@ test('long random runs: every skill is used, Encore never helps one skill twice 
   }
   assert.ok([...skillsOf('chanter'), 'lastVerse', 'rhythm', 'echo', 'bell'].every((id) => seen.has(id)), [...seen].join());
 });
+
+test('in a raid: a Chanter who falls while the fans are still in the air stops nothing', () => {
+  const { siege, chanter, go } = raid(['flyingFans', 'fanWave']);
+  siege.due.push({ in: 0.2, at: chanter.id, x: chanter.x, y: chanter.y, damage: 1e9 }); // a shot of a tower that lands in the same step
+  assert.ok(useSkill(siege, 'chanter', 0));
+  go(1);
+  assert.equal(siege.chant, null);
+});
+
+test('a new wave does not cut the two chants of Change of Tune short', () => {
+  const { game, cast } = facing(['changeOfTune']);
+  sings(game, 'wind');
+  cast('changeOfTune');
+  game.auto = true;
+  game.heroes.find((h) => h.cls === 'chanter').equipped = ['fanWave', null, null, null];
+  Object.assign(game, { waves: [['mossling']], waveIn: 0 });
+  run(game, 1);
+  assert.deepEqual([game.chant.id, game.chant.old?.id], ['ember', 'wind']);
+});
+
+test('on Manual the chant of the player comes back after a fall', () => {
+  const { game, cast } = facing(['changeOfTune']);
+  game.auto = false;
+  sings(game, 'ember');
+  cast('changeOfTune');
+  assert.equal(game.chant.id, 'stone');
+  const chanter = game.heroes.find((h) => h.cls === 'chanter');
+  Object.assign(chanter, { fallen: true, hp: 0 });
+  game.chant = null;
+  run(game, DT);
+  Object.assign(chanter, { fallen: false, hp: maxHp(chanter) });
+  run(game, DT);
+  assert.equal(game.chant?.id, 'stone');
+});
+
+test('Ember also makes poison and the bites of helpers stronger', () => {
+  const poison = (id) => {
+    const { game } = facing([], { others: ['fighter', 'mage', 'witch'] });
+    sings(game, id);
+    const witch = game.heroes.find((h) => h.cls === 'witch');
+    witch.attackIn = 0;
+    const events = run(game, 4);
+    return of(events, 'poisontick')[0]?.amount;
+  };
+  const [plain, hot] = [poison('wind'), poison('ember')];
+  assert.ok(plain && Math.abs(hot - plain * (1 + ember.more)) <= 1, `${plain} and ${hot}`);
+});

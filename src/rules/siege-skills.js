@@ -110,8 +110,9 @@ export function sing(siege, id, emit, keep = 0) {
   emit({ type: 'chant', id, x, y });
 }
 export function beatIn(siege, emit) {
-  if (!siege.chant || siege.chant.full > 0) return;
-  const { x, y } = chanterOf(siege);
+  const chanter = chanterOf(siege); // may have fallen in this very step, while the fans were still in the air
+  if (!chanter || !siege.chant || siege.chant.full > 0) return;
+  const { x, y } = chanter;
   const beats = siege.chant.beats + 1;
   const full = addBeat(siege.chant);
   emit({ type: 'beat', beats, x, y });
