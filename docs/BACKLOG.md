@@ -162,8 +162,10 @@ The squad goes on farming while the browser is closed, for as long as there is e
 
 ## Workers in the kingdom (built, step 34)
 More than one building can be upgraded at the same time. Every worker does one building.
-- Everybody starts with 1 worker, and 3 is the most.
-- The Lantern Hall opens the places: the second at Hall level 3, the third at Hall level 5. A worker is then hired with a good amount of gold, so it is a goal to save for.
+- Everybody starts with 1 worker, and 2 is the most.
+- The second opens at Lantern Hall level 3 and is hired with gold.
+- Upgrades take longer, so the whole town takes about a week.
+- Later: more to build and upgrade once the town is full (wish of the owner). Ideas: more levels, new buildings.
 - The page shows it at a glance: 1 of 2 workers busy, green when one is free.
 - Wood and stone stay the limit, so camps and raids matter more and not less. Needs a new save version, the cheat check has to know it, and the time to a full kingdom has to be measured again.
 

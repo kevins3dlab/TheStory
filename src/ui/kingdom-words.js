@@ -35,11 +35,10 @@ export const builtWords = ({ building, level }) => `${nameOf(building)} is now l
 // The news when the boss of a cleared stage leaves something.
 export const bundleWords = ({ wood, stone, waits, left }) => `+${amount(wood)} wood, +${amount(stone)} stone.${left ? ` Storehouse and camps are full: ${amount(left)} left behind.` : waits ? ' Storehouse full: the rest waits at the camps.' : ''}`;
 
-const COUNT = ['', 'first', 'second', 'third'];
-export const freeWords = (workers, free) => (workers === 1 ? `Your worker is ${free ? 'free' : 'busy'}.` : free ? `${free} of ${workers} workers ${free === 1 ? 'is' : 'are'} free.` : `${workers === 2 ? 'Both' : `All ${workers}`} workers are busy.`);
-export const hireWords = (workers, gold) => `Hire a ${COUNT[workers + 1]} worker: ${amount(gold)} gold`;
-export const hiredWords = (workers) => `A ${COUNT[workers]} worker has moved in. Now ${workers} buildings can be upgraded at the same time.`;
-export const opensWords = (workers, level) => `A ${COUNT[workers + 1]} worker can be hired with ${nameOf('hall')} level ${level}.`;
+export const freeWords = (workers, free) => (workers === 1 ? `Your worker is ${free ? 'free' : 'busy'}.` : free ? `${free} of ${workers} workers ${free === 1 ? 'is' : 'are'} free.` : 'Both workers are busy.');
+export const hireWords = (gold) => `Hire a second worker: ${amount(gold)} gold`;
+export const HIRED = 'A second worker has moved in. Now two buildings can be upgraded at the same time.';
+export const opensWords = (level) => `A second worker can be hired with ${nameOf('hall')} level ${level}.`;
 
 // Why a building cannot be upgraded, see hurdle in rules/kingdom.js. works: [{ id, left }], the upgrades that are going on, the first to be ready first.
 export function whyWords({ kind, level, missing }, works = []) {

@@ -127,12 +127,12 @@ test('several workers: honest upgrades at once pass, but not for free, too fast,
     return judge(before, sanitise(progressOf(game), T0 + seconds * 1000), null, T0, T0 + seconds * 1000).problem;
   };
   const start = (game, ids) => ids.forEach((id) => assert.ok(startUpgrade(game, id, T0), id));
-  const three = ['lumber', 'quarry', 'yard'];
-  assert.equal(after((game) => { hireWorker(game); hireWorker(game); start(game, three); }), null);
-  assert.equal(after((game) => { hireWorker(game); hireWorker(game); start(game, three); runKingdom(game.kingdom, 0, T0 + 2700_000); }, 2700), null, 'all three ready after the time of one');
-  assert.match(after((game) => { hireWorker(game); hireWorker(game); start(game, three); runKingdom(game.kingdom, 0, T0 + 2700_000); }, 1000), /built too fast/);
-  assert.match(after((game) => { start(game, ['lumber']); for (const id of ['quarry', 'yard']) game.kingdom.levels[id] = 4; runKingdom(game.kingdom, 0, T0 + 2700_000); }, 2700), /built too fast/, 'one worker cannot do three at once');
-  assert.match(after((game) => { game.kingdom.workers = 3; }), /gold/, 'a worker costs something');
+  const two = ['lumber', 'quarry'], full = buildingOf('lumber').levels[3].seconds;
+  assert.equal(after((game) => { hireWorker(game); start(game, two); }), null);
+  assert.equal(after((game) => { hireWorker(game); start(game, two); runKingdom(game.kingdom, 0, T0 + full * 1000); }, full), null, 'both ready after the time of one');
+  assert.match(after((game) => { hireWorker(game); start(game, two); runKingdom(game.kingdom, 0, T0 + full * 1000); }, full / 2), /built too fast/);
+  assert.match(after((game) => { start(game, ['lumber']); game.kingdom.levels.quarry = 4; runKingdom(game.kingdom, 0, T0 + full * 1000); }, full), /built too fast/, 'one worker cannot do two at once');
+  assert.match(after((game) => { game.kingdom.workers = 2; game.gold += 5e6; }), /gold/, 'a worker costs something');
 });
 
 test('made up progress is refused', () => {

@@ -119,9 +119,9 @@ function cleanKingdom(saved, now, items) {
   }
   out.workers = whole(saved.workers, 1, WORKERS.filter(({ hall }) => hall <= out.levels.hall).length, 1);
   const works = Array.isArray(saved.works) ? saved.works : [saved.work]; // up to version 27 there was one at most
-  for (const one of works.slice(0, out.workers)) {
+  for (const one of works) {
     const work = cleanWork(one, out, now);
-    if (work && !out.works.some(({ id }) => id === work.id)) out.works.push(work);
+    if (work && out.works.length < out.workers && !out.works.some(({ id }) => id === work.id)) out.works.push(work);
   }
   out.layout = mendLayout(saved.layout, wallsAllowed(Number.isInteger(levels.hall) ? out.levels : { hall: buildingOf('hall').levels.length })); // a lost level must not cost walls
   return out;

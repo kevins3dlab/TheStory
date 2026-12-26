@@ -8,7 +8,7 @@ import { BAG_SIZE } from '../src/data/gear.js';
 import { BUILDINGS, WORKERS } from '../src/data/kingdom.js';
 import { newGame, progressOf, step, takeEvents } from '../src/rules/combat.js';
 import { bagFull, putInBag } from '../src/rules/gear.js';
-import { WORKING, bagSize, buildingOf, campHolds, collect, freeWorkers, freshKingdom, hireHurdle, hireWorker, hurdle, mendLayout, move, nextOf, readyToUpgrade, runKingdom, startLayout, startUpgrade, storeHolds, takeBundle, worksOf } from '../src/rules/kingdom.js';
+import { WORKING, bagSize, buildingOf, campHolds, collect, freeWorkers, freshKingdom, hireHurdle, hireWorker, hurdle, mendLayout, move, nextOf, readyToUpgrade, runKingdom, startLayout, startLevel, startUpgrade, storeHolds, takeBundle, worksOf } from '../src/rules/kingdom.js';
 import { freshProgress } from '../src/rules/team.js';
 import { withLines } from '../src/rules/gear-lines.js';
 import { SAVE_VERSION, createSaves, sanitise } from '../src/save.js';
@@ -126,7 +126,7 @@ test('workers: one from the start, the others open with the hall and are paid, a
   assert.deepEqual([hireHurdle(state), hireWorker(state)], [{ kind: 'short', missing: { gold: 1 } }, false]);
   state.gold = 1e9;
   assert.ok(hireWorker(state));
-  assert.deepEqual([state.kingdom.workers, state.gold, hireHurdle(state)], [2, 1e9 - WORKERS[1].gold, { kind: 'hall', level: 5 }]);
+  assert.deepEqual([state.kingdom.workers, state.gold, hireHurdle(state)], [2, 1e9 - WORKERS[1].gold, { kind: 'top' }]);
   assert.ok(startUpgrade(state, 'lumber', NOW));
   assert.deepEqual([startUpgrade(state, 'lumber', NOW), hurdle(state, 'lumber')], [false, { kind: 'busy' }], 'no building twice');
   assert.ok(!readyToUpgrade(state).includes('lumber') && readyToUpgrade(state).includes('quarry'));
@@ -137,9 +137,7 @@ test('workers: one from the start, the others open with the hall and are paid, a
   assert.deepEqual([freeWorkers(state.kingdom), state.kingdom.works.length], [1, 1]);
   assert.ok(startUpgrade(state, 'yard', NOW + 31_000));
   assert.deepEqual(runKingdom(state.kingdom, 0.1, NOW + 1e9).map((e) => [e.building, e.level]), [['quarry', 2], ['yard', 2]], 'both got ready while away');
-  Object.assign(state.kingdom.levels, { hall: 5 });
-  assert.ok(hireWorker(state));
-  assert.deepEqual([hireHurdle(state), hireWorker(state), state.kingdom.workers], [{ kind: 'top' }, false, WORKERS.length]);
+  assert.deepEqual([hireWorker(state), state.kingdom.workers], [false, WORKERS.length], 'two are the most');
 });
 
 test('a save from before the workers keeps its upgrade, and odd numbers of workers and works are repaired', () => {
@@ -148,10 +146,15 @@ test('a save from before the workers keeps its upgrade, and odd numbers of worke
   const kept = clean({ ...old, work: { id: 'store', until: NOW + 9000 } });
   assert.deepEqual([kept.workers, kept.works, 'work' in kept], [1, [{ id: 'store', until: NOW + 9000 }], false]);
   assert.deepEqual(clean({ ...old, work: null }).works, []);
-  assert.deepEqual([99, 0, -1, 2.9, 'x', null].map((n) => clean(at({ hall: 5 }, { workers: n })).workers), [3, 1, 1, 2, 1, 1]);
-  assert.deepEqual([1, 2, 3, 4, 5].map((hall) => clean(at({ hall }, { workers: 3 })).workers), [1, 1, 2, 2, 3]);
+  assert.deepEqual([99, 0, -1, 2.9, 'x', null].map((n) => clean(at({ hall: 5 }, { workers: n })).workers), [2, 1, 1, 2, 1, 1]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((hall) => clean(at({ hall }, { workers: 3 })).workers), [1, 1, 2, 2, 2]);
   const many = ['store', 'store', 'yard', 'lumber'].map((id) => ({ id, until: NOW }));
   assert.deepEqual(clean(at({ hall: 5 }, { workers: 3, works: many })).works.map(({ id }) => id), ['store', 'yard'], 'no building twice, and never more than there are workers');
+});
+
+test('the whole kingdom is about a week for two workers: the hours of work are not less than that by accident', () => {
+  const hours = WORKING.flatMap((id) => buildingOf(id).levels.slice(startLevel(id))).reduce((all, { seconds }) => all + seconds, 0) / 3600;
+  assert.ok(hours / WORKERS.length > 65 && hours / WORKERS.length < 95, `${hours} hours of work`);
 });
 
 test('the frame runs the kingdom, also with another page open, and passes the news on', () => {
@@ -180,7 +183,7 @@ test('the bag holds 40, 50, 60, 70 and 80 items', () => {
 // ---------- the save ----------
 
 test('a kingdom survives saving, with 80 items in the bag', () => {
-  const kingdom = at({ hall: 5, store: 5, lumber: 3 }, { stock: { wood: 9000, stone: 12 }, camps: { wood: 700, stone: 3 }, workers: 3, works: [{ id: 'lumber', until: NOW + 1000 }, { id: 'yard', until: NOW + 2000 }], layout: move(startLayout(), 'watchtower', 21, 21) });
+  const kingdom = at({ hall: 5, store: 5, lumber: 3 }, { stock: { wood: 9000, stone: 12 }, camps: { wood: 700, stone: 3 }, workers: 2, works: [{ id: 'lumber', until: NOW + 1000 }, { id: 'yard', until: NOW + 2000 }], layout: move(startLayout(), 'watchtower', 21, 21) });
   const progress = { ...freshProgress(), bag: hats(80), nextItem: 81, kingdom };
   assert.deepEqual(sanitise(copy(progress), NOW), progress);
   const played = progressOf(newGame(progress));

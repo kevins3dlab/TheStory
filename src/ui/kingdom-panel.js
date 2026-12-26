@@ -1,7 +1,7 @@
 // The part of the Kingdom page with words and numbers: what there is, what waits, and the upgrade of the chosen building.
 import { WORKERS } from '../data/kingdom.js';
 import { GOODS, WORKING, buildingOf, freeWorkers, hireHurdle, hurdle, nextOf, readyToUpgrade, storeHolds, worksOf } from '../rules/kingdom.js';
-import { amount, doesWords, freeWords, goodsWords, hireWords, hiredWords, listed, nameOf, namesOf, opensWords, timeWords, whyWords } from './kingdom-words.js';
+import { HIRED, amount, doesWords, freeWords, goodsWords, hireWords, listed, nameOf, namesOf, opensWords, timeWords, whyWords } from './kingdom-words.js';
 
 const $ = (id) => document.getElementById(id);
 const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
@@ -52,7 +52,7 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, onHire, say }) {
     say(`The work on the ${nameOf(chosen)} has started.`);
   };
 
-  $('kingdom-hire').onclick = () => { if (onHire()) tell(hiredWords(workers), true); };
+  $('kingdom-hire').onclick = () => { if (onHire()) tell(HIRED, true); };
 
   // One little helmet for each place: green is free, yellow is at work, and an empty one can still be hired.
   function showWorkers(game) {
@@ -65,8 +65,8 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, onHire, say }) {
     $('kingdom-hire').hidden = all || why?.kind === 'hall';
     $('kingdom-hire').disabled = !!why;
     $('kingdom-hire').classList.toggle('primary', !why);
-    if (!all) setText($('kingdom-hire'), hireWords(workers, WORKERS[workers].gold));
-    setText($('kingdom-hire-why'), !why || all ? '' : why.kind === 'hall' ? opensWords(workers, why.level) : whyWords(why));
+    if (!all) setText($('kingdom-hire'), hireWords(WORKERS[workers].gold));
+    setText($('kingdom-hire-why'), !why || all ? '' : why.kind === 'hall' ? opensWords(why.level) : whyWords(why));
   }
 
   function showStock({ kingdom, gold }) {
