@@ -1,5 +1,5 @@
 # Step 15: The monk
-Status: plan, brought up to date on 2026-12-25 (stagger bar, ultimates, 7 skills). OK of the owner 2026-12-25. Next after the skills at level 26.
+Status: built, checked and live since 2026-12-25. OK of the owner 2026-12-25.
 Goal: the first hero who is all about control: knocks monsters off balance until they topple.
 
 All names and numbers are first guesses. Measuring decides.
@@ -32,7 +32,7 @@ Strong hit: **Bead Strike**, a hard blow with a ring at once.
 
 ## How the monk works with the others
 - Fighter, berserker, archer: a daze adds a ring on normal monsters, so everybody who dazes helps to topple.
-- Hunter: toppled monsters lie on the trap. Witch: her poison keeps ticking on whoever lies there.
+- Hunter: whoever just got up walks into the trap, because a toppled monster does not set it off. Witch: her poison keeps ticking on whoever lies there.
 - Everybody: the monk fills the stagger bar faster than anybody else, and a boss that lies down is the moment for the big hits.
 
 ## What to watch

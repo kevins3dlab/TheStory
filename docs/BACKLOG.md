@@ -17,7 +17,7 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 2. (Done and live since 2026-12-25) The whole game hand-drawn (tasks/step19-hand-drawn.md, style chosen by the owner on 2026-12-25): heroes, monsters, bosses, shots, skills and their icons, backgrounds, then the town and the menus. The skills of point 3 come after its part 2, so nothing is drawn twice
 3. Cooler skills with the shadow of the rogue (tasks/step14-cooler-skills.md), together with the practice mode (21)
    - Right after its part 1: **ultimates**, one for every hero, with a bar that fills by fighting (idea of a reviewer, OK of the owner 2026-12-25; plan: tasks/step23-ultimates.md). Every new hero gets one too
-4. **The monk** (tasks/step15-monk.md)
+4. ~~The monk~~ Done and live since 2026-12-25 (tasks/step15-monk.md)
 5. **The next piece of the kingdom** (18; plan still to write), because it is the main game
 6. **The Chanter** (moved ahead of the gear, owner, 2026-12-25). A hero who makes everybody stronger and gear bonuses multiply each other, so the Chanter has to be there first
 7. **A second passive for every hero**, not only for the rogue (owner, 2026-12-25), all in one step, so the bosses are measured once. Ideas below, not decided yet

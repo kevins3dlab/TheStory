@@ -129,6 +129,6 @@ export const SKILLS = {
   flyingKick: { cls: 'monk', name: 'Flying Kick', level: 12, cd: 11, kind: 'flight', power: 2.5, far: 230, dodges: 0.6, stagger: 0.08, group: 2, about: 'Flies through all monsters ahead for 2.5x damage and comes back. Nothing hits the monk for 0.6s. Never past a boss.' },
   echoFist: { cls: 'monk', name: 'Echo Fist', level: 16, cd: 9, kind: 'echo', power: 2.7, reach: 180, ring: 0.2, boss: 2, stagger: 0.08, about: 'Hits a monster and everybody behind it for 2.7x damage. 20% more for each ring on it. A boss counts as 2 rings.' },
   deepBreath: { cls: 'monk', name: 'Deep Breath', level: 20, cd: 14, kind: 'heal', both: true, amount: 0.15, below: 0.6, about: 'Heals the monk and the most hurt friend by 15% of max HP each.' },
-  counterStance: { cls: 'monk', name: 'Counter Stance', level: 26, cd: 15, kind: 'counter', time: 3, power: 1.1, rings: 1, radius: 100, worth: 12, about: 'For 3s every hit on the monk does nothing and is answered with 1.1x damage and 1 ring.' },
+  counterStance: { cls: 'monk', name: 'Counter Stance', level: 26, cd: 15, kind: 'counter', time: 3, power: 1.1, rings: 1, radius: 100, worth: 12, about: 'For 3s every hit on the monk does nothing. Close ones are answered with 1.1x damage and 1 ring.' },
   mountainBreaker: { cls: 'monk', name: 'Mountain Breaker', level: 30, cd: 16, kind: 'area', power: 4.2, radius: 130, topples: 3, stagger: 0.2, group: 2, about: 'Stone breaks out under a group for 4.2x damage. Everybody with 3 rings or more topples at once.' },
 };

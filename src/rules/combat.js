@@ -638,7 +638,7 @@ function castSkill(game, hero, id, target, tapped) {
   if (skill.far && !skill.reach) target = farTarget(game, hero, skill);
   if (!target) return false;
   if (skill.sticks) target = strongestOf(alive(game, hero.x, rangeOf(game, hero))) ?? target;
-  if (skill.group && !tapped && !isCrowd(game, target.x, skill)) return false;
+  if (skill.group && !tapped && !(skill.kind === 'flight' ? isRow(flightOf(game, hero, target, skill).reached, skill) : isCrowd(game, target.x, skill))) return false;
   if (skill.worth && !tapped && !isWorth(game, hero, skill.kind === 'pet' || skill.sticks ? null : target.x, skill)) return false;
   if (['field', 'trap'].includes(skill.kind) && !tapped && game.fields.length + game.traps.length >= GROUND.most) return false;
   if (skill.seeks) target = nearest(game.monsters.filter((m) => m.hp > 0 && m.markedFor > 0 && Math.abs(m.x - hero.x) <= rangeOf(game, hero)), hero.x) ?? target;
@@ -764,6 +764,9 @@ function isCrowd(game, x, { group, far, radius = far, gathers }) {
   const near = alive(game, x, radius);
   return near.length >= group || near.some((m) => m.boss) || !!(gathers && trapNear(game, x, gathers));
 }
+
+// The same for a flight: only those count that it really reaches.
+const isRow = (reached, { group }) => reached.length >= group || reached.some((m) => m.boss);
 
 const middleOf = (monsters) => { const xs = monsters.map((m) => m.x); return (Math.min(...xs) + Math.max(...xs)) / 2; };
 
