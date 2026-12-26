@@ -20,6 +20,7 @@ const MAX_EVENTS = 600;
 const SPOTS = [[0, 0], [1, 0.3], [-1, 0.3], [0.5, -0.9], [-0.5, -0.9]]; // where each one of a group stands around the tap
 const HERO_SPOTS = [[0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]; // to the middle of the land and to the side
 const SETTLE = 1.2; // seconds
+const CROWD = 1.6; // how far a fighter in the second row reaches at a wall
 const PARTS = [0.66, 0.33]; // a building cracks when its HP pass these
 
 const emit = (siege, event) => {
@@ -341,7 +342,11 @@ function runUnit(siege, unit) {
     if (!straight || (spot.x - unit.x) ** 2 + (spot.y - unit.y) ** 2 < 0.1) { unit.settle = 0; return attack(siege, unit, target); }
   }
   const { x, y, wall } = straight ? spot : nextStep(siege, unit, target);
-  if (wall && farFrom(wall, unit.x, unit.y) <= unit.range) return attack(siege, unit, wall);
+  if (wall) { // who waits behind the others for a moment reaches past them
+    const far = farFrom(wall, unit.x, unit.y);
+    unit.held = far <= unit.range + CROWD ? (unit.held ?? 0) + STEP : 0;
+    if (far <= unit.range || unit.held > 0.5) return attack(siege, unit, wall);
+  } else unit.held = 0;
   const [dx, dy] = [x - unit.x, y - unit.y];
   const far = Math.sqrt(dx * dx + dy * dy);
   if (far < NEARLY) return;

@@ -1,5 +1,5 @@
 # Step 24: The first real raids
-Status: OK of the owner 2026-12-25. Part 1 is being built.
+Status: OK of the owner 2026-12-25. Part 1 is done and checked. Parts 2 and 3 are next.
 Goal: you lead your army and your heroes against a kingdom, seen from above, and you see walls break and buildings fall. First against camps made by the game, so nobody can lose anything yet. Raiding friends comes right after it (docs/KINGDOM.md).
 
 All names and numbers are first guesses. Measuring decides.

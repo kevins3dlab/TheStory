@@ -40,7 +40,7 @@ export function gotWords({ lanterns, fresh, wood, stone, gold, waits, left }, op
   const goods = goodsWords({ wood, stone, gold });
   const words = [];
   if (goods) words.push(`${fresh ? `${fresh === 1 ? 'A new lantern' : `${fresh} new lanterns`}: ` : ''}+${goods}.`);
-  else words.push(lanterns ? 'No reward this time. The small rewards of this hour are used up.' : 'No lantern yet. Try another side, or send the Militia in first to keep the towers busy.');
+  else words.push(lanterns ? 'No reward this time. The small rewards of this hour are used up.' : 'No lantern yet. Try another side, with the Militia first to keep the towers busy.');
   if (left) words.push('The storehouse is full, so some of it was left behind.');
   else if (waits) words.push('Some of it waits at the camps of your kingdom.');
   if (opens) words.push(`${opens} is open now!`);

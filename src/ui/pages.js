@@ -66,7 +66,10 @@ export function createPages({ isHero, onShow = () => {} }) {
   }
 
   // The title of what is on the screen, so the keyboard and screen readers start there.
-  const focus = () => $(`${nameOf(place)}-title`).focus({ preventScroll: true });
+  const focus = () => {
+    const name = nameOf(place);
+    $(name === 'siege' && !$('siege-fight').hidden ? 'siege-name' : `${name}-title`).focus({ preventScroll: true });
+  };
 
   function open(...steps) {
     const next = check(steps);

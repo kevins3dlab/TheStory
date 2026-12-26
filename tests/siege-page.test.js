@@ -75,3 +75,25 @@ test('start, put down, pause, give up: paid exactly once', async (t) => {
   assert.deepEqual([page.isWaiting(), part('siege-before').hidden], [false, false]);
   page.reset();
 });
+
+test('whoever goes away in the middle of a siege keeps the lanterns that are won, once', async (t) => {
+  const { part } = fakePage(t);
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const { createSiegePage } = await import('../src/ui/siege-page.js');
+  const game = newGame();
+  game.cleared = SIEGE_OPENS.stage;
+  let paid = 0, siege = null;
+  const page = createSiegePage({ onStart: (camp, skills) => (siege = startSiege(game, camp, skills)), onPay: (one) => { paid += 1; return paySiege(game, one); }, onBack() {} });
+  part('siege-page').hidden = false;
+  page.open(game);
+  page.settle();
+  part('siege-start').onclick();
+  page.settle();
+  assert.deepEqual([paid, siege.over], [0, null], 'nothing won yet: it may go on');
+  siege.lanterns = 2;
+  page.settle();
+  page.settle();
+  page.update(game, [], 0.1);
+  assert.equal(paid, 1);
+  assert.equal(game.kingdom.sieges.best[CAMPS[0].id], 2);
+});

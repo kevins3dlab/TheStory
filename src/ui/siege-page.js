@@ -42,7 +42,7 @@ export function createSiegePage({ onStart, onPay, onBack }) {
   function showList() {
     const best = game.kingdom.sieges.best;
     camp ||= (CAMPS.findLast(({ id }) => isCampOpen(game, id)) ?? CAMPS[0]).id;
-    const looks = JSON.stringify([camp, best, game.kingdom.sieges.again, game.cleared >= SIEGE_OPENS.stage, game.kingdom.levels.hall, skills, game.heroes.map((h) => [h.cls, h.level])]);
+    const looks = JSON.stringify([camp, best, game.kingdom.sieges.again, Math.ceil(game.kingdom.sieges.wait / 60), game.cleared >= SIEGE_OPENS.stage, game.kingdom.levels.hall, skills, game.heroes.map((h) => [h.cls, h.level])]);
     if (looks === list) return;
     list = looks;
     $('siege-camps').innerHTML = CAMPS.map(({ id, name, about, level }) => {
@@ -122,7 +122,7 @@ export function createSiegePage({ onStart, onPay, onBack }) {
   }
 
   function showGroups() {
-    if (!siege.waiting[group]) group = GROUPS.find((one) => siege.waiting[one]) ?? null;
+    if (!siege.waiting[group]) group = (!siege.over && GROUPS.find((one) => siege.waiting[one])) || null;
     for (const one of GROUPS) {
       const button = $(`siege-put-${one}`), n = siege.waiting[one];
       button.disabled = !n || !!siege.over;
@@ -153,7 +153,7 @@ export function createSiegePage({ onStart, onPay, onBack }) {
     if (!siege || siege.over || !group) return;
     const what = group;
     const onLand = (n) => Math.min(LAND - 0.4, Math.max(0.4, n)); // a tap into the woods means the edge of the land
-    if (!deploy(siege, what, onLand(x), onLand(y))) return say('Too close to the camp. Tap outside the red ground.');
+    if (!deploy(siege, what, onLand(x), onLand(y))) return say('Too close. Tap outside the red ground.');
     showGroups();
     say(groupWords(what, siege.waiting));
   }
@@ -166,8 +166,10 @@ export function createSiegePage({ onStart, onPay, onBack }) {
     $('siege-result-lanterns').innerHTML = lanterns(paid.lanterns);
     $('siege-result-got').textContent = gotWords(paid, campOf(paid.opens)?.name);
     $('siege-result').hidden = false;
+    group = null;
+    say('');
     showGroups(); showPlates(); showTop();
-    $('siege-again').focus({ preventScroll: true });
+    $('siege-result-name').focus({ preventScroll: true }); // not a button: a key that was meant for a skill must not start anything
   }
   function stop() { told = false; [siege, paid, group, cursor] = [null, null, null, null]; view.forget(); }
 
@@ -266,6 +268,8 @@ export function createSiegePage({ onStart, onPay, onBack }) {
     // The stage waits while a siege goes on and can be seen.
     isFighting: () => !!siege && !siege.over && !root.hidden,
     isWaiting: () => !!siege && !siege.over,
+    // The player goes away: lanterns that are already won are paid now, because a siege is not kept in the save.
+    settle() { if (siege?.lanterns && !siege.over) { leave(siege); finish(); } },
     reset() { stop(); [camp, list] = ['', '']; for (const cls of Object.keys(skills)) delete skills[cls]; },
   };
 }

@@ -188,6 +188,7 @@ const landing = createLanding({ saves, onPlay: play, paint: drawWelcome });
 
 $('log-out').onclick = async () => {
   if (!game) return;
+  siegePage.settle();
   pauseGame();
   landing.wait();
   try {
@@ -210,7 +211,7 @@ setUpForm($('change'), async () => {
 
 setInterval(save, AUTOSAVE);
 // Closing usually fires both of these. The second finds nothing new to save.
-addEventListener('pagehide', save);
+addEventListener('pagehide', () => { if (game) siegePage.settle(); save(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
 $('boot').remove();
