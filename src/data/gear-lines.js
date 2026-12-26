@@ -1,4 +1,4 @@
-// Bonus lines on gear, on top of the main number of an item (see gear.js), and the three families of armor. Numbers and names only.
+// The lines on gear, on top of the main number of an item (see gear.js), and the three families of armor. Every line can be a bonus stat or, stronger, a glow line (see reroll.js). Numbers and names only.
 // The rules are in rules/gear-lines.js. An item only keeps which lines it has and how good each roll is, so every number here can change later.
 
 // Which family a class wears is `family` in classes.js. A weapon leans like the family of its class.
@@ -10,12 +10,12 @@ export const FAMILIES = {
 };
 export const LEAN = 2;
 
-// How many lines each rank has. special: the chance of a special line, which comes on top of them.
+// How many bonus stats each rank has.
 export const LINE_RANKS = {
-  rare: { lines: 1, special: 0, power: 1 },
-  epic: { lines: 2, special: 0, power: 1 },
-  unique: { lines: 3, special: 1 / 3, power: 1 },
-  legendary: { lines: 4, special: 1, power: 1.1 },
+  rare: { lines: 1, power: 1 },
+  epic: { lines: 2, power: 1 },
+  unique: { lines: 3, power: 1 },
+  legendary: { lines: 4, power: 1.1 },
 };
 // A line of tier 1 has its numbers below. Every tier after that adds this part of them, and the rank has its power on top.
 export const LINE_GROWS = 0.1;
@@ -30,7 +30,7 @@ export const LINES = {
   skills: { kind: 'damage', name: 'Skills and ultimates', short: 'Skills', min: 0.03, max: 0.06 },
   boss: { kind: 'damage', name: 'Damage to bosses', short: 'Bosses', min: 0.03, max: 0.06, raids: 'counts against the Lantern Hall' },
   hp: { kind: 'tank', name: 'HP', short: 'HP', min: 0.03, max: 0.06 },
-  block: { kind: 'tank', name: 'Less damage taken', short: 'Block', min: 0.01, max: 0.02, most: 0.2 }, // on top of the shoes
+  block: { kind: 'tank', name: 'Less damage taken', short: 'Block', min: 0.01, max: 0.02, most: 0.16 }, // on top of the shoes
   healed: { kind: 'tank', name: 'Healing received', short: 'Healed', min: 0.05, max: 0.1 },
   healing: { kind: 'support', name: 'Healing and shields given', short: 'Healing', min: 0.05, max: 0.1 },
   sooner: { kind: 'support', name: 'Skills ready sooner', short: 'Ready', min: 0.015, max: 0.03, most: 0.25 },
@@ -40,7 +40,7 @@ export const LINES = {
   drop: { kind: 'farming', name: 'Drop chance', short: 'Drops', min: 0.04, max: 0.08, most: 1, squad: true, raids: 'does nothing' },
 };
 
-// Special lines. min, max: the worst and the best roll. They do not grow with the tier. most: the limit with everything worn.
+// Special lines. They only come as glow lines. min, max: from when they had rolls. Now a line gives max, or a bit more, see GLOW.specialPower. They do not grow with the tier. most: the limit with everything worn.
 // about: one sentence, # is the number of this item. The effects are the wounds, ice and cracks there already are, see effects.js and passives.js.
 export const SPECIALS = {
   // A wound does this part of the critical hit again over its full time. crit: critical chance that comes with it, so it also works for heroes without any.

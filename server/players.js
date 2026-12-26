@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { SAVE_VERSION, isObject, looksLikeProgress, sanitise } from '../src/save.js';
 import { createFiles } from './files.js';
 import { cleanBudget, judge } from './guard.js';
+import { createRolls } from './rolls.js';
 
 export const PLAYER_ID = /^p-[0-9a-f]{16}$/;
 const TAB_ID = /^[\w-]{8,64}$/;
@@ -56,6 +57,7 @@ function parseSave(text, now) {
 // fair: refuse saves that cannot be true, see guard.js.
 export function createPlayers(dir, { rename, now = Date.now, fair = true } = {}) {
   const { inTurn, readText, replaceFile } = createFiles({ rename });
+  const rolls = createRolls(dir);
   const mainFile = (id) => join(dir, id, 'save.json');
   const previousFile = (id) => join(dir, id, 'save.previous.json');
 
@@ -130,6 +132,17 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
     return { id, ...save, recovered };
   }
 
+  // A reroll of an item. Nothing is written: the page pays and saves, and then the cheat check looks at both. See rolls.js and src/rules/reroll.js.
+  async function roll(id, { version, item, ...wish } = {}) {
+    checkId(id);
+    if (version !== SAVE_VERSION) throw new PlayerError('version', 'The game was updated. Reload the page to carry on where you were.');
+    await rolls.prepare();
+    const { save } = await inTurn(id, () => readPlayer(id));
+    const answer = rolls.roll(id, save.progress, item, wish);
+    if (!answer) throw new PlayerError('bad', 'That item cannot be rerolled. Reload the page and try again.');
+    return answer;
+  }
+
   // tab and seq say which browser tab is saving, and count its saves.
   async function write(id, { version, tab, seq, baseRevision, progress } = {}) {
     checkId(id);
@@ -139,6 +152,7 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
     if (typeof tab !== 'string' || !TAB_ID.test(tab) || !isCount(seq, 1) || !isCount(baseRevision, 1) || !looksLikeProgress(progress)) {
       throw new PlayerError('bad', 'That save cannot be read.');
     }
+    await rolls.prepare();
     return inTurn(id, async () => {
       const { save, text, was, recovered } = await readPlayer(id);
       const sameTab = save.writer?.tab === tab;
@@ -149,7 +163,7 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
         throw new PlayerError('conflict', 'This save was changed from another tab or browser.');
       }
       const next = envelope(save.name, save.revision, { tab, seq }, save.movedFrom, progress);
-      const { budget, problem } = judge(save.progress, next.progress, save.budget, Date.parse(save.savedAt), now(), was);
+      const { budget, problem } = judge(save.progress, next.progress, save.budget, Date.parse(save.savedAt), now(), was, (item) => rolls.isSigned(id, item));
       if (problem && fair) {
         console.error(`Game server: a save of ${id} (${save.name}) cannot be true: ${problem}. It was put aside.`);
         const aside = join(dir, id, 'save.refused.json'); // the last five, the newest one last
@@ -165,5 +179,5 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
     });
   }
 
-  return { list, create, load, write };
+  return { list, create, load, write, roll };
 }

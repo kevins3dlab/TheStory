@@ -5,6 +5,7 @@ import { SPECIALS } from '../data/gear-lines.js';
 import { bagFull, betterFor, byBest, canWear, compare, goldFor, isWeaker, slotOf, weakerItems, weakerSpecials } from '../rules/gear.js';
 import { specialOf } from '../rules/gear-lines.js';
 import { everyone } from '../rules/heroes.js';
+import { dustFor } from '../rules/reroll.js';
 import { bagSize, nextOf } from '../rules/kingdom.js';
 import { SETTLE, createSteady } from './steady.js';
 import { drawGearIcons, effectOf, familyName, howMuch, iconOf, linesInShort, nameOf, wornGear } from './gear-parts.js';
@@ -12,10 +13,10 @@ import { drawGearIcons, effectOf, familyName, howMuch, iconOf, linesInShort, nam
 const $ = (id) => document.getElementById(id);
 const MOST_NAMES = 5; // in one question
 const withSpecial = (item) => `${nameOf(item)} (${SPECIALS[specialOf(item).id].name})`;
-const goldText = (items) => `${goldFor(items).toLocaleString('en')} gold`;
+const goldText = (items) => `${goldFor(items).toLocaleString('en')} gold and ${dustFor(items).toLocaleString('en')} dust`;
 
-// The handlers get what the player chose. onDismantle returns { count, gold }.
-export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
+// The handlers get what the player chose. onDismantle returns { count, gold, dust }. onReroll(id, cls) opens the Reroll page.
+export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle, onReroll }) {
   const root = $('bag-page');
   let chosen = Object.keys(CLASSES)[0];
   // Ids as shown. Nothing may move under a finger: new finds go last, and an item that left the bag
@@ -34,6 +35,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     if (event.detail && arrived.ids.includes(Number(value)) && performance.now() - arrived.at < SETTLE) return;
     const item = game.bag.find((one) => one.id === Number(value));
     let words = '';
+    if (action === 'reroll') return onReroll(Number(value), chosen);
     if (action === 'choose') chosen = value;
     if (action === 'sort') sort();
     if (action === 'wear' && item && onWear(chosen, item.id)) words = `The ${CLASSES[chosen].name} now wears ${nameOf(item)}.`;
@@ -61,8 +63,8 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
 
   function dismantle(items, question) {
     if (!items.length || (question && !confirm(question))) return '';
-    const { count, gold } = onDismantle(items.map((item) => item.id));
-    return `Dismantled ${countOf(count)} for ${gold.toLocaleString('en')} gold.`;
+    const { count, gold, dust } = onDismantle(items.map((item) => item.id));
+    return `Dismantled ${countOf(count)} for ${gold.toLocaleString('en')} gold and ${dust.toLocaleString('en')} glow dust.`;
   }
 
   const countOf = (n) => `${n} ${n === 1 ? 'item' : 'items'}`;
@@ -85,7 +87,8 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
       <span class="words"><strong>${TIERS[item.tier - 1].name} ${name}</strong><span class="rank rank-${item.rank}">${RANKS[item.rank].name}${family && ` · ${family}`}</span>
         <small>${effectOf(item)}</small><small class="${!fits || !more ? '' : more > 0 ? 'better' : 'worse'}">${versus}</small></span>
       <span class="actions"><button type="button" id="wear-${item.id}" data-do="wear" data-value="${item.id}" aria-label="Wear ${nameOf(item)}"${fits ? '' : ' disabled'}${fits && more > 0 ? ' class="primary"' : ''}>Wear</button>
-      <button type="button" id="dismantle-${item.id}" data-do="dismantle" data-value="${item.id}" aria-label="Dismantle ${nameOf(item)} for ${goldText([item])}">Dismantle</button></span>${linesInShort(item)}</li>`;
+      <button type="button" id="dismantle-${item.id}" data-do="dismantle" data-value="${item.id}" aria-label="Dismantle ${nameOf(item)} for ${goldText([item])}">Dismantle</button>
+      <button type="button" id="reroll-${item.id}" data-do="reroll" data-value="${item.id}" aria-label="Reroll the lines of ${nameOf(item)}">Reroll</button></span>${linesInShort(item)}</li>`;
   }
 
   function rebuild() {
@@ -105,6 +108,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     const better = betterFor(game, chosen).length;
     const full = bagFull(game);
     $('bag-full').textContent = full ? `Full: new finds are left behind.${nextOf(game.kingdom, 'store') ? ' A better Storehouse in the Kingdom gives more places.' : ''}` : '';
+    $('dust').textContent = game.dust.toLocaleString('en');
     $('bag-title').textContent = `Bag ${game.bag.length}/${bagSize(game)}`;
     $('bag-top').innerHTML = `
       <ul class="counts" aria-label="Items of each kind">${kinds.map(([type, { many }]) =>
@@ -131,7 +135,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     game = now;
     if (root.hidden) return steady.reset();
     if (!everyone(game).some((h) => h.cls === chosen)) chosen = game.heroes[0].cls; // another player, or a new start
-    const state = JSON.stringify([chosen, bagSize(game), game.bag.map((item) => item.id), everyone(game).map((h) => Object.values(h.gear).map((item) => item?.id))]);
+    const state = JSON.stringify([chosen, bagSize(game), [...game.bag, ...everyone(game).flatMap((h) => Object.values(h.gear))].map((item) => item && [item.id, item.turns, item.sig]), game.bag.length]);
     if (state !== shown) {
       shown = state;
       rebuild();

@@ -155,6 +155,8 @@ The squad goes on farming while the browser is closed, for as long as there is e
 - **What it gives:** about half of the gold and EXP that the squad really makes on its stage, measured while playing. Normal drops at half the rate too.
 - **The squad moves on (decided by the owner):** it beats stage bosses and goes to the next stages offline, so nobody falls far behind friends and there is no other way to catch up yet. It only gets past a boss that it is strong enough to beat. Otherwise it goes on farming the stage before.
 - **Only while really playing:** the boss gate and the raids on camps.
+- **What counts as online (decided by the owner and testers, 2026-12-26):** the game open in any tab, also a hidden one, is online and costs no energy, because the player's own computer does the work. Only a closed tab is offline: then the server does the work, and that costs energy.
+- **First part, right after the reroll update:** the fight goes on in a hidden tab. Today it pauses there, because browsers stop drawing hidden tabs. This helps everybody with one monitor and needs no energy.
 - **On coming back:** a page says how long, how much energy it took, and what was found. Only whole half hours count, and what is not used stays.
 - **The server decides:** it knows when somebody left and came back, by its own clock, so changing the clock of a phone does nothing. It counts the farming instead of playing it, and only tries each new boss once in a quick fight without a picture, so it costs the computer little.
 - **One new number in the save**, and the cheat check has to know it.
@@ -169,7 +171,8 @@ More than one building can be upgraded at the same time. Every worker does one b
 - The page shows it at a glance: 1 of 2 workers busy, green when one is free.
 - Wood and stone stay the limit, so camps and raids matter more and not less. Needs a new save version, the cheat check has to know it, and the time to a full kingdom has to be measured again.
 
-## Three layers on every item, and rerolls (approved by the owner, 2026-12-25, build after the workers)
+## Three layers on every item, and rerolls (approved by the owner, 2026-12-25)
+**Built (step 35):** the glow lines, both kinds of rerolls, locks, dust, and rerolling by itself. Still to do: the gear level (step 36), and accessories.
 It takes the place of the first version, where the main number had a grade. The words "glow lines" are our own working title.
 
 | Layer | What it is | How it gets better |
@@ -187,7 +190,7 @@ It takes the place of the first version, where the main number had a grade. The 
 - **Rerolling by itself:** choose the lines that are wanted and the most gold it may use. It stops when they come.
 - **All chances are on the page** before anybody pays.
 - **Price:** first guess is about 2 minutes of farming on the own stage for a reroll with nothing locked. Measured before it is built, so that gold is never annoying.
-- **The bonus lines of today** become the glow lines. Nothing that somebody owns gets worse.
+- **The bonus lines of today** stay as they are and are the bonus stats now. The three glow lines came on top of them (changed while building, so nobody loses a line). Nothing that somebody owns gets worse.
 - The server decides what comes out. Needs a new save version, and the cheat check has to know it. Monsters get more HP for it, measured, and no skill gets weaker.
 
 ## Fine detail in the art (wish of the owner, 2026-12-25, sample first)

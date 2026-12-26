@@ -141,9 +141,9 @@ test('dismantling pays once, by tier, and never takes worn gear', () => {
   const game = withBag(gear('hat', 1), gear('hat', 3), gear('sword', 2, 'legendary'));
   wear(game, 'mage', 1);
   assert.equal(goldFor(game.bag), 600);
-  assert.deepEqual(dismantle(game, [1, 2, 2, 3, 99]), { count: 2, gold: 600 });
-  assert.deepEqual(dismantle(game, [1, 2, 3]), { count: 0, gold: 0 });
-  assert.deepEqual([game.gold, game.bag.length, hero(game, 'mage').gear.hat.id], [600, 0, 1]);
+  assert.deepEqual(dismantle(game, [1, 2, 2, 3, 99]), { count: 2, gold: 600, dust: 13 });
+  assert.deepEqual(dismantle(game, [1, 2, 3]), { count: 0, gold: 0, dust: 0 });
+  assert.deepEqual([game.gold, game.dust, game.bag.length, hero(game, 'mage').gear.hat.id], [600, 13, 0, 1]);
   assert.equal(putInBag(game, gear('bow')).id, 4, 'an old number is never used again');
 });
 
@@ -279,15 +279,15 @@ test('monsters grow as planned, and some bosses are stronger', () => {
   };
   assert.deepEqual([first(1, 0).all, first(1, 9).all], [Math.round(30 * FOUR), Math.round(405 * FOUR)], 'four heroes: everybody has more. The rest is without that');
   // The small one, stages 1, 3, 5 and 29.
-  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0).now), [[30, 2.4], [75, 5.8], [133, 9.4], [Math.round(13879.5 * linesPay(29).hp), 193.8]]);
+  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0).now), [[30, 2.4], [81, 5.8], [156, 9.4], [Math.round(15985.4 * linesPay(29).hp), 193.8]]);
   // The HP of every boss grow as Old Stump's did when it stood at the end of every stage: these were its HP on 1, 5, 10, 20 and 30, before MORE_HP and LINES_PAY. The last number is how many times its own attack a boss has there.
   const { hp } = MONSTERS.oldStump;
-  for (const [stage, wasHp, times] of [[1, 405, 1], [5, 2059, 7.5], [10, 8571, 15.4], [20, 33567, 46.5], [30, 165672, 125]]) {
+  for (const [stage, wasHp, times] of [[1, 405, 1], [5, 2059, 7.5], [10, 8571, 15.4], [20, 33567, 50], [30, 165672, 130]]) {
     const boss = first(stage, 9);
     const own = MONSTERS[boss.kind];
     assert.ok(Math.abs(boss.maxHp - (wasHp * own.hp * (MORE_HP.findLast(({ after }) => stage > after)?.boss ?? 1) * linesPay(stage).hp) / hp) <= 1 && Math.abs(boss.atk - times * own.atk * linesPay(stage).bossAtk) <= 0.1, `${stage}: ${boss.now}`);
   }
-  assert.deepEqual(first(10, 9).now, [8571, 323.4], 'Old Stump itself');
+  assert.deepEqual(first(10, 9).now, [Math.round(8571 * linesPay(10).hp), Number((323.4 * linesPay(10).bossAtk).toFixed(1))], 'Old Stump itself');
 });
 
 test('shoes past the limit are no better than shoes at the limit', () => {

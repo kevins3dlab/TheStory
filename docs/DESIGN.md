@@ -44,7 +44,7 @@
   - A button for something new only comes when there is something behind it.
 - Fight: stage name, wave gauge ending in boss, HP and EXP bars, skill bars, Auto or Manual, repeat, chest and news. It fits on a phone from 320 px wide without scrolling.
 - Heroes: the squad with its four places (4th, 3rd, 2nd, 1st from left to right, as they walk in the fight), then the bench as a grid of small portraits, then dark shapes for heroes who can still be earned. A tap opens the page of one hero with tabs: Gear, Skills, Passives, and later Look.
-- Rerolls: Before and After, with Keep old and Keep new buttons.
+- Rerolls: Current and New next to each other, with Keep current and Take new buttons.
 - Combine: 9 of one tier make 1 of the next (8 tiers). Items show tier number and rank border.
 - Dismantle: like Combine, deletes items for gold.
 - Upgrades (gold): bag space, gear drop rate, gold rate. No skill slots: every hero has all 4 (owner, 2026-12-24).
@@ -113,6 +113,8 @@
 
 ## Armor and bonus stats (owner, 2026-12-24)
 Built (step 30, part 1): bonus lines, four special lines and the three families. All numbers are in src/data/gear-lines.js. An item only keeps which lines it has and how good each roll is, so numbers can change later without touching a save. Still to come: a build for each hero and the hunt (part 2). The points below are the direction.
+
+Built (step 35): three glow lines on every item, above the bonus stats, and rerolls for both. The four special lines are glow lines now. Prices, chances and strength are in src/data/reroll.js. The server rolls and signs the item (server/rolls.js), because a page could be changed to always be lucky. Monsters, bosses, camps and the towers of the kingdom got more HP for it, measured so that fights take as long and are won as often as before; no skill got weaker.
 - Each family leans one way: heavy to HP and blocking, light to speed and critical hits, cloth to healing and stronger skills.
 - Items also roll random bonus stats. Heavy can roll attack and critical hits too, so a berserker gets something out of it, and a fighter can be a tank, a damage dealer or a mix.
 - Every family can roll every kind of bonus: tank, damage or control. It only leans one way, so a tanky mage or a bleeding rogue is possible.

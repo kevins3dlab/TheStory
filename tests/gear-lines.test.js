@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { CLASSES } from '../src/data/classes.js';
 import { FREEZE } from '../src/data/effects.js';
 import { FAMILIES, GOALS, LINES, LINE_RANKS, NO_USE, SPECIALS, SPECIAL_WORTH, START_GOAL } from '../src/data/gear-lines.js';
+import { GLOW, RANK_ORDER } from '../src/data/reroll.js';
 import { DROP_CHANCE, GEAR, RANKS } from '../src/data/gear.js';
 import { PASSIVES } from '../src/data/passives.js';
 import { SKILLS } from '../src/data/skills.js';
@@ -28,7 +29,9 @@ const of = (events, type) => events.filter((e) => e.type === type);
 const close = (a, b, why = '') => assert.ok(Math.abs(a - b) < 1e-9, `${why} ${a} is not ${b}`);
 const item = (type, tier = 1, rank = 'rare', more = {}) => ({ type, tier, rank, ...more });
 const line = (id, roll = 1) => ({ id, roll });
-const hat = (family, lines, more = {}) => ({ id: 1, type: 'hat', tier: 1, rank: 'rare', family, lines, ...more });
+// The special ones among them are glow lines.
+const apart = (lines) => ({ lines: lines.filter((one) => !isSpecial(one)), glow: lines.filter(isSpecial).map(({ id }) => ({ id, rank: 'unique' })) });
+const hat = (family, lines, more = {}) => ({ id: 1, type: 'hat', tier: 1, rank: 'rare', family, ...apart(lines), ...more });
 // What a hero with only these lines has, on a rare hat of tier 1, over the same hat without them.
 const withThem = (cls, ...lines) => [[], lines].map((some) => heroStats({ cls, level: 30, gear: { ...noGear(), hat: hat(familyOf(cls), some) } }));
 
@@ -49,26 +52,33 @@ test('every class has a family, every line a place in every goal, and a class wi
   delete CLASSES.monk.family;
   assert.equal(familyOf('monk'), null);
   assert.ok(['heavy', 'light', 'cloth'].every((one) => canWear('monk', item('hat', 1, 'rare', { family: one }))));
-  assert.ok(newItem(item('fists', 3, 'legendary'), seeded(1), ['monk']).lines.length === 5);
+  assert.ok(newItem(item('fists', 3, 'legendary'), seeded(1), ['monk']).lines.length === 4);
   assert.ok(FAMILIES[newItem(item('hat', 3, 'epic'), seeded(1), ['monk']).family]);
   assert.ok(sanitise({ stage: 30, cleared: 30, heroes: { monk: { level: 20, gear: { hat: { id: 1, type: 'hat', tier: 1, rank: 'rare' } } } } }).heroes.monk.gear.hat);
 });
 
 // ---------- what an item gets ----------
 
-test('1, 2, 3 and 4 lines by rank, never one twice, and a special line comes on top: always on a legendary, on 1 unique in 3', () => {
+test('1, 2, 3 and 4 bonus stats by rank, never one twice, and three glow lines on top', () => {
   const luck = seeded(3);
   for (const [rank, count] of [['rare', 1], ['epic', 2], ['unique', 3], ['legendary', 4]]) {
-    let special = 0;
+    let special = 0, same = 0;
     for (let i = 0; i < 3000; i++) {
-      const { lines, family } = newItem(item(i % 2 ? 'hat' : 'sword', 5, rank), luck, ALL);
+      const { lines, glow, family } = newItem(item(i % 2 ? 'hat' : 'sword', 5, rank), luck, ALL);
       assert.equal(lines.filter((one) => !isSpecial(one)).length, count);
       assert.equal(new Set(lines.map(({ id }) => id)).size, lines.length);
       assert.ok(lines.every(({ roll }) => roll >= 0 && roll <= 1 && Math.abs(roll * 100 - Math.round(roll * 100)) < 1e-9));
       assert.equal(family !== undefined, i % 2 === 1, 'only armor has a family');
-      if (lines.some(isSpecial)) { special++; assert.ok(isSpecial(lines.at(-1))); }
+      assert.ok(!lines.some(isSpecial));
+      assert.deepEqual([glow.length, glow[0].rank], [3, rank], 'the first one has the rank of the item');
+      const lower = RANK_ORDER[Math.max(0, RANK_ORDER.indexOf(rank) - 1)];
+      for (const one of glow.slice(1)) { assert.ok([rank, lower].includes(one.rank)); if (one.rank === rank) same++; }
+      const rare = glow.filter(isSpecial).map(({ id }) => id);
+      assert.equal(new Set(rare).size, rare.length, 'no special line twice');
+      if (rare.length) special++;
     }
-    const [low, high] = { rare: [0, 0], epic: [0, 0], unique: [900, 1100], legendary: [3000, 3000] }[rank];
+    const [low, high] = { rare: [0, 0], epic: [0, 0], unique: [710, 870], legendary: [1850, 2050] }[rank];
+    if (rank !== 'rare') assert.ok(Math.abs(same / 6000 - GLOW.same) < 0.02, `${rank}: ${same}`);
     assert.ok(special >= low && special <= high, `${rank}: ${special}`);
   }
 });
@@ -95,7 +105,7 @@ test('the family of a find is one that somebody who joined can wear, and those w
   const share = families(['fighter', 'rogue', 'mage', 'archer', 'witch', 'hunter'], ['fighter', 'rogue', 'mage', 'archer']);
   const part = (family) => share.filter((one) => one === family).length / share.length;
   assert.ok(Math.abs(part('heavy') - 1 / 5) < 0.03 && Math.abs(part('light') - 2.5 / 5) < 0.03 && Math.abs(part('cloth') - 1.5 / 5) < 0.03);
-  assert.equal(rollPrize(6, { legendary: 1 }, luck, ALL).lines.length, 5, 'the prize of a raid too');
+  assert.equal(rollPrize(6, { legendary: 1 }, luck, ALL).glow.length, 3, 'the prize of a raid too');
 });
 
 test('armor only fits its family, and a weapon only its class', () => {
@@ -108,13 +118,18 @@ test('armor only fits its family, and a weapon only its class', () => {
 
 // ---------- what lines give ----------
 
-test('a line grows with its roll and with the tier, and a special one only with its roll', () => {
+test('a line grows with its roll and with the tier, a glow line with its rank, and a special one only with its rank', () => {
   for (const id of Object.keys(LINES)) {
     close(valueOf(item('hat'), line(id, 0)), LINES[id].min);
     close(valueOf(item('hat'), line(id, 1)), LINES[id].max);
     assert.ok(valueOf(item('hat', 8), line(id, 0.5)) > valueOf(item('hat', 7), line(id, 0.5)));
   }
-  for (const id of Object.keys(SPECIALS)) assert.equal(valueOf(item('hat', 1, 'unique'), line(id, 0.5)), valueOf(item('hat', 8, 'legendary'), line(id, 0.5)));
+  const glow = (id, rank, tier = 1) => valueOf(item('hat', tier, 'legendary'), { id, rank });
+  for (const id of Object.keys(LINES)) assert.ok(glow(id, 'rare') < glow(id, 'epic') && glow(id, 'epic') < glow(id, 'unique') && glow(id, 'unique') < glow(id, 'legendary') && glow(id, 'rare') < glow(id, 'rare', 2));
+  for (const id of Object.keys(SPECIALS)) {
+    assert.deepEqual([glow(id, 'unique'), glow(id, 'unique', 8)], [SPECIALS[id].max, SPECIALS[id].max]);
+    assert.ok(glow(id, 'legendary') > SPECIALS[id].max);
+  }
 });
 
 test('lines work on top of the main numbers, and each one does what it says', () => {
@@ -134,9 +149,9 @@ test('lines work on top of the main numbers, and each one does what it says', ()
 test('every limit holds with the best lines there are, and everybody still finishes one swing before the next', () => {
   const lines = [...Object.keys(LINES), ...Object.keys(SPECIALS)].map((id) => line(id));
   for (const cls of ALL) {
-    const gear = Object.fromEntries(['weapon', 'gloves', 'hat', 'shoes'].map((slot, i) => [slot, { id: i + 1, type: slot === 'weapon' ? Object.keys(GEAR).find((type) => GEAR[type].cls === cls) : slot, tier: 8, rank: 'legendary', lines }]));
+    const gear = Object.fromEntries(['weapon', 'gloves', 'hat', 'shoes'].map((slot, i) => [slot, { id: i + 1, type: slot === 'weapon' ? Object.keys(GEAR).find((type) => GEAR[type].cls === cls) : slot, tier: 8, rank: 'legendary', lines: lines.filter((one) => LINES[one.id]), glow: lines.map(({ id }) => ({ id, rank: 'legendary' })) }]));
     const stats = heroStats({ cls, level: 60, gear });
-    const plain = heroStats({ cls, level: 60, gear: Object.fromEntries(Object.entries(gear).map(([slot, one]) => [slot, { ...one, lines: [] }])) });
+    const plain = heroStats({ cls, level: 60, gear: Object.fromEntries(Object.entries(gear).map(([slot, one]) => [slot, { ...one, lines: [], glow: [] }])) });
     assert.ok(plain.attackEvery / stats.attackEvery <= 1 + LINES.speed.most + 1e-9);
     assert.ok(stats.critChance <= LINES.crit.most && stats.block < 0.5 && stats.sooner <= LINES.sooner.most && stats.ult <= LINES.ult.most, cls);
     assert.equal(stats.healPerSecond, plain.healPerSecond, 'healing by damage keeps its limit for each second');
@@ -254,7 +269,7 @@ test('Breaker: the strong hit makes cracks, a second one only above 100%', () =>
   };
   const without = cracks([], () => 0.99);
   assert.equal(cracks([line('breaker')], () => 0), without + 1);
-  assert.equal(cracks([line('breaker', 0)], () => 0.99), without);
+  assert.equal(cracks([line('atk')], () => 0), without);
 });
 
 test('Echo: the skill goes off a second time and never a third, and only skills that hit or heal can', () => {
@@ -287,7 +302,7 @@ test('nothing with a special line counts as weak gear like the rest', () => {
   const game = newGame();
   for (const h of game.heroes) h.gear.hat = { ...hat(familyOf(h.cls), [], { tier: 8, rank: 'legendary' }) };
   putInBag(game, item('hat', 1, 'rare', { family: 'heavy', lines: [line('gold')] }));
-  putInBag(game, item('hat', 1, 'unique', { family: 'heavy', lines: [line('gold'), line('echo')] }));
+  putInBag(game, item('hat', 1, 'unique', { family: 'heavy', ...apart([line('gold'), line('echo')]) }));
   assert.deepEqual([weakerItems(game).map(({ id }) => id), weakerSpecials(game).map(({ id }) => id)], [[1], [2]]);
   assert.ok(isWeaker(game, game.bag[1]));
   assert.ok(linesInShort(game.bag[1]).includes('★ Echo'));
@@ -308,12 +323,12 @@ test('gear from before keeps its tier and rank, gets its lines once and always t
   assert.equal(clean.bag.length, 40);
   for (const cls of ALL) {
     const { hat: worn, weapon } = clean.heroes[cls].gear;
-    assert.deepEqual([worn.family, worn.tier, worn.rank, worn.lines.length, weapon.family], [CLASSES[cls].family, 4, 'legendary', 5, undefined], cls);
+    assert.deepEqual([worn.family, worn.tier, worn.rank, worn.lines.length, weapon.family], [CLASSES[cls].family, 4, 'legendary', 4, undefined], cls);
+    assert.equal(worn.glow.length, 3);
     assert.ok(canWear(cls, worn));
   }
   assert.deepEqual([...new Set(clean.bag.filter((one) => one.type !== 'bow').map((one) => one.family))].sort(), ['cloth', 'heavy', 'light']);
   for (const { rank, lines } of clean.bag) assert.equal(lines.filter((one) => !isSpecial(one)).length, LINE_RANKS[rank].lines);
-  assert.ok(clean.bag.filter((one) => one.rank === 'legendary').every(specialOf));
   const early = sanitise({ bag: Array.from({ length: 60 }, (_, i) => oldItem(i + 1, 'hat')) });
   assert.ok(early.bag.every((one) => ['fighter', 'rogue', 'mage', 'archer'].some((cls) => canWear(cls, one))), 'a family of somebody who has joined');
   assert.deepEqual(progressOf(newGame(clean)).bag, clean.bag);
@@ -323,17 +338,17 @@ test('made up lines are thrown out, and what is missing is filled up', () => {
   const bad = [line('atk', 7), line('atk', 0.5), line('toString'), line('__proto__'), line('hp', NaN), { id: 'hp' }, null, 5, line('echo', 1), line('bleed', 1), line('gold', -3), line('skills'), line('crit'), line('boss')];
   const check = (rank, lines) => {
     const [one] = sanitise({ bag: [{ id: 4, type: 'hat', tier: 3, rank, family: 'cloth', lines, hack: 1 }] }).bag;
-    assert.deepEqual(Object.keys(one), ['id', 'type', 'tier', 'rank', 'family', 'lines']);
-    const normal = one.lines.filter((l) => !isSpecial(l));
-    assert.equal(normal.length, LINE_RANKS[rank].lines, rank);
+    assert.deepEqual(Object.keys(one), ['id', 'type', 'tier', 'rank', 'family', 'lines', 'glow']);
+    assert.equal(one.glow.length, 3);
+    assert.equal(one.lines.length, LINE_RANKS[rank].lines, rank);
     assert.equal(new Set(one.lines.map(({ id }) => id)).size, one.lines.length);
     assert.ok(one.lines.every((l) => Object.keys(l).join() === 'id,roll' && l.roll >= 0 && l.roll <= 1));
-    return one.lines;
+    return one;
   };
-  assert.deepEqual(check('rare', bad), [line('atk', 1)]);
-  assert.deepEqual(check('unique', bad), [line('atk', 1), line('gold', 0), line('skills'), line('echo')]);
+  assert.deepEqual(check('rare', bad).lines, [line('atk', 1)]);
+  assert.deepEqual(check('unique', bad).lines, [line('atk', 1), line('gold', 0), line('skills')]);
+  assert.deepEqual(check('unique', bad).glow[0], { id: 'echo', rank: 'unique' }, 'a special line from before the glow lines stays');
   for (const lines of [[], null, 'x', {}, 7, [[]], Array(5000).fill(line('atk'))]) for (const rank of Object.keys(LINE_RANKS)) check(rank, lines);
-  assert.equal(check('legendary', []).filter(isSpecial).length, 1);
   assert.equal(sanitise({ bag: [{ id: 4, type: 'hat', tier: 3, rank: 'rare', family: 'toString' }, { id: 5, type: 'bow', tier: 1, rank: 'rare', family: 'heavy' }] }).bag.map((one) => one.family).join(), `${sanitise({ bag: [oldItem(4, 'hat', 'rare', 3)] }).bag[0].family},`);
   assert.ok(cleanLines(withLines({ id: 1, type: 'hat', tier: 1, rank: 'rare' }, 'cloth'), undefined).length === 1);
 });
@@ -341,7 +356,7 @@ test('made up lines are thrown out, and what is missing is filled up', () => {
 test('the short form on the way to the server holds everything, and a broken one is only a lost item', () => {
   const clean = sanitise(oldSave());
   assert.deepEqual(sanitise(copy(packed(clean))), clean);
-  for (const one of clean.bag) assert.deepEqual(unpackItem(packItem(one)).lines, one.lines);
+  for (const one of clean.bag) { const back = unpackItem(packItem(one)); assert.deepEqual([back.lines, back.glow], [one.lines, one.glow]); }
   assert.ok(typeof packed(clean).bag[0] === 'string' && typeof clean.bag[0] === 'object', 'the save itself is not touched');
   for (const text of ['', ' ', '1', '1 hat', '1 hat 9 rare - ', 'x hat 1 rare - ', '1 toString 1 rare - ', `1 hat 1 ${'rare'.repeat(1e4)}`]) assert.deepEqual(sanitise({ bag: [text] }).bag, [], text.slice(0, 30));
   assert.equal(sanitise({ bag: ['1 hat 1 rare - atk999,hp,??'] }).bag[0].lines.length, 1);
@@ -351,7 +366,7 @@ test('the short form on the way to the server holds everything, and a broken one
 
 test('in a raid on a camp the lines work too, and the server gets the same result', () => {
   const lines = ['bleed', 'frost', 'breaker', 'echo', 'skills', 'sooner', 'healing', 'boss', 'ult'].map((id) => line(id));
-  const heroes = (more) => ['fighter', 'mage', 'rogue', 'archer'].map((cls) => ({ cls, level: 12, gear: Object.fromEntries(['weapon', 'gloves', 'hat', 'shoes'].map((slot, i) => [slot, { id: i + 1, type: slot === 'weapon' ? Object.keys(GEAR).find((type) => GEAR[type].cls === cls) : slot, tier: 3, rank: 'rare', lines: more }])) }));
+  const heroes = (more) => ['fighter', 'mage', 'rogue', 'archer'].map((cls) => ({ cls, level: 12, gear: Object.fromEntries(['weapon', 'gloves', 'hat', 'shoes'].map((slot, i) => [slot, { id: i + 1, type: slot === 'weapon' ? Object.keys(GEAR).find((type) => GEAR[type].cls === cls) : slot, tier: 3, rank: 'rare', ...apart(more) }])) }));
   const camp = CAMPS.find(({ id }) => id === 'tollBend');
   const fight = (more) => {
     const setup = { camp, heroes: heroes(more), army: { ...usual(5), level: 2, barracks: 1, yard: 1 }, items: [], seed: 4 };
@@ -382,7 +397,8 @@ test('the card of an item: the main number apart, every line with its mark, and 
   assert.match(card.sub, /heavy armor/);
   assert.match(card.gives, /HP/);
   assert.equal(card.lines.match(/<li/g).length, 4);
-  assert.match(card.lines, /class="special".*Echo.*chance that a skill/s);
+  assert.match(card.lines, /Unique/, 'the rank of a glow line');
+  assert.match(card.lines, /special.*Echo.*chance that a skill/s);
   assert.match(card.lines, /roll 5 of 5.*roll 1 of 5.*roll 3 of 5/s);
   assert.deepEqual(card.rows.find(([what]) => what === 'Overall').at(-1), 'better');
   assert.match(infoOf(game, 'item mage 7').about, /Heavy armor, for the Fighter and Berserker/);

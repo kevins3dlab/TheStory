@@ -350,7 +350,7 @@ test('clearing 2-7 brings the Chanter once, one level under the weakest, with fa
 });
 
 test('an older save keeps everything and gets the Chanter once if it is past 2-7. Before that the Chanter is taken out', () => {
-  assert.equal(SAVE_VERSION, 28, 'an older page would throw the Chanter away');
+  assert.equal(SAVE_VERSION, 29, 'an older page would throw the Chanter away');
   const { chanter, ...others } = everybody(30);
   const raw = { stage: 28, cleared: 27, gold: 5, lineup: ['berserker', 'monk', 'hunter', 'mage'], heroes: others, bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 40 };
   const game = newGame(sanitise(copy(raw), NaN, 25));

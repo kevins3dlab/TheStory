@@ -31,18 +31,21 @@ export const pipsOf = (roll) => Math.min(PIPS, 1 + Math.floor(roll * PIPS));
 const quality = (roll) => `<i class="pips" aria-hidden="true">${'●'.repeat(pipsOf(roll))}<s>${'●'.repeat(PIPS - pipsOf(roll))}</s></i><span class="unseen">, roll ${pipsOf(roll)} of ${PIPS}</span>`;
 
 const plus = (id, value) => `${id === 'block' ? '' : '+'}${exact(value)}`;
-// Every line of an item, for its card. The special one last, in gold, with one sentence.
-export const lineList = (item) => (item.lines ?? []).map((line) => {
+// One line in words: { name, value, mark, tone }. mark: the rank of a glow line, or how good the roll is. tone: a class for its colour.
+export function lineWords(item, line) {
   const value = valueOf(item, line);
-  if (!isSpecial(line)) return `<li><span>${LINES[line.id].name}</span> <b>${plus(line.id, value)}${quality(line.roll)}</b></li>`;
-  const { name, about } = SPECIALS[line.id];
-  return `<li class="special"><span>★ ${name} <small>special, an extra line</small></span> <b>${quality(line.roll)}</b><p>${about.replace('#', exact(value))}</p></li>`;
-}).join('');
-// The same in a few words for one row: the special one first, so it is never cut off.
+  return { name: (LINES[line.id] ?? SPECIALS[line.id]).name, value: isSpecial(line) ? exact(value) : plus(line.id, value), mark: line.rank ? RANKS[line.rank].name : `tier ${pipsOf(line.roll)} of 5`, tone: line.rank ? `glow rank-${line.rank}` : '' };
+}
+// Every line of an item, for its card: first the glow lines in the colour of their rank, a special one with a sentence, then the bonus stats.
+export const lineList = (item) => [...(item.glow ?? []).map((line) => {
+  const { name, value, mark, tone } = lineWords(item, line);
+  if (!isSpecial(line)) return `<li class="${tone}"><span>${name} <small>${mark}</small></span> <b>${value}</b></li>`;
+  return `<li class="${tone} special"><span>★ ${name} <small>${mark}</small></span><p>${SPECIALS[line.id].about.replace('#', value)}</p></li>`;
+}), ...(item.lines ?? []).map((line) => `<li><span>${LINES[line.id].name}</span> <b>${plus(line.id, valueOf(item, line))}${quality(line.roll)}</b></li>`)].join('');
+// The same in a few words for one row: the glow lines first, and a special one before the others, so it is never cut off.
 export function linesInShort(item) {
-  const special = specialOf(item);
-  const names = (item.lines ?? []).filter((line) => !isSpecial(line)).map((line) => LINES[line.id].short).join(' · ');
-  return `<small class="lines">${special ? `<b>★ ${SPECIALS[special.id].name}</b>${names && ' · '}` : ''}${names}</small>`;
+  const glow = [...(item.glow ?? [])].sort((a, b) => isSpecial(b) - isSpecial(a)).map((line) => `<b class="rank-${line.rank}">${isSpecial(line) ? `★ ${SPECIALS[line.id].name}` : LINES[line.id].short}</b>`);
+  return `<small class="lines">${[...glow, ...(item.lines ?? []).map((line) => LINES[line.id].short)].join(' · ')}</small>`;
 }
 
 // What several of the same special line do together. The other ones say it in the words of one item.
@@ -63,7 +66,7 @@ export function lineTotals(game, hero) {
   const inRaids = Object.entries({ ...LINES, ...SPECIALS }).filter(([id, { raids }]) => raids && sums[id] > 0).map(([, { name, raids }]) => `${name}: ${raids}`);
   const all = squadSums(game.heroes);
   const together = Object.entries(all).filter(([, value]) => value > 0).map(([id, value]) => `${LINES[id].name} +${exact(value)}${value >= LINES[id].most ? ' (limit)' : ''}`);
-  return `<h3>All bonus lines together</h3><ul class="totals">${rows.join('')}${special.join('')}</ul>
+  return `<h3>All lines together</h3><ul class="totals">${rows.join('')}${special.join('')}</ul>
     ${together.length ? `<p class="hint">The whole squad together: ${together.join(', ')}. Up to +${percent(LINES.exp.most)} each.${fights ? '' : ' Heroes on the bench do not count.'}</p>` : ''}
     ${inRaids.length ? `<p class="hint">In raids on camps: ${inRaids.join('. ')}.</p>` : ''}`;
 }
@@ -81,7 +84,7 @@ export const wornGear = (hero, page, full) => `<ul class="worn" aria-label="Worn
   const item = hero.gear[slot];
   if (!item) return `<li class="slot empty">${name}: empty</li>`;
   return `<li class="slot" data-info="item ${hero.cls} ${Number(item.id)}">${iconOf(item)}<span class="words"><strong>${nameOf(item)}</strong><small>${effectOf(item)}</small>${linesInShort(item)}</span>
-    <button type="button" id="${page}-off-${slot}" data-do="takeOff" data-value="${slot}" aria-label="Take off ${nameOf(item)}"${full ? ' disabled' : ''}>Take off</button></li>`;
+    <span class="actions"><button type="button" id="${page}-reroll-${slot}" data-do="reroll" data-value="${Number(item.id)}" aria-label="Reroll the lines of ${nameOf(item)}">Reroll</button><button type="button" id="${page}-off-${slot}" data-do="takeOff" data-value="${slot}" aria-label="Take off ${nameOf(item)}"${full ? ' disabled' : ''}>Take off</button></span></li>`;
 }).join('')}</ul>`;
 
 // The words for a few drops at once.

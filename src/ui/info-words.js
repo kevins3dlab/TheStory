@@ -12,6 +12,7 @@ import { LINES, SPECIALS } from '../data/gear-lines.js';
 import { cooldownOf } from '../rules/combat.js';
 import { canWear, compare, goldFor, slotOf } from '../rules/gear.js';
 import { isUseless, lineSums } from '../rules/gear-lines.js';
+import { dustFor } from '../rules/reroll.js';
 import { everyone } from '../rules/heroes.js';
 import { heroStats } from '../rules/levels.js';
 import { hasPassive } from '../rules/passives.js';
@@ -163,7 +164,7 @@ function itemCard(game, hero, item) {
       if (a !== b) rows.push([what, `${a} → ${b}`, read(after) > read(before) !== !!less ? 'better' : 'worse']);
     }
   }
-  if (!by) rows.push(['Dismantle', `${number(goldFor([item]))} gold`]);
+  if (!by) rows.push(['Dismantle', `${number(goldFor([item]))} gold, ${dustFor([item])} dust`]);
   return {
     icon: ['gear', item.type], rank: item.rank, name: `${TIERS[item.tier - 1].name} ${GEAR[item.type].name}`, sub: `${RANKS[item.rank].name}, tier ${Number(item.tier)}, ${item.family ? `${familyName(item).toLowerCase()} armor` : name.toLowerCase()}`,
     gives: effectOf(item), lines: lineList(item),

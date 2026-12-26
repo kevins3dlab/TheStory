@@ -1,10 +1,11 @@
 // Gear rules: what drops, who may wear it, and what happens in the bag.
-// An item is { id, type, tier, rank, lines }, and armor also has a family, see gear-lines.js. A "state" here only needs heroes, bench, bag, nextItem, gold and kingdom, so a running game fits.
+// An item is { id, type, tier, rank, lines, glow }, and armor also has a family, see gear-lines.js. A "state" here only needs heroes, bench, bag, nextItem, gold, dust and kingdom, so a running game fits.
 import { BENCH_WEAPON, DROP_CHANCE, GEAR, GEAR_SLOTS, RANKS, STAGES_PER_TIER, TIERS } from '../data/gear.js';
 import { STARTING_LINEUP } from '../data/classes.js';
 import { everyone } from './everyone.js';
 import { familyOf, gain, goalOf, linesWorth, newItem, specialOf } from './gear-lines.js';
 import { bagSize } from './kingdom.js';
+import { dustFor } from './reroll.js';
 
 export const noGear = () => Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot) => [slot, null]));
 
@@ -130,6 +131,8 @@ export function dismantle(state, ids) {
   const gone = state.bag.filter((item) => ids.includes(item.id));
   state.bag = state.bag.filter((item) => !gone.includes(item));
   const gold = goldFor(gone);
+  const dust = dustFor(gone);
   state.gold += gold;
-  return { count: gone.length, gold };
+  state.dust += dust;
+  return { count: gone.length, gold, dust };
 }

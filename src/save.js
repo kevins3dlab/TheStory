@@ -7,8 +7,9 @@ import { CLASSES, SQUAD, STARTING_LINEUP } from './data/classes.js';
 import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
-import { cleanLines, familyOf, isArmor, isFamily, ownFamily, packItem, unpackItem } from './rules/gear-lines.js';
+import { cleanGlow, cleanLines, cleanTurns, familyOf, isArmor, isFamily, ownFamily, packItem, unpackItem } from './rules/gear-lines.js';
 import { RAIDS, REWARD } from './data/raids.js';
+import { DUST_GIFT } from './data/reroll.js';
 import { SKILLS } from './data/skills.js';
 import { WORKERS } from './data/kingdom.js';
 import { GOODS, WORKING, bagSize, buildingOf, campHolds, freshKingdom, mendLayout, nextOf, startLevel, storeHolds, wallsAllowed } from './rules/kingdom.js';
@@ -45,8 +46,9 @@ import { SLOTS, canUse, equip, freshHero, freshProgress, growLineup, isValidLine
 // 26: also the Chanter and fans. An older page would throw both away.
 // 27: also bonus lines on gear and families of armor. An older page would throw the lines away.
 // 28: also workers in the kingdom, and a list of upgrades (works) instead of one (work). An older page would throw them away.
+// 29: also glow lines, rerolls and glow dust. An older page would throw them away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 const CAME = { 16: 19, 26: 20 }; // the skills of this level came with this version
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
@@ -71,6 +73,7 @@ export function sanitise(raw, now = NaN, version = SAVE_VERSION) {
   out.stage = whole(raw.stage, 1, MAX_STAGE, 1);
   out.fight = whole(raw.fight, 0, 9, 0);
   out.gold = whole(raw.gold, 0, Number.MAX_SAFE_INTEGER, 0);
+  out.dust = whole(raw.dust, 0, 1e9, version < 29 ? DUST_GIFT : 0);
   out.repeat = raw.repeat === true;
   out.auto = raw.auto !== false;
   cleanTimes(raw, out);
@@ -183,22 +186,31 @@ function cleanTimes(raw, out) {
 // An item worn by the wrong hero, in the wrong slot or by somebody who has not joined goes to the bag, if there is room.
 // Gear from before version 27 gets its lines here. Its own number decides which, so loading twice gives the same. Worn armor takes the family of
 // whoever wears it, armor in the bag one of those who have joined. An item can also be a short text, see packed.
+const realItem = (item) => isObject(item) && typeof item.type === 'string' && Object.hasOwn(GEAR, item.type) && typeof item.rank === 'string' && Object.hasOwn(RANKS, item.rank)
+  && Number.isInteger(item.tier) && item.tier >= 1 && item.tier <= TIERS.length && Number.isSafeInteger(item.id) && item.id >= 1;
+function withAllLines(item, { lines, glow, turns, sig }) {
+  return Object.assign(item, { lines: cleanLines(item, lines), glow: cleanGlow(item, glow, lines) }, cleanTurns(turns, sig));
+}
+// One item by itself, or null. For the server, when somebody wants a reroll.
+export function cleanItem(from) {
+  if (!realItem(from) || (isArmor(from.type) && !isFamily(from.family))) return null;
+  const { id, type, tier, rank, family } = from;
+  return withAllLines({ id, type, tier, rank, ...(isArmor(type) && { family }) }, from);
+}
+
 function cleanGear(raw, out) {
   const seen = new Set();
-  const lines = new Map(); // as they came. Only what is kept is worked out, see below
+  const came = new Map(); // with their lines, as they came. Only what is kept is worked out, see below
   const joined = Object.keys(out.heroes);
-  const cleanItem = (from, wearer) => {
+  const clean = (from, wearer) => {
     const item = typeof from === 'string' ? unpackItem(from) : from;
-    if (!isObject(item)) return null;
+    if (!realItem(item) || seen.has(item.id)) return null;
     const { id, type, tier, rank } = item;
-    const known = typeof type === 'string' && Object.hasOwn(GEAR, type) && typeof rank === 'string' && Object.hasOwn(RANKS, rank)
-      && Number.isInteger(tier) && tier >= 1 && tier <= TIERS.length && Number.isSafeInteger(id) && id >= 1;
-    if (!known || seen.has(id)) return null;
     seen.add(id);
-    lines.set(id, item.lines);
-    const clean = { id, type, tier, rank };
-    if (isArmor(type)) clean.family = isFamily(item.family) ? item.family : familyOf(wearer) ?? ownFamily(clean, joined);
-    return clean;
+    came.set(id, item);
+    const good = { id, type, tier, rank };
+    if (isArmor(type)) good.family = isFamily(item.family) ? item.family : familyOf(wearer) ?? ownFamily(good, joined);
+    return good;
   };
   const misplaced = [];
   for (const cls of Object.keys(CLASSES)) {
@@ -206,15 +218,15 @@ function cleanGear(raw, out) {
     if (hero) hero.gear = noGear();
     const worn = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls]?.gear : null;
     for (const slot of Object.keys(GEAR_SLOTS)) {
-      const item = isObject(worn) ? cleanItem(worn[slot], cls) : null;
+      const item = isObject(worn) ? clean(worn[slot], cls) : null;
       if (item && hero && slotOf(item) === slot && canWear(cls, item)) hero.gear[slot] = item;
       else if (item) misplaced.push(item);
     }
   }
-  const bag = (Array.isArray(raw.bag) ? raw.bag : []).map((item) => cleanItem(item)).filter(Boolean);
+  const bag = (Array.isArray(raw.bag) ? raw.bag : []).map((item) => clean(item)).filter(Boolean);
   out.bag = [...bag, ...misplaced].slice(0, bagSize(out));
   const kept = [...out.bag, ...Object.values(out.heroes).flatMap((hero) => Object.values(hero.gear))].filter(Boolean);
-  for (const item of kept) item.lines = cleanLines(item, lines.get(item.id));
+  for (const item of kept) withAllLines(item, came.get(item.id));
   let next = kept.reduce((top, item) => Math.max(top, item.id), 0) + 1;
   if (next > RENUMBER) {
     kept.forEach((item, i) => { item.id = i + 1; });
@@ -402,6 +414,9 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
       : 'The latest progress could not be saved.';
   }
 
+  // A reroll: what the server says, see server/rolls.js. text: the item in its short form.
+  const reroll = (text, wish) => api('POST', '/api/reroll', { player: session?.id, version: SAVE_VERSION, item: text, ...wish });
+
   // ---------- one player ----------
 
   function putAside(id, copy) {
@@ -543,5 +558,5 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
   // Whether the game on the screen may carry on as it is, without loading it again.
   const isOpen = () => session !== null && !session.stopped && !session.expired;
 
-  return { me, logIn, signUp, logOut, changePassword, open, save, isOpen, now };
+  return { me, logIn, signUp, logOut, changePassword, open, save, isOpen, now, reroll };
 }

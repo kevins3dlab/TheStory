@@ -91,7 +91,7 @@ export function freshHero(cls) {
 
 // Everything worth remembering between visits. heroes: only those who have joined.
 export const freshProgress = () => ({
-  stage: 1, fight: 0, gold: 0, repeat: false, bag: [], nextItem: 1,
+  stage: 1, fight: 0, gold: 0, dust: 0, repeat: false, bag: [], nextItem: 1,
   cleared: 0, best: {}, began: 0, // highest stage cleared, best time per stage, and the clock when this fight began
   auto: true, // the squad button: Auto, or Manual when false
   chest: emptyChest(),

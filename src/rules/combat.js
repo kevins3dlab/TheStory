@@ -108,7 +108,7 @@ const lasting = ({ cls, level, exp, equipped, manual, gear }) => ({ cls, level, 
 // random decides what drops and which hits are critical. Tests pass their own, so the same things happen every time.
 export function newGame(progress = freshProgress(), random = Math.random) {
   const game = {
-    random, stage: progress.stage, fight: progress.fight, gold: progress.gold, repeat: progress.repeat,
+    random, stage: progress.stage, fight: progress.fight, gold: progress.gold, dust: progress.dust, repeat: progress.repeat,
     bag: [...progress.bag], nextItem: progress.nextItem,
     cleared: progress.cleared, best: { ...progress.best },
     // Seconds since fight 1 of this try, and what that was when the current fight began. null: not known.
@@ -136,7 +136,7 @@ function welcome(game) {
 // The part of the game that gets saved. A fight always starts again after loading, so the clock is saved as it was when
 // the fight began. The running clock would also make every autosave look like news.
 export const progressOf = (game) => ({
-  stage: game.stage, fight: game.fight, gold: game.gold, repeat: game.repeat,
+  stage: game.stage, fight: game.fight, gold: game.gold, dust: game.dust, repeat: game.repeat,
   bag: [...game.bag], nextItem: game.nextItem,
   cleared: game.cleared, best: { ...game.best }, began: game.began,
   auto: game.auto, chest: savedChest(game.chest), kingdom: copyKingdom(game.kingdom), raids: copyRaids(game.raids),

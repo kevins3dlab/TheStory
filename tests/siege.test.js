@@ -178,7 +178,8 @@ for (const [id, { cls, cd }] of Object.entries(SKILLS)) {
     setAuto(siege, false);
     deploy(siege, 'heroes', 5, 12);
     const hero = siege.units.find((unit) => unit.cls);
-    assert.deepEqual(hero.skills[0], { id, left: 0, all: cd });
+    assert.deepEqual({ ...hero.skills[0], all: cd }, { id, left: 0, all: cd });
+    assert.ok(hero.skills[0].all <= cd && hero.skills[0].all > cd * 0.7, 'the lines of the gear can make it ready sooner');
     assert.notEqual(hero.skills[1]?.id, id);
     if (!['heal', 'guard'].includes(skill.kind)) assert.equal(useSkill(siege, cls), false, 'nothing is in reach yet');
     run(siege, 8);
@@ -193,10 +194,10 @@ for (const [id, { cls, cd }] of Object.entries(SKILLS)) {
     const guarded = hero.guard?.amount;
     run(siege, 1);
     if (skill.kind === 'heal') assert.ok(hero.hp > hero.maxHp / 2);
-    else if (skill.kind === 'guard') assert.equal(guarded, skill.amount);
+    else if (skill.kind === 'guard') assert.ok(guarded >= skill.amount && guarded < skill.amount * 1.5, 'more with healing lines');
     else if (skill.kind === 'helpers') assert.equal(siege.units.length, units + skill.count);
     else assert.ok(siege.buildings[0].hp < hp);
-    assert.ok(Math.abs(hero.skills[0].left - (cd - 1)) < 1e-6);
+    assert.ok(Math.abs(hero.skills[0].left - (hero.skills[0].all - 1)) < 1e-6);
   });
 }
 

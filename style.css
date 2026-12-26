@@ -511,9 +511,6 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 @media (max-width: 38em) { .worn, #bag-items { grid-template-columns: minmax(0, 1fr); } }
 /* Very small phones and large text. The width is in em, so it follows the text size the player chose. */
 @media (max-width: 21em) {
-  .item { height: 10.5rem; }
-  .item .words { flex: 1 1 calc(100% - 60px); }
-  .item .actions { width: 100%; grid-template-columns: 1fr 1fr; }
   .bar button, .bulk button { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -799,3 +796,57 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
   #info.item-card .head { grid-column: 1 / -1; }
 }
 @media (pointer: coarse) { [data-info] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } } /* holding it opens the card and selects no words */
+
+/* Reroll: the lines of one item, now and new, side by side */
+#reroll-body { display: grid; gap: 10px; max-width: 46rem; }
+#reroll-item { display: flex; align-items: center; gap: 12px; }
+#reroll-item .words { display: grid; }
+#reroll-item small { color: var(--soft); }
+#reroll-kinds, #reroll-do { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#reroll-lines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#reroll-lines section { min-width: 0; }
+#reroll-lines h3 { margin: 0 0 4px; font-size: 1rem; }
+#reroll-lines ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#reroll-lines li { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 5px 8px; border: 2px solid var(--ink); border-left: 6px solid var(--rank, var(--line)); border-radius: 10px; background: var(--paper); }
+#reroll-lines .what { display: grid; min-width: 0; line-height: 1.25; }
+#reroll-lines .what small, .tone, #info .glow small { color: var(--rank, var(--soft)); }
+#reroll-lines .star b { color: var(--gold-line); }
+#reroll-lines .same { opacity: .6; }
+#reroll-lines .wait { border-style: dashed; border-color: var(--line); background: none; color: var(--soft); }
+.rolling #reroll-new .wait { animation: reroll-glow .5s ease-in-out infinite alternate; }
+@keyframes reroll-glow { to { background: #5a4a2a; } }
+@media (prefers-reduced-motion: reduce) { .rolling #reroll-new .wait { animation: none; } }
+#reroll-page .lock { flex: none; width: var(--touch); min-width: 0; padding: 6px; }
+.lock svg { display: block; width: 24px; height: 24px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.lock[aria-pressed="true"] .body { fill: currentColor; }
+.lock[aria-pressed="false"] .bow { transform: translate(5px, -1px); }
+#reroll-say { margin: 0; min-height: 2.8em; }
+#reroll-do button, #reroll-search { display: grid; align-content: center; min-height: 60px; }
+#reroll-do button small, #reroll-search small { font-weight: normal; }
+#reroll-do button.primary small { color: inherit; }
+#reroll-do p { grid-column: 1 / -1; margin: 0; }
+#reroll-up p { margin: 0; }
+#reroll-page details > div { display: grid; gap: 10px; padding-top: 8px; }
+#reroll-page details p { margin: 0; }
+#reroll-page .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#reroll-page .chips button { padding: 6px 10px; font-size: .9rem; }
+.odds { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 20px; font-size: .9rem; }
+.odds li { display: flex; justify-content: space-between; break-inside: avoid; }
+.lines b[class^="rank-"] { color: var(--rank); }
+#info .glow b { color: var(--rank); }
+/* An item in the bag: the picture and the words, the lines, and the three buttons in a row under them */
+.item { height: 11.2rem; }
+.item .words { flex: 1 1 calc(100% - 60px); }
+.item .actions { order: 1; width: 100%; grid-template-columns: repeat(3, 1fr); }
+.worn .actions { display: flex; gap: 6px; }
+@media (max-width: 560px) {
+  .item { height: 10.4rem; }
+  .worn .slot { height: 6.6rem; }
+  .worn .actions { flex-direction: column; }
+  .worn .actions button { font-size: .85rem; }
+}
+@media (max-width: 21em) { .item { height: 13rem; } .item button { padding-inline: 2px; } .worn .slot { height: 8rem; } }
+@media (max-width: 560px) { #reroll-lines li { min-height: 78px; } } /* two lines of words fit, so the buttons below stay where they are */
+@media (max-width: 21em) { #reroll-lines li { min-height: 98px; } }
+#reroll-go { grid-column: 1 / -1; order: 1; } /* first the choice under the two lists, each button under its own list, then the next reroll */
+#reroll-do p { order: 2; }

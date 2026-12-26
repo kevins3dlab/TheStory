@@ -449,8 +449,8 @@ test('there is an enemy in reach at least 80% of the time, and a stage takes abo
     assert.ok(rows.reduce((total, r) => total + r.inReach * r.seconds, 0) / sum('seconds') >= 80, `${lineup} overall`);
     for (const r of rows.slice(0, 6)) {
       assert.ok(r.inReach >= 78, `${lineup} stage ${r.stage}: ${r.inReach}%`);
-      // Four heroes get to stage 5 and 6 in this time. Those took up to 135 seconds with three heroes too.
-      assert.ok(r.clearTime >= 60 && r.clearTime <= (r.stage < 5 ? 120 : 140), `${lineup} stage ${r.stage}: ${r.clearTime}s`);
+      // Four heroes get to stage 5 and 6 in this time. Those took up to 135 seconds with three heroes too. Nobody has gear here, so the HP for glow lines makes them longer than in the game.
+      assert.ok(r.clearTime >= 60 && r.clearTime <= (r.stage < 5 ? 125 : 170), `${lineup} stage ${r.stage}: ${r.clearTime}s`);
     }
   }
 });

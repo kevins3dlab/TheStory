@@ -317,7 +317,7 @@ test('heroes on the bench wear, take off and find better gear, like everybody', 
 
 test('gear that somebody on the bench could use is not weaker', () => {
   const game = five({}, { bag: [{ ...item(50, 'hat', 2), family: 'cloth' }], nextItem: 51 });
-  game.bag[0].lines = [];
+  Object.assign(game.bag[0], { lines: [], glow: [] });
   for (const h of game.heroes) h.gear.hat = item(90, 'hat', 5);
   assert.equal(isWeaker(game, game.bag[0]), false);
   find(game, 'witch').gear.hat = item(91, 'hat', 2);

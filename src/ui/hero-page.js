@@ -111,7 +111,7 @@ function aboutText(game, hero) {
   ].filter(Boolean).join(' ');
 }
 
-export function createHeroPage({ onSwitch, onLineup, onEquip, onUnequip, onManual, onTakeOff, onWearBest, onBack }) {
+export function createHeroPage({ onSwitch, onLineup, onEquip, onUnequip, onManual, onTakeOff, onWearBest, onReroll, onBack }) {
   const root = $('hero-page');
   let chosen = null;
   let tab = Object.keys(TABS)[0]; // stays the same when another hero is opened, which helps with comparing
@@ -150,6 +150,7 @@ export function createHeroPage({ onSwitch, onLineup, onEquip, onUnequip, onManua
     if (action === 'switch') return onSwitch(value);
     if (event.detail && !steady.look()) return; // the keyboard has no detail, and always knows its button
     if (action === 'equip') onEquip(chosen, value);
+    if (action === 'reroll') return onReroll(Number(value), chosen);
     if (action === 'takeOff') onTakeOff(chosen, value);
     if (action === 'best') onWearBest(chosen);
     if (action === 'auto' || action === 'manual') onManual(chosen, value, action === 'manual');

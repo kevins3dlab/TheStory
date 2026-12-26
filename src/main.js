@@ -1,11 +1,13 @@
 // Joins everything up: log in, load the save, run the rules, draw, save again.
-import { newGame, changeLineup, enterStage, leaveRaid, progressOf, startRaid, tapSkill, tapUltimate } from './rules/combat.js';
+import { newGame, changeGear, changeLineup, enterStage, leaveRaid, progressOf, startRaid, tapSkill, tapUltimate } from './rules/combat.js';
 import { callChest, chestPercent } from './rules/chest.js';
 import { everyone } from './rules/heroes.js';
 import { collect, hireWorker, startUpgrade } from './rules/kingdom.js';
 import { paySiege, setArmy, setSiegeSquad, startSiege, startTest } from './rules/siege-reward.js';
 import { stageName } from './rules/stages.js';
 import { equip, setManual, unequip } from './rules/team.js';
+import { packItem, unpackItem } from './rules/gear-lines.js';
+import { itemOf, swapItem, takeReroll } from './rules/reroll.js';
 import { createGearActions } from './gear-actions.js';
 import { playFrame } from './frame.js';
 import { createSaves } from './save.js';
@@ -21,6 +23,7 @@ import { createLanding, setUpForm } from './ui/landing.js';
 import { createMapPage } from './ui/map-page.js';
 import { createNav } from './ui/nav.js';
 import { createPages } from './ui/pages.js';
+import { createRerollPage } from './ui/reroll-page.js';
 import { createSiegePage } from './ui/siege-page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -65,7 +68,27 @@ const hud = createHud({
 });
 const gearActions = createGearActions(() => game, save);
 const onLineup = (change) => { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); };
-const bagPage = createBagPage(gearActions);
+const toReroll = (id, cls, ...from) => { rerollPage.choose(id, cls); openPage(...from, 'reroll'); };
+const bagPage = createBagPage({ ...gearActions, onReroll: (id, cls) => toReroll(id, cls, 'bag') });
+const rerollPage = createRerollPage({
+  // The server says what comes out. It is paid at once, and the old lines stay on until onTake.
+  async onReroll(item, wish) {
+    const now = game;
+    let answer;
+    try { answer = await saves.reroll(packItem(item), wish); } catch (error) { return { error: error.message }; }
+    const [keep, fresh] = [answer.item, answer.fresh].map((text) => text && unpackItem(text));
+    if (now !== game || !changeGear(game, () => takeReroll(game, item, keep))) return { error: 'This item is not here any more.' };
+    save();
+    return { fresh, up: answer.up, tries: answer.tries };
+  },
+  onTake(fresh) {
+    if (itemOf(game, fresh.id)?.turns?.join() !== fresh.turns.join()) return false;
+    changeGear(game, () => swapItem(game, fresh));
+    save();
+    return true;
+  },
+  onBack: () => pages.back(),
+});
 const mapPage = createMapPage({
   onEnter(stage) {
     if (!game || !enterStage(game, stage)) return;
@@ -101,6 +124,7 @@ const heroPage = createHeroPage({
   ...gearActions, onLineup,
   onSwitch: (cls) => openPage('heroes', cls),
   onBack: () => pages.back(),
+  onReroll: (id, cls) => toReroll(id, cls, 'heroes', cls),
   onEquip(cls, id) { equip(heroOf(cls), id); save(); },
   onManual(cls, id, manual) { setManual(heroOf(cls), id, manual); save(); },
   onUnequip(cls, slot) { unequip(heroOf(cls), slot); save(); },
@@ -116,6 +140,7 @@ const pages = createPages({
     if (name === 'heroes') heroesPage.update(game);
     if (name === 'hero') heroPage.open(step, game);
     if (name === 'bag') { bagPage.open(); bagPage.update(game); }
+    if (name === 'reroll') rerollPage.update(game);
     if (name === 'map') mapPage.open(game);
     if (name === 'kingdom') kingdomPage.open(game);
   },
@@ -138,7 +163,7 @@ $('notice-ok').onclick = () => { $('notice').hidden = true; };
 function frame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
-  const events = playFrame(game, dt, { now: saves.now(), open: pages.now(), away: siegePage.isFighting(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage, siegePage] });
+  const events = playFrame(game, dt, { now: saves.now(), open: pages.now(), away: siegePage.isFighting(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage, siegePage, rerollPage] });
   nextFrame = requestAnimationFrame(frame);
   if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join', 'built', 'raidwin', 'raiditem'].includes(e.type))) save();
 }

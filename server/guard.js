@@ -7,13 +7,15 @@ import { BUNDLE, WORKERS } from '../src/data/kingdom.js';
 import { RAIDS, REWARD } from '../src/data/raids.js';
 import { mostExp } from '../src/rules/chest.js';
 import { goldFor, tierAt } from '../src/rules/gear.js';
+import { packItem } from '../src/rules/gear-lines.js';
+import { KINDS, basePrice, dustFor, turnsOf } from '../src/rules/reroll.js';
 import { GOODS, WORKING, buildingOf } from '../src/rules/kingdom.js';
 import { expNeeded } from '../src/rules/levels.js';
 import { SAVE_VERSION, sanitise } from '../src/save.js';
 
 // exp and gold: in the most that one monster gives on the furthest open stage. goods: in what the camps and the bundles give, see below.
-export const RATES = { exp: 0.15, gold: 0.13, stages: 1 / 22, finds: 0.2, legends: 12 / 3600, wins: 1 / 20, lanterns: 1 / 8, goods: 1 };
-export const START = { exp: 60, gold: 60, stages: 4, finds: 40, legends: 8, wins: 5, lanterns: 9, goods: 900 };
+export const RATES = { exp: 0.15, gold: 0.13, stages: 1 / 22, finds: 0.2, legends: 12 / 3600, wins: 1 / 20, lanterns: 1 / 8, goods: 1, dust: 0.05 };
+export const START = { exp: 60, gold: 60, stages: 4, finds: 40, legends: 8, wins: 5, lanterns: 9, goods: 900, dust: 60 };
 const LONGEST = 24 * 3600; // seconds that count at most, however long nobody was here
 const SLACK = 30; // seconds: clocks and slow connections
 const CLOCK = 300; // for buildings: the clock of the server may be set back a little
@@ -110,14 +112,33 @@ function raiding(before, after, seconds) {
   return out;
 }
 
+// Rerolls: what they cost. every: { was, is } for each item, was may be missing. Gives back { gold, dust, problem }.
+function rerolls(every, older, isSigned) {
+  const cost = { gold: 0, dust: 0, problem: null };
+  const bare = ({ turns, sig, ...item }) => packItem(item);
+  for (const { was, is } of every) {
+    if (is.turns && !isSigned(is)) cost.problem = 'a reroll nobody made here';
+    if (was && !is.turns && !older && bare(was) !== bare(is)) cost.problem = 'an item changed by itself';
+    const [old, now] = [was ? turnsOf(was) : [0, 0], turnsOf(is)];
+    KINDS.forEach((kind, i) => {
+      if (now[i] < old[i]) cost.problem = 'a reroll was taken back';
+      const { gold, dust } = basePrice(is, kind);
+      cost.gold += (now[i] - old[i]) * gold;
+      cost.dust += (now[i] - old[i]) * dust;
+    });
+  }
+  return cost;
+}
+
 // was and after: progress that sanitise made. budget: from the save before, or null. since: when that was saved, now: the time, in milliseconds.
 // Gives back { budget, problem }. problem: null, or a few words for the owner about what cannot be true.
 // version: of the save before. Before 28 upgrades took less time, some only 0.3 of what they take now, and one of those may have been started
 // just before the update. Before 27 there were no bonus lines. Then the page may have given an item other lines than the server did, because an
 // old piece of armor takes the family of whoever wears it. So only what it was already counts.
-export function judge(was, after, budget, since, now, version = SAVE_VERSION) {
+// isSigned(item): whether a reroll of the server made it, see rolls.js.
+export function judge(was, after, budget, since, now, version = SAVE_VERSION, isSigned = () => true) {
   const older = version < 27;
-  const sign = ({ id, type, tier, rank, ...lines }) => JSON.stringify(older ? [id, type, tier, rank] : [id, type, tier, rank, lines]);
+  const sign = ({ id, type, tier, family }) => JSON.stringify(older ? [id, type, tier] : [id, type, tier, family]); // what a reroll never changes
   // Somebody who started fresh has less than before. Then everything counts from the beginning.
   // Then their items have the same numbers as other ones before.
   const known = new Map(itemsOf(was).map((item) => [item.id, sign(item)]));
@@ -161,11 +182,17 @@ export function judge(was, after, budget, since, now, version = SAVE_VERSION) {
   spend('finds', finds);
   spend('legends', fresh.filter(({ rank }) => rank === 'legendary').length);
 
+  const rolled = rerolls(have.map((is) => ({ is, was: old.get(is.id) })), older, isSigned);
+  if (rolled.problem) problems.push(rolled.problem);
+  // Glow dust only comes from items that are gone. What was found and dismantled since the last save counts as Rare here, and the budget pays for the better ones.
+  const gone = (list) => list.filter(({ id }) => !have.some((item) => item.id === id));
+  spend('dust', after.dust - before.dust + rolled.dust - dustFor(gone([...old.values()])) - Math.max(0, finds - fresh.length) * dustFor([{ rank: 'rare' }]));
+
   // Gold, wood and stone: what is more now, and what was paid.
   const kept = new Set(have.map(({ id }) => id));
   const sold = goldFor([...old.values()].filter(({ id }) => !kept.has(id))) + Math.max(0, finds - fresh.length) * goldFor([{ tier: tierAt(open) }])
     + (raids.tier ? Math.max(0, raids.prizes - prizes.length) * goldFor([{ tier: raids.tier }]) : 0); // also what was found and sold since
-  spend('gold', (after.gold - before.gold + built.cost.gold - sold - raids.gold) / mostGold(open));
+  spend('gold', (after.gold - before.gold + built.cost.gold + rolled.gold - sold - raids.gold) / mostGold(open));
   const goods = (kingdom, good) => kingdom.stock[good] + kingdom.camps[good];
   spend('goods', Math.max(...Object.keys(GOODS).map((good) => {
     const perSecond = 2 * (levelOf(GOODS[good], after.kingdom.levels[GOODS[good]]).perMinute / 60 + (BUNDLE.first + BUNDLE.each * open) / 45);

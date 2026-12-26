@@ -5,6 +5,7 @@
 //   GET  /api/me        { id, name }
 //   GET  /api/save      load. Both answers about a save also tell the time here, as now, in milliseconds
 //   PUT  /api/save      { player, version, tab, seq, baseRevision, progress }   save
+//   POST /api/reroll    { player, version, item, kind, locks, count, want, least }   new lines for an item, see rolls.js
 //   POST /api/password  { current, password }        change it, and log out everywhere else
 //   GET  /api/chat?after=5                  the chat since then, see news in chat.js
 //   POST /api/chat/write   { as, to, text }     to: a user name, or null for the world. as: the name the page plays under, only against a mix-up
@@ -20,7 +21,7 @@ import { createLimits } from './limits.js';
 import { PlayerError, createPlayers } from './players.js';
 import { DEVICE_DAYS, SESSION_DAYS, createSessions } from './sessions.js';
 
-export const MAX_BODY = 32 * 1024;
+export const MAX_BODY = 48 * 1024;
 const GIVE_UP = 1024 * 1024;
 const unpack = promisify(gunzip);
 const BODY_TIME = 10_000; // a save is tiny, so this is plenty on a slow phone
@@ -241,6 +242,12 @@ export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.
         if (body.player !== mine.id) throw new PlayerError('switched', 'Another account was logged in on this browser, so this game stopped.');
         return [200, { ...(await players.write(mine.id, body)), now: now() }];
       }
+      case 'POST /api/reroll': {
+        const { player, ...wish } = await readBody(req);
+        await whoIs(cookies);
+        if (player !== mine.id) throw new PlayerError('switched', 'Another account was logged in on this browser, so this game stopped.');
+        return [200, await players.roll(mine.id, wish)];
+      }
       case 'POST /api/password': {
         const { current, password } = await readBody(req);
         await whoIs(cookies);
@@ -251,7 +258,7 @@ export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.
       }
       default:
     }
-    if (['/api/me', '/api/save', '/api/password', '/api/chat', ...Object.keys(talk).map((name) => `/api/chat/${name}`), ...Object.keys(open).map((name) => `/api/${name}`)].includes(path)) throw new PlayerError('method', 'Not allowed.');
+    if (['/api/me', '/api/save', '/api/reroll', '/api/password', '/api/chat', ...Object.keys(talk).map((name) => `/api/chat/${name}`), ...Object.keys(open).map((name) => `/api/${name}`)].includes(path)) throw new PlayerError('method', 'Not allowed.');
     throw new PlayerError('missing', 'Not found.');
   }
 

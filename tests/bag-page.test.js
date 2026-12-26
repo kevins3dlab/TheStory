@@ -91,7 +91,7 @@ test('every change of gear is saved at once', (t) => {
 test('gear with a special line has a question of its own, together and alone', (t) => {
   const { game, page, press } = setup(t, 1);
   for (const h of game.heroes) h.gear.hat = { id: 90, ...hat(8), lines: [] };
-  const echo = { ...hat(1), rank: 'unique', family: 'heavy', lines: [{ id: 'echo', roll: 0.5 }] };
+  const echo = { ...hat(1), rank: 'unique', family: 'heavy', lines: [], glow: [{ id: 'echo', rank: 'unique' }] };
   putInBag(game, echo);
   putInBag(game, echo);
   page.update(game);

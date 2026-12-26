@@ -81,7 +81,7 @@ test('clearing 1-5 brings the witch once: one level under the weakest, in Rare g
 });
 
 test('an old save that has cleared 1-5 gets her at the next start, and nobody loses anything', () => {
-  assert.equal(SAVE_VERSION, 28);
+  assert.equal(SAVE_VERSION, 29);
   const old = { stage: 9, cleared: 8, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'witch' }]);
@@ -460,9 +460,10 @@ test('the words have the real numbers and fit a phone', (t) => {
 // All of them once more when a find got bonus lines: it takes one more number from the luck. Without that number the old ones still came out.
 // Made again for step 33: second passives, better skills, bosses and monsters with more HP.
 const BEFORE = {
-  'fighter,rogue,mage,archer': '787ded806481a2fa', 'fighter,berserker,rogue,mage': '93fae374bc51f0b6', 'berserker,rogue,mage,archer': '6356c46e1e2d1714',
-  'fighter,archer,rogue,berserker': '23e359e34c553323', 'mage,archer,fighter,berserker': '187d98689abd929e',
+  'fighter,rogue,mage,archer': '7ef5c9092767c3ca', 'fighter,berserker,rogue,mage': '0d2cc5f80009708e', 'berserker,rogue,mage,archer': '582dca36fa2457cc',
+  'fighter,archer,rogue,berserker': 'd756d4b09580b7cc', 'mage,archer,fighter,berserker': '5390e33b5c0921c6',
 };
+// The fingerprints are from step 35, when monsters got more HP. With the HP from before they were still those of the witch's own step.
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {
     const game = newGame(sanitise({ stage: 10, cleared: 20, repeat: true, lineup: line.split(','), heroes: heroes({ fighter: 20, mage: 20, archer: 20, rogue: 20, berserker: 20 }) }), seeded(7));
