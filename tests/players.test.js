@@ -1,3 +1,4 @@
+import { sanitise } from '../src/save.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs/promises';
@@ -98,7 +99,7 @@ test('a damaged save falls back, and never replaces the good previous copy', asy
 test('a missing main file also falls back, and a brand new player already has a spare', async () => {
   const { players, main, previous } = setup();
   const ann = await players.create('Ann');
-  assert.deepEqual(JSON.parse(await fs.readFile(previous(ann.id), 'utf8')).progress, freshProgress());
+  assert.deepEqual(JSON.parse(await fs.readFile(previous(ann.id), 'utf8')).progress, sanitise(undefined));
   await players.write(ann.id, put(ann.revision, 77, 1));
   await players.write(ann.id, put(ann.revision, 78, 2));
   await fs.rm(main(ann.id));

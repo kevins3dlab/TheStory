@@ -6,7 +6,7 @@
 import { blob, burst, dart, poly } from './hand/brushes.js';
 import { lightFan } from './hand/chanter.js';
 import { drawSpark, paintChestBox, paintChestLid } from './hand/props.js';
-import { BURNS_FROM, fireOf, FLAMES, GLOWS_FROM, paintFlame, paintGlow, paintSpark, REACH, stillPose } from './hand/kindled.js';
+import { GLOWS_FROM, paintGlow, paintStar, REACH, SHINES_FROM, starsOf, stillPose } from './hand/kindled.js';
 import { lifeOf, liven } from './hand/life.js';
 import { BEASTS, BEAST_POSES, beastPoseAt, paintBeast } from './hand/beasts.js';
 import { HELPER_POSES, helperPoseAt, HELPERS, paintHelper } from './hand/helpers.js';
@@ -161,26 +161,25 @@ const between = (a, b, t) => a + (b - a) * t;
 const HAND_SIZE = 0.8; // their size next to the others
 for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys(heroes)) for (const pose of posesOf(cls)) {
   addPart(`${cls} ${look} ${pose}`, { paint: (c) => paintPose(c, cls, look, pose), room: 130 });
-  addPart(`${cls} ${look} ${pose} kindled`, { paint: (c) => paintGlow(c, cls, look, pose), around: [`${cls} ${look} ${pose}`, REACH] });
+  for (const kind of ['soft', 'bright']) addPart(`${cls} ${look} ${pose} ${kind}`, { paint: (c) => paintGlow(c, cls, look, pose, kind), around: [`${cls} ${look} ${pose}`, REACH[kind]] });
 }
 for (const cls of Object.keys(TRAILS)) for (const part of [1, 2, 3]) addPart(`${cls} trail ${part}`, { paint: (c) => paintTrail(c, cls, part) });
-for (let part = 0; part < FLAMES; part++) addPart(`kindled ${part}`, { paint: (c) => paintFlame(c, part) });
-addPart('kindled spark', { paint: paintSpark });
-// lit: the lanterns that burn on the weapon, see hand/kindled.js. The flames stand behind the hero, the light lies around the weapon.
+addPart('kindled star', { paint: paintStar });
+// lit: the lanterns that burn on the weapon, see hand/kindled.js. The light lies around the weapon, the stars on top of it.
 function handHero(ctx, cls, look, pose, flash, trail = 0, sharp = sharpness(ctx, HAND_SIZE), { lit = 0, time = 0, calm = false } = {}) {
   ctx.save();
   ctx.scale(HAND_SIZE, HAND_SIZE);
   const k = puppet(ctx, flash, sharp * 0.6);
-  if (lit >= BURNS_FROM) {
-    const fire = puppet(ctx, 0, k.sharp);
-    for (const [part, x, y, size] of fireOf(cls, look, pose, time, calm)) fire.at(x, y, 0, () => fire.put(`kindled ${part}`), size, size);
-  }
   k.put(`${cls} ${look} ${pose}`);
   if (lit >= GLOWS_FROM) {
-    const before = ctx.globalAlpha;
-    ctx.globalAlpha = before * ((lit >= BURNS_FROM ? 0.9 : 0.75) + (calm ? 0 : Math.sin(time * 3) * 0.1));
-    puppet(ctx, 0, k.sharp * 0.5).put(`${cls} ${look} ${stillPose(pose)} kindled`); // it is soft, so half as sharp is enough
+    const before = ctx.globalAlpha, bright = lit >= SHINES_FROM;
+    ctx.globalAlpha = before * (bright ? 0.88 + (calm ? 0 : Math.sin(time * 2.6) * 0.12) : 0.75 + (calm ? 0 : Math.sin(time * 3) * 0.1));
+    puppet(ctx, 0, k.sharp * (bright ? 1 : 0.5)).put(`${cls} ${look} ${stillPose(pose)} ${bright ? 'bright' : 'soft'}`); // the soft one needs only half the dots
     ctx.globalAlpha = before;
+    if (bright) {
+      const stars = puppet(ctx, 0, k.sharp);
+      for (const [x, y, size] of starsOf(cls, look, pose, time, calm)) stars.at(x, y, 0, () => stars.put('kindled star'), size, size);
+    }
   }
   if (trail) puppet(ctx, 0, k.sharp).put(`${cls} trail ${trail}`);
   ctx.restore();

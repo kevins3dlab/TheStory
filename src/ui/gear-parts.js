@@ -81,7 +81,7 @@ export function lineTotals(game, hero) {
 
 // The icon with a border for the rank and the tier number in the corner.
 export const iconOf = (item) =>
-  `<span class="gear-icon rank-${item.rank}"><canvas data-gear="${item.type}" aria-hidden="true"></canvas><b><span class="unseen">Tier </span>${Number(item.tier)}</b>${item.lit ? `<em aria-hidden="true">+${Number(item.lit)}</em>` : ''}</span>`;
+  `<span class="gear-icon rank-${item.rank}${litOf(item) === LANTERNS.most ? ' shines' : ''}"><canvas data-gear="${item.type}" aria-hidden="true"></canvas><b><span class="unseen">Tier ${Number(item.tier)}</span><span aria-hidden="true">T${Number(item.tier)}</span></b>${item.lit ? `<em aria-hidden="true">+${Number(item.lit)}</em>` : ''}</span>`;
 
 export function drawGearIcons(root) {
   for (const canvas of root.querySelectorAll('canvas[data-gear]')) keepDrawn(canvas, (c) => drawGearIcon(c, c.dataset.gear));
@@ -94,7 +94,7 @@ export function wornGear(hero, page, full, open) {
     return `<li><button type="button" id="${page}-slot-${slot}" class="tile${item ? '' : ' empty'}" data-do="slot" data-value="${slot}" aria-pressed="${slot === open}"${item ? ` data-info="item ${hero.cls} ${Number(item.id)}"` : ''} aria-label="${name}: ${item ? nameOf(item) : 'empty'}">${item ? iconOf(item) : '<span class="gear-icon none"></span>'}<small aria-hidden="true">${name === 'Second ring' ? 'Ring' : name}</small></button></li>`;
   }).join('');
   const item = hero.gear[open], { name } = GEAR_SLOTS[open];
-  const one = !item ? `<span class="words"><strong>${name}: empty</strong><small>${GEAR_SLOTS[open].stat === 'block' ? 'Gives' : 'Gives more'} ${GEAR_SLOTS[open].about}. ${page !== 'bag' ? 'Put gear on in the Bag.' : Object.values(GEAR).find(({ slot }) => slot === (GEAR_SLOTS[open].like ?? open)).accessory ? `Found on stage bosses from ${stageName(ACCESSORIES.from)} on, and in boss raids.` : 'Monsters and bosses drop it.'}</small></span>`
+  const one = !item ? `<span class="words"><strong>${name}: empty</strong><small>${GEAR_SLOTS[open].stat === 'block' ? 'Gives' : 'Gives more'} ${GEAR_SLOTS[open].about}. ${page !== 'bag' ? 'Put gear on in the Bag.' : Object.values(GEAR).find(({ slot }) => slot === (GEAR_SLOTS[open].like ?? open)).accessory ? `The first clear of every stage from ${stageName(ACCESSORIES.from)} on gives an accessory. Its boss may leave more, and so do boss raids.` : 'Monsters and bosses drop it.'}</small></span>`
     : `${iconOf(item)}<span class="words"><strong>${nameOf(item)}</strong><small>${effectOf(item)}</small>${linesInShort(item)}</span>
     <span class="actions"><button type="button" id="${page}-reroll" data-do="reroll" data-value="${Number(item.id)}" aria-label="Improve ${nameOf(item)}">Improve</button><button type="button" id="${page}-off" data-do="takeOff" data-value="${open}" aria-label="Take off ${nameOf(item)}"${full ? ' disabled' : ''}>Take off</button></span>`;
   return `<ul class="worn" aria-label="Worn by the ${CLASSES[hero.cls].name}">${tiles}</ul><div class="slot${item ? '' : ' empty'}">${one}</div>`;

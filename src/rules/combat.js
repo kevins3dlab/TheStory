@@ -475,7 +475,7 @@ export function spawnFight(game) {
 const late = (growth, key, stage) => growth[key] ** Math.max(0, stage - growth.from);
 
 const moreHp = (m, { stage, fight }) => MORE_HP.findLast(({ after }) => stage > after)?.[m.boss ? 'boss' : fight === 9 ? 'beside' : 'small'] ?? 1;
-const linesPay = (stage) => LINES_PAY.findLast(({ after }) => stage > after) ?? { hp: 1, bossAtk: 1 };
+const linesPay = (stage) => LINES_PAY.findLast(({ after }) => stage > after) ?? { hp: 1, small: 1, bossAtk: 1 };
 
 // These kinds come from the right, with the numbers of the stage.
 function bring(game, kinds, more) {
@@ -484,7 +484,7 @@ function bring(game, kinds, more) {
   for (const kind of kinds) {
     const m = MONSTERS[kind];
     const grow = (key) => FOUR * (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage);
-    const hp = m.hp * grow('hp') * (m.boss ? BOSS_HP[stage] ?? 1 : 1) * moreHp(m, game) * linesPay(stage).hp;
+    const hp = m.hp * grow('hp') * (m.boss ? BOSS_HP[stage] ?? 1 : 1) * moreHp(m, game) * linesPay(stage)[m.boss || game.fight === 9 ? 'hp' : 'small'];
     const atk = m.atk * (m.boss ? BOSS_ATK[stage - 1] * linesPay(stage).bossAtk : grow('atk')); // every boss stage has its own number
     addMonster(game, kind, x, Math.round(hp), atk, { ...more, level: m.boss ? BOSS_LEVELS[stage - 1] : null });
     x += m.room;
@@ -2088,7 +2088,7 @@ function clearDefeated(game) {
 // The item goes in the bag. Nobody puts it on by themselves. With a full bag it stays on the road.
 function dropFrom(game, monster, more) {
   leave(game, rollDrop(game.stage, monster.boss, game.random, joinedOf(game), squadOf(game), more), monster);
-  if (monster.boss) leave(game, rollAccessory(game.stage, game.random, joinedOf(game), squadOf(game)), monster);
+  if (monster.boss) leave(game, rollAccessory(game.stage, game.random, joinedOf(game), squadOf(game), game.stage > game.cleared), monster);
 }
 function leave(game, drop, monster) {
   if (drop && isUnwanted(game, drop)) emit(game, { type: 'melt', item: drop, ...melt(game, drop), x: monster.x });

@@ -9,7 +9,12 @@ import { sanitise } from '../src/save.js';
 import { withLines } from '../src/rules/gear-lines.js';
 
 test('missing or broken saves start fresh', () => {
-  for (const raw of [null, undefined, [], 42, 'hi', {}]) assert.deepEqual(sanitise(raw), freshProgress());
+  for (const raw of [null, undefined, [], 42, 'hi']) {
+    const { heroes, nextItem, ...rest } = sanitise(raw), fresh = freshProgress();
+    assert.deepEqual({ ...rest, heroes: Object.fromEntries(Object.entries(heroes).map(([cls, hero]) => [cls, { ...hero, gear: noGear() }])), nextItem: 1 }, fresh);
+    assert.equal(nextItem, 17, 'four heroes with four things to wear, see kindle.test.js');
+  }
+  assert.deepEqual(sanitise({}), freshProgress());
 });
 
 test('a good save comes back unchanged', () => {

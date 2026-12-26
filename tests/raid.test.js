@@ -316,7 +316,9 @@ test('the full reward comes back after an hour of play, and a win before that gi
   const mine = game.raids[ID];
   assert.equal(mine.wait, REWARD.every);
   assert.ok(startRaid(game, ID, 1));
-  run(game, 60, (g) => { for (const h of g.heroes) h.hp = maxHp(h); });
+  run(game, 1);
+  game.monsters.find((m) => m.boss).atk = 0;
+  run(game, 59, (g) => { for (const h of g.heroes) h.hp = maxHp(h); });
   close(mine.wait, REWARD.every - 60, 'also during a raid');
   const bag = game.bag.length;
   const [{ reward }] = of(toWin(game), 'raidwin');

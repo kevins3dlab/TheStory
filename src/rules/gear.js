@@ -54,7 +54,7 @@ export const tierAt = (stage) => Math.min(TIERS.length, 1 + Math.floor((stage - 
 function pick(table, key, random) {
   const names = Object.keys(table);
   let left = random() * names.reduce((sum, name) => sum + table[name][key], 0);
-  return names.find((name) => (left -= table[name][key]) < 0) ?? names[0];
+  return names.find((name) => (left -= table[name][key]) < 0) ?? names.find((name) => table[name][key] > 0);
 }
 
 // joined: the classes that are here. Weapons for anybody else never drop. squad: those who fight. Weapons for the others drop less often.
@@ -71,8 +71,9 @@ export function rollDrop(stage, boss, random, joined = STARTING_LINEUP, squad = 
 
 const ACCESSORY_TYPES = Object.fromEntries(Object.entries(GEAR).filter(([, { accessory }]) => accessory));
 // What a stage boss leaves on top of its item now and then, or null.
-export function rollAccessory(stage, random, joined = STARTING_LINEUP, squad = joined) {
-  if (stage < ACCESSORIES.from || random() >= ACCESSORIES.chance) return null;
+// first: this stage was never cleared before. Then there always is one, so nobody who pushes on goes without.
+export function rollAccessory(stage, random, joined = STARTING_LINEUP, squad = joined, first = false) {
+  if (stage < ACCESSORIES.from || (!first && random() >= ACCESSORIES.chance)) return null;
   return newItem({ type: pick(ACCESSORY_TYPES, 'weight', random), tier: tierAt(stage), rank: pick(RANKS, 'bossOdds', random) }, random, joined, squad);
 }
 

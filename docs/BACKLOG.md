@@ -76,7 +76,7 @@ Everything else keeps its place in the list below.
 ## Backlog, in the order that seems best
 6. **Gear worth hunting for:** bonus lines on every item, three armor families, and the first effects (bleed, freeze, armor break). With it the two drop-downs for a build on every hero. See DESIGN.md, "Armor and bonus stats".
 7. **Small bosses, and a stagger bar for them and the big ones:** small bosses are new: a strong monster in the middle of a stage. Dazes and freezing do not stop a boss. They slow it, make it take a little more damage, and fill a bar. When the bar is full, the boss is dazed for a set time and everybody hits hard. Every class gets something that fills it. Today a daze stops a boss completely, for example the archer's Pinning Shot, so this has to be measured.
-8. **Gear levels:** an item can be levelled up with gold and materials (idea from the owner's friends). Proposed: it never breaks and never fails, and a new item can take over most of the levels of the old one, so finding something better is always good news.
+8. ~~Gear levels~~ and ~~accessories~~ Built (tasks/step36-lanterns-on-gear.md).
 9. **Rerolls for bonus stats and glow lines** (owner, 2026-12-25; plan at the end of this file, numbers need an OK), with materials that can be farmed.
 10. **Themed dungeons** to farm those materials. Every region a world of its own, with its own monsters, light and weather.
 11. **Boss dungeons** (boss raids, opened by upgrading the kingdom; owner, 2026-12-25) with accessories as rewards: two rings, earrings, something for the face. Each boss tests something else. First ideas, agreed 2026-12-24: thick armor (bring armor break), very fast attacks (freeze), heals itself (bleed or poison), calls lots of helpers (skills that hit groups). A boss asks for an effect, never for one certain hero, so another squad can be the best one on every boss.
@@ -166,7 +166,7 @@ More than one building can be upgraded at the same time. Every worker does one b
 - Wood and stone stay the limit, so camps and raids matter more and not less. Needs a new save version, the cheat check has to know it, and the time to a full kingdom has to be measured again.
 
 ## Three layers on every item, and rerolls (approved by the owner, 2026-12-25)
-**Built (step 35):** the glow lines, both kinds of rerolls, locks, dust, and rerolling by itself. Still to do: the gear level (step 36), and accessories.
+**Built (step 35):** the glow lines, both kinds of rerolls, locks, dust, and rerolling by itself. Step 36 added the gear level (lanterns) and accessories with eight more places.
 It takes the place of the first version, where the main number had a grade. The words "glow lines" are our own working title.
 
 | Layer | What it is | How it gets better |
@@ -204,3 +204,19 @@ Simple shapes, fine detail inside. Our own designs, nothing copied.
 ## Side menu and finds (owner, 2026-12-26)
 - **Side menu (built, 2026-12-26):** same buttons and order, a dark bar with a golden edge, and a detailed emblem on a tile of its own colour for each place.
 - **A short reveal for Unique and Legendary finds (built, 2026-12-26):** a glow and a small moment when they drop. Order: first the fight that goes on in a hidden tab, then this. No "unidentified" items that have to be opened one by one, because there are hundreds of finds.
+
+## Rewards of the stages (owner, 2026-12-26, next step)
+Players should know why they play a stage and what they can get there.
+- **First clear:** a set reward for every stage: gold, lamp oil and an accessory (the accessory is built, step 36). More for the last stage of an area.
+- **Playing it again:** stays random, but every stage has something it drops more often, so there is a reason to go back to it.
+- **The map says it:** choosing a stage shows the reward for the first clear, the tier, the chances of the ranks, the gold, and what drops more often.
+
+## The Guide (owner, 2026-12-26)
+As clear and detailed as the best guides that players of big games write. A page in the game: how to start, every class with its skills and passives, which effects work together, gear, lanterns and rerolls, bosses, the kingdom and raids.
+It takes its numbers from the data files, so it is never out of date. Built when the first part of the game is complete. Every new system gets its page from then on.
+
+## Sound and voices (owner, 2026-12-26)
+Sounds that fit each action, made by the browser itself. Short shouts for each hero, and the name of the ultimate. Each skill names its sound in its data, so new heroes get theirs the same way. With a volume, a mute button, and a limit on how many sound at once. Voices: a few samples first, then a decision.
+
+## Damage meter (owner and testers, 2026-12-26)
+To compare builds and compete. A small tab with an arrow at the edge of the fight. Open: one thin row for each hero with the icon, a bar, damage per second and the share, the strongest on top, live. Choosing a hero lists the skills by damage, with bleeding, helpers and critical hits. The result of every boss fight stays, to compare. Every hit has to say who did it and with what, also bleeding and what two effects do together. Nothing in the save.

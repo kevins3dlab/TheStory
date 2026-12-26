@@ -313,7 +313,7 @@ test('nothing with a special line counts as weak gear like the rest', () => {
 const oldItem = (id, type, rank = 'epic', tier = 4) => ({ id, type, tier, rank });
 function oldSave() {
   const heroes = Object.fromEntries(ALL.map((cls, i) => [cls, Object.assign(freshHero(cls), { level: 30, gear: { ...noGear(), hat: oldItem(100 + i, 'hat', 'legendary'), weapon: oldItem(200 + i, Object.keys(GEAR).find((type) => GEAR[type].cls === cls), 'unique') } })]));
-  return copy({ stage: 30, cleared: 30, heroes, bag: Array.from({ length: 40 }, (_, i) => oldItem(i + 1, ['hat', 'gloves', 'shoes', 'bow'][i % 4], Object.keys(RANKS)[i % 4])), nextItem: 300 });
+  return copy({ stage: 30, cleared: 30, heroes, bag: Array.from({ length: 40 }, (_, i) => oldItem(i + 1, ['hat', 'gloves', 'shoes', 'bow'][i % 4], ['rare', 'epic', 'unique', 'legendary'][i % 4])), nextItem: 300 });
 }
 
 test('gear from before keeps its tier and rank, gets its lines once and always the same ones, and nobody loses what they wear', () => {
@@ -339,7 +339,7 @@ test('made up lines are thrown out, and what is missing is filled up', () => {
   const check = (rank, lines) => {
     const [one] = sanitise({ bag: [{ id: 4, type: 'hat', tier: 3, rank, family: 'cloth', lines, hack: 1 }] }).bag;
     assert.deepEqual(Object.keys(one), ['id', 'type', 'tier', 'rank', 'family', 'lines', 'glow']);
-    assert.equal(one.glow.length, 3);
+    assert.equal(one.glow.length, rank === 'common' ? 0 : 3);
     assert.equal(one.lines.length, LINE_RANKS[rank].lines, rank);
     assert.equal(new Set(one.lines.map(({ id }) => id)).size, one.lines.length);
     assert.ok(one.lines.every((l) => Object.keys(l).join() === 'id,roll' && l.roll >= 0 && l.roll <= 1));

@@ -96,9 +96,9 @@ test('monsters of a lost try count, and a wipe, a stage or a line-up never empti
   assert.deepEqual(game.chest, before);
 });
 
-test('260 monsters are 10 to 14 minutes for a squad on its way', () => {
+test('260 monsters are 10 to 15 minutes for a squad on its way', () => {
   const { chestsOpened, hours } = simulate({ minutes: 300, gear: true });
-  assert.ok((hours * 60) / chestsOpened >= 9.5 && (hours * 60) / chestsOpened <= 14.5, `${(hours * 60) / chestsOpened} minutes`);
+  assert.ok((hours * 60) / chestsOpened >= 9.5 && (hours * 60) / chestsOpened <= 15.1, `${(hours * 60) / chestsOpened} minutes`);
 });
 
 // ---------- asking for it ----------

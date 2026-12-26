@@ -106,7 +106,8 @@ test('twelve places: two different rings, and wear best fills both with the best
 
 test('accessories: from stage bosses and boss raids only, everybody can wear them, and their lines are weaker', () => {
   const luck = dice(5);
-  assert.equal(rollAccessory(ACCESSORIES.from - 1, luck), null);
+  assert.equal(rollAccessory(ACCESSORIES.from - 1, luck, undefined, undefined, true), null);
+  for (let i = 0; i < 50; i++) assert.ok(rollAccessory(ACCESSORIES.from, luck, undefined, undefined, true), 'always with a first clear');
   const seen = {};
   for (let i = 0; i < 20000; i++) { const item = rollAccessory(12, luck); if (item) seen[item.type] = (seen[item.type] ?? 0) + 1; }
   assert.equal(Object.keys(seen).length, 7);
@@ -138,7 +139,7 @@ test('somebody new starts in Common gear without lines, which never drops and ca
 
 test('from before accessories: whoever got far has some, and nobody else', () => {
   const at = (cleared, version) => Object.values(sanitise({ ...freshProgress(), cleared, stage: cleared + 1 }, NaN, version).heroes.mage.gear).filter(Boolean).map(({ type }) => type);
-  assert.deepEqual([at(3, 29), at(8, 29), at(14, 29).length, at(25, 29).length, at(25, 30)], [[], ['ring', 'ring'], 4, 6, []]);
+  assert.deepEqual([at(3, 29), at(8, 29), at(14, 29).length, at(25, 29).length, at(25, 30)], [[], ['ring'], 3, 5, []]);
 });
 
 test('clearing a stage gives lamp oil, and the cheat check wants every lantern paid', () => {

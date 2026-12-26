@@ -1,4 +1,5 @@
 // Rerolls of glow lines and bonus stats: the rules, what the server decides, and what the cheat check refuses.
+import { freshProgress } from '../src/rules/team.js';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { judge } from '../server/guard.js';
@@ -161,7 +162,7 @@ async function player(name = `Roller${names++}`) {
     return answer;
   };
   const ask = (item, more = {}) => client.call('POST', '/api/reroll', { player: data.id, version: SAVE_VERSION, item: item?.lines ? packItem(item) : item, kind: 'glow', locks: [], count: 1, ...more });
-  const start = sanitise({ nextItem: 3, dust: 40, gold: 1500, bag: [withLines({ id: 1, type: 'hat', tier: 1, rank: 'rare' }, 'heavy'), withLines({ id: 2, type: 'shoes', tier: 1, rank: 'rare' }, 'light')] });
+  const start = sanitise({ dust: 40, gold: 1500, nextItem: 30, heroes: sanitise(undefined).heroes, bag: [withLines({ id: 21, type: 'hat', tier: 1, rank: 'rare' }, 'heavy'), withLines({ id: 22, type: 'shoes', tier: 1, rank: 'rare' }, 'light')] });
   assert.equal((await put(start)).status, 200);
   return { id: data.id, client, put, ask, start };
 }

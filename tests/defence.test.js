@@ -132,6 +132,7 @@ test('a save of version 24 loses nothing, and a tampered one is repaired', () =>
   const { workers, works, ...older } = state.kingdom;
   const saved = { ...state, kingdom: { ...older, layout, levels, stock: { wood: 5000, stone: 11 }, work: { id: 'yard', until: NOW + 5000 } } };
   const now = sanitise(copy(saved), NOW, 24);
+  Object.assign(now, { heroes: saved.heroes, nextItem: saved.nextItem, oil: 0 }); // the gifts of version 30, see kindle.test.js
   const { work, ...rest } = saved.kingdom;
   assert.deepEqual(now, { ...saved, kingdom: { ...rest, workers: 1, works: [work], layout: startLayout(), levels: { ...levels, watchtower: 1, watchtower2: 0, watchtower3: 0, cannon: 1, cannon2: 0, wall: 1 } } });
   assert.deepEqual(sanitise(copy(now), NOW), now);

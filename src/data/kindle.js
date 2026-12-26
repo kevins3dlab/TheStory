@@ -6,7 +6,7 @@ export const LANTERNS = {
   two: 0.1, // how often two light up at once
   back: 0.5, // the part of their gold and oil that comes back when the item is dismantled
   glow: 5, // from here on the weapon glows in a fight
-  flames: 10, // and from here on it has flames
+  shines: 10, // and here it shines brightly, with small stars
 };
 // Minutes of farming that the next lantern costs. The first number is for +1.
 export const MINUTES = [1, 1, 2, 3, 5, 7, 10, 14, 19, 28];

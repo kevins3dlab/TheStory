@@ -6,7 +6,7 @@ import { CLASSES } from '../src/data/classes.js';
 import { BAG_SIZE, BENCH_WEAPON, GEAR } from '../src/data/gear.js';
 import { MAX_STAGE } from '../src/data/monsters.js';
 import { changeGear, changeLineup, newGame, progressOf, spawnFight, step, takeEvents } from '../src/rules/combat.js';
-import { MAIN } from './kit.js';
+import { EXTRA, MAIN } from './kit.js';
 import { callChest } from '../src/rules/chest.js';
 import { betterFor, isWeaker, noGear, putInBag, rollDrop, rollPrize, takeOff, wear, wearBest } from '../src/rules/gear.js';
 import { everyone, shareExp } from '../src/rules/heroes.js';
@@ -154,8 +154,9 @@ test('a save from when heroes joined later: everybody it is entitled to comes at
     for (const cls of missing) assert.deepEqual([now.heroes[cls].level, MAIN.every((slot) => now.heroes[cls].gear[slot])], [weakest - 1, true], `${cls} after ${cleared}`);
     const { heroes, nextItem, ...rest } = now;
     const { heroes: before, nextItem: was, ...same } = old;
-    assert.deepEqual([plain(rest), nextItem], [same, was + 4 * missing.length]);
-    for (const cls of there) assert.deepEqual(plain({ cls, ...heroes[cls] }), before[cls]);
+    const gifts = there.flatMap((cls) => EXTRA.filter((slot) => heroes[cls].gear[slot])); // from before accessories, see kindle.test.js
+    assert.deepEqual([plain({ ...rest, oil: 0 }), nextItem], [same, was + 4 * missing.length + gifts.length]);
+    for (const cls of there) assert.deepEqual(plain({ cls, ...heroes[cls], gear: { ...heroes[cls].gear, ...Object.fromEntries(EXTRA.map((slot) => [slot, null])) } }), before[cls]);
     const again = reload(game);
     assert.deepEqual([takeEvents(again), progressOf(again)], [[], now]);
   }

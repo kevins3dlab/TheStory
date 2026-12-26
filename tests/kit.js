@@ -8,7 +8,7 @@ export const EXTRA = Object.keys(GEAR_SLOTS).filter((slot) => !MAIN.includes(slo
 export const typeFor = (slot, cls) => Object.keys(GEAR).find((type) => GEAR[type].slot === (GEAR_SLOTS[slot].like ?? slot) && canWear(cls, { type }));
 
 // How many lanterns are lit on the main gear on the way to this stage. The monsters get their HP for a squad like that, see LINES_PAY in data/monsters.js.
-const litAt = (stage) => (stage > 20 ? 4 : stage > 12 ? 3 : stage > 7 ? 2 : 0);
+const litAt = (stage) => (stage > 20 ? 4 : stage > 14 ? 3 : stage > 7 ? 1 : 0);
 
 // Puts the usual lanterns and accessories on a hero who has main gear on. nextId gives a new number every time.
 export function finish(cls, gear, stage, nextId) {

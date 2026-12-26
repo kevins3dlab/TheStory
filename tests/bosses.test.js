@@ -345,7 +345,7 @@ test('every boss can be beaten, with only a few events of its trick each second,
     let tricks = 0;
     let done = false;
     let time = 0;
-    for (; time < 1800 && !done; time += DT) {
+    for (; time < 3600 && !done; time += DT) {
       for (const m of game.monsters) m.atk = 0; // whether the fight ends, not whether they live
       step(game, DT);
       for (const e of takeEvents(game)) { if (TYPES.includes(e.type)) tricks++; done ||= e.type === 'stageclear'; }

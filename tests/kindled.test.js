@@ -1,11 +1,11 @@
-// The light and the flames of a weapon with lit lanterns: only from 5 and from 10, on the weapon, never over the face, and cheap.
+// The light of a weapon with lit lanterns: soft from 5, bright and with stars at 10, on the weapon, never over the face, and cheap.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeCanvas, made } from './fake-canvas.js';
 import { CAMPS } from '../src/data/siege.js';
 import { deploy, newSiege } from '../src/rules/siege.js';
 import { createFightView } from '../src/ui/fight.js';
-import { fireOf, litOf, paintGlow, spotsOf } from '../src/ui/hand/kindled.js';
+import { litOf, paintGlow, spotsOf, starsOf } from '../src/ui/hand/kindled.js';
 import { posesOf, SETS } from '../src/ui/hand/poses.js';
 import { createSiegeView } from '../src/ui/siege-view.js';
 import { drawHero } from '../src/ui/sprites.js';
@@ -23,37 +23,40 @@ test('an item without lanterns, or no weapon at all, counts as 0', () => {
   assert.deepEqual([{ gear: { weapon: { lit: 7 } } }, { gear: { weapon: {} } }, { gear: { weapon: null } }, {}, undefined].map(litOf), [7, 0, 0, 0, 0]);
 });
 
-test('nothing below 5, one picture more from 5, and flames from 10', () => {
+test('nothing below 5, one picture more from 5, and stars at 10', () => {
   for (const cls of Object.keys(SETS.lantern)) for (const swing of [0, 0.95, 0.7]) {
     const plain = pictures(cls, { swing });
     for (const lit of [0, 1, 4]) assert.deepEqual(pictures(cls, { swing, lit }), plain, `${cls} ${lit}`);
     for (const lit of [5, 9]) assert.equal(pictures(cls, { swing, lit }).length, plain.length + 1, `${cls} ${lit}`);
     const more = pictures(cls, { swing, lit: 10 }).length - plain.length;
-    assert.ok(more > 4 && more <= 60, `${cls} draws ${more} more`);
+    assert.ok(more >= 1 && more <= 20, `${cls} draws ${more} more`);
   }
 });
 
-test('flames stand behind the hero, so they never cover the face or the weapon', () => {
-  for (const cls of Object.keys(SETS.lantern)) {
-    const [hero] = pictures(cls, {}), all = pictures(cls, { lit: 10 });
-    assert.equal(all.indexOf(hero), all.length - 2, `${cls}: after the hero comes only the light`);
+test('stars never stand on the face', () => {
+  for (const [cls, look, pose] of everyPose) for (let time = 0; time < 20; time += 0.7) {
+    const { face } = spotsOf(cls, look, pose);
+    for (const [x, y, size] of starsOf(cls, look, pose, time)) assert.ok(Math.hypot(x - face[0], y - face[1]) > 21 && size >= 0 && size < 1.3, `${cls} ${look} ${pose}`);
   }
 });
 
 test('the light is rubbed out over the face, after everything else', () => {
   for (const [cls, look, pose] of everyPose) {
     const { ctx, count } = fakeCanvas();
+    for (const kind of ['soft', 'bright']) {
     let last = null;
+    count.drawn = 0;
     paintGlow(new Proxy(ctx, {
       get(target, name) { if (name === 'arc') last = [target.globalCompositeOperation, count.drawn]; return target[name]; },
       set(target, name, value) { target[name] = value; return true; },
-    }), cls, look, pose);
+    }), cls, look, pose, kind);
     assert.equal(count.open, 0);
     assert.equal(last[1], count.drawn - 1, `${cls} ${look} ${pose}: the face comes last`);
+    }
   }
 });
 
-test('every pose has fire on the weapon, only an empty hand has none', () => {
+test('every pose has spots on the weapon, only an empty hand has none', () => {
   const empty = new Set();
   for (const [cls, look, pose] of everyPose) {
     const { spots, face } = spotsOf(cls, look, pose);
@@ -65,8 +68,8 @@ test('every pose has fire on the weapon, only an empty hand has none', () => {
   assert.notDeepEqual(spotsOf('fighter', 'lantern', 'ready').spots, spotsOf('fighter', 'lantern', 'strike').spots, 'it follows the swing');
 });
 
-test('with less motion the fire stands still', () => {
-  const at = (time, calm) => JSON.stringify(fireOf('fighter', 'lantern', 'idle', time, calm));
+test('with less motion the stars stand still', () => {
+  const at = (time, calm) => JSON.stringify(starsOf('fighter', 'lantern', 'idle', time, calm));
   assert.equal(at(1, true), at(2.34, true));
   assert.notEqual(at(1, false), at(2.34, false));
 });
@@ -96,6 +99,6 @@ test('the fight and the raid both show the lanterns of the weapon a hero wears',
     const plain = shown(0);
     assert.equal(shown(4), plain, where);
     assert.equal(shown(5), plain + 1, where);
-    assert.ok(shown(10) > plain + 5, where);
+    assert.ok(shown(10) > plain + 1, where);
   }
 });

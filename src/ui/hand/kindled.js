@@ -1,23 +1,22 @@
-// What the lit lanterns of a weapon look like in a fight: from 5 a soft warm light around the weapon, from 10 also small flames and sparks.
+// What the lit lanterns of a weapon look like in a fight: from 5 a soft warm light around the weapon, from 10 a wide one that breathes,
+// with a bright rim and small stars that twinkle on the weapon.
 // The light is one finished picture for every pose. It is painted by drawing the hero again as an eraser: everything that is in front of the
 // light rubs it out, and so do the weapon itself and the face. So it can lie on top of the hero and never hides anything.
-// The flames stand behind the hero. They are the same few small pictures for everybody, set on spots along the weapon.
 import { figure } from './body.js';
-import { flame, pick, twinkle } from './brushes.js';
+import { pick, twinkle } from './brushes.js';
 import { pen } from './pen.js';
 import { SETS } from './poses.js';
 
 export const GLOWS_FROM = 5;
-export const BURNS_FROM = 10;
+export const SHINES_FROM = 10;
 export const litOf = (hero) => hero?.gear?.weapon?.lit ?? 0;
 
-const FIRE = ['#7a2408', '#d8501a', '#ff9428', '#ffd55e', '#fff8d4'];
-export const REACH = 16; // how far the light goes around the weapon
-export const FLAMES = 3; // drawings of a flame
-const TALL = { simple: 1.1, lantern: 1.5 }; // the Lantern weapons are wider, and a flame has to look out behind them
+export const REACH = { soft: 16, bright: 38 }; // how far the light goes around the weapon
+// Every layer of the light: its color, and which part of the reach it has.
+const LIGHT = { soft: [['rgba(255,120,30,.85)', 1], ['rgba(255,190,80,.9)', 0.5]], bright: [['rgba(255,120,20,1)', 1], ['rgba(255,150,40,1)', 0.7], ['rgba(255,196,70,1)', 0.45], ['rgba(255,226,130,1)', 0.22], ['rgba(255,252,226,1)', 0.09], ['rgba(255,255,240,1)', 0.05]] };
 const FACE = [7, -50]; // its middle, inside the head
 
-// Where flames stand on each weapon. The hand is at (0, 0) and the weapon points to the right.
+// Where stars twinkle on each weapon. The hand is at (0, 0) and the weapon points to the right.
 const both = (points) => points.flatMap(([x, y]) => [[x, -y], [x, y]]);
 const fanSpots = (long) => (open) => [-0.8, 0, 0.8].map((a) => { const turn = a * (0.09 + open * 1.02); return [Math.cos(turn) * long, Math.sin(turn) * long]; });
 const SPOTS = {
@@ -40,7 +39,7 @@ function holding(cls, look, weapon) {
 }
 export const stillPose = (pose) => (pose === 'blink' ? 'idle' : pose); // only the eyes are different
 
-export function paintGlow(ctx, cls, look, pose) {
+export function paintGlow(ctx, cls, look, pose, kind = 'soft') {
   let head = null;
   const lit = (draw) => (p, ...at) => {
     const { width = 1, height = 1 } = ctx.canvas, m = ctx.getTransform(), size = Math.hypot(m.a, m.b);
@@ -52,8 +51,8 @@ export function paintGlow(ctx, cls, look, pose) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.shadowOffsetX = width; // the weapon itself lies outside, only its light falls into the picture
-    for (const [color, far] of [['rgba(255,120,30,.85)', REACH], ['rgba(255,190,80,.9)', REACH * 0.5]]) {
-      ctx.shadowColor = color; ctx.shadowBlur = far * size;
+    for (const [color, part] of LIGHT[kind]) {
+      ctx.shadowColor = color; ctx.shadowBlur = part * REACH[kind] * size;
       ctx.drawImage(own, -width, 0);
     }
     ctx.restore();
@@ -104,18 +103,17 @@ export function spotsOf(cls, look, pose) {
   return known.get(key);
 }
 
-export const paintFlame = (ctx, part) => flame(ctx, 0, 3, [15, 18, 13][part], [4.6, 4, 5][part], FIRE, [-2.5, 1.5, 3][part]);
-export const paintSpark = (ctx) => twinkle(ctx, 0, 0, 3.2, FIRE[1], FIRE[4]);
+export const paintStar = (ctx) => twinkle(ctx, 0, 0, 9, '#ffb63c', '#fffdf0');
 
-// What burns now: [which flame or 'spark', x, y, size]. calm: it stands still.
-const SPARKS = 4;
-export function fireOf(cls, look, pose, time, calm = false) {
-  const { spots } = spotsOf(cls, look, pose), now = calm ? 0 : time;
-  if (!spots.length) return [];
-  const flames = spots.map(([x, y], i) => [(Math.floor(now * 10) + i * 2) % FLAMES, x, y, (0.85 + pick(i + 1) * 0.35) * TALL[look]]);
-  const sparks = Array.from({ length: SPARKS }, (_, i) => {
-    const far = (now * 0.9 + 0.15 + i / SPARKS) % 1, [x, y] = spots[(i * 2 + 1) % spots.length];
-    return ['spark', x + Math.sin(far * 6 + i * 2) * 4, y - 12 - far * 24, 1 - far * 0.7];
+// The stars that twinkle now: [x, y, size]. Each one lights up and goes out in its place, then comes again at another spot. calm: they stand still.
+const STARS = 6;
+const CLEAR = 30; // so far from the middle of the face
+export function starsOf(cls, look, pose, time, calm = false) {
+  const { spots, face } = spotsOf(cls, look, pose), now = calm ? 0.2 : time;
+  const free = spots.filter(([x, y]) => Math.hypot(x - face[0], y - face[1]) > CLEAR);
+  if (!free.length) return [];
+  return Array.from({ length: STARS }, (_, i) => {
+    const at = now * 0.8 + i / STARS, round = Math.floor(at), [x, y] = free[(round * 2 + i) % free.length];
+    return [x + (pick(round * 7 + i + 1) - 0.5) * 10, y + (pick(round * 5 + i + 3) - 0.5) * 10, Math.sin((at - round) * Math.PI) * (0.7 + pick(i + round) * 0.5)];
   });
-  return [...flames, ...sparks];
 }
