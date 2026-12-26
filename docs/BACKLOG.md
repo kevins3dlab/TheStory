@@ -102,6 +102,11 @@ Everything else keeps its place in the list below.
    - This replaces the plain "endless tower" in 19 and 21: the Gauntlet is the endless one, the tower has an end every month.
    - Best after gear worth hunting for (6), so there are rewards that people want.
 
+23. **A download version for PC, phone and tablet** (owner, 2026-12-25). For later, when the game has settled. The same game and the same account everywhere.
+   - First small step: let the browser install the page as an app, with its own icon and no address bar. It works on all three and needs no store.
+   - After that a real program for PC and an app for phones, built around the same code. Needs a server that does not depend on one PC at home.
+   - The fight already grows with the window on a PC (2026-12-25), so a large screen shows large heroes.
+
 ## Why effects, gear and dungeons matter
 Leveling is the only way forward today, and that gets boring (owner, 2026-12-24). A player should always have several things to build on: hero level, passives, better gear, gear levels, the right bonus lines, and the materials for them.
 

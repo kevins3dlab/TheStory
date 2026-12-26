@@ -431,7 +431,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 }
 /* A computer: the scene gets as much height as is left over. */
 @media (min-width: 900px) and (min-height: 501px) {
-  #fight { width: min(100% - 24px, max(560px, (100vh - 299px) * 2.53)); max-width: 1100px; margin: 12px auto; border: 2px solid var(--amber); border-radius: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  #fight { width: min(100% - 24px, max(560px, (100vh - 299px) * 2.53)); max-width: 1900px; margin: 12px auto; border: 2px solid var(--amber); border-radius: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   #fight > :not(#news, .foot) { grid-column: 1 / -1; }
   #news { order: 1; }
   .foot { order: 2; }
