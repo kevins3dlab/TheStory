@@ -26,8 +26,9 @@ function adviceWords(game) {
   if (ready.length) return `Collect first, then you can upgrade: ${namesOf(ready)}.`;
   // The one that needs the least more wood and stone.
   const { kingdom } = game;
-  const short = WORKING.map((id) => ({ id, why: hurdle(game, id) })).filter(({ why }) => why.kind === 'short');
-  if (!short.length) return 'Every building has its highest level.';
+  const all = WORKING.map((id) => ({ id, why: hurdle(game, id) }));
+  const short = all.filter(({ why }) => why.kind === 'short');
+  if (!short.length) return all.every(({ why }) => why.kind === 'top') ? 'Every building has its highest level.' : all.some(({ why }) => why.kind === 'hall') ? `The other buildings wait for the ${nameOf('hall')}.` : '';
   const missing = ({ why }) => (why.missing.wood ?? 0) + (why.missing.stone ?? 0);
   const { id, why } = short.reduce((a, b) => (missing(b) < missing(a) ? b : a));
   return `Next: ${nameOf(id)}, level ${kingdom.levels[id] + 1}. ${whyWords(why)}`;
@@ -52,7 +53,11 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, onHire, say }) {
     say(`The work on the ${nameOf(chosen)} has started.`);
   };
 
-  $('kingdom-hire').onclick = () => { if (onHire()) tell(HIRED, true); };
+  $('kingdom-hire').onclick = () => {
+    if (!onHire()) return;
+    $('kingdom-title').focus({ preventScroll: true }); // the button goes away and cannot keep the focus
+    tell(HIRED, true);
+  };
 
   // One little helmet for each place: green is free, yellow is at work, and an empty one can still be hired.
   function showWorkers(game) {

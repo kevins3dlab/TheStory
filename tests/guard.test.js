@@ -135,6 +135,20 @@ test('several workers: honest upgrades at once pass, but not for free, too fast,
   assert.match(after((game) => { game.kingdom.workers = 2; game.gold += 5e6; }), /gold/, 'a worker costs something');
 });
 
+test('an upgrade started with the shorter times of version 27, just before the update, passes once', () => {
+  const before = sanitise({ ...best(20), gold: 5e6 }, T0);
+  for (const id of WORKING) before.kingdom.levels[id] = 4;
+  Object.assign(before.kingdom.levels, { hall: 5, store: 5 });
+  Object.assign(before.kingdom.stock, { wood: 15000, stone: 15000 });
+  const game = newGame(structuredClone(before));
+  assert.ok(startUpgrade(game, 'yard', T0));
+  game.kingdom.works[0].until = T0 + 3 * 3600_000; // it was 3 hours, now it is 10
+  const problem = (version, now = T0 + 60_000) => judge(before, sanitise(progressOf(game), now, version), null, T0, now, version).problem;
+  assert.deepEqual([problem(27), problem(28)], [null, 'built too fast']);
+  runKingdom(game.kingdom, 0, T0 + 3 * 3600_000);
+  assert.deepEqual([problem(27, T0 + 3 * 3600_000), problem(27)], [null, 'built too fast'], 'also when it is ready, but not before');
+});
+
 test('made up progress is refused', () => {
   assert.equal(problemOf(() => {}), null);
   const cheats = {
@@ -249,10 +263,10 @@ test('the first save after bonus lines came: other lines on the same old gear ar
   for (let id = 1; id < 20; id++) {
     const [file, page] = [[old(id), old(id + 20)], [old(id + 20), old(id)]].map((two) => sanitise(save(...two), now, 26));
     if (judge(file, page, null, T0, now).problem) differs++;
-    assert.equal(judge(file, page, null, T0, now, true).problem, null, `hat ${id}`);
+    assert.equal(judge(file, page, null, T0, now, 26).problem, null, `hat ${id}`);
     const better = structuredClone(page);
     better.bag[0].tier = 8;
-    assert.ok(judge(file, better, null, T0, now, true).problem, 'a better hat still counts');
+    assert.ok(judge(file, better, null, T0, now, 26).problem, 'a better hat still counts');
   }
   assert.ok(differs > 0, 'this did happen');
 });

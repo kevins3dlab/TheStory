@@ -382,6 +382,7 @@ test('workers: the page says how many are free, hires one, and shows two upgrade
   play(0);
   part('kingdom-hire').onclick();
   play(0);
+  assert.match(text('news'), /^A second worker has moved in/);
   assert.deepEqual([game.kingdom.workers, game.gold, text('free'), part('kingdom-hire').hidden], [2, 975_000, '2 of 2 workers are free.', true]);
   page.open(game);
   part('kingdom-upgrade').onclick();
@@ -392,6 +393,24 @@ test('workers: the page says how many are free, hires one, and shows two upgrade
   play(0);
   assert.equal(text('free'), 'Both workers are busy.');
   assert.equal(WORKING.filter((id) => part(`kingdom-sign-${id}`).className === 'busy' && !part(`kingdom-sign-${id}`).hidden).length, 2);
+});
+
+test('with one worker free, the page only says everything is done when it is', (t) => {
+  const { game, play, text } = setup(t);
+  const all = (level) => { for (const id of WORKING) game.kingdom.levels[id] = level; };
+  Object.assign(game.kingdom, { workers: 2, works: [{ id: 'hall', until: 1e12 + 60_000 }] });
+  all(3);
+  play(0);
+  assert.match(text('next'), /away\. The other buildings wait for the Lantern Hall\.$/);
+  all(5);
+  Object.assign(game.kingdom.levels, { yard: 4 });
+  game.kingdom.works = [{ id: 'yard', until: 1e12 + 60_000 }];
+  play(0);
+  assert.match(text('next'), /away\.$/);
+  all(5);
+  game.kingdom.works = [];
+  play(0);
+  assert.equal(text('next'), 'Every building has its highest level.');
 });
 
 test('dragging: the land goes along with the finger, and a chosen building can be dragged to its new place', (t) => {

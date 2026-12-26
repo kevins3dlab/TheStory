@@ -117,12 +117,14 @@ function cleanKingdom(saved, now, items) {
     out.stock[good] = whole(saved.stock?.[good], 0, storeHolds(out), 0);
     out.camps[good] = whole(saved.camps?.[good], 0, campHolds(out, good), 0);
   }
-  out.workers = whole(saved.workers, 1, WORKERS.filter(({ hall }) => hall <= out.levels.hall).length, 1);
   const works = Array.isArray(saved.works) ? saved.works : [saved.work]; // up to version 27 there was one at most
   for (const one of works) {
     const work = cleanWork(one, out, now);
-    if (work && out.works.length < out.workers && !out.works.some(({ id }) => id === work.id)) out.works.push(work);
+    if (work && !out.works.some(({ id }) => id === work.id)) out.works.push(work);
   }
+  const most = WORKERS.filter(({ hall }) => hall <= out.levels.hall).length;
+  out.workers = whole(saved.workers, 1, most, Math.min(most, Math.max(1, out.works.length))); // if the number cannot be read, those who are at work are there
+  out.works.length = Math.min(out.works.length, out.workers);
   out.layout = mendLayout(saved.layout, wallsAllowed(Number.isInteger(levels.hall) ? out.levels : { hall: buildingOf('hall').levels.length })); // a lost level must not cost walls
   return out;
 }

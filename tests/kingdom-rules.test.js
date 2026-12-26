@@ -147,6 +147,9 @@ test('a save from before the workers keeps its upgrade, and odd numbers of worke
   assert.deepEqual([kept.workers, kept.works, 'work' in kept], [1, [{ id: 'store', until: NOW + 9000 }], false]);
   assert.deepEqual(clean({ ...old, work: null }).works, []);
   assert.deepEqual([99, 0, -1, 2.9, 'x', null].map((n) => clean(at({ hall: 5 }, { workers: n })).workers), [2, 1, 1, 2, 1, 1]);
+  const yard = { id: 'yard', until: NOW }, store = { id: 'store', until: NOW };
+  assert.deepEqual(clean(at({ hall: 5 }, { works: [null, yard] })).works, [yard], 'a paid upgrade is not lost behind a broken one');
+  assert.deepEqual(clean(at({ hall: 5 }, { workers: 'x', works: [yard, store] })).workers, 2, 'two are at work, so there are two');
   assert.deepEqual([1, 2, 3, 4, 5].map((hall) => clean(at({ hall }, { workers: 3 })).workers), [1, 1, 2, 2, 2]);
   const many = ['store', 'store', 'yard', 'lumber'].map((id) => ({ id, until: NOW }));
   assert.deepEqual(clean(at({ hall: 5 }, { workers: 3, works: many })).works.map(({ id }) => id), ['store', 'yard'], 'no building twice, and never more than there are workers');

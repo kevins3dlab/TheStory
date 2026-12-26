@@ -149,7 +149,7 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
         throw new PlayerError('conflict', 'This save was changed from another tab or browser.');
       }
       const next = envelope(save.name, save.revision, { tab, seq }, save.movedFrom, progress);
-      const { budget, problem } = judge(save.progress, next.progress, save.budget, Date.parse(save.savedAt), now(), was < 27);
+      const { budget, problem } = judge(save.progress, next.progress, save.budget, Date.parse(save.savedAt), now(), was);
       if (problem && fair) {
         console.error(`Game server: a save of ${id} (${save.name}) cannot be true: ${problem}. It was put aside.`);
         const aside = join(dir, id, 'save.refused.json'); // the last five, the newest one last

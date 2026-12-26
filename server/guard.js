@@ -9,7 +9,7 @@ import { mostExp } from '../src/rules/chest.js';
 import { goldFor, tierAt } from '../src/rules/gear.js';
 import { GOODS, WORKING, buildingOf } from '../src/rules/kingdom.js';
 import { expNeeded } from '../src/rules/levels.js';
-import { sanitise } from '../src/save.js';
+import { SAVE_VERSION, sanitise } from '../src/save.js';
 
 // exp and gold: in the most that one monster gives on the furthest open stage. goods: in what the camps and the bundles give, see below.
 export const RATES = { exp: 0.15, gold: 0.13, stages: 1 / 22, finds: 0.2, legends: 12 / 3600, wins: 1 / 20, lanterns: 1 / 8, goods: 1 };
@@ -34,7 +34,8 @@ export function cleanBudget(raw) {
 
 // What was built, who was hired, and what it cost. Gives back { cost, problem }. needed: seconds of work for each building. One after the
 // other for each, and all together no more than the workers can do.
-function building(before, after, seconds, now) {
+// quick: how long an upgrade takes at least, as a part of its time now.
+function building(before, after, seconds, now, quick) {
   const cost = { wood: 0, stone: 0, gold: 0 };
   const pay = (level) => { for (const what of Object.keys(cost)) cost[what] += level[what]; };
   const [was, is] = [before.kingdom, after.kingdom];
@@ -47,7 +48,7 @@ function building(before, after, seconds, now) {
     for (let level = was.levels[id] + 1; level <= is.levels[id]; level++) {
       if (went && level === was.levels[id] + 1) needed += Math.max(0, went.until - (now - seconds * 1000)) / 1000; // it was going on, and is paid
       else {
-        needed += levelOf(id, level).seconds;
+        needed += levelOf(id, level).seconds * quick;
         pay(levelOf(id, level));
       }
     }
@@ -56,7 +57,7 @@ function building(before, after, seconds, now) {
     if (work && !goesOn) {
       const next = levelOf(id, is.levels[id] + 1);
       pay(next);
-      needed += Math.max(0, next.seconds - Math.max(0, work.until - now) / 1000);
+      needed += Math.max(0, next.seconds * quick - Math.max(0, work.until - now) / 1000);
     }
     if (needed > seconds + CLOCK) problem ??= 'built too fast';
     all += needed;
@@ -111,9 +112,11 @@ function raiding(before, after, seconds) {
 
 // was and after: progress that sanitise made. budget: from the save before, or null. since: when that was saved, now: the time, in milliseconds.
 // Gives back { budget, problem }. problem: null, or a few words for the owner about what cannot be true.
-// older: the save before is from before bonus lines (version 27). Then the page may have given an item other lines than the server did, because an
+// version: of the save before. Before 28 upgrades took less time, some only 0.3 of what they take now, and one of those may have been started
+// just before the update. Before 27 there were no bonus lines. Then the page may have given an item other lines than the server did, because an
 // old piece of armor takes the family of whoever wears it. So only what it was already counts.
-export function judge(was, after, budget, since, now, older = false) {
+export function judge(was, after, budget, since, now, version = SAVE_VERSION) {
+  const older = version < 27;
   const sign = ({ id, type, tier, rank, ...lines }) => JSON.stringify(older ? [id, type, tier, rank] : [id, type, tier, rank, lines]);
   // Somebody who started fresh has less than before. Then everything counts from the beginning.
   // Then their items have the same numbers as other ones before.
@@ -140,7 +143,7 @@ export function judge(was, after, budget, since, now, older = false) {
   const top = Math.max(...heroes.map(([cls]) => after.heroes[cls]?.level ?? 1));
   if (Object.entries(after.heroes).some(([cls, hero]) => !before.heroes[cls] && hero.level > top)) problems.push('a new hero is too strong');
 
-  const built = building(before, after, seconds, now);
+  const built = building(before, after, seconds, now, version < 28 ? 0.3 : 1);
   if (built.problem) problems.push(built.problem);
   const raids = raiding(before, after, seconds);
   if (raids.problem) problems.push(raids.problem);
