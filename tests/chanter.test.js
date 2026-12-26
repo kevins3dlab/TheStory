@@ -18,6 +18,7 @@ import { noStagger } from '../src/rules/stagger.js';
 import { SLOTS, freshHero, skillsOf, unlockSkills } from '../src/rules/team.js';
 import { noTricks } from '../src/rules/tricks.js';
 import { SAVE_VERSION, sanitise } from '../src/save.js';
+import { plain as bare } from './plain.js';
 import { TABS } from '../src/ui/hero-page.js';
 import { squadOf } from './siege-measure.js';
 import { seeded } from './simulate.js';
@@ -355,7 +356,7 @@ test('an older save keeps everything and gets the Chanter once if it is past 2-7
   const game = newGame(sanitise(copy(raw), NaN, 25));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'chanter' }]);
   const after = progressOf(game);
-  assert.deepEqual([after.lineup, after.bag, after.gold, after.heroes.chanter.level], [raw.lineup, raw.bag, 5, 29]);
+  assert.deepEqual([after.lineup, bare(after.bag), after.gold, after.heroes.chanter.level], [raw.lineup, raw.bag, 5, 29]);
   for (const cls of Object.keys(others)) assert.deepEqual([after.heroes[cls].level, after.heroes[cls].equipped], [30, others[cls].equipped]);
   assert.deepEqual(copy(progressOf(newGame(sanitise(copy(after))))), copy(after), 'and reads back the same');
   assert.ok(!('chant' in after || 'verse' in after), 'nothing of the song is saved');
