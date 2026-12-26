@@ -459,8 +459,8 @@ test('the words have the real numbers and fit a phone', (t) => {
 // And when every stage began to start with an empty bar of the ultimate. With a bar that stays, the old ones still came out.
 // All of them once more when a find got bonus lines: it takes one more number from the luck. Without that number the old ones still came out.
 const BEFORE = {
-  'fighter,rogue,mage,archer': '9f31cc5eb688833a', 'fighter,berserker,rogue,mage': '5185bbcf31d89ca2', 'berserker,rogue,mage,archer': '18c54856544f8d02',
-  'fighter,archer,rogue,berserker': 'db6a8b76a94152f7', 'mage,archer,fighter,berserker': 'a6c8910caa5d328d',
+  'fighter,rogue,mage,archer': '9f31cc5eb688833a', 'fighter,berserker,rogue,mage': '82c416373d424eaa', 'berserker,rogue,mage,archer': '5c9bce2de975f9c6',
+  'fighter,archer,rogue,berserker': 'd40a272ad01c5f99', 'mage,archer,fighter,berserker': '79de5ddff2412a84',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {

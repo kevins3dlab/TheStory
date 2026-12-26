@@ -83,7 +83,8 @@ test('a deeper wound of the rogue stays, and gets its time again', () => {
 test('bleeding monsters feed him more, also past the usual limit', () => {
   const healed = (bleeding, power) => {
     const { game, hero, monsters: [m] } = alone('berserker');
-    hero.hp = maxHp(hero) * 0.5;
+    hero.hp = maxHp(hero) * (power ? 0.5 : 0.95); // a hit in a rage without gear gives too much already
+    if (!power) hero.gear = {};
     hero.gear.weapon = power ? { type: 'axe', tier: 8, rank: 'legendary' } : null;
     if (bleeding) openWound(m, 1e-3);
     const before = hero.hp;
