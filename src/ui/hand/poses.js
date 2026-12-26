@@ -5,10 +5,11 @@ import * as berserker from './berserker.js';
 import * as witch from './witch.js';
 import * as hunter from './hunter.js';
 import * as monk from './monk.js';
+import * as chanter from './chanter.js';
 import { figure, STANCE } from './body.js';
 import { pen, R } from './pen.js';
 
-const LATER = { berserker, witch, hunter, monk }; // the heroes who join later. Each has a file with both looks
+const LATER = { berserker, witch, hunter, monk, chanter }; // the heroes who join later. Each has a file with both looks
 const wearing = (look, starters) => ({ ...starters, ...Object.fromEntries(Object.entries(LATER).map(([cls, looks]) => [cls, looks[look]])) });
 export const SETS = { simple: wearing('simple', simpleStarters), lantern: wearing('lantern', lanternStarters) };
 // Drawings that only some heroes have, the same in every outfit.
@@ -29,6 +30,7 @@ export const POSES = [...Object.keys(STANCE).filter((pose) => !SPECIAL.includes(
 const BLOW = ['ready', 'strike', 'hold', 'hold'], SLAM = ['ready', 'slam', 'slam', 'slam'], AIM = ['ready', 'strike', 'strike', 'hold'], TOSS = ['cast', 'fling', 'fling', 'fling'];
 export const MOVES = {
   monk: monk.MOVES,
+  chanter: chanter.MOVES,
   fighter: { heavySwing: BLOW, wideSweep: BLOW, shieldBump: ['ready', 'bash', 'bash', 'bash'], shieldThrow: ['ready', 'fling', 'fling', 'fling'], lanternBanner: SLAM, groundShaker: SLAM },
   rogue: { quickCuts: BLOW, weakSpot: BLOW, bladeSpin: ['ready', 'strike', 'hold', 'ready'], fanOfKnives: BLOW, flurry: ['strike', 'hold', 'strike', 'hold'], tradePlaces: BLOW, lightsOut: BLOW },
   berserker: { bigChop: BLOW, wildSwing: BLOW, bloodFeast: BLOW, bloodOath: BLOW, recklessBlow: SLAM, leap: ['ready', 'cast', 'cast', 'slam'], redStorm: ['ready', 'strike', 'hold', 'strike'] },
