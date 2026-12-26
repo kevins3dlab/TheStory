@@ -34,7 +34,7 @@ import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, MORE_HP, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { addRings, breaksShell, cannotWalk, crack, daze, fadeEffects, follow, forceOf, freeze, getsThrough, hex, hold, iceTakes, isPinned, isToppled, makeFrog, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter, slowDown, standsFirm, topple } from './effects.js';
-import { joinedOf, putInBag, rollDrop } from './gear.js';
+import { joinedOf, putInBag, rollDrop, squadOf } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { helperActs, makeRoom, newHelper, refit } from './helpers.js';
 import { copyKingdom, takeBundle } from './kingdom.js';
@@ -1653,7 +1653,7 @@ function clearDefeated(game) {
 
 // The item goes in the bag. Nobody puts it on by themselves. With a full bag it stays on the road.
 function dropFrom(game, monster) {
-  const drop = rollDrop(game.stage, monster.boss, game.random, joinedOf(game));
+  const drop = rollDrop(game.stage, monster.boss, game.random, joinedOf(game), squadOf(game));
   if (drop) emit(game, { type: 'drop', item: drop, left: !putInBag(game, drop), x: monster.x });
 }
 

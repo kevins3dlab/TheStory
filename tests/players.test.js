@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cleanName, createPlayers } from '../server/players.js';
 import { SAVE_VERSION } from '../src/save.js';
+import { newGame, progressOf } from '../src/rules/combat.js';
 import { freshProgress } from '../src/rules/team.js';
 
 const base = await fs.mkdtemp(join(tmpdir(), 'story-players-'));
@@ -219,4 +220,20 @@ for (const version of [1, 2, 3, 4, 5, 6, 7, 8]) test(`version ${version} saves a
   await fs.writeFile(main(ann.id), '{oops');
   const back = await players.load(ann.id);
   assert.deepEqual([back.recovered, back.version, back.progress.gold], [true, SAVE_VERSION, 10]);
+});
+
+test('a save from when heroes joined later is read, the new heroes are kept, and a page from before cannot throw them away', async () => {
+  const { players, main } = setup();
+  const ann = await players.create('Ann');
+  await fs.writeFile(main(ann.id), JSON.stringify({ version: 21, name: 'Ann', revision: ann.revision, savedAt: ann.savedAt, writer: null, progress: { ...progress(20, 9), cleared: 8 } }));
+  const loaded = await players.load(ann.id);
+  assert.deepEqual([loaded.recovered, loaded.progress.gold, loaded.progress.cleared], [false, 20, 8]);
+  const joined = progressOf(newGame(loaded.progress));
+  assert.ok(joined.heroes.witch);
+  const { revision } = await players.write(ann.id, { ...put(loaded.revision, 0), progress: joined });
+  const kept = async () => progressOf(newGame((await players.load(ann.id)).progress));
+  assert.deepEqual(await kept(), joined);
+  const { witch, ...others } = joined.heroes;
+  await assert.rejects(players.write(ann.id, { ...put(revision, 0, 2), version: 21, progress: { ...joined, heroes: others } }), code('version'));
+  assert.deepEqual((await kept()).heroes.witch, witch);
 });

@@ -224,8 +224,8 @@ test('joining is said in the fight window and in the news line, and heroes on th
   const { part } = fakePage(t);
   part('gauge').children = [];
   const hud = createHud({ onRepeat() {}, onSkillMode() {}, onTap() {}, onChest() {} });
-  const game = newGame(sanitise({ cleared: 10, stage: 11 }));
-  hud.update(game, [{ type: 'stageclear', stage: 10, time: null }, ...takeEvents(game)]);
+  const game = newGame(sanitise({ cleared: 5, stage: 6 }));
+  hud.update(game, [{ type: 'stageclear', stage: 5, time: null }, ...takeEvents(game)]);
   assert.equal(part('news').textContent, 'The Witch joined. Open Heroes to bring them into the squad.');
   assert.equal(changeLineup(game, ['rogue', 'witch', 'mage', 'archer']), true);
   hud.update(game, takeEvents(game));
@@ -277,9 +277,9 @@ const cards = (part) => [...(part('squad').innerHTML + part('bench').innerHTML).
 const picked = (part) => [...part('lineup').innerHTML.matchAll(/value="(\w+)" selected/g)].map(([, cls]) => cls);
 
 test('the Heroes page: a dark shape first, and then a card, without rebuilding the drop-downs', (t) => {
-  const { part, page, game } = heroPages(t, { cleared: 19, stage: 20 });
+  const { part, page, game } = heroPages(t, { cleared: 12, stage: 13 });
   assert.deepEqual(cards(part), ['card archer', 'card mage', 'card rogue', 'card fighter', 'card witch', 'card hunter', 'shape berserker', 'shape monk']);
-  assert.match(part('bench').innerHTML, /Clear 2-10 to meet the Berserker/);
+  assert.match(part('bench').innerHTML, /Clear 2-3 to meet the Berserker/);
   assert.doesNotMatch(part('bench').innerHTML, /to meet the Rogue/);
   assert.ok(part('lineup').innerHTML.includes('rogue') && !part('lineup').innerHTML.includes('berserker'));
   const before = part('lineup').innerHTML = 'open by the player';
@@ -299,7 +299,7 @@ test('the Heroes page: a dark shape first, and then a card, without rebuilding t
 });
 
 test('the page of a hero: bringing somebody in, and starting over while a hero is open who has to be earned again', (t) => {
-  const { part, open, press, game, use, backs } = heroPages(t, { cleared: 20, stage: 21 });
+  const { part, open, press, game, use, backs } = heroPages(t, { cleared: 13, stage: 14 });
   open('rogue');
   assert.match(part('hero-about').textContent, /strong hit by itself, Quick Cuts: two fast cuts\. Dodges 30% of all hits\. 25% of hits are critical/);
   open('witch');

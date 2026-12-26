@@ -11,14 +11,15 @@ import { CLASSES } from '../data/classes.js';
 import { BUILDINGS, LAND } from '../data/kingdom.js';
 import { HALL_POWER, HEROES, LEVELS, SHOOTS, SIEGE, SIEGE_ULTIMATES, TOUGH, WARRIORS } from '../data/siege.js';
 import { heroStats } from './levels.js';
-import { canReach, farFrom, moveTo, nextStep } from './siege-path.js';
+import { canReach, farFrom, isClear, moveTo, nextStep, ownPlace } from './siege-path.js';
 import { bringPet, castSkill, castUltimate, siegeSkill, siegeSkillsOf, ultimateAt } from './siege-skills.js';
 
 const { step: STEP } = SIEGE;
 const NEARLY = 1e-9; // adding up many small steps is never exact
 const MAX_EVENTS = 600;
-const SPOTS = [[0, 0], [0.7, 0.2], [-0.7, 0.2], [0.35, -0.65], [-0.35, -0.65]]; // where each one of a group stands around the tap
-const HERO_SPOTS = [[0.5, 0.5], [0.5, -0.5], [-0.5, 0.5], [-0.5, -0.5]]; // to the middle of the land and to the side
+const SPOTS = [[0, 0], [1, 0.3], [-1, 0.3], [0.5, -0.9], [-0.5, -0.9]]; // where each one of a group stands around the tap
+const HERO_SPOTS = [[0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]; // to the middle of the land and to the side
+const SETTLE = 1.2; // seconds
 const PARTS = [0.66, 0.33]; // a building cracks when its HP pass these
 
 const emit = (siege, event) => {
@@ -327,12 +328,19 @@ function runUnit(siege, unit) {
   if (!target || target.fallen) {
     target = chooseTarget(siege, unit);
     unit.target = target?.id ?? null;
+    unit.spot = target ? ownPlace(siege, unit, target) : null;
+    unit.settle = SETTLE;
   }
   unit.hits = null;
   unit.act = 'idle';
   if (!target) return;
-  if (farFrom(target, unit.x, unit.y) <= unit.range) return attack(siege, unit, target);
-  const { x, y, wall } = nextStep(siege, unit, target);
+  const { spot } = unit;
+  const straight = !!spot && unit.settle > 0 && isClear(siege, unit, spot.x, spot.y);
+  if (farFrom(target, unit.x, unit.y) <= unit.range) {
+    unit.settle -= STEP; // in reach: a few more steps to the own place, but never for long
+    if (!straight || (spot.x - unit.x) ** 2 + (spot.y - unit.y) ** 2 < 0.1) { unit.settle = 0; return attack(siege, unit, target); }
+  }
+  const { x, y, wall } = straight ? spot : nextStep(siege, unit, target);
   if (wall && farFrom(wall, unit.x, unit.y) <= unit.range) return attack(siege, unit, wall);
   const [dx, dy] = [x - unit.x, y - unit.y];
   const far = Math.sqrt(dx * dx + dy * dy);
@@ -354,7 +362,7 @@ function spread(siege) {
       let far = Math.sqrt(dx * dx + dy * dy);
       if (far >= SIEGE.apart) continue;
       if (far < 0.01) [dx, dy, far] = [i % 2 ? 1 : -1, j % 3 ? 1 : -1, 1.5]; // in the same place
-      const push = ((SIEGE.apart - Math.min(far, SIEGE.apart)) * 0.15 + 0.005) / far;
+      const push = ((SIEGE.apart - Math.min(far, SIEGE.apart)) * 0.22 + 0.005) / far;
       moveTo(siege, a, a.x - dx * push, a.y - dy * push);
       moveTo(siege, b, b.x + dx * push, b.y + dy * push);
     }

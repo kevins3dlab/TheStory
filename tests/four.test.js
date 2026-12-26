@@ -17,8 +17,8 @@ const heroes = (levels) => Object.fromEntries(Object.entries(levels).map(([cls, 
   unlockSkills(hero, 1);
   return [cls, hero];
 }));
-// A save from version 15, with a squad of three.
-const old = (lineup, levels, more = {}) => ({ ...freshProgress(), stage: 24, cleared: 23, lineup, heroes: heroes(levels), ...more });
+// A save from version 15, with a squad of three. Before the stage of the monk, who did not exist yet.
+const old = (lineup, levels, more = {}) => ({ ...freshProgress(), stage: CLASSES.monk.unlock, cleared: CLASSES.monk.unlock - 1, lineup, heroes: heroes(levels), ...more });
 const EVEN = { fighter: 20, mage: 20, archer: 20, rogue: 20, witch: 20, hunter: 20, berserker: 20 };
 
 test('the squad has four places, and a new game fills them in the planned order', () => {

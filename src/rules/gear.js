@@ -1,6 +1,6 @@
 // Gear rules: what drops, who may wear it, and what happens in the bag.
 // An item is { id, type, tier, rank }. A "state" here only needs heroes, bench, bag, nextItem, gold and kingdom, so a running game fits.
-import { DROP_CHANCE, GEAR, GEAR_SLOTS, RANKS, STAGES_PER_TIER, TIERS } from '../data/gear.js';
+import { BENCH_WEAPON, DROP_CHANCE, GEAR, GEAR_SLOTS, RANKS, STAGES_PER_TIER, TIERS } from '../data/gear.js';
 import { STARTING_LINEUP } from '../data/classes.js';
 import { everyone } from './everyone.js';
 import { bagSize } from './kingdom.js';
@@ -26,23 +26,28 @@ export const gearBonus = (gear) =>
 
 export const tierAt = (stage) => Math.min(TIERS.length, 1 + Math.floor((stage - 1) / STAGES_PER_TIER));
 
-function pick(table, key, random, names = Object.keys(table)) {
+function pick(table, key, random) {
+  const names = Object.keys(table);
   let left = random() * names.reduce((sum, name) => sum + table[name][key], 0);
   return names.find((name) => (left -= table[name][key]) < 0) ?? names[0];
 }
 
-// What a beaten monster leaves behind, or null. joined: the classes that are here. Weapons for anybody else never drop.
-export function rollDrop(stage, boss, random, joined = STARTING_LINEUP) {
+// joined: the classes that are here. Weapons for anybody else never drop. squad: those who fight. Weapons for the others drop less often.
+function pickType(random, joined, squad) {
+  const types = Object.entries(GEAR).filter(([, { cls }]) => !cls || joined.includes(cls));
+  return pick(Object.fromEntries(types.map(([type, { cls, weight }]) => [type, { weight: !cls || squad.includes(cls) ? weight : weight * BENCH_WEAPON }])), 'weight', random);
+}
+
+// What a beaten monster leaves behind, or null. joined and squad: see pickType.
+export function rollDrop(stage, boss, random, joined = STARTING_LINEUP, squad = joined) {
   if (!boss && random() >= DROP_CHANCE) return null;
-  const types = Object.keys(GEAR).filter((type) => !GEAR[type].cls || joined.includes(GEAR[type].cls));
-  return { type: pick(GEAR, 'weight', random, types), tier: tierAt(stage), rank: pick(RANKS, boss ? 'bossOdds' : 'odds', random) };
+  return { type: pickType(random, joined, squad), tier: tierAt(stage), rank: pick(RANKS, boss ? 'bossOdds' : 'odds', random) };
 }
 
 // The item of a boss raid. odds: a weight for each rank that is possible.
-export function rollPrize(tier, odds, random, joined) {
-  const types = Object.keys(GEAR).filter((type) => !GEAR[type].cls || joined.includes(GEAR[type].cls));
+export function rollPrize(tier, odds, random, joined, squad = joined) {
   const ranks = Object.fromEntries(Object.entries(odds).map(([rank, weight]) => [rank, { weight }]));
-  return { type: pick(GEAR, 'weight', random, types), tier, rank: pick(ranks, 'weight', random) };
+  return { type: pickType(random, joined, squad), tier, rank: pick(ranks, 'weight', random) };
 }
 
 // ---------- the bag. Worn items are not in it ----------
@@ -58,6 +63,7 @@ export function putInBag(state, drop) {
 }
 
 export const joinedOf = (state) => everyone(state).map((h) => h.cls);
+export const squadOf = (state) => state.heroes.map((h) => h.cls);
 const heroOf = (state, cls) => everyone(state).find((h) => h.cls === cls); // undefined for somebody who has not joined
 
 // The item worn before takes the free place in the bag, so this also works with a full bag.

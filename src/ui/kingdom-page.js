@@ -1,7 +1,10 @@
 // The Kingdom page: looking around, choosing and moving buildings, and building walls. The numbers and upgrades beside it: kingdom-panel.js.
 // Where things are in the picture: kingdom-view.js. How it is painted: kingdom-paint.js.
 import { BUILDINGS, GROUPS, LAND } from '../data/kingdom.js';
+import { CAMPS, SIEGE_OPENS } from '../data/siege.js';
 import { WORKING, buildWalls, buildingOf, hasWall, inTheWay, isFree, keepOnLand, lineOf, move, moveWalls, readyToUpgrade, rowOf, startLayout, takeWalls, wallsAllowed, workOf } from '../rules/kingdom.js';
+import { isCampOpen } from '../rules/siege-progress.js';
+import { stageName } from '../rules/stages.js';
 import { createKingdomPanel } from './kingdom-panel.js';
 import { createPainter, drawLabels } from './kingdom-paint.js';
 import { SIGN, heightOf, middleOf, panned, placeLabels, startHalf, tallNow, thingUnder, toLand, toScreen, viewOf, zoomed } from './kingdom-view.js';
@@ -23,8 +26,9 @@ const same = ([a, b], [x, y]) => a === x && b === y;
 const pieces = (n) => `${n} ${n === 1 ? 'piece' : 'pieces'}`;
 
 // now(): the clock of the server. What the player does goes to the game through the others: onLayout(layout) keeps the places,
-// onCollect and onUpgrade are explained in kingdom-panel.js, and onRaid(id, level) starts a boss raid.
-export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid }) {
+// onCollect and onUpgrade are explained in kingdom-panel.js, onRaid(id, level) starts a boss raid,
+// and onSiege() opens the raids on camps.
+export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid, onSiege, isSiegeWaiting = () => false }) {
   const root = $('kingdom-page');
   const canvas = $('kingdom-view');
   const painter = createPainter(canvas, () => { drawn = ''; });
@@ -55,6 +59,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
   const say = (words) => setText($('kingdom-say'), words);
   const panel = createKingdomPanel({ now, onCollect, onUpgrade, say });
   const raids = createRaidPanel({ onStart: onRaid });
+  $('kingdom-siege').onclick = onSiege;
   const layoutNow = () => game.kingdom.layout;
   const most = () => wallsAllowed(game.kingdom.levels);
   const wallsLeft = () => Math.max(0, most() - layoutNow().walls.length);
@@ -488,6 +493,9 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid 
     if (root.hidden) return;
     panel.show(game, chosen);
     raids.show(game, chosen, !!mode);
+    const open = isCampOpen(game, CAMPS[0].id);
+    if ($('kingdom-siege').disabled === open) $('kingdom-siege').disabled = !open;
+    setText($('kingdom-siege'), !open ? `Raid a camp: opens after stage ${stageName(SIEGE_OPENS.stage)}` : isSiegeWaiting() ? 'Back to the raid' : 'Raid a camp');
     for (const e of events) if (e.type === 'built') { panel.tell(builtWords(e)); setText($('kingdom-walls'), `Walls: ${wallsLeft()} left`); }
     const width = canvas.clientWidth, height = heightOf(width, window.innerHeight);
     if (!width) return;

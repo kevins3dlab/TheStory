@@ -76,10 +76,30 @@ function waysTo(siege, target, reach) {
 
 export const canReach = (siege, unit, target) => waysTo(siege, target, unit.range).far[cellOf(unit.x, unit.y)] < FAR;
 
-function isClear(siege, unit, x, y) {
+export function isClear(siege, unit, x, y) {
   const steps = Math.ceil(Math.max(Math.abs(x - unit.x), Math.abs(y - unit.y)) / 0.2);
   for (let i = 1; i <= steps; i++) if (isBlocked(siege, unit.x + ((x - unit.x) * i) / steps, unit.y + ((y - unit.y) * i) / steps)) return false;
   return true;
+}
+
+// A place of its own around the target for each fighter, the closest one that nobody else has chosen. So an army stands around a building
+// and not on one heap. Shooters stay back as far as they can.
+export function ownPlace(siege, unit, target) {
+  const others = siege.units.filter((one) => one !== unit && !one.down && one.spot).map((one) => one.spot);
+  const { size = 1 } = target;
+  const [reach, close] = [unit.range - 0.15, unit.range > 2 ? unit.range - 1.3 : 0.25];
+  let [best, least] = [null, Infinity];
+  for (let y = target.y - Math.ceil(unit.range) + 0.25; y < target.y + size + unit.range; y += 0.5) {
+    for (let x = target.x - Math.ceil(unit.range) + 0.25; x < target.x + size + unit.range; x += 0.5) {
+      const far = farFrom(target, x, y);
+      if (far > reach || far < close || isBlocked(siege, x, y)) continue;
+      let cost = Math.sqrt((x - unit.x) ** 2 + (y - unit.y) ** 2);
+      if (cost >= least) continue;
+      for (const at of others) if ((at.x - x) ** 2 + (at.y - y) ** 2 < SIEGE.room ** 2) cost += 4;
+      if (cost < least) [best, least] = [{ x, y }, cost];
+    }
+  }
+  return best;
 }
 
 // Where to go now: { x, y }, and wall if that piece of wall is in the way and has to fall first.

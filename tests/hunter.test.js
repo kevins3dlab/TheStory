@@ -71,8 +71,8 @@ function shoot(game, hero, seconds = 0.6) {
 
 // ---------- joining ----------
 
-test('clearing 2-5 brings the hunter once: one level under the weakest, in Rare gear of that area, with a crossbow', () => {
-  const game = newGame(sanitise({ stage: 15, cleared: 14, fight: 9, heroes: heroes({ fighter: 18, mage: 16, archer: 17, rogue: 17, witch: 15 }) }), seeded(1));
+test('clearing 1-10 brings the hunter once: one level under the weakest, in Rare gear of that area, with a crossbow', () => {
+  const game = newGame(sanitise({ stage: 10, cleared: 9, fight: 9, heroes: heroes({ fighter: 18, mage: 16, archer: 17, rogue: 17, witch: 15 }) }), seeded(1));
   const win = () => {
     spawnFight(game);
     game.waves = [];
@@ -84,22 +84,22 @@ test('clearing 2-5 brings the hunter once: one level under the weakest, in Rare 
   assert.deepEqual(win(), ['hunter']);
   const hunter = game.bench.find((h) => h.cls === 'hunter');
   assert.deepEqual([hunter.level, hunter.equipped], [15, ['frostTrap', 'powderFlask', 'getThemBurr', null]]);
-  assert.deepEqual(Object.values(hunter.gear).map((i) => [i.type, i.tier, i.rank]), ['crossbow', 'gloves', 'hat', 'shoes'].map((type) => [type, 4, 'rare']));
-  enterStage(game, 15);
+  assert.deepEqual(Object.values(hunter.gear).map((i) => [i.type, i.tier, i.rank]), ['crossbow', 'gloves', 'hat', 'shoes'].map((type) => [type, 3, 'rare']));
+  enterStage(game, 10);
   game.fight = 9;
   assert.deepEqual(win(), []);
   assert.deepEqual(Object.keys(CLASSES).slice(-4), ['witch', 'hunter', 'berserker', 'monk'], 'in every list in the order they join');
 });
 
-test('an old save past 2-5 gets the hunter right away, once. Before 2-5 the hunter is taken out, and the gear goes to the bag', () => {
-  assert.equal(SAVE_VERSION, 21, 'an older page would throw the hunter away');
-  const old = { stage: 18, cleared: 17, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13, witch: 13 }) };
+test('an old save past 1-10 gets the hunter right away, once. Before 1-10 the hunter is taken out, and the gear goes to the bag', () => {
+  assert.equal(SAVE_VERSION, 23, 'an older page would throw the hunter away');
+  const old = { stage: 12, cleared: 11, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13, witch: 13 }) };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'hunter' }]);
   assert.deepEqual(takeEvents(newGame(sanitise(copy(progressOf(game))))), []);
   const all = heroes({ fighter: 9, mage: 8, archer: 7, hunter: 30 });
   all.hunter.gear = { ...noGear(), weapon: { id: 5, type: 'crossbow', tier: 8, rank: 'rare' } };
-  const clean = sanitise({ stage: 15, cleared: 14, lineup: ['hunter', 'mage', 'archer', 'fighter'], heroes: all });
+  const clean = sanitise({ stage: 10, cleared: 9, lineup: ['hunter', 'mage', 'archer', 'fighter'], heroes: all });
   assert.deepEqual([clean.heroes.hunter, clean.lineup, clean.bag.map((i) => i.type)], [undefined, ['fighter', 'rogue', 'mage', 'archer'], ['crossbow']]);
 });
 
@@ -484,8 +484,8 @@ test('the words have the real numbers and fit a phone', (t) => {
   assert.match(words, new RegExp(`Hunting Together.*${part(BURR.hp)} of the hunter's HP and ${part(BURR.atk)}.*${pack.time} seconds.*${part(pack.more)} more damage.*${BURR.back} seconds.*Always on`, 's'));
   const { part: el } = fakePage(t);
   const page = createHeroesPage({});
-  page.update(newGame(sanitise({ stage: 12, cleared: 11 })));
-  assert.match(el('bench').innerHTML, /Clear 2-5 to meet the Hunter/);
+  page.update(newGame(sanitise({ stage: 7, cleared: 6 })));
+  assert.match(el('bench').innerHTML, /Clear 1-10 to meet the Hunter/);
 });
 
 // ---------- ice and a bell that rings ----------

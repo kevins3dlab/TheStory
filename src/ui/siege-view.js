@@ -18,13 +18,13 @@ import { panned, toLand, toScreen, viewOf, zoomed } from './kingdom-view.js';
 import { CRIT, label, number } from './letters.js';
 import { drawFallen, drawHelper, drawHero, drawShot, drawWarrior, glow, tidyPictures } from './sprites.js';
 
-const HERO = 0.034, WARRIOR = 0.029; // their size, for each dot of half a place
+const HERO = 0.034, WARRIOR = 0.026; // their size, for each dot of half a place
 const EFFECT = 0.026; // the same for the effects, which were drawn for the stages
 const SWING = 0.42, CAST = 0.6, FLASH = 0.16; // seconds
 const MOST_EFFECTS = 60, MOST_NUMBERS = 26;
 const RING = { fighter: '#ffc93a', rogue: '#ff6a9a', mage: '#b48cff', archer: '#8ae05a', berserker: '#7cc4ff', witch: '#c8f050', hunter: '#8fe0ff', monk: '#5af0d0' };
 
-export const startHalf = (width) => Math.min(26, Math.max(9, width / 42));
+export const startHalf = (width) => Math.min(30, Math.max(9.5, width / 40));
 export const layoutOf = (siege) => {
   const { x, y } = siege.buildings.find((one) => one.kind === 'hall');
   return { hall: { x, y }, things: siege.buildings.map((one) => ({ id: one.kind === 'hall' ? 'hall' : one.id, x: one.x, y: one.y, size: one.size })), walls: siege.walls.map((one) => [one.x, one.y]) };

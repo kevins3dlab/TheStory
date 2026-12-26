@@ -431,7 +431,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 }
 /* A computer: the scene gets as much height as is left over. */
 @media (min-width: 900px) and (min-height: 501px) {
-  #fight { width: min(100% - 24px, max(560px, (100vh - 299px) * 2.53)); max-width: 1100px; margin: 12px auto; border: 2px solid var(--amber); border-radius: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  #fight { width: min(100% - 24px, max(560px, (100vh - 299px) * 2.53)); max-width: 1900px; margin: 12px auto; border: 2px solid var(--amber); border-radius: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   #fight > :not(#news, .foot) { grid-column: 1 / -1; }
   #news { order: 1; }
   .foot { order: 2; }
@@ -571,3 +571,87 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 @media (max-width: 370px) { .counts canvas { width: 20px; height: 20px; border-width: 1px; } .counts { gap: 6px 5px; } }
 @media (min-width: 900px), (min-width: 560px) and (max-height: 500px) { #nav { background: linear-gradient(90deg, var(--wood) 0 72%, #854b38 72% calc(100% - 5px), var(--wood-light) calc(100% - 5px) calc(100% - 2px), var(--ink) calc(100% - 2px)); } #nav [aria-current] { box-shadow: inset 4px 0 #ffc64e; } }
 @media (min-width: 560px) and (max-height: 500px) { #plates { background: none; } #gauge { gap: 2px; min-width: 0; } #gauge li { border-width: 1px; } #gauge li.boss { padding: 0 5px; font-size: .7rem; } #stage { font-size: 1.1rem; } .plate { border-bottom-color: var(--ink); } }
+
+/* Raids on camps: the choice before, the fight from above, and what it brought. */
+#kingdom-siege { grid-column: 1 / -1; justify-self: start; }
+#siege-page { max-width: 1500px; }
+#siege-before { display: grid; gap: 12px; max-width: 46rem; margin: auto; }
+#siege-before[hidden], #siege-fight[hidden] { display: none; }
+#siege-back { justify-self: start; padding: 6px 12px; background: none; }
+#siege-camps, #siege-heroes, #siege-squad { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#siege-camps button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; width: 100%; padding: 10px 14px; text-align: left; font-weight: normal; }
+#siege-camps strong { font-size: 1.1rem; }
+#siege-camps small { grid-column: 1 / -1; font-size: .9rem; }
+#siege-camps button[aria-pressed="true"] { outline: 3px solid var(--amber); outline-offset: 1px; }
+#siege-heroes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
+#siege-heroes small { color: var(--soft); font-size: .9rem; }
+.siege-choose { display: flex; flex-wrap: wrap; gap: 5px; }
+.siege-choose button { width: 46px; height: 46px; min-height: 0; padding: 2px; opacity: .72; }
+.siege-choose button[aria-pressed="true"] { opacity: 1; outline: 3px solid var(--amber); }
+.siege-choose canvas { display: block; width: 100%; height: 100%; border-radius: 6px; }
+.lanterns { display: inline-flex; gap: 1px; vertical-align: middle; }
+.lanterns svg { width: 24px; height: 24px; }
+.lanterns path { fill: #6b7590; stroke: #1c1430; stroke-width: 1.4; stroke-linejoin: round; }
+.lanterns .glass { fill: #414c66; }
+.lanterns .lit { filter: drop-shadow(0 0 4px #ffc64e); }
+.lanterns .lit .top { fill: #a0522a; }
+.lanterns .lit .glass { fill: #ffd75a; }
+#siege-fight { --below: 310px; display: grid; gap: 8px; }
+#siege-top { display: flex; align-items: center; gap: 6px 16px; font-variant-numeric: tabular-nums; }
+#siege-name { flex: 1; min-width: 0; margin: 0; font-size: 1.15rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#siege-name:focus { outline: none; }
+#siege-share { display: inline-block; min-width: 3ch; text-align: right; }
+#siege-time { display: inline-block; min-width: 4ch; text-align: right; color: var(--amber); font-size: 1.15rem; }
+#siege-scene { position: relative; height: clamp(230px, calc(100vh - var(--below)), 860px); height: clamp(230px, calc(100dvh - var(--below)), 860px); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 0 0 4px var(--wood), 0 0 0 6px var(--ink); margin: 6px; overflow: hidden; background: #5fa552; }
+#siege-view { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#siege-view:focus-visible { outline: 3px solid var(--amber); outline-offset: -3px; }
+#siege-zoom { position: absolute; right: 8px; bottom: 8px; display: grid; gap: 6px; }
+#siege-zoom button { width: 44px; height: 44px; padding: 0; }
+#siege-zoom svg { display: block; width: 24px; height: 24px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+#siege-result { position: absolute; top: 50%; left: 50%; width: min(100% - 16px, 24rem); max-height: calc(100% - 12px); overflow: auto; transform: translate(-50%, -50%); padding: 14px 16px; border: 3px solid var(--ink); border-radius: 14px; background: rgba(29, 40, 58, .96); text-align: center; }
+#siege-result[hidden] { display: none; }
+#siege-result strong { color: var(--amber); font-size: 1.15rem; }
+#siege-result .lanterns svg { width: 46px; height: 46px; }
+#siege-result p { margin: 6px 0; }
+#siege-result div { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 10px; }
+#siege-say { height: 1.45em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--soft); }
+#siege-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#siege-groups button { padding: 5px 6px; line-height: 1.2; }
+#siege-groups small { display: block; font-size: .82rem; font-weight: normal; }
+#siege-groups button[aria-pressed="true"] { outline: 3px solid var(--amber); outline-offset: 1px; }
+#siege-squad { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#siege-squad li { display: grid; grid-template-columns: repeat(2, minmax(0, 52px)); justify-content: center; gap: 4px; padding: 5px 4px; border-radius: 9px; background: var(--deep); }
+#siege-squad strong { grid-column: 1 / -1; overflow: hidden; font-size: .85rem; line-height: 1.2; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+#siege-squad .meter { grid-column: 1 / -1; height: 7px; margin: 0 0 2px; }
+#siege-squad .away, #siege-squad .down { opacity: .5; }
+#siege-squad button { position: relative; height: 46px; min-height: 0; padding: 0; overflow: hidden; border-radius: 8px; touch-action: manipulation; }
+#siege-squad canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+#siege-squad button i { position: absolute; inset: 0; pointer-events: none; }
+.siege-skill i { background: conic-gradient(from 0turn, rgba(10,16,24,.78) calc(var(--left, 0) * 1turn), transparent 0); }
+.siege-ult i { background: rgba(10,16,24,.74); transform: scaleY(calc(1 - var(--full, 0))); transform-origin: top; }
+#siege-squad .siege-ult.ready { border-color: #ffe08a; box-shadow: 0 0 10px 2px var(--amber); }
+#siege-foot { display: flex; gap: 8px; }
+#siege-foot button { flex: 0 1 11rem; }
+/* Room at the side: everything to press stands in one row below the picture. */
+@media (min-width: 900px) and (min-height: 501px) {
+  #siege-fight { --below: 236px; grid-template-columns: minmax(16rem, 1fr) minmax(22rem, 1.6fr) auto; align-items: center; }
+  #siege-top, #siege-scene, #siege-say { grid-column: 1 / -1; }
+  #siege-foot { flex-direction: column; }
+  #siege-foot button { flex: none; width: 9.5rem; }
+}
+/* A phone on its side: the picture on the left. */
+@media (min-width: 560px) and (max-height: 500px) {
+  #siege-fight { grid-template: auto auto auto auto 1fr / minmax(0, 1fr) 15.5rem; gap: 4px 8px; }
+  #siege-scene { grid-row: 2 / 6; height: calc(100vh - 64px); min-height: 200px; margin: 4px; }
+  #siege-top { grid-column: 1 / -1; }
+  #siege-say { grid-column: 2; height: 2.6em; white-space: normal; font-size: .85rem; line-height: 1.3; }
+  #siege-groups { grid-column: 2; gap: 4px; }
+  #siege-groups button { font-size: .85rem; padding: 3px; }
+  #siege-squad { grid-column: 2; gap: 3px; }
+  #siege-squad strong { font-size: .72rem; }
+  #siege-squad button { height: 36px; }
+  #siege-foot { grid-column: 2; align-self: start; }
+  #siege-foot button { flex: 1; min-width: 0; padding: 4px; font-size: .85rem; }
+  #siege-page { padding-block: 6px; }
+}
+@media (max-width: 559px) { #siege-page { padding-inline: 8px; } #siege-top { gap: 4px 10px; } #siege-fight { --below: 386px; } .siege-choose button { width: 44px; height: 44px; } }

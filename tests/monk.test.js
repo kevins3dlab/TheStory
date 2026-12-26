@@ -308,8 +308,8 @@ test('Storm of Fists: 12 blows shared by those there and one for all at the end.
 
 // ---------- joining, gear and saves ----------
 
-test('clearing 3-5 brings the monk once, one level under the weakest, with knuckles, and the line-up stays', () => {
-  const game = newGame(sanitise({ stage: 25, cleared: 24, fight: 9, heroes: everybody(24) }), seeded(1));
+test('clearing 2-5 brings the monk once, one level under the weakest, with knuckles, and the line-up stays', () => {
+  const game = newGame(sanitise({ stage: 15, cleared: 14, fight: 9, heroes: everybody(24) }), seeded(1));
   takeEvents(game);
   const lineup = game.heroes.map((h) => h.cls);
   spawnFight(game);
@@ -320,12 +320,12 @@ test('clearing 3-5 brings the monk once, one level under the weakest, with knuck
   assert.deepEqual(of(takeEvents(game), 'join').map((e) => e.hero), ['monk']);
   const monk = game.bench.find((h) => h.cls === 'monk');
   assert.deepEqual([monk.level, monk.equipped], [23, ['risingFist', 'lowSweep', 'flyingKick', 'echoFist']]);
-  assert.deepEqual(Object.values(monk.gear).map((i) => [i.type, i.tier, i.rank]), ['fists', 'gloves', 'hat', 'shoes'].map((type) => [type, 7, 'rare']));
+  assert.deepEqual(Object.values(monk.gear).map((i) => [i.type, i.tier, i.rank]), ['fists', 'gloves', 'hat', 'shoes'].map((type) => [type, 4, 'rare']));
   assert.deepEqual(game.heroes.map((h) => h.cls), lineup);
 });
 
-test('a save from before the monk keeps everything and gets the monk once if it is past 3-5. Before that the monk is taken out', () => {
-  assert.equal(SAVE_VERSION, 21, 'an older page would throw the monk away');
+test('a save from before the monk keeps everything and gets the monk once if it is past 2-5. Before that the monk is taken out', () => {
+  assert.equal(SAVE_VERSION, 23, 'an older page would throw the monk away');
   const { monk, ...others } = everybody(30);
   const raw = { stage: 28, cleared: 27, gold: 5, lineup: ['berserker', 'witch', 'hunter', 'mage'], heroes: others, bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 40 };
   const clean = sanitise(copy(raw), NaN, 20);
@@ -336,7 +336,7 @@ test('a save from before the monk keeps everything and gets the monk once if it 
   for (const cls of Object.keys(others)) assert.deepEqual([after.heroes[cls].level, after.heroes[cls].equipped], [30, others[cls].equipped]);
   assert.deepEqual(copy(progressOf(newGame(sanitise(copy(after))))), copy(after), 'and reads back the same');
   assert.deepEqual(takeEvents(newGame(sanitise(copy(after)))), []);
-  const early = sanitise({ stage: 25, cleared: 24, heroes: { ...others, monk: { ...monk, gear: { weapon: { id: 5, type: 'fists', tier: 8, rank: 'rare' } } } } });
+  const early = sanitise({ stage: 15, cleared: 14, heroes: { ...others, monk: { ...monk, gear: { weapon: { id: 5, type: 'fists', tier: 8, rank: 'rare' } } } } });
   assert.deepEqual([early.heroes.monk, early.bag.map((i) => i.type)], [undefined, ['fists']]);
 });
 

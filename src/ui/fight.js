@@ -23,6 +23,7 @@ import { CRIT, label as paintLabel, number as paintNumber } from './letters.js';
 import { drawEmber, drawEmberFront, forgetEmber } from './hand/ember.js';
 import { drawForest, drawForestFront, forgetForest } from './hand/forest.js';
 import { drawMeadow, drawMeadowFront, forgetMeadow } from './hand/meadow.js';
+import { listed } from './kingdom-words.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
 import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, drawTwin, forgetPictures, glow, tidyPictures } from './sprites.js';
 
@@ -30,6 +31,7 @@ const HEIGHT = 300; // world units from top to bottom
 const GROUND = 246;
 const MIN_WIDTH = 460; // narrow phones still see this much
 const MAX_WIDTH = 760;
+const MOST_DOTS = 2400; // across the picture. On a very large, very sharp screen more would only cost speed
 const SWING_TIME = { usual: 0.32, rogue: 0.24, berserker: 0.5 }; // short enough to end before the next attack, also with the best gloves
 export const swingTime = (id) => SWING_TIME[id] ?? SWING_TIME.usual;
 const FLASH_TIME = 0.16;
@@ -102,7 +104,7 @@ export function createFightView(canvas) {
     if (!cssWidth) return;
     width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, cssWidth));
     const scale = cssWidth / width;
-    const dots = Math.min(3, window.devicePixelRatio || 1); // sharp on high-DPI screens
+    const dots = Math.min(3, window.devicePixelRatio || 1, Math.max(1, MOST_DOTS / cssWidth)); // sharp on high-DPI screens
     canvas.style.height = `${HEIGHT * scale}px`;
     const w = Math.round(cssWidth * dots);
     const h = Math.round(HEIGHT * scale * dots);
@@ -419,9 +421,10 @@ export function createFightView(canvas) {
   function draw(game, events, dt) {
     time += dt;
     for (const e of events) onEvent(game, e);
-    // Two can join at once, from an old save. They share the words.
+    // Several can join at once, from an old save. They share the words, and more than two names go in the small line, or they would not fit a phone.
     const joined = events.filter((e) => e.type === 'join').map((e) => CLASSES[e.hero].name);
-    if (joined.length) say(joined.length > 1 ? `${joined.join(' and ')} join!` : `The ${joined[0]} joins!`, 'Waiting on the bench', 2.6);
+    if (joined.length > 2) say(`${joined.length} new heroes join!`, listed(joined), 4);
+    else if (joined.length) say(joined.length > 1 ? `${joined.join(' and ')} join!` : `The ${joined[0]} joins!`, 'Waiting on the bench', 2.6);
     for (const key in motion) {
       motion[key].swing = Math.max(0, motion[key].swing - dt / swingTime(key));
       motion[key].flash = Math.max(0, motion[key].flash - dt / FLASH_TIME);

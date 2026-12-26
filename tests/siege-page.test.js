@@ -1,0 +1,77 @@
+// The page of the raids on camps: its words, starting, putting groups down, pausing and paying once.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fakePage } from './fake-page.js';
+import { CAMPS, SIEGE_OPENS } from '../src/data/siege.js';
+import { newGame } from '../src/rules/combat.js';
+import { paySiege, startSiege } from '../src/rules/siege-reward.js';
+import { mayDeploy } from '../src/rules/siege.js';
+import { clockWords, endWords, giftWords, gotWords, groupWords, hurdleWords } from '../src/ui/siege-words.js';
+
+test('the clock and the words of a siege', () => {
+  assert.deepEqual([180, 59.2, 9, 0].map(clockWords), ['3:00', '1:00', '0:09', '0:00']);
+  assert.equal(groupWords('slinger', { militia: 0, slinger: 1, heroes: 0 }), 'Slingers go in. 1 group left.');
+  assert.equal(groupWords('heroes', { militia: 0, slinger: 0, heroes: 0 }), 'The squad goes in. Everybody is in the fight.');
+  for (const why of ['all', 'nobody', 'time', 'left']) assert.ok(endWords({ why, lanterns: 1 }));
+  assert.match(gotWords({ lanterns: 2, fresh: 2, wood: 80, stone: 80, gold: 600, waits: 0, left: 0 }, 'The Toll Bend'), /^2 new lanterns: \+80 wood, 80 stone and 600 gold\. The Toll Bend is open now!$/);
+  assert.match(gotWords({ lanterns: 0, fresh: 0, wood: 0, stone: 0, gold: 0, waits: 0, left: 0 }), /No lantern yet/);
+  assert.match(gotWords({ lanterns: 3, fresh: 0, wood: 0, stone: 0, gold: 0, waits: 0, left: 0 }), /No reward this time/);
+});
+
+test('a closed camp says what opens it, an open one what it gives', () => {
+  const game = newGame();
+  game.cleared = SIEGE_OPENS.stage - 1;
+  assert.match(hurdleWords(game, CAMPS[1].id), /^Opens after stage 1-5\.$/);
+  game.cleared = SIEGE_OPENS.stage;
+  assert.ok(hurdleWords(game, CAMPS[1].id).includes(CAMPS[0].name));
+  assert.match(giftWords(game, CAMPS[0].id), /^Each new lantern brings/);
+  game.kingdom.sieges.best[CAMPS[0].id] = 3;
+  assert.match(giftWords(game, CAMPS[0].id), /You have all three lanterns.*this hour/);
+});
+
+test('start, put down, pause, give up: paid exactly once', async (t) => {
+  const { part } = fakePage(t);
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const { createSiegePage } = await import('../src/ui/siege-page.js');
+  const game = newGame();
+  game.cleared = SIEGE_OPENS.stage;
+  let paid = 0, siege = null;
+  const page = createSiegePage({
+    onStart: (camp, skills) => (siege = startSiege(game, camp, skills)),
+    onPay: (one) => { paid += 1; return paySiege(game, one); },
+    onBack() {},
+  });
+  part('siege-page').hidden = false;
+  page.open(game);
+  assert.equal(page.isFighting(), false);
+  assert.equal(part('siege-start').disabled, false);
+  part('siege-start').onclick();
+  assert.ok(siege, 'the fight begins');
+  assert.deepEqual([page.isFighting(), part('siege-before').hidden, part('siege-fight').hidden], [true, true, false]);
+
+  page.update(game, [], 1);
+  assert.equal(siege.time, 0, 'the clock waits for the first group');
+  const cv = part('siege-view');
+  const press = (key) => cv.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key }));
+  press('ArrowDown');
+  assert.ok(mayDeploy(siege, 21.5, 21.5));
+  press('Enter');
+  assert.equal(siege.waiting.militia, 3);
+  page.update(game, [], 1);
+  assert.ok(siege.time > 0.9);
+
+  part('siege-page').hidden = true; // another page
+  const { time } = siege;
+  page.update(game, [], 1);
+  assert.deepEqual([siege.time, page.isFighting(), page.isWaiting()], [time, false, true]);
+  part('siege-page').hidden = false;
+
+  part('siege-leave').onclick();
+  for (let i = 0; i < 5; i++) page.update(game, [], 0.1);
+  assert.equal(siege.over.why, 'left');
+  assert.equal(paid, 1);
+  assert.equal(part('siege-result').hidden, false);
+  part('siege-done').onclick();
+  assert.deepEqual([page.isWaiting(), part('siege-before').hidden], [false, false]);
+  page.reset();
+});

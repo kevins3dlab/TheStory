@@ -3,6 +3,7 @@ import { newGame, changeLineup, enterStage, leaveRaid, progressOf, startRaid, ta
 import { callChest, chestPercent } from './rules/chest.js';
 import { everyone } from './rules/heroes.js';
 import { collect, startUpgrade } from './rules/kingdom.js';
+import { paySiege, startSiege } from './rules/siege-reward.js';
 import { stageName } from './rules/stages.js';
 import { equip, setManual, unequip } from './rules/team.js';
 import { createGearActions } from './gear-actions.js';
@@ -18,6 +19,7 @@ import { createLanding, setUpForm } from './ui/landing.js';
 import { createMapPage } from './ui/map-page.js';
 import { createNav } from './ui/nav.js';
 import { createPages } from './ui/pages.js';
+import { createSiegePage } from './ui/siege-page.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTOSAVE = 3000;
@@ -73,11 +75,18 @@ const kingdomPage = createKingdomPage({
   onLayout(layout) { game.kingdom.layout = layout; save(); },
   onCollect() { const what = collect(game.kingdom); save(); return what; },
   onUpgrade(id) { const started = startUpgrade(game, id, saves.now()); save(); return started; },
+  onSiege: () => pages.open('kingdom', 'siege'),
+  isSiegeWaiting: () => siegePage.isWaiting(),
   onRaid(id, level) {
     if (!game || !startRaid(game, id, level)) return;
     save();
     pages.close();
   },
+});
+const siegePage = createSiegePage({
+  onStart: (camp, skills) => game && startSiege(game, camp, skills),
+  onPay(siege) { const paid = game && paySiege(game, siege); save(); return paid; },
+  onBack: () => pages.back(),
 });
 const heroesPage = createHeroesPage({ onLineup, onHero: (cls) => pages.open('heroes', cls) });
 const heroPage = createHeroPage({
@@ -94,6 +103,7 @@ const pages = createPages({
   isHero: (cls) => !!game && !!heroOf(cls),
   onShow(name, step) {
     if (!game) return;
+    if (name === 'siege') siegePage.open(game); else siegePage.close();
     if (name === 'fight') view.reset();
     if (name === 'heroes') heroesPage.update(game);
     if (name === 'hero') heroPage.open(step, game);
@@ -117,7 +127,7 @@ $('notice-ok').onclick = () => { $('notice').hidden = true; };
 function frame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
-  const events = playFrame(game, dt, { now: saves.now(), open: pages.now(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage] });
+  const events = playFrame(game, dt, { now: saves.now(), open: pages.now(), away: siegePage.isFighting(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage, siegePage] });
   nextFrame = requestAnimationFrame(frame);
   if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join', 'built', 'raidwin', 'raiditem'].includes(e.type))) save();
 }
@@ -136,6 +146,7 @@ function startScreen() {
   nav.reset();
   bagPage.open(); // item numbers may start again, so forget the old rows
   kingdomPage.reset();
+  siegePage.reset();
 }
 
 function showGame() {

@@ -102,6 +102,27 @@ Everything else keeps its place in the list below.
    - This replaces the plain "endless tower" in 19 and 21: the Gauntlet is the endless one, the tower has an end every month.
    - Best after gear worth hunting for (6), so there are rewards that people want.
 
+23. **A download version for PC, phone and tablet** (owner, 2026-12-25). For later, when the game has settled. The same game and the same account everywhere.
+   - First small step: let the browser install the page as an app, with its own icon and no address bar. It works on all three and needs no store.
+   - After that a real program for PC and an app for phones, built around the same code. Needs a server that does not depend on one PC at home.
+   - The fight already grows with the window on a PC (2026-12-25), so a large screen shows large heroes.
+
+24. **Eight skills get more out of them** (owner said yes, 2026-12-25). The other skills stay as they are. Each gets a new animation. One class at a time, measured before and after:
+   - Rogue: Blade Spin keeps spinning through the group for 3 seconds. Flurry: every critical cut adds one more cut. Lights Out: if it beats the monster, it can be used again right away (needs a limit, so it never goes on forever).
+   - Archer: Arrow Rain keeps falling and follows the marked monster. Moon Arrow flies through everybody and comes back.
+   - Berserker: Wild Swing hits 3 or more, and he swings back.
+   - Fighter: Second Wind is stronger the more monsters are around him.
+   - Mage: Lantern Circle leaves a lantern over each friend that catches one deadly hit.
+   - Each also has to be worth it against a single boss.
+   - **Rules for every skill of a future hero** (owner, 2026-12-25): it starts, feeds or sets off a chain, or changes what you want to do next. Damage or healing alone is not enough. It can be seen clearly in the fight. It works on one boss too. It fits the class, and it goes together with at least one other hero.
+25. **Raid items** (owner, 2026-12-25): a row of things to throw into a raid on the kingdom map, next to the groups and the skills. Bit by bit, with our own names and look. First ideas:
+   - A healing lantern: put it down, and everybody in its light is healed.
+   - A war horn: everybody near it is faster and hits harder for a while.
+   - A frost flask: the towers it hits stop shooting for a few seconds.
+   - A powder keg: breaks walls.
+   - A smoke jar: towers do not see who is inside.
+   - A limited number for each raid, chosen before it starts. A building in the kingdom could make and improve them. Later also for raiding friends, so they have to be counted by the server.
+
 ## Why effects, gear and dungeons matter
 Leveling is the only way forward today, and that gets boring (owner, 2026-12-24). A player should always have several things to build on: hero level, passives, better gear, gear levels, the right bonus lines, and the materials for them.
 

@@ -33,23 +33,23 @@ export const CLASSES = {
     strong: { id: 'quickCuts', name: 'Quick Cuts', cd: 4, power: 0.9, hits: 2, about: 'two fast cuts' },
   },
   witch: {
-    name: 'Witch', about: 'Calls toadlings to stand in front, and poisons whole groups.', unlock: 10,
+    name: 'Witch', about: 'Calls toadlings to stand in front, and poisons whole groups.', unlock: 5,
     hp: 93, hpUp: 10, atk: 9, atkUp: 1.9, range: 185, attackEvery: 1.2, shot: 'spore',
     strong: { id: 'thornSpit', name: 'Thorn Spit', cd: 5, power: 2, speed: 560, about: 'one sharp shot' },
   },
   hunter: {
-    name: 'Hunter', about: 'Shoots slowly and hard, with traps and a badger that fights along.', unlock: 15, pet: 'badger',
+    name: 'Hunter', about: 'Shoots slowly and hard, with traps and a badger that fights along.', unlock: 10, pet: 'badger',
     hp: 104, hpUp: 11, atk: 10.5, atkUp: 2.05, range: 170, attackEvery: 1.5, shot: 'bolt',
     strong: { id: 'heavyBolt', name: 'Heavy Bolt', cd: 5, power: 2, push: 40, about: 'one heavy bolt that pushes a normal monster back' },
   },
   berserker: {
-    name: 'Berserker', about: 'Slow and heavy. Most dangerous when badly hurt.', unlock: 20,
+    name: 'Berserker', about: 'Slow and heavy. Most dangerous when badly hurt.', unlock: 13,
     hp: 118, hpUp: 12, stand: { time: 3, every: 30, heal: 0.15 }, atk: 12, atkUp: 2.3, range: 60, attackEvery: 1.15, luck: { rage: 0.8, drain: 0.05, drainRage: 0.2, healPerSecond: 0.035 },
     strong: { id: 'bigChop', name: 'Big Chop', cd: 5, power: 2.4, about: 'one very heavy hit' },
   },
   monk: {
-    name: 'Monk', about: 'Fast fists and kicks that knock monsters off their feet.', unlock: 25,
-    hp: 120, hpUp: 12.9, atk: 10, atkUp: 2.2, range: 60, attackEvery: 0.7,
+    name: 'Monk', about: 'Fast fists and kicks that knock monsters off their feet.', unlock: 15,
+    hp: 120, hpUp: 12.9, atk: 11, atkUp: 2.42, range: 60, attackEvery: 0.7,
     strong: { id: 'beadStrike', name: 'Bead Strike', cd: 4, power: 1.8, rings: 1, about: 'a hard blow that adds a ring' },
   },
 };

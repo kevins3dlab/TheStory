@@ -2,10 +2,11 @@
 // Distances are places of the land, as in kingdom.js.
 
 // time: seconds from the first group to the end. step: seconds of one step of the rules. group: warriors in one group.
+// room: how far the places that fighters choose around a building are from each other.
 // free: groups go down at least this far from every building and wall. apart: how much room a fighter takes.
 // reach: how far a close-up blow goes. through: breaking a piece of wall counts as walking this many places, so nobody walks much further around.
 // place: this many world units of the stages are one place, for the range and radius of skills.
-export const SIEGE = { time: 180, step: 1 / 20, group: 5, free: 2, apart: 0.45, reach: 0.9, through: 8, place: 45 };
+export const SIEGE = { time: 180, step: 1 / 20, group: 5, free: 2, apart: 0.8, room: 1.1, reach: 0.9, through: 8, place: 45 };
 
 // The warriors. hp, atk: at level 1 of the Lantern Hall. every: seconds between two hits. range: in places. speed: places a second.
 export const WARRIORS = {

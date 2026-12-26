@@ -12,7 +12,7 @@ import { createHud } from '../src/ui/hud.js';
 import { createNav } from '../src/ui/nav.js';
 import { PAGES, createPages } from '../src/ui/pages.js';
 
-const SECTIONS = ['fight', 'hero', ...PAGES];
+const SECTIONS = ['fight', 'hero', 'siege', ...PAGES];
 
 function setup(t, { entries = [null], at = entries.length - 1, heroes = ['fighter', 'mage'] } = {}) {
   const { part } = fakePage(t);
@@ -258,4 +258,14 @@ test('from hero to hero: focus and scrolling stay, and one step back is the list
   assert.deepEqual([screen(), focus(), window.scrollY, history()], ['hero', 'switch-fighter', 200, ['', 'heroes', 'heroes/fighter']]);
   back();
   assert.deepEqual([screen(), focus()], ['heroes', 'card-mage']);
+});
+
+test('the raids on camps are a page on top of the kingdom, and only then the stage waits', (t) => {
+  const { pages, press, screen, part, back } = setup(t);
+  pages.start();
+  press('open-kingdom', 'kingdom');
+  press('kingdom-siege', 'kingdom', 'siege');
+  assert.deepEqual([screen(), pages.now(), part('strip').hidden], ['siege', 'siege', true]);
+  back();
+  assert.deepEqual([screen(), part('strip').hidden], ['kingdom', false]);
 });

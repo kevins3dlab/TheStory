@@ -1,10 +1,11 @@
 // Opens and closes the pages that cover the fight, and keeps the browser's back button in step with them. No game rules in here.
-// A place is a list of steps: [] is the fight, ['bag'] is a page, and ['heroes', 'mage'] is the page of one hero on top of the list.
+// A place is a list of steps: [] is the fight, ['bag'] is a page, ['heroes', 'mage'] is the page of one hero on top of the list,
+// and ['kingdom', 'siege'] are the raids on camps on top of the kingdom.
 // Every step is one entry in the browser's history, so going back closes one page at a time.
 const $ = (id) => document.getElementById(id);
 
 export const PAGES = ['heroes', 'bag', 'map', 'kingdom', 'more'];
-export const nameOf = (place) => (place.length > 1 ? 'hero' : place[0] ?? 'fight');
+export const nameOf = (place) => (place.length > 1 ? (place[0] === 'kingdom' ? 'siege' : 'hero') : place[0] ?? 'fight');
 const same = (a, b) => a.join() === b.join();
 
 // isHero(cls): whether this hero is here. onShow(name, step): called when a page is about to be seen, with the last step of the place.
@@ -21,6 +22,7 @@ export function createPages({ isHero, onShow = () => {} }) {
   // Only places that exist. An entry from an older visit may name anything.
   const check = (steps) => {
     if (!Array.isArray(steps) || !PAGES.includes(steps[0])) return [];
+    if (steps[0] === 'kingdom' && steps[1] === 'siege') return ['kingdom', 'siege'];
     return steps[0] === 'heroes' && typeof steps[1] === 'string' && isHero(steps[1]) ? ['heroes', steps[1]] : [steps[0]];
   };
   const inHistory = () => (Array.isArray(history.state?.place) ? history.state.place : []);
@@ -49,8 +51,8 @@ export function createPages({ isHero, onShow = () => {} }) {
     }
     place = next;
     const name = nameOf(place);
-    for (const each of ['fight', 'hero', ...PAGES]) $(`${each}-page`).hidden = each !== name;
-    $('strip').hidden = name === 'fight';
+    for (const each of ['fight', 'hero', 'siege', ...PAGES]) $(`${each}-page`).hidden = each !== name;
+    $('strip').hidden = name === 'fight' || name === 'siege'; // a siege has a squad of its own on the screen
     for (const each of ['fight', ...PAGES]) {
       if ((place[0] ?? 'fight') === each) $(`open-${each}`).setAttribute('aria-current', 'page');
       else $(`open-${each}`).removeAttribute('aria-current');
