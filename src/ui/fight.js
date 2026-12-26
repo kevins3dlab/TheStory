@@ -20,6 +20,7 @@ import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, pa
 import { arrowBurst, FIELDS, paintOath, paintStuck } from './hand/skills-26.js';
 import { drawAmbush, drawStore, PAIRS } from './hand/pairs.js';
 import { paintBadLuck, paintBodyguard, paintCareful, paintDeepen, paintFlow, paintLastNote, paintSpree } from './hand/moments.js';
+import { litOf } from './hand/kindled.js';
 import { drawKindLight, echoes, ULTS } from './hand/ultimates.js';
 import { placeFor } from './number-places.js';
 import { CRIT, critical, label as paintLabel, number as paintNumber } from './letters.js';
@@ -826,7 +827,7 @@ export function createFightView(canvas) {
       ctx.rotate(-0.16 * slip);
     }
     if (!place) castGlow(pose);
-    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : hero.storm ? 0.4 : cast, flash: flash * 0.6, look, calm: lessMotion.matches, skill: place ? '' : pose.skill, hits: pose.hits, move: place?.move ?? (flight ? 'fly' : hero.counterFor > 0 && !(swing > 0 || cast > 0) ? 'shield' : undefined) });
+    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : hero.storm ? 0.4 : cast, flash: flash * 0.6, look, lit: litOf(hero), calm: lessMotion.matches, skill: place ? '' : pose.skill, hits: pose.hits, move: place?.move ?? (flight ? 'fly' : hero.counterFor > 0 && !(swing > 0 || cast > 0) ? 'shield' : undefined) });
     if (hero.ambush) drawAmbush(ctx, lessMotion.matches ? 0 : time);
     ctx.restore();
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });

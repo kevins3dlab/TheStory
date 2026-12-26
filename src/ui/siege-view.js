@@ -11,6 +11,7 @@ import { isOutside } from '../rules/siege-path.js';
 import { drawPart, partOf, visualOf } from './effects.js';
 import { blob, burst, flame, hoop, out, pick, puff } from './hand/brushes.js';
 import { DUST, FIRE, paintCracks, paintFlag, paintItem, paintRuin, SMOKE } from './hand/camp.js';
+import { litOf } from './hand/kindled.js';
 import { drawBuilding, tallOf } from './hand/town.js';
 import { U } from './hand/town-kit.js';
 import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse, paintVoice } from './hand/skills-chanter.js';
@@ -312,7 +313,7 @@ export function createSiegeView(canvas) {
       const look = lookAt(cleared).id;
       if (unit.down) { ctx.globalAlpha = 0.75; drawFallen(ctx, unit.cls, at.since, 0, look); ctx.globalAlpha = 1; return; }
       if (unit.cls) {
-        drawHero(ctx, unit.cls, { ...d, look, cast: m.big > 0 ? 0.5 : m.cast, skill: m.skill, hits: m.hits, calm: calm() });
+        drawHero(ctx, unit.cls, { ...d, look, cast: m.big > 0 ? 0.5 : m.cast, skill: m.skill, hits: m.hits, calm: calm(), lit: litOf(camp.squad.find((one) => one.cls === unit.cls)) });
         if (unit.guard) { ctx.scale(0.8, 0.8); const { id } = unit.guard; if (id && partOf(id, 'aura')) drawPart(ctx, id, 'aura', { t: 0, time: calm() ? 0 : time }); else hoop(ctx, 0, -32, 34, 40, 4, ['#1a4c8a', '#4aa0e8', '#a8dcff', '#d8f2ff', '#ffffff']); }
       } else if (unit.owner) drawHelper(ctx, unit.kind, d);
       else drawWarrior(ctx, unit.kind, d);
