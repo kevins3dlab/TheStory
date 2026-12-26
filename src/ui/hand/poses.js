@@ -39,9 +39,10 @@ export const TRAILS = { fighter: ['#a24a12', '#ffb03c', '#ffe58a', '#ffffff'], r
 export const trailAt = (cls, swing) => { const p = 1 - swing; return !(cls in TRAILS) || !swing || p < 0.1 || p > 0.42 ? 0 : p < 0.27 ? 1 : 2; };
 export function paintTrail(ctx, cls, part) {
   const p = pen(ctx), [line, base, light, white] = TRAILS[cls];
-  if (cls === 'monk') { // a staff goes straight ahead
-    if (part === 1) p.cel('M30 -30 L64 -26 L58 -22 L98 -13 L58 -6 L64 -2 L34 -2 L48 -9 L26 -13 L46 -20 Z', [line, base, base, light, white], { w: 0.9, sh: 'M24 -12 L98 -12 L60 4 H28 Z' });
-    p.fill('M44 -17 L90 -13 L44 -11 L52 -14 Z', white);
+  if (cls === 'monk') { // fists go straight ahead, two in a row
+    const y = part === 1 ? 0 : 5;
+    p.cel(`M28 ${y - 42} L62 ${y - 38} L58 ${y - 33} L88 ${y - 25} L58 ${y - 17} L62 ${y - 12} L30 ${y - 10} L42 ${y - 18} L26 ${y - 25} L42 ${y - 33} Z`, [line, base, base, light, white], { w: 0.9, sh: `M22 ${y - 24} H92 V${y - 6} H22 Z` });
+    p.fill(`M44 ${y - 30} L80 ${y - 25} L44 ${y - 20} L54 ${y - 25} Z`, white);
     return;
   }
   if (part === 2) {

@@ -1,5 +1,5 @@
-// The monk, drawn by hand: a calm face, a long braid, a string of big beads and a staff longer than the body.
-// simple: linen and a wooden staff. lantern: a white coat with teal and gold, beads of light and a staff with a lantern at each end.
+// The monk, drawn by hand: a calm face, a long braid, a string of big beads, and fists instead of a weapon.
+// simple: linen and wrapped fists. lantern: a white coat with teal and gold, beads of light and two big gauntlets that glow.
 import { face } from './body.js';
 import { edge, gem, NIGHT, oval, strips, TRIM } from './bits.js';
 
@@ -10,29 +10,20 @@ const TEAL = ['#08303a', '#0f5560', '#178088', '#2ab4ae', '#8cf0d8'];
 const DEEP = ['#06222e', '#0c3c4a', '#125c68', '#1c8288', '#58c8bc'];
 const WOOD = ['#33191a', '#64362a', '#8e5636', '#c08848', '#ecc080'];
 const BEAD = ['#3a1614', '#6e2c1e', '#a04a28', '#d47c40', '#ffc488'];
-const IRON = ['#22263a', '#4c5670', '#7c8aa4', '#b9c9da', '#f4faff'];
 const JADE = ['#06504c', '#12907e', '#36ccaa', '#96ffdc', '#ffffff'];
 const WRAP = ['#54464e', '#a08c8a', '#d0c0b0', '#f6ecdc', '#ffffff'];
 
-// ---------- The staffs: held at (0, 0), they point to the right ----------
-const FRONT = 48, BACK = 32;
-const woodStaff = (p, x, y, a) => p.at(x, y, a, () => {
-  p.cel(`M${-BACK} -2 L${FRONT} -2.300 V2.300 L${-BACK} 2 Z`, WOOD, { sh: `M${-BACK - 1} .4 H${FRONT + 1} V4 H${-BACK - 1} Z`, hi: `M22 -1.700 H36 V-.8 H22 Z M-22 -1.500 H-14 V-.7 H-22 Z` });
-  for (const x of [-BACK, FRONT - 9]) p.cel(`M${x - 1} -3.200 H${x + 9} V3.200 H${x - 1} Z`, IRON, { w: 1, sh: `M${x - 2} .5 H${x + 10} V4 H${x - 2} Z`, hi: `M${x + 1} -2.400 H${x + 6} V-1.300 H${x + 1} Z` });
-  p.cel('M12 -2.900 H20 V2.900 H12 Z', TEAL, { w: 0.9, sh: 'M11 .5 H21 V4 H11 Z', inside: () => p.line('M14 -4 L15.500 4 M17 -4 L18.500 4', TEAL[1], 0.8) });
+// ---------- The fists: the hand is at (0, 0), the knuckles point to the right ----------
+const wrapFist = (p, x, y, a) => p.at(x, y, a, () => {
+  p.cel('M-5 -4.500 C-2 -6.500 4 -6.500 6 -4 C7.500 -1.500 7.500 2 6 4.500 C3 6.500 -2 6.500 -5 4.500 Z', WRAP, { sh: 'M-6 1 H9 V8 H-6 Z', inside: () => p.line('M-3 -7 L-.5 7 M0 -7 L2.500 7 M4 -7 L5.500 -2', WRAP[1], 0.8) });
+  p.cel('M3.500 -5 C6.500 -5 8 -3 8 0 C8 3 6.500 5 3.500 5 C5 2 5 -2 3.500 -5 Z', TEAL, { w: 0.9, sh: 'M3 .8 H9 V6 H3 Z' });
 });
-const lamp = (p, x, way) => p.at(x, 0, 0, () => { // a little lantern in a golden cage
-  p.cel('M-3 -3.400 L2 -5.500 L2 5.500 L-3 3.400 Z', TRIM, { w: 1, sh: 'M-4 .5 H3 V7 H-4 Z' });
-  p.cel('M2 -5 C8 -9.500 15 -7 19 0 C15 7 8 9.500 2 5 Z', JADE, { sh: 'M1 1.500 C8 4 14 3 20 0 L12 10 H1 Z', hi: 'M4.500 -4 C8 -6.300 11.500 -5 14 -2.300 C10 -3.600 7 -3 4.500 -1.400 Z' });
-  p.line('M2 -5 C8 -9.500 15 -7 19 0 C15 7 8 9.500 2 5', TRIM[0], 3); p.line('M2 -5 C8 -9.500 15 -7 19 0 C15 7 8 9.500 2 5', TRIM[3], 1.500);
-  p.cel('M17 -2.600 L27 0 L17 2.600 L15 0 Z', TRIM, { w: 1, sh: 'M14 0 H28 L16 4 Z' });
-}, way, 1);
-const lampStaff = (p, x, y, a) => p.at(x, y, a, () => { // the Twin Dawn
-  p.cel(`M${-BACK + 6} -2.400 H${FRONT - 6} V2.400 H${-BACK + 6} Z`, NIGHT, { sh: `M${-BACK} .4 H${FRONT} V4 H${-BACK} Z`, hi: 'M22 -1.800 H36 V-.9 H22 Z' });
-  for (const x of [-20, -9, 11, 26]) p.cel(`M${x} -3.300 H${x + 4} V3.300 H${x} Z`, TRIM, { w: 0.9, sh: `M${x - 1} .5 H${x + 5} V4 H${x - 1} Z` });
-  p.line('M16 0 H25 M-15 0 H-10', JADE[2], 1.400);
-  lamp(p, FRONT - 7, 0.92); lamp(p, -BACK + 7, -0.72);
-});
+const dawnFist = (p, x, y, a) => p.at(x, y, a, () => { // the Dawn Fists: dark iron, golden knuckles and a light on the back of the hand
+  p.cel('M-13 -5.500 L-17 -9 L-9 -8 L-4 -9.500 C2 -10.500 8 -8.500 10 -5 L11 0 L10 5 C8 8.500 2 9 -4 8 L-12 5.500 L-10 0 Z', NIGHT, { sh: 'M-18 1 C-6 2 4 1.500 13 0 V11 H-14 Z', hi: 'M-6 -7.500 C-1 -8.800 4 -8 7 -5.500 L1 -5.800 Z' });
+  p.line('M-11.500 -5 L-9 0 L-11 5', TRIM[0], 3.200); p.line('M-11.500 -5 L-9 0 L-11 5', TRIM[3], 1.500);
+  for (const [kx, ky] of [[8.500, -5.500], [10.500, -1.800], [10.500, 2], [8.500, 5.400]]) p.cel(`M${kx - 3} ${ky - 2} L${kx + 1.500} ${ky - 1.700} L${kx + 5.500} ${ky} L${kx + 1.500} ${ky + 1.700} L${kx - 3} ${ky + 2} Z`, TRIM, { w: 0.9, sh: `M${kx - 4} ${ky + 0.3} H${kx + 7} V${ky + 3} H${kx - 4} Z` });
+  p.cel(oval(-0.5, -0.5, 4.6), TRIM, { w: 1 }); p.cel(oval(-0.5, -0.5, 3), JADE, { w: 0.8, sh: 'M-4 .5 H3 V4 H-4 Z', hi: oval(-1.4, -1.5, 1.1) });
+}, 0.88);
 
 // ---------- The body ----------
 const wraps = strips(WRAP, 3.9, 2.5);
@@ -81,24 +72,28 @@ const knot = (p, cols, tie) => { // a bun with a pin through it, a bit to the ba
   p.cel('M-5 -80 C1 -77 8 -77 14 -80 L14.500 -76.500 C8 -73.500 1 -73.500 -5.500 -76.500 Z', tie, { w: 1, sh: 'M-6 -78 H15 V-73 H-6 Z' });
 };
 
-// ---------- Poses: both hands on the staff, the far one in front ----------
-const rest = (dx, dy, a) => ({ far: [[19, -20 + dy], [22 + dx, -20 + dy], a], near: [[-11, -17 + dy], [3 + dx * 0.5, -13.5 + dy]] });
+// ---------- Poses: a guard below the chin, then one, two: first the far fist, then the near one ----------
+const guard = (dx, dy) => ({ far: [[20, -18 + dy], [24 + dx, -23 + dy], -0.35], near: [[-9, -15 + dy], [4 + dx, -17 + dy], -0.3] });
 const poses = {
-  idle: rest(0, 0, -0.36), idle2: rest(0, 1, -0.34), walk1: rest(0, 0, -0.42), walk2: rest(1, 0, -0.38), walk3: rest(0, 0, -0.32), walk4: rest(1, 0, -0.38),
-  ready: { far: [[18, -17], [15, -20], -0.06], near: [[-18, -19], [-10, -16]] },
-  strike: { far: [[24, -20], [35, -21], 0.12], near: [[2, -10], [14, -23]] }, hold: { far: [[22, -16], [33, -17], 0.3], near: [[2, -8], [15, -21]] },
-  cast: { far: [[20, -30], [25, -36], -1.25], near: [[-14, -16], [8, -22]] }, // the staff stands, the other palm is held before the chest
-  fallen: { far: [[17, -14], [24, -8], 0.1], near: [[-15, -14], [-17, -5]] },
+  idle: guard(0, 0), idle2: guard(-0.5, 1), walk1: guard(1, 0), walk2: guard(0, 0), walk3: guard(-1, 0.5), walk4: guard(0, 0),
+  ready: { far: [[14, -15], [17, -19], -0.1], near: [[-20, -24], [-17, -17], -0.2] },
+  strike: { far: [[30, -22], [40, -23], 0], near: [[-8, -13], [-1, -17], -0.3] },
+  hold: { far: [[14, -8], [21, -9], -0.1], near: [[4, -6], [30, -13], 0.06] },
+  cast: { far: [[22, -16], [17, -15], -0.7], near: [[-13, -14], [4, -13], -0.5] }, // both fists together before the chest
+  fallen: { far: [[17, -14], [24, -8], 0.4], near: [[-15, -14], [-17, -5], 2.4] },
 };
 const stance = {
-  idle: { back: [[-7, -8], [-10, 0], 0], front: [[10, -8], [11, 0], 0] }, idle2: { back: [[-7.5, -7.5], [-10, 0], 0], front: [[10.5, -7.5], [11, 0], 0] },
+  idle: { back: [[-8, -8], [-11, 0], 0], front: [[11, -8], [12, 0], 0] }, idle2: { back: [[-8.5, -7], [-11, 0], 0], front: [[11.5, -7], [12, 0], 0] },
+  ready: { body: [-5, 2], lean: -0.06, head: [0, 1, 0.02], mood: 'calm' },
+  strike: { body: [9, 2], lean: 0.24, head: [1, 1, -0.14], back: [[-2, -6], [-7, 0], 0.15], front: [[20, -10], [20, 0], 0], wind: 5, mood: 'shout' },
+  hold: { body: [12, 2], lean: 0.4, head: [2, 2, -0.26], back: [[1, -6], [-5, 0], 0.25], front: [[24, -9], [23, 0], 0], wind: 7, mood: 'shout' },
   cast: { mood: 'shut' },
 };
 const shared = { farOver: true, poses, stance, wide: [5, 6.2, 5.4] };
 const bare = [4, 3.7, 3.3];
 export const simple = {
   ...shared, trousers: LINEN, boot: WOOD, top: WRAP,
-  far: { sleeve: SKIN, hand: SKIN, cuff: wraps, w: bare, weapon: woodStaff }, near: { sleeve: SKIN, hand: SKIN, cuff: wraps, w: bare },
+  far: { sleeve: SKIN, hand: SKIN, cuff: wraps, w: bare, over: wrapFist }, near: { sleeve: SKIN, hand: SKIN, cuff: wraps, w: bare, over: wrapFist },
   back: (p, w) => sash(p, w * 0.8, TEAL),
   torso(p) {
     shorts(p, LINEN);
@@ -111,8 +106,8 @@ export const simple = {
 };
 export const lantern = {
   ...shared, trousers: LINEN, boot: NIGHT, top: TRIM,
-  far: { sleeve: DEEP, hand: SKIN, cuff: bracer, weapon: lampStaff },
-  near: { sleeve: DEEP, hand: SKIN, cuff: bracer, shoulder: (p, x, y) => p.at(x, y, 0, () => { // two layers that point up like a temple roof
+  far: { sleeve: DEEP, hand: SKIN, cuff: bracer, over: dawnFist },
+  near: { sleeve: DEEP, hand: SKIN, cuff: bracer, over: dawnFist, shoulder: (p, x, y) => p.at(x, y, 0, () => { // two layers that point up like a temple roof
     p.cel('M-6 6 C-10 5 -14 2 -17 -3 C-11 -3 -8 -5 -5 -8 C0 -9 5 -6 6 -1 L3 6 C0 4 -3 4 -6 6 Z', LINEN, { sh: 'M-18 -1 C-8 1 0 0 7 1 V8 H-18 Z', hi: 'M-4 -6 C-1 -7.200 2 -6 3.500 -4 L-1 -4 Z' });
     p.line('M-16.300 -2.800 C-13 1.500 -9.500 4 -6 5 C-3 3 0 3 2.800 5', TRIM[3], 1.300);
     p.cel('M-5 -2 C-8 -3 -10 -5 -12 -9 C-7 -8.500 -5 -10 -2 -12 C2 -11 4.500 -8 4.500 -4 C1 -4.500 -2 -4 -5 -2 Z', TEAL, { w: 1, sh: 'M-13 -7 C-6 -5 0 -6 6 -6 V0 H-13 Z' });
@@ -143,4 +138,4 @@ export const lantern = {
     p.cel('M12 -73 L18 -65 L12 -58 L6 -65 Z', TRIM, { w: 1.1, sh: 'M12 -74 H20 V-57 H12 Z' }); gem(p, 12, -65.3, 3.6, 4.6, JADE, 0.9);
   },
 };
-export { lampStaff as staff };
+export { dawnFist as fist };
