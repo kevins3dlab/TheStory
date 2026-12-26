@@ -167,7 +167,7 @@ function resetPositions(game) {
   game.spawnIn = 0.25;
   game.heroes.forEach((hero, i) => Object.assign(hero, {
     x: LEAD - i * GAP, dir: 1, hp: maxHp(hero), fallen: false, reviveIn: 0, returning: false, leapt: false,
-    moving: false, attackIn: 0, castIn: 0, ult: restUlt(hero.ult), ...rested(),
+    moving: false, attackIn: 0, castIn: 0, ult: restUlt(), ...rested(),
   }));
   for (const hero of game.heroes) bringPet(game, hero, LEAD + HELPER_PLACE.ahead);
 }
@@ -1897,7 +1897,7 @@ function winFight(game) {
 function freshStart(game) {
   for (const hero of game.heroes) {
     if (hero.fallen) standUp(game, hero);
-    Object.assign(hero, { hp: maxHp(hero), ult: restUlt(hero.ult), ...rested() });
+    Object.assign(hero, { hp: maxHp(hero), ult: restUlt(), ...rested() });
   }
 }
 

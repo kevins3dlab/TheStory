@@ -139,6 +139,9 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 /* The ultimate: one wide button. Its gauge fills from the left, and it glows when it is ready. */
 .ult { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; height: 40px; min-height: 0; margin-top: 5px; padding: 0 8px 0 0; overflow: hidden; border: 2px solid var(--line); border-radius: 9px; background: var(--night); color: var(--cream); font-size: .85rem; line-height: 1.1; text-align: left; touch-action: manipulation; transition: border-color .3s, box-shadow .3s; }
 .ult i { position: absolute; inset: 0; background: linear-gradient(#a8661c, #6e3a12); transform: scaleX(var(--full, 0)); transform-origin: left; }
+.ult::after { content: ''; position: absolute; inset: 0; border-radius: 7px; box-shadow: inset 0 2px #86a9c8; pointer-events: none; } /* the light edge, above the gauge */
+.ult.ready::after { box-shadow: inset 0 2px #fff0bd; }
+.ult.locked::after { display: none; }
 .ult canvas { position: relative; flex: none; display: block; height: 100%; aspect-ratio: 1; filter: saturate(.45) brightness(.75); }
 .ult .name { position: relative; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-shadow: 0 1px 2px var(--deep); }
 .ult .time { position: relative; flex: none; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px var(--deep); }

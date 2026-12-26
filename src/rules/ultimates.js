@@ -19,8 +19,8 @@ export function ultimateOf(hero) {
   return id && hero.level >= ULTIMATES[id].level ? id : null;
 }
 
-// How a hero starts a stage: the charge stays, a tap is forgotten.
-export const restUlt = (ult) => ({ charge: ult?.charge ?? 0, wanted: 0, held: 0, room: CHARGE.most * CHARGE.saved, pause: 0 });
+// How a hero starts a stage or a raid, and goes on after an ultimate: with an empty bar.
+export const restUlt = () => ({ charge: 0, wanted: 0, held: 0, room: CHARGE.most * CHARGE.saved, pause: 0 });
 
 const fill = (hero, amount) => { if (ultimateOf(hero)) hero.ult.charge = Math.min(1, hero.ult.charge + amount); };
 // The Last Verse of the Chanter, for everybody else.
