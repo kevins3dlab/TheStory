@@ -144,6 +144,7 @@ export function stoneJaw(p, m) { // a stone head with a jaw like a gate
         inside() { p.line(`M${-w} ${-l * 0.62} L${w * 0.15} ${-l * 0.5} L${w} ${-l * 0.55} M${w * 0.15} ${-l * 0.5} V5`, ICE[4], 0.6); p.fill(`M${-w * 0.35} ${-l * 0.08} L${-w * 0.1} ${-l * 0.42} L${w * 0.05} ${-l * 0.1} Z`, 'rgba(255,255,255,.45)'); },
       }));
     });
+    p.cel('M14 -34 H31 L30 -10 H14 Z', SLATE, { sh: 'M0 -40 H40 V0 H0 Z', deep: 'M0 -40 H40 V0 H0 Z' }); // the hinge: head and jaw stay one piece when it bites
     p.cel(`M-31 -21 L-33 ${-9 + jaw * 0.5} L-24 ${-1 + jaw * 0.2} L-6 ${jaw * 0.15} L16 0 L29 -7 L30 -22 Z`, SLATE, { // the jaw
       sh: `M4 -24 L8 2 H34 V-24 Z M-34 ${-4.500 + jaw * 0.3} L-22 ${-2.500 + jaw * 0.2} L10 -4 L34 -8 V4 H-34 Z`, deep: 'M20 -24 L18 -8 L22 2 H34 V-24 Z', hi: `M-31 ${-13 + jaw * 0.5} L-26 ${-9 + jaw * 0.4} L-26 ${-5 + jaw * 0.3} L-31.500 ${-9 + jaw * 0.5} Z`,
       inside() { grooves(p, [[12, -14, 17, -8, 13, -2, 1], [15, -8.500, 19, -9, 21, -5, 0.7], [22, -17, 26, -12, 25, -8, 0.8], [-14, -7 + jaw * 0.4, -12, -4 + jaw * 0.3, -15, -1 + jaw * 0.2, 0.9], [-4, -6 + jaw * 0.3, -2, -4 + jaw * 0.2, -3, -2, 0.7]], SLATE[0], SLATE[4]); pits(p, [[-20, -5 + jaw * 0.4, 1], [4, -5 + jaw * 0.2, 0.9], [9, -9, 0.8], [27, -16, 0.9]], SLATE[1], SLATE[4]); },
