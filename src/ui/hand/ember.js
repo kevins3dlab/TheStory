@@ -1,151 +1,151 @@
 // The Ember Wood at dusk, painted by hand: a wood that burned and still glows, with the kilns of the charcoal burners.
-import { around, G, HEIGHT, leaves, LOOP, random, scenery } from './scenery.js';
+// The further away, the paler and the simpler. What is behind the fighters stays calm, so the fight is what you look at.
+// How a kiln, a tree or the road is painted: fine-ember-land.js and fine-ember-land-road.js.
+import { across, around, cloud, G, HEIGHT, LOOP, n, over, random, scenery } from './scenery.js';
+import { flame } from './brushes.js';
+import { dot, shine } from './fine.js';
+import { bunch } from './fine-forest.js';
+import { basket, burnt, CHAR, coal, FIRE, GLOW, hut, kiln } from './fine-ember-land.js';
+import { crust, roots, under } from './fine-ember-land-road.js';
 
-const CHAR = ['#1c1226', '#30203a', '#4a3148', '#6a4656', '#96656a'];
-const GLOW = ['#9c2c1c', '#e8602a', '#ffa040', '#ffd878', '#fff4c4'];
-const LEAVES = ['#5c1c38', '#8c2c3c', '#c04a38', '#e87a3c', '#ffb454'];
-const ROCK = ['#241a34', '#3c2e4a', '#584660', '#7c6474', '#ac8c8e'];
-const KILN = ['#4a2c4c', '#6a405a', '#8c5866', '#b47a74', '#dca488'];
-const IRON = ['#181424', '#2c2838', '#464252', '#686474', '#9894a0'];
+const BASKETS = [230, 530, 820];
+const SUN = [300, 134];
+const LEAVES = ['#561d38', '#84303f', '#ae4a40', '#d4743f', '#f0a458'];
+const LIT = ['#84303f', '#ae4a40', '#cf6a40', '#eb9c50', '#ffd084'];
+const BUSH = ['#6e3850', '#85445a', '#a05862', '#bd736c', '#d8957c'];
+const FLAMES = [GLOW[0], GLOW[0], '#cf5a30', '#ec9448', '#ffdc98'];
+const GRASS = ['#7c3a48', '#96484a', '#b4604e'];
+const HILLS = ['#ab5f80', '#9a5479', '#8a4b74', '#7b446e'];
 
-// A crack with fire in it: wide and dark red first, then thin and light.
-const crack = (p, d, w = 2) => { p.line(d, GLOW[0], w * 2); p.line(d, GLOW[1], w * 1.2); p.line(d, GLOW[3], w * 0.5); };
-const fire = (p, x, y, s, lean = 0) => p.at(x, y, lean, () => {
-  p.fill('M-7 0 C-12 -8 -8 -14 -6 -20 C-4 -16 -3 -15 -2 -14 C-3 -22 1 -28 4 -33 C4 -25 7 -21 8 -16 C9 -18 10 -19 10 -22 C14 -13 13 -5 8 0 Z', GLOW[1]);
-  p.fill('M-5 0 C-9 -6 -5 -11 -4 -14 C-2 -11 0 -11 0 -11 C0 -17 2 -21 4 -25 C4 -18 7 -14 7 -9 C8 -10 9 -12 9 -14 C11 -8 10 -3 6 0 Z', GLOW[2]);
-  p.fill('M-3 0 C-5 -5 0 -8 2 -14 C3 -9 7 -6 4 0 Z', GLOW[3]);
-}, s, s);
-
-// A burnt trunk with bare branches. cols from dark to light.
-function burnt(p, mid, w, lean, seed, cols, glows) {
-  around(mid, 130, (x) => {
-    const t = x + lean;
-    const q = random(seed);
-    for (const [y, side, long, up] of [[64, 1, 58, 40], [38, -1, 64, 34], [104, -1, 34, 26], [92, 1, 30, 30]]) {
-      const from = t + (x - t) * (y / 250), h = side * long * (0.8 + q() * 0.4), k = w * 0.17;
-      p.cel(`M${from} ${y - k} C${from + h * 0.4} ${y - k} ${from + h * 0.7} ${y - up * 0.5} ${from + h} ${y - up} C${from + h * 0.8} ${y - up * 0.3} ${from + h * 0.5} ${y + k} ${from} ${y + k * 2.4} Z`, cols, { w: 0.8, sh: `M${from} ${y} C${from + h * 0.4} ${y + 2} ${from + h * 0.7} ${y - up * 0.3} ${from + h} ${y - up} V${y + 30} H${from} Z` });
-      p.cel(`M${from + h * 0.52} ${y - up * 0.28 - k * 0.6} Q${from + h * 0.62} ${y - up} ${from + h * 0.55} ${y - up * 1.4} Q${from + h * 0.8} ${y - up * 0.9} ${from + h * 0.7} ${y - up * 0.44} Z`, cols, { w: 0.8 });
-    }
-    p.cel(`M${t - w * 0.42} -10 C${x - w * 0.8} 80 ${x - w * 0.2} 170 ${x - w * 1.35} ${G + 5} H${x + w * 1.3} C${x + w * 0.5} 180 ${x + w * 0.2} 80 ${t + w * 0.45} -10 Z`, cols, { w: 0.9, inside() {
-      p.fill(`M${t + w * 0.05} -10 C${x - w * 0.2} 80 ${x + w * 0.2} 170 ${x + w * 0.1} ${G + 6} H${x + w * 3} V-10 Z`, cols[2]);
-      for (let i = 0; i < 14; i++) { const y = q() * 236, a = x - w * 0.5 + q() * w; p.fill(`M${a} ${y} q-3 10 0 20 q3 -10 0 -20 Z`, i % 3 ? cols[1] : cols[4]); }
-      if (!glows) return;
-      crack(p, `M${t - w * 0.1} 60 l5 14 l-7 13 l6 16 l-3 12`, w * 0.085);
-      crack(p, `M${x - w * 0.15} 150 l-5 15 l8 14 l-6 17 l4 14 M${x + 2} 179 l9 9 l-1 12`, w * 0.095);
-      crack(p, `M${x + w * 0.35} 214 l-3 11 l6 12`, w * 0.07);
-    } });
-  });
-}
-// A mound of earth in which wood slowly turns into charcoal.
-function kiln(p, s, door) {
-  p.at(0, 0, 0, () => {
-    p.cel('M-34 6 C-34 -22 -18 -44 0 -45 C18 -44 34 -22 34 6 Z', KILN, { w: 0.8, sh: 'M6 -47 C14 -30 14 -10 10 8 H38 V-47 Z', hi: 'M-26 -8 C-24 -22 -17 -33 -8 -38 C-14 -28 -18 -18 -19 -8 Z', inside: () => p.line('M-32 -10 q8 3 14 0 M2 -14 q8 3 15 0 M-16 -29 q7 3 12 0 M10 -31 q6 3 10 0 M16 -3 q7 3 13 0', KILN[1], 1.2) });
-    p.cel('M-6 -42 L-5 -55 H6 L7 -42 Z', KILN, { w: 0.8, sh: 'M1 -57 H9 V-40 H1 Z' });
-    if (door) { p.fill('M-13 6 V-8 C-13 -20 7 -20 7 -8 V6 Z', GLOW[0]); p.fill('M-10 6 V-7 C-10 -16 4 -16 4 -7 V6 Z', GLOW[2]); p.fill('M-7 6 V-4 C-7 -10 1 -10 1 -4 V6 Z', GLOW[3]); }
-    else crack(p, 'M-13 -4 l4 -8 l5 5 l4 -10', 1.1);
-  }, s, s);
-}
-function hut(p) {
-  p.cel('M-26 6 V-20 H26 V6 Z', KILN, { w: 0.8, sh: 'M6 -22 H28 V8 H4 Z', inside: () => { p.fill('M-17 -13 h10 v10 h-10 Z', GLOW[3]); p.line('M-12 -13 v10 M-17 -8 h10', KILN[0], 1.2); p.fill('M4 6 V-10 H14 V6 Z', KILN[0]); } });
-  p.cel('M-35 -16 L-3 -46 L35 -16 Z', CHAR, { w: 0.8, sh: 'M0 -48 L38 -14 H6 Z', inside: () => p.line('M-28 -23 H28 M-20 -31 H20', CHAR[1], 1) });
+// Smoke that hangs between the trees
+function haze(p, many, from, to, rgb, a, seed) {
+  const q = random(seed);
+  for (let i = 0; i < many; i++) {
+    const [at, y, w, h] = [q() * LOOP, from + q() * (to - from), 90 + q() * 90, 6 + q() * 9];
+    around(at, 190, (x) => p.at(x, y, 0, () => shine(p, 0, 0, 1, rgb, a), w, h));
+  }
 }
 const blade = (p, x, y, h, lean, color, tip) => {
-  p.fill(`M${x - 1.8} ${y} Q${x + lean * 0.2} ${y - h * 0.6} ${x + lean} ${y - h} Q${x + lean * 0.4 + 2} ${y - h * 0.5} ${x + 1.8} ${y} Z`, color);
-  if (tip) p.fill(`M${x + lean * 0.76 - 0.6} ${y - h * 0.8} L${x + lean} ${y - h} L${x + lean * 0.76 + 1.6} ${y - h * 0.76} Z`, tip);
+  p.fill(`M${n(x - 1.3)} ${y} Q${n(x + lean * 0.1 - 0.6)} ${n(y - h * 0.6)} ${n(x + lean)} ${n(y - h)} Q${n(x + lean * 0.3 + 1.2)} ${n(y - h * 0.5)} ${n(x + 1.3)} ${y} Z`, color);
+  if (tip) p.line(`M${n(x + lean * 0.7)} ${n(y - h * 0.78)} L${n(x + lean)} ${n(y - h)}`, tip, 0.9);
 };
+// A trunk far away, broken off
+function stump(p, x, y, h, w, color, light) {
+  p.fill(`M${x - w * 1.7} ${y} C${n(x - w)} ${n(y - h * 0.4)} ${n(x - w)} ${n(y - h * 0.7)} ${n(x - w * 0.6)} ${n(y - h)} l${n(w * 0.4)} 5 l${n(w * 0.3)} -9 l${n(w * 0.5)} 6 C${n(x + w * 0.8)} ${n(y - h * 0.6)} ${n(x + w * 0.8)} ${n(y - h * 0.4)} ${n(x + w * 1.8)} ${y} Z`, color);
+  for (const [f, s, l] of [[0.6, 1, 17], [0.76, -1, 14], [0.44, -1, 9]]) p.fill(`M${x} ${n(y - h * f + 2)} Q${n(x + s * l * 0.7)} ${n(y - h * f)} ${n(x + s * l)} ${n(y - h * f - l)} Q${n(x + s * l * 0.5)} ${n(y - h * f - 4)} ${x} ${n(y - h * f - 3)} Z`, color);
+  p.line(`M${n(x - w * 0.5)} ${n(y - h * 0.92)} C${n(x - w * 0.8)} ${n(y - h * 0.6)} ${n(x - w * 0.8)} ${n(y - h * 0.4)} ${n(x - w * 1.3)} ${y - 3}`, light, 0.9);
+}
 
 const PAINT = {
   sky(p) {
-    ['#4c3a78', '#74488a', '#a65a8c', '#d8747c', '#f59a6a', '#ffc474'].forEach((color, i) => {
-      let d = `M0 ${HEIGHT} V${i * 31}`;
-      for (let x = 0; x < LOOP; x += 120) d += ` q30 ${-9 + (i * x / 120) % 6} 60 0 t60 0`;
-      p.fill(i ? `${d} V${HEIGHT} Z` : `M0 0 H${LOOP} V${HEIGHT} H0 Z`, color);
+    across(p, ['#4c3a78', '#6a4384', '#95528a', '#c2687f', '#e28a72', '#f2ac74'], 0, 186);
+    const q = random(14);
+    for (let i = 0; i < 24; i++) { // long soft strokes of the brush
+      const [y, wide] = [4 + q() * 160, 80 + q() * 140];
+      around(q() * LOOP, wide, (x) => p.fill(`M${n(x - wide)} ${n(y)} Q${n(x - wide * 0.3)} ${n(y - 9)} ${n(x + wide)} ${n(y - 1)} Q${n(x + wide * 0.2)} ${n(y + 7)} ${n(x - wide)} ${n(y)} Z`, i % 2 ? 'rgba(255,170,130,.1)' : 'rgba(70,44,112,.12)'));
+    }
+    shine(p, ...SUN, 165, '255,190,120', 0.7);
+    p.fill(dot(...SUN, 42), '#f9c07e'); p.fill(dot(SUN[0] - 1, SUN[1] - 1, 36), '#fcd296');
+    for (const [mid, y, s, seed] of [[90, 52, 1.5, 2], [250, 24, 1, 5], [440, 72, 1.35, 8], [600, 34, 1.6, 11], [760, 88, 1, 17], [890, 26, 1.150, 23]]) around(mid, 110, (x) => { // smoke, lit from below
+      cloud(p, x + 1, y + 2.2 * s, s * 1.14, seed, ['#dd8478', '#c4707c', '#a55c80'], s * 0.62);
+      cloud(p, x - 1, y - 0.6 * s, s * 1.17, seed, ['#85507f', '#6d4681', '#5f417f'], s * 0.56);
     });
-    for (const [r, color] of [[66, '#ffb468'], [50, '#ffcc7c'], [35, '#fff0b8']]) p.fill(`M${300 - r} 138 a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0 Z`, color);
-    for (const [mid, y, s] of [[90, 50, 1], [250, 26, 0.7], [440, 70, 0.9], [600, 34, 1.1], [760, 84, 0.7], [890, 28, 0.8]]) around(mid, 110, (x) => p.at(x, y, 0, () => { // smoke, lit from below
-      p.fill('M-90 4 C-70 -10 -52 -3 -40 -12 C-26 -22 -6 -16 4 -10 C20 -20 38 -12 46 -5 C64 -8 78 0 92 6 C50 12 -50 12 -90 4 Z', '#5c4080');
-      p.fill('M-72 5 C-50 0 -34 4 -20 0 C-4 -4 14 2 30 1 C46 0 60 3 74 6 C40 11 -40 11 -72 5 Z', '#f08c78');
-    }, s));
+    for (const [mid, y, w] of [[180, 92, 60], [350, 104, 80], [540, 112, 60], [680, 60, 60], [940, 106, 70]]) around(mid, 100, (x) => p.fill(`M${x - w} ${y} Q${x - w * 0.2} ${y - 4} ${x + w} ${y - 1} Q${x + w * 0.1} ${y + 3} ${x - w} ${y} Z`, 'rgba(120,66,120,.42)'));
   },
   far(p) { // hills with rivers of embers, and woods in the haze
-    let d = `M0 ${HEIGHT} V152`;
-    for (let x = 0; x < LOOP; x += 320) d += ' c34 -8 52 -52 86 -56 c40 -2 60 46 104 50 c50 4 70 -26 130 6';
-    p.fill(`${d} V${HEIGHT} Z`, '#a0587c');
-    for (const x of [86, 406, 726]) { crack(p, `M${x} 99 l-6 13 l9 12 l-7 16 l8 16 l-5 20`, 1.5); crack(p, `M${x + 3} 124 l15 11 l3 14 l12 12`, 1); }
-    for (let i = 0; i < 24; i++) { // pointed trees far away
-      const at = i * 40 + (i % 3) * 9, h = 26 + ((i * 17) % 24);
-      around(at, 20, (x) => p.fill(`M${x - 10} 200 L${x - 2} ${188 - h} L${x} ${180 - h} L${x + 3} ${190 - h} L${x + 11} 200 Z`, i % 2 ? '#8a4c74' : '#7c4470'));
+    const hill = (mid, top, wide, foot) => around(mid, wide + 20, (x) => {
+      p.fill(`M${x - wide} ${foot} C${x - wide * 0.6} ${foot - 6} ${x - wide * 0.4} ${top + 8} ${x - wide * 0.1} ${top} L${x - wide * 0.03} ${top + 3} L${x + wide * 0.05} ${top - 1} C${x + wide * 0.35} ${top + 6} ${x + wide * 0.6} ${foot - 10} ${x + wide} ${foot} Z`, HILLS[0]);
+      p.fill(`M${x + wide * 0.05} ${top - 1} C${x + wide * 0.35} ${top + 6} ${x + wide * 0.6} ${foot - 10} ${x + wide} ${foot} H${x + wide * 0.2} L${x + wide * 0.1} ${top + 46} L${x + wide * 0.16} ${top + 28} Z`, HILLS[1]);
+      const q = random(mid);
+      for (let i = 0; i < 12; i++) { const [a, b] = [(q() - 0.5) * wide * 0.9, q()]; const y = top + 14 + Math.abs(a) * 0.55 + b * 28; p.line(`M${n(x + a)} ${n(y)} q${a < 0 ? -3 : 3} 7 ${a < 0 ? -8 : 8} ${n(11 + b * 6)}`, a < 0 ? '#ba6c86' : HILLS[2], 1); }
+    });
+    hill(86, 100, 150, 206); hill(250, 140, 120, 206); hill(410, 96, 160, 206); hill(585, 136, 120, 206); hill(740, 104, 150, 206); hill(905, 138, 110, 206);
+    p.fill(`M0 176 q60 -8 120 0 ${'t120 0 '.repeat(7)} V${HEIGHT} H0 Z`, HILLS[1]);
+    [[84, 102], [410, 98], [738, 106]].forEach(([x, y], i) => {
+      for (const [color, w] of [['rgba(226,110,70,.2)', 7], ['#b4504a', 2.6], ['#e8935c', 1.1]]) p.line(`M${x} ${y} q-5 7 -3 14 t2 13 t-4 15 t3 18 M${x} ${y + 27} q9 4 11 12 t6 14`, color, w - i * 0.1); // too far away for small bends
+    });
+    const q = random(26);
+    for (let i = 0; i < 44; i++) { // burnt firs far away
+      const [mid, h, w, c] = [i * (LOOP / 44) + q() * 14, 24 + q() * 30, 6 + q() * 4, i % 2 ? HILLS[2] : '#83476f'];
+      around(mid, 20, (x) => { let d = `M${n(x - 0.8)} 202 V${n(196 - h)} h1.600 V202 Z `; for (let k = 0; k < 6; k++) { const y = 196 - h + 6 + k * h / 7; const l = w * (0.25 + k * 0.15); d += `M${n(x)} ${n(y - 3)} L${n(x + l)} ${n(y + 3)} L${n(x)} ${n(y + 1)} L${n(x - l * 0.8)} ${n(y + 3.5)} Z `; } p.fill(d, c); });
     }
-    p.fill(`M0 186 q60 -8 120 0 ${'t120 0 '.repeat(7)} V${HEIGHT} H0 Z`, '#7c4470');
+    p.fill(`M0 190 q40 -6 80 0 ${'t80 0 '.repeat(11)} V${HEIGHT} H0 Z`, HILLS[3]);
+    haze(p, 14, 172, 194, '232,150,136', 0.32, 7);
   },
   kilns(p) {
-    p.fill(`M0 208 q60 -9 120 0 ${'t120 0 '.repeat(7)} V${HEIGHT} H0 Z`, '#64385e');
-    for (const [at, h] of [[24, 92], [150, 118], [228, 84], [372, 110], [476, 96], [610, 122], [700, 90], [842, 114], [930, 98]]) around(at, 40, (x) => { // trunks in the haze
-      p.fill(`M${x - 7} 214 C${x - 3} ${214 - h * 0.5} ${x - 4} ${214 - h * 0.8} ${x - 2} ${214 - h} L${x + 2} ${212 - h} C${x + 3} ${214 - h * 0.6} ${x + 3} ${214 - h * 0.4} ${x + 8} 214 Z`, '#70406a');
-      p.line(`M${x} ${214 - h * 0.62} q12 -5 17 -19 M${x} ${214 - h * 0.76} q-11 -3 -15 -17`, '#70406a', 2.6);
-    });
-    for (const [mid, paint] of [[92, (q) => kiln(q, 0.9, true)], [300, hut], [424, (q) => kiln(q, 0.75, false)], [548, (q) => kiln(q, 1, true)], [764, (q) => kiln(q, 0.8, true)], [890, hut]]) around(mid, 60, (x) => p.at(x, 211, 0, () => paint(p)));
-    for (const [x, r] of [[40, 11], [196, 13], [250, 10], [470, 12], [640, 14], [700, 10], [820, 12]]) leaves(p, x, 212, r, ['#7a3450', '#a84850', '#d06a50'], x, 1);
-    p.fill(`M0 219 q40 -5 80 0 ${'t80 0 '.repeat(11)} V${HEIGHT} H0 Z`, '#54305a');
+    p.fill(`M0 208 q60 -9 120 0 ${'t120 0 '.repeat(7)} V${HEIGHT} H0 Z`, '#6d4266');
+    for (const [at, h] of [[24, 92], [150, 118], [228, 84], [372, 110], [476, 96], [610, 122], [700, 90], [842, 114], [930, 98]]) around(at, 40, (x) => stump(p, x, 214, h, 4.4, '#754870', '#8b5a7c'));
+    const q = random(18);
+    [[92, (k) => kiln(k, 0.9, true, 2)], [300, (k) => hut(k, 3)], [424, (k) => kiln(k, 0.75, false, 4)], [548, (k) => kiln(k, 1, true, 5)], [764, (k) => kiln(k, 0.8, true, 6)], [890, (k) => hut(k, 7)]].forEach(([mid, paint]) => around(mid, 60, (x) => { p.fill(dot(x, 216, 44, 5), 'rgba(52,28,56,.4)'); p.at(x, 211, 0, () => paint(p)); }));
+    p.fill(`M0 218 q40 -5 80 0 ${'t80 0 '.repeat(11)} V${HEIGHT} H0 Z`, '#5f3a60');
+    for (let i = 0; i < 90; i++) { const [mid, y, w] = [q() * LOOP, 219 + q() * 26, 5 + q() * 12]; around(mid, 26, (x) => p.fill(`M${n(x - w)} ${n(y)} q${n(w)} -2 ${n(w * 2)} 0 q${n(-w)} 1.600 ${n(-w * 2)} 0 Z`, ['#6d4569', '#543357', '#7a5070'][i % 3])); } // ash and trodden earth
+    [[40, 12], [196, 14], [250, 10], [362, 11], [476, 13], [640, 15], [700, 11], [828, 13]].forEach(([x, r], i) => bunch(p, x, 213, r, r * 0.68, BUSH, i + 3, { leaf: 3.2, bright: -0.1 }));
+    for (let i = 0; i < 40; i++) { const [mid, y, h, l] = [q() * LOOP, 222 + q() * 14, 5 + q() * 8, q() * 6 - 3]; around(mid, 12, (x) => blade(p, x, y, h, l, i % 2 ? '#80506c' : '#925c70')); }
+    over(p, () => across(p, ['rgba(190,108,122,.1)', 'rgba(176,100,122,.2)', 'rgba(150,88,118,.34)'], 90, 240)); // smoky air
   },
+  mist(p) { haze(p, 15, 200, 228, '206,140,146', 0.26, 5); },
   trees(p) {
-    const trees = [[70, 23, 8], [372, 28, -9], [688, 25, 7]];
-    trees.forEach(([x, w, lean], i) => burnt(p, x, w, lean, i * 9 + 4, CHAR, true));
-    trees.forEach(([x, , lean], i) => { // some of the crown is still there, in the colour of fire
-      for (const [dx, y, r] of [[-70, -4, 30], [66, -2, 32], [-30, -8, 32], [30, -9, 36]]) leaves(p, x + lean + dx, y, r, LEAVES, i * 37 + r, 1.1);
+    burnt(p, 70, 26, 8, 4, { knots: [[-0.3, 142, 0.8]], cracks: [[[-0.1, 62], [0.2, 78], [-0.15, 96], [0.1, 118]], [[-0.2, 158], [-0.4, 176], [0.05, 194], [-0.2, 218], [0, 236]]] });
+    burnt(p, 372, 32, -9, 13, { knots: [[0.35, 72, 0.9]], cracks: [[[0, 90], [-0.25, 108], [0.1, 126], [-0.1, 148]], [[0.1, 176], [-0.15, 194], [0.2, 212], [0, 238]]] });
+    burnt(p, 688, 28, 7, 22, { knots: [[-0.2, 126, 0.9]], cracks: [[[0.1, 48], [-0.2, 68], [0.1, 84], [-0.05, 102]], [[-0.1, 164], [0.2, 182], [-0.15, 200], [0.1, 226]]] });
+    [[70, 8], [372, -9], [688, 7]].forEach(([x, lean], i) => { // some of the crown is still there, in the colour of fire
+      [[-72, -4, 34, 19], [68, -3, 36, 20], [-32, -4, 36, 22], [34, -5, 40, 23], [0, -8, 42, 26]].forEach(([dx, y, rx, ry], k) => bunch(p, x + lean + dx, y, rx, ry, LEAVES, i * 37 + k, { leaf: 4.8, veins: true, bright: k === 4 ? 0 : -0.18 }));
+      for (const [dx, y, r] of [[-60, -2, 12], [-14, 2, 14], [46, 1, 14]]) bunch(p, x + lean + dx, y, r * 1.2, r * 0.7, LIT, i * 11 + r, { leaf: 4.2, veins: true, bright: 0.05 });
     });
-    for (const [x, r] of [[34, 15], [108, 12], [336, 17], [412, 13], [650, 14], [728, 17], [500, 11], [842, 13]]) leaves(p, x, G - r * 0.35, r, LEAVES, x, 1.2);
-    p.ctx.globalCompositeOperation = 'source-atop'; // warm haze, so the fight in front stands out
-    p.fill(`M0 0 H${LOOP} V${HEIGHT} H0 Z`, 'rgba(214,120,120,.26)');
+    [[30, 16], [112, 13], [334, 17], [418, 14], [646, 15], [732, 17], [500, 12], [842, 14], [925, 11]].forEach(([x, r], i) => bunch(p, x, G - r * 0.35, r, r * 0.68, LEAVES, i + 50, { leaf: 3.4, bright: -0.12 }));
+    [[132, 0.9, 0, false], [146, 0.55, 1, false], [292, 1.100, 2, true], [308, 0.6, 0, false], [446, 0.8, 1, false], [566, 1, 0, true], [582, 0.55, 2, false], [770, 0.9, 1, false], [884, 1.150, 2, false], [900, 0.6, 1, false]].forEach(([mid, s, k, hot]) => around(mid, 20, (x) => { p.fill(dot(x, G + 1, 12 * s, 3), 'rgba(150,120,136,.6)'); coal(p, x, G - 3 * s, s, k, 0, hot); }));
+    over(p, () => across(p, ['rgba(196,112,120,.16)', 'rgba(188,108,122,.28)', 'rgba(170,100,122,.42)'], 0, G)); // warm haze, so the fight in front stands out
   },
   road(p) {
     const q = random(53);
-    for (let i = 0; i < 54; i++) {
-      const at = [20, 46, 170, 300, 330, 440, 580, 620, 760, 900][i % 10] + q() * 28, h = 10 + q() * 17, lean = q() * 10 - 5;
-      around(at, 20, (x) => blade(p, x, G + 4, h, lean, i % 2 ? '#8c3a44' : '#b8543c', i % 3 ? null : GLOW[2]));
+    const places = [20, 46, 170, 300, 330, 440, 580, 620, 760, 900];
+    for (let i = 0; i < 110; i++) { const [mid, h, l] = [places[i % 10] + q() * 40 - 6, 5 + q() * q() * 21, q() * 10 - 5]; around(mid, 20, (x) => blade(p, x, G + 3, h, l, GRASS[i % 3], i % 6 ? null : GLOW[2])); }
+    BASKETS.forEach((mid) => around(mid, 50, (x) => basket(p, x)));
+    over(p, () => p.fill(`M0 ${G - 104} H${LOOP} V${G} H0 Z`, 'rgba(172,104,124,.2)')); // all this stands a little behind the fighters
+    under(p); crust(p); roots(p);
+    for (let i = 0; i < 90; i++) { const [mid, h, l] = [q() * LOOP, 1.5 + q() * 3.5, q() * 4 - 2]; around(mid, 8, (x) => blade(p, x, G + 1.5, h, l, GRASS[i % 3])); } // so the far edge is not a straight line
+    for (let i = 0; i < 46; i++) { // leaves that fell, and ash
+      const [mid, y, t, s] = [q() * LOOP, G + 2 + q() * 13, q() * 6, 1.6 + q() * 1.5];
+      around(mid, 8, (x) => p.at(x, y, t, () => { p.fill('M-1.150 .2 C-.5 -.7 .4 -.7 1.150 .2 C.4 .8 -.5 .8 -1.150 .2 Z', CHAR[1]); p.fill('M-1 0 C-.5 -.62 .35 -.6 1 0 C.35 .5 -.5 .52 -1 0 Z', i % 3 ? LEAVES[2 + i % 2] : '#b9a4a8'); }, s, s * 0.7));
     }
-    for (const mid of [230, 530, 820]) around(mid, 40, (x) => p.at(x, G, 0, () => { // baskets of iron with fire in them
-      p.line('M-9 8 L-2 -38 M9 8 L2 -38 M-6 -12 H6', IRON[0], 4.4); p.line('M-9 8 L-2 -38 M9 8 L2 -38 M-6 -12 H6', IRON[3], 2);
-      fire(p, -1, -50, 1.05);
-      p.cel('M-15 -56 H15 L9 -37 H-9 Z', IRON, { w: 1, sh: 'M2 -58 H18 V-35 H2 Z', inside: () => p.fill('M-10 -52 h4 l1 10 h-3 Z M-2 -52 h4 v10 h-4 Z M7 -52 h4 l-2 10 h-3 Z', GLOW[2]) });
-      p.cel('M-17 -59 H17 V-55 H-17 Z', IRON, { w: 1, sh: 'M3 -60 H18 V-54 H3 Z' });
-    }));
-    p.fill(`M0 ${G - 1} H${LOOP} V${HEIGHT} H0 Z`, ROCK[1]);
-    p.fill(`M0 ${G + 14} H${LOOP} V${HEIGHT} H0 Z`, GLOW[0]); // the glow between the stones
-    p.fill(`M0 ${G + 22} H${LOOP} V${G + 36} H0 Z`, GLOW[1]);
-    let row = 0;
-    for (const [y, h, many] of [[15, 13, 24], [29, 13, 20], [43, 13, 24]]) { // dark stones below the path
-      const w = LOOP / many, off = row % 2 ? w / 2 : 0;
-      for (let i = 0; i < many; i++) around(i * w + off, w, (x) => {
-        const a = (i * 7 + row * 5) % 4, cols = a === 1 ? [ROCK[0], ROCK[0], ROCK[1], ROCK[2], ROCK[3]] : [ROCK[0], ROCK[1], '#4a3a56', '#665268', '#8c747e'];
-        p.cel(`M${x + 2} ${G + y + 3} L${x + 6} ${G + y} H${x + w - 5} L${x + w - 1.500} ${G + y + 4} V${G + y + h - 4} L${x + w - 6} ${G + y + h - 1} H${x + 5} L${x + 1.500} ${G + y + h - 4} Z`, cols, { w: 0.8, sh: `M${x} ${G + y + h * 0.55} L${x + w * 0.6} ${G + y + h * 0.6} L${x + w * 0.75} ${G + y - 2} H${x + w + 2} V${G + y + h + 2} H${x} Z` });
-      });
-      row++;
-    }
-    for (let i = 0; i < 20; i++) { // broad slabs to walk on
-      const w = LOOP / 20, x = i * w, down = (i * 5) % 3, light = (i * 7) % 3;
-      const cols = [ROCK[0], ROCK[1], ['#7a6070', '#846676', '#6e586a'][light], ['#a4868c', '#ae8e90', '#967a84'][light], '#d4b4a8'];
-      p.cel(`M${x + 1.500} ${G + down + 1} L${x + 4} ${G + down - 1} H${x + w - 4} L${x + w - 1.500} ${G + down + 1} V${G + 12 + down} H${x + 1.500} Z`, cols, { w: 0.9, hi: `M${x + 5} ${G + down + 1.500} H${x + w * 0.6} L${x + w * 0.5} ${G + down + 4} H${x + 5} Z`, inside: () => p.line(`M${x + 9} ${G + 8 + down} h12 M${x + 27} ${G + 5 + down} h9`, cols[2], 1.2) });
-      p.fill(`M${x + 1.500} ${G + 11 + down} H${x + w - 1.500} V${G + 15 + down} H${x + 1.500} Z`, ROCK[1]);
-      if (i % 5 === 2) crack(p, `M${x + 16} ${G + 2 + down} l5 4 l-3 3 l6 5`, 0.8);
-    }
-    for (const [mid, r] of [[60, 10], [186, 8], [348, 11], [470, 8], [604, 10], [742, 9], [912, 11]]) leaves(p, mid, G + 15, r, LEAVES, mid, 1.1); // fallen leaves
   },
-  front(p) { // dark grass close to the eye, its tips still glowing
+  front(p) { // dark grass close to the eye, its tips still glowing. It ends below the feet of everybody
     const q = random(19);
-    for (const mid of [70, 240, 385, 560, 705, 880]) for (let i = 0; i < 10; i++) {
-      const dx = (i - 4.5) * 5 + q() * 4, h = 16 + q() * 20, lean = (i - 4.5) * 3.2;
-      around(mid + dx, 50, (x) => blade(p, x, HEIGHT + 3, h, lean, i % 2 ? '#1c1228' : '#321c38', i % 3 === 1 ? GLOW[1] : null));
+    for (const mid of [70, 240, 385, 560, 705, 880]) {
+      around(mid + 12, 40, (x) => coal(p, x, HEIGHT - 1, 1.300, mid % 3, 0.1));
+      for (let i = 0; i < 15; i++) { const [dx, h, lean] = [(i - 7) * 3.4 + q() * 4, 12 + q() * 20, (i - 7) * 2.4 + q() * 3]; around(mid + dx, 50, (x) => blade(p, x, HEIGHT + 3, h, lean, ['#1c1228', '#2a1834', '#382040'][i % 3], i % 4 === 1 ? '#b8553a' : null)); }
     }
   },
 };
 const { lay, forget } = scenery({
-  sky: [PAINT.sky, 0, 0.02, 0.6], far: [PAINT.far, 85, 0.1, 0.6], kilns: [PAINT.kilns, 85, 0.25], trees: [PAINT.trees, 0, 0.6], road: [PAINT.road, 140, 1], front: [PAINT.front, 235, 1.3],
+  sky: [PAINT.sky, 0, 0.02, 0.6], far: [PAINT.far, 85, 0.1, 0.6], kilns: [PAINT.kilns, 85, 0.25], mist: [PAINT.mist, 180, 1, 0.25], trees: [PAINT.trees, 0, 0.6], road: [PAINT.road, 140, 1], front: [PAINT.front, 245, 1.3],
 });
 export const forgetEmber = forget;
 
-export function drawEmber(ctx, width, height, ground, camera) {
-  for (const name of ['sky', 'far', 'kilns', 'trees', 'road']) lay(ctx, name, width, camera);
+const wrap = (v, by) => ((v % by) + by) % by;
+
+export function drawEmber(ctx, width, height, ground, camera, time = 0, calm = false) {
+  const now = calm ? 0 : time;
+  for (const name of ['sky', 'far', 'kilns']) lay(ctx, name, width, camera);
+  lay(ctx, 'mist', width, camera * 0.35 + now * 4); // it drifts
+  lay(ctx, 'trees', width, camera);
+  lay(ctx, 'road', width, camera);
+  const dots = ctx.getTransform().a || 1;
+  const by = Math.round(wrap(camera, LOOP) * dots) / dots; // the same whole dots as the road, so the fire stays in its basket
+  ctx.globalAlpha = 0.86;
+  BASKETS.forEach((mid, i) => { for (let x = mid - by; x < width + 20; x += LOOP) if (x > -20) for (const [dx, h, w, k] of [[-6, 13, 5, 1], [6.5, 15, 5, 2], [0, 23, 7.5, 3]]) flame(ctx, x + dx, G + FIRE - 2, h + Math.sin(now * (6 + k) + i * 2 + k) * 2.2, w, FLAMES, Math.sin(now * 4.3 + i + k * 2) * 2.4); });
+  ctx.globalAlpha = 1;
+  if (calm) return; // for people who asked for less motion
+  ctx.fillStyle = 'rgba(222,196,200,.5)'; // ash that sinks, behind the fighters
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const x = wrap(i * 97 - camera * 0.6 - now * (5 + i % 4) + Math.sin(now * 0.7 + i * 2) * 12, width + 20) - 10;
+    const y = wrap(i * 67 + now * (7 + (i % 5) * 2), 236);
+    const [s, t] = [1 + (i % 3) * 0.45, now * 0.9 + i];
+    const [a, b] = [Math.cos(t) * s * 1.5, Math.sin(t) * s];
+    ctx.moveTo(x - a, y - b); ctx.lineTo(x + b * 0.7, y - a * 0.5); ctx.lineTo(x + a, y + b); ctx.lineTo(x - b * 0.7, y + a * 0.5); ctx.closePath();
+  }
+  ctx.fill();
 }
 
 // In front of the fight: grass at the lower edge, and sparks that the warm air carries up.
@@ -153,17 +153,13 @@ export function drawEmberFront(ctx, width, height, camera, time, calm = false) {
   lay(ctx, 'front', width, camera);
   if (calm) return; // for people who asked for less motion
   ctx.save();
-  for (let i = 0; i < 16; i++) {
-    const wide = width + 40;
+  for (let i = 0; i < 14; i++) {
     const up = (time * (0.07 + (i % 5) * 0.018) + i * 0.37) % 1;
-    const x = ((((i * 113 - camera * 0.85 + time * 14 + Math.sin(time * 1.3 + i * 2) * 14) % wide) + wide) % wide) - 20;
-    const y = 262 - up * 250;
-    ctx.globalAlpha = Math.sin(up * Math.PI) * (0.7 + 0.3 * Math.sin(time * 7 + i));
+    const x = wrap(i * 113 - camera * 0.85 + time * 14 + Math.sin(time * 1.3 + i * 2) * 14, width + 40) - 20;
+    const s = 1.1 + (i % 3) * 0.4;
+    ctx.globalAlpha = Math.sin(up * Math.PI) * (0.6 + 0.3 * Math.sin(time * 7 + i));
     ctx.fillStyle = i % 3 ? GLOW[2] : GLOW[3];
-    ctx.save(); ctx.translate(x, y); ctx.rotate(time * 1.5 + i);
-    const s = 1.4 + (i % 3) * 0.6;
-    ctx.fillRect(-s, -s * 0.6, s * 2, s * 1.2);
-    ctx.restore();
+    ctx.beginPath(); ctx.ellipse(x, 262 - up * 250, s * 0.75, s * 1.3, Math.sin(time * 1.3 + i * 2) * 0.6, 0, 6.283); ctx.fill();
   }
   ctx.restore();
 }
