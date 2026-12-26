@@ -223,6 +223,7 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
     setText($('siege-share'), `${Math.floor(siege.share * 100)}%`);
     if ($('siege-lanterns').dataset.n !== String(siege.lanterns)) { $('siege-lanterns').dataset.n = siege.lanterns; $('siege-lanterns').innerHTML = lanterns(siege.lanterns); }
     setText($('siege-auto'), siege.auto ? 'Skills: Auto' : 'Skills: Manual');
+    $('siege-auto').setAttribute('aria-pressed', siege.auto);
     $('siege-leave').textContent = siege.units.length ? 'Give up' : 'Leave';
   }
 

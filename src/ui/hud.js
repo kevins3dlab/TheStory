@@ -284,6 +284,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     setText($('repeat'), `Repeat: ${game.repeat ? 'on' : 'off'}`);
     $('repeat').setAttribute('aria-pressed', game.repeat);
     setText($('skill-mode'), `Skills: ${game.auto ? 'Auto' : 'Manual'}`);
+    $('skill-mode').setAttribute('aria-pressed', game.auto); // yellow while it is on, like Repeat
     $('skill-mode').classList.toggle('on', !game.auto);
 
     const now = String(game.fight);

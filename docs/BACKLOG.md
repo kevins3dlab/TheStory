@@ -159,7 +159,7 @@ The squad goes on farming while the browser is closed, for as long as there is e
 - **One new number in the save**, and the cheat check has to know it.
 - Open: 30 minutes or an hour for each energy, how many fit in, and half or less.
 
-## Workers in the kingdom (idea of the owner, 2026-12-25, levels and prices need an OK)
+## Workers in the kingdom (approved by the owner, 2026-12-25, build after step 33 is live; gold prices get measured)
 More than one building can be upgraded at the same time. Every worker does one building.
 - Everybody starts with 1 worker, and 3 is the most.
 - The Lantern Hall opens the places: the second at Hall level 3, the third at Hall level 5. A worker is then hired with a good amount of gold, so it is a goal to save for.

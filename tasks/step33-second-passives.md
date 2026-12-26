@@ -1,5 +1,5 @@
 # Step 33: Every class gets its moment
-Status: approved by the owner, 2026-12-25, being built all together and measured once. Numbers are first guesses, measuring decides.
+Status: built and measured, 2026-12-25. Bosses and monsters from 2-6 on got more HP for it. Later the same day the owner asked for more from Thousand Shadows: every cut opens a wound, 2.6x for each cut and 1.4x at the end.
 Goal: what worked for the berserker, for everybody. One hero starts something, another one gets something out of it, and it can be seen.
 
 **Rules for each one:** seen in the fight, changes what you want to do, fits the skills already there, works on a single boss, goes with at least one other hero. Bosses get more HP if needed, no skill gets weaker. All second passives come at level 14.

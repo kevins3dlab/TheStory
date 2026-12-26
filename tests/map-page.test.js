@@ -138,8 +138,10 @@ test('skill buttons: the same ones all the time, with a name and a state in word
   assert.deepEqual(waiting, { marks: 'manual wanted', order: 1, name: 'Shield Bump, Manual', pressed: 'true', says: 'Waiting to go off. Recovering' });
   fighter.manual = [];
   assert.deepEqual([show().name, show().marks, part('skill-mode').textContent], ['Shield Bump, Auto', 'wanted', 'Skills: Auto']);
+  assert.equal(part('skill-mode').attributes['aria-pressed'], 'true', 'yellow, like Repeat');
   game.auto = false;
   assert.deepEqual([show().name, show().marks, part('skill-mode').textContent], ['Shield Bump, Manual', 'manual wanted', 'Skills: Manual']);
+  assert.equal(part('skill-mode').attributes['aria-pressed'], 'false');
 
   // Nothing new: the words are left alone, so nothing is read out again and again.
   let writes = 0;
