@@ -30,6 +30,7 @@ const HEIGHT = 300; // world units from top to bottom
 const GROUND = 246;
 const MIN_WIDTH = 460; // narrow phones still see this much
 const MAX_WIDTH = 760;
+const MOST_DOTS = 2400; // across the picture. On a very large, very sharp screen more would only cost speed
 const SWING_TIME = { usual: 0.32, rogue: 0.24, berserker: 0.5 }; // short enough to end before the next attack, also with the best gloves
 export const swingTime = (id) => SWING_TIME[id] ?? SWING_TIME.usual;
 const FLASH_TIME = 0.16;
@@ -114,7 +115,7 @@ export function createFightView(canvas) {
     if (!cssWidth) return;
     width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, cssWidth));
     const scale = cssWidth / width;
-    const dots = Math.min(3, window.devicePixelRatio || 1); // sharp on high-DPI screens
+    const dots = Math.min(3, window.devicePixelRatio || 1, Math.max(1, MOST_DOTS / cssWidth)); // sharp on high-DPI screens
     canvas.style.height = `${HEIGHT * scale}px`;
     const w = Math.round(cssWidth * dots);
     const h = Math.round(HEIGHT * scale * dots);
