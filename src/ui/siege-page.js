@@ -79,7 +79,7 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
     $('siege-heroes').innerHTML = going.map((hero) => {
       const fit = siegeSkillsOf(hero), mine = chosenSkill(hero);
       return `<li><div><strong>${CLASSES[hero.cls].name}</strong> <small>${mine ? SKILLS[mine].name : 'No skill yet'}</small></div>
-        <div class="siege-choose" role="group" aria-label="Skill of the ${CLASSES[hero.cls].name}">${fit.map((id) => `<button type="button" id="siege-skill-${id}" data-hero="${hero.cls}" data-skill="${id}" aria-pressed="${id === mine}" aria-label="${SKILLS[id].name}" title="${SKILLS[id].name}"><canvas aria-hidden="true"></canvas></button>`).join('')}</div></li>`;
+        <div class="siege-choose" role="group" aria-label="Skill of the ${CLASSES[hero.cls].name}">${fit.map((id) => `<button type="button" id="siege-skill-${id}" data-hero="${hero.cls}" data-skill="${id}" aria-pressed="${id === mine}" aria-label="${SKILLS[id].name}" data-info="skill ${hero.cls} ${id}"><canvas aria-hidden="true"></canvas></button>`).join('')}</div></li>`;
     }).join('');
     for (const hero of going) for (const id of siegeSkillsOf(hero)) { const icon = $(`siege-skill-${id}`).querySelector('canvas'); if (icon) keepDrawn(icon, (c) => drawSkillIcon(c, id)); }
     showArmy();
