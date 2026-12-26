@@ -3,6 +3,8 @@ import { GEAR } from '../src/data/gear.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakePage } from './fake-page.js';
+import { finish } from './kit.js';
+import { familyOf, withLines } from '../src/rules/gear-lines.js';
 import { seeded } from './simulate.js';
 import { CRACKS, HEX, MARK } from '../src/data/effects.js';
 import { BUILDINGS } from '../src/data/kingdom.js';
@@ -120,7 +122,7 @@ test('a new line-up, a stage from the map: the raid ends cleanly', () => {
 
 test('it winds up, rings, hits everybody and puts on the shell', () => {
   const { game, boss, quiet } = inRaid({ lineup: ['fighter', 'mage', 'witch', 'archer'] });
-  boss.atk = 10;
+  Object.assign(boss, { atk: 10, level: 0 }); // no difference of levels
   game.helpers.push({ id: 900, kind: 'toadling', owner: 'witch', x: game.heroes[0].x, dir: 1, hp: 500, maxHp: 500, atk: 0, venom: 0, left: 99, attackIn: 99, moving: false });
   const [fighter, mage] = game.heroes;
   Object.assign(fighter, { level: 9, guardFor: 99, guard: 0.5 }); // no Shield Wall yet
@@ -358,7 +360,8 @@ test('played well, three different teams win without a fall. Without any answer 
     let id = 1;
     const heroes = Object.fromEntries(Object.keys(weapons).map((cls) => {
       const worn = gear(weapons[cls]);
-      for (const item of Object.values(worn)) item.id = id++;
+      for (const slot of Object.keys(worn)) worn[slot] = withLines({ id: id++, ...worn[slot] }, familyOf(cls) ?? undefined);
+      finish(cls, worn, 18, () => id++);
       return [cls, { level: 20, equipped: [...bars[cls] ?? [], null, null, null, null].slice(0, 4), manual: [], gear: worn }];
     }));
     const game = newGame(save({ heroes, lineup: Object.keys(bars) }), seeded(2));
@@ -366,7 +369,7 @@ test('played well, three different teams win without a fall. Without any answer 
     for (const h of game.heroes) h.manual = h.equipped.filter((s) => stops.includes(s));
     startRaid(game, ID, 1);
     let falls = 0;
-    for (let t = 0; t < 400; t += DT) {
+    for (let t = 0; t < 600; t += DT) {
       const boss = game.monsters.find((m) => m.boss);
       if (boss?.ringing && !game.heroes.some((h) => h.wanted.length)) {
         const h = game.heroes.find((one) => !one.fallen && one.manual.some((s) => !one.cooldowns[s]));
@@ -391,6 +394,22 @@ test('played well, three different teams win without a fall. Without any answer 
   assert.equal(play({ berserker: ['bloodFeast', 'roar', 'recklessBlow', 'wildSwing'], witch, mage, archer }), 0);
   assert.equal(play({ fighter, rogue, witch, mage }), 0);
   assert.equal(play({ fighter: ['standFirm', 'wideSweep'], berserker: ['wildSwing'], rogue: ['bladeSpin'], archer: ['longShot', 'arrowRain'] }), 'lost');
+});
+
+test('the bell hits heroes below its level harder, and those above it softer', () => {
+  const lost = (level) => {
+    const { game, boss, quiet } = inRaid({ lineup: ['mage', 'archer', 'rogue', 'fighter'] });
+    boss.atk = 1;
+    boss.ringIn = 0.01;
+    const [mage] = game.heroes;
+    mage.level = level;
+    mage.hp = maxHp(mage);
+    run(game, RING.time + 2 * DT, quiet);
+    return maxHp(mage) - mage.hp;
+  };
+  const made = RAIDS[ID].levels[0].heroes;
+  const [below, even, above] = [made - 3, made, made + 3].map(lost);
+  assert.ok(below > even * 1.5 && above < even * 0.7, `${below} ${even} ${above}`);
 });
 
 // ---------- the save and the building ----------

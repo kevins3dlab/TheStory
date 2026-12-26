@@ -77,6 +77,7 @@
 - Boss raid (step 11, part 2): the Drowned Bell, five levels, opened by the level of the Boss Gate. Numbers: src/data/raids.js, rules: src/rules/raid.js, the armor of the shell: src/rules/effects.js.
   - It rings after a warning of 3 seconds: a daze or ice stops it. The wave hits everybody and puts on a shell of armor. Three cracks break it, and poison and bleeding go through.
   - Auto uses skills as in the stages, so it stops some of the ringing by luck. Playing by hand, or keeping one daze on Manual, is the better way.
+  - The boss has the level its raid is made for and hits heroes below that harder, like a stage boss. At that level about 7 of 10 squads or more win on Auto, played by hand it goes without a fall, and 5 levels below hardly anybody wins.
   - The stage waits and is not touched. A raid gives no EXP, no drops and nothing for the chest, only its reward. Loading the page during a raid goes back to the stage.
   - The full reward comes once for every hour of play. With a full bag the item waits and is saved.
 - Fight window extras: a short message for each drop, bag button showing used and total space, bag shows how many drops of each gear type.

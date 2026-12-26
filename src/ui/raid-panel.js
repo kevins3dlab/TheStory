@@ -42,7 +42,7 @@ export function createRaidPanel({ onStart }) {
     const best = mine.best[level];
     const wins = mine.wins[level] ?? 0;
     const can = isRaidOpen(game.kingdom, ID, level);
-    setText($('raid-for'), can ? `Level ${level}, for heroes around level ${levels[level - 1].heroes}.` : `Level ${level} opens with ${nameOf(building)} level ${level}.`);
+    setText($('raid-for'), can ? `Level ${level}, for heroes around level ${levels[level - 1].heroes}. Below that, it hits harder.` : `Level ${level} opens with ${nameOf(building)} level ${level}.`);
     setText($('raid-best'), wins ? `${best === undefined ? '' : `Best time ${timeText(best)}. `}Won ${wins === 1 ? 'once' : `${wins} times`}.` : 'Not won yet.');
     setText($('raid-gives'), givesWords(game.raids, ID, level));
     setText($('raid-ready'), readyWords(mine, bagFull(game)));

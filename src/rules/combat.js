@@ -273,7 +273,7 @@ function runRaid(game, dt) {
     game.spawnIn -= dt;
     if (game.spawnIn > 0) return true;
     raid.spawned = true;
-    addMonster(game, kind, game.camera + SPAWN_AHEAD, hp, atk, { ringIn: RING.first, ringing: null });
+    addMonster(game, kind, game.camera + SPAWN_AHEAD, hp, atk, { level: raidLevel(raid).heroes, ringIn: RING.first, ringing: null });
     chooseChant(game);
   }
   const boss = game.monsters.find((m) => m.kind === kind);
@@ -1983,7 +1983,7 @@ function misses(game, monster) {
   return true;
 }
 
-// How many times as hard a stage boss hits this hero: softer above its level, harder below. Small monsters, the raid and helpers: always 1.
+// How many times as hard a stage boss hits this hero: softer above its level, harder below. The boss of a raid has the level its raid is made for. Small monsters and helpers: always 1.
 function levelGap(monster, hero) {
   if (!monster.level || !hero.level) return 1;
   const above = hero.level - monster.level;
