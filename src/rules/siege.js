@@ -6,13 +6,15 @@
 //   due: what still has to land: { in: seconds, ... }. A shot of the camp has at, a heal has mend, everything else is a blow of the army
 //   still, more, less, slow of a building: see SIEGE_SKILLS in data/siege.js
 //   items: what can still be thrown. zones: where something thrown works now, { kind, x, y, radius, left, all, next }. next: seconds until it heals again
+//   levels: how many times as much HP and damage each level gives. wallLevel: of all walls
+//   firsts: what fell first, { wall: { x, y, time }, building: { id, kind, x, y, time } }, each null until then
 //   log: every command that worked, with the step it came in. falls: how many buildings and walls are gone
 // Until the first group is down, time stands still.
 import { CLASSES } from '../data/classes.js';
 import { BUILDINGS, LAND } from '../data/kingdom.js';
 import { HALL_POWER, HEROES, LEVELS, RAID_ITEMS, SHOOTS, SIEGE, SIEGE_ULTIMATES, TOUGH, WARRIORS } from '../data/siege.js';
 import { heroStats } from './levels.js';
-import { canReach, farFrom, isClear, meetsWall, moveTo, nextStep, ownPlace } from './siege-path.js';
+import { canReach, farFrom, isClear, isOutside, keepIn, meetsWall, moveTo, nextStep, ownPlace } from './siege-path.js';
 import { bringPet, castSkill, castUltimate, siegeSkill, siegeSkillsOf, ultimateAt } from './siege-skills.js';
 
 const { step: STEP } = SIEGE;
@@ -44,26 +46,30 @@ function random(siege) {
 
 // ---------- the start ----------
 
+// camp: one of CAMPS, or homeCamp in siege-reward.js. levels: a table to go before LEVELS. wallLevel: without it the walls are as good as the hall.
+// from: the id a building has in the kingdom.
 // heroes: [{ cls, level, gear, skill }]. A skill that does not fit is replaced. army: how many warriors of each kind, and the levels of the kingdom
 // they follow from: { militia, slinger, ..., level, barracks, yard }, level: of the Lantern Hall. items: a list of what can be thrown, 'lantern' and 'horn'.
 export function newSiege({ camp, heroes, army, items = [], seed }) {
   const thing = (id, x, y, hp) => ({ id, x, y, hp, maxHp: hp, fallen: false, still: 0, more: null, less: null, slow: null });
-  const toughness = (kind, level) => Math.round((TOUGH[kind] ?? TOUGH.other) * LEVELS.hp[level - 1] * (camp.tough ?? 1));
+  const levels = structuredClone(camp.levels ?? LEVELS);
+  const wallLevel = camp.wallLevel ?? hallLevel(camp);
+  const toughness = (kind, level, table = levels.hp) => Math.round((TOUGH[kind] ?? TOUGH.other) * table[level - 1] * (camp.tough ?? 1));
   return {
-    camp: camp.id, sharp: camp.sharp ?? 1, tick: 0, time: 0, left: SIEGE.time, rest: 0, luck: seed | 0, auto: true, falls: 0, share: 0, lanterns: 0, over: null, log: [], events: [], due: [], zones: [],
+    camp: camp.id, sharp: camp.sharp ?? 1, levels, wallLevel, firsts: { wall: null, building: null }, tick: 0, time: 0, left: SIEGE.time, rest: 0, luck: seed | 0, auto: true, falls: 0, share: 0, lanterns: 0, over: null, log: [], events: [], due: [], zones: [],
     items: Object.fromEntries(Object.keys(RAID_ITEMS).map((item) => [item, items.includes(item) ? 1 : 0])),
     units: [],
-    buildings: camp.buildings.map(({ kind, x, y, level }, i) => ({
-      ...thing(`b${i}`, x, y, toughness(kind, level)), kind, level, size: BUILDINGS.find((b) => b.id === kind).size, cd: 0, aim: null,
+    buildings: camp.buildings.map(({ kind, x, y, level, from }, i) => ({
+      ...thing(`b${i}`, x, y, toughness(kind, level)), kind, level, size: BUILDINGS.find((b) => b.id === kind).size, cd: 0, aim: null, ...(from ? { from } : {}),
     })),
-    walls: camp.walls.map(([x, y], i) => thing(`w${i}`, x, y, Math.round(toughness('wall', wallLevel(camp)) * (camp.stone ?? 1)))),
+    walls: camp.walls.map(([x, y], i) => thing(`w${i}`, x, y, Math.round(toughness('wall', wallLevel, levels.wall) * (camp.stone ?? 1)))),
     waiting: { ...Object.fromEntries(Object.keys(WARRIORS).map((kind) => [kind, Math.ceil((army[kind] ?? 0) / groupSize(kind, army.barracks))])), heroes: heroes.length },
     army: { ...army }, squad: heroes.map(({ cls, level, gear, skill }) => ({ cls, level, gear: structuredClone(gear), skill })),
   };
 }
 const levelOf = (id, level = 1) => BUILDINGS.find((b) => b.id === id).levels[level - 1];
 export const groupSize = (kind, barracks) => WARRIORS[kind].group + (WARRIORS[kind].grows ? levelOf('barracks', barracks).more : 0);
-const wallLevel = ({ buildings }) => buildings.find(({ kind }) => kind === 'hall')?.level ?? 1; // walls are as good as the hall
+const hallLevel = ({ buildings }) => buildings.find(({ kind }) => kind === 'hall')?.level ?? 1;
 
 function newHero({ cls, level, gear, skill }) {
   const { maxHp, atk, attackEvery, block, critChance, critPower, critHeal, critHealMost, healPerSecond, rage, drain, drainRage } = heroStats({ cls, level, gear });
@@ -84,7 +90,6 @@ export function newWarrior(kind, { level = 1, yard }) {
 function addUnit(siege, unit, x, y) {
   const full = { id: `u${siege.units.length}`, x, y, face: 0, act: 'idle', cd: 0, down: false, target: null, hits: null, guard: null, lures: 0, ...unit };
   siege.units.push(full);
-  moveTo(siege, full, x, y); // keeps it on the land
   return full;
 }
 
@@ -93,9 +98,21 @@ function addUnit(siege, unit, x, y) {
 const did = (siege, command) => { siege.log.push({ tick: siege.tick, ...command }); return true; };
 const heroOf = (siege, cls) => siege.units.find((unit) => unit.cls === cls && !unit.down);
 
-// Also around what has fallen, so the places stay the same for the whole siege and nobody appears behind a broken wall.
+// Where one of a group stands: this far from the tap, or less if something is in between, so nobody starts in a building or behind a wall.
+function besideTap(siege, tapX, tapY, dx, dy) {
+  const tap = { x: keepIn(tapX), y: keepIn(tapY) };
+  for (const part of [1, 0.75, 0.5, 0.25]) {
+    const at = [keepIn(tapX + dx * part), keepIn(tapY + dy * part)];
+    if (isClear(siege, tap, ...at)) return at;
+  }
+  return [tap.x, tap.y];
+}
+
+// Also around what has fallen, so the places stay the same for the whole siege and nobody appears behind a broken wall. Never inside of a closed ring.
+// The outermost row of places is always free to go in, or a building at the edge of the land would leave no room to tap.
+const atRim = (x, y) => Math.min(x, y, LAND - x, LAND - y) <= 1;
 export const mayDeploy = (siege, x, y) => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x <= LAND && y <= LAND
-  && ![...siege.buildings, ...siege.walls].some((one) => farFrom(one, x, y) < SIEGE.free);
+  && (atRim(x, y) || (![...siege.buildings, ...siege.walls].some((one) => farFrom(one, x, y) < SIEGE.free) && isOutside(siege, x, y)));
 
 // what: a kind of warrior for a group, the class of one hero, or 'heroes' for everybody of the squad who is not there yet.
 export const isWaiting = (siege, cls) => siege.squad.some((one) => one.cls === cls) && !siege.units.some((unit) => unit.cls === cls);
@@ -104,7 +121,7 @@ export function deploy(siege, what, x, y) {
   if (isWaiting(siege, what)) {
     if (siege.over || !mayDeploy(siege, x, y)) return false;
     siege.waiting.heroes--;
-    bringPet(siege, addUnit(siege, newHero(siege.squad.find((one) => one.cls === what)), x, y));
+    bringPet(siege, addUnit(siege, newHero(siege.squad.find((one) => one.cls === what)), ...besideTap(siege, x, y, 0, 0)));
     return did(siege, { do: 'deploy', what, x, y });
   }
   if (siege.over || !Object.hasOwn(siege.waiting, what) || !siege.waiting[what] || !mayDeploy(siege, x, y)) return false;
@@ -115,13 +132,13 @@ export function deploy(siege, what, x, y) {
     const front = siege.squad.filter(({ cls }) => isWaiting(siege, cls)).sort((a, b) => !!CLASSES[a.cls].shot - !!CLASSES[b.cls].shot); // close-up heroes first
     front.forEach((one, i) => {
       const [ahead, side] = HERO_SPOTS[i % HERO_SPOTS.length];
-      const hero = addUnit(siege, newHero(one), x + (dx * ahead - dy * side) / long, y + (dy * ahead + dx * side) / long);
+      const hero = addUnit(siege, newHero(one), ...besideTap(siege, x, y, (dx * ahead - dy * side) / long, (dy * ahead + dx * side) / long));
       bringPet(siege, hero);
     });
   } else {
     siege.waiting[what]--;
     const sent = siege.units.filter((unit) => unit.kind === what && !unit.owner).length;
-    for (const [sx, sy] of SPOTS.slice(0, Math.min(groupSize(what, siege.army.barracks), siege.army[what] - sent))) addUnit(siege, newWarrior(what, siege.army), x + sx, y + sy);
+    for (const [sx, sy] of SPOTS.slice(0, Math.min(groupSize(what, siege.army.barracks), siege.army[what] - sent))) addUnit(siege, newWarrior(what, siege.army), ...besideTap(siege, x, y, sx, sy));
   }
   return did(siege, { do: 'deploy', what, x, y });
 }
@@ -166,6 +183,9 @@ const end = (siege, why) => {
 function falls(siege, one) {
   Object.assign(one, { hp: 0, fallen: true });
   siege.falls++;
+  const { id, kind, x, y, from } = one;
+  if (kind) siege.firsts.building ??= { id, kind, x, y, time: siege.time, ...(from ? { from } : {}) };
+  else siege.firsts.wall ??= { x, y, time: siege.time };
   emit(siege, { type: 'crumble', id: one.id, x: one.x, y: one.y });
   const gone = siege.buildings.filter((b) => b.fallen);
   siege.share = gone.length / siege.buildings.length;
@@ -334,7 +354,7 @@ function runBuilding(siege, one) {
   one.aim = unit?.id ?? null;
   if (!unit) return;
   one.cd = shoots.every;
-  const damage = shoots.atk * siege.sharp * LEVELS.atk[one.level - 1] * (1 - (one.less?.part ?? 0));
+  const damage = shoots.atk * siege.sharp * siege.levels.atk[one.level - 1] * (1 - (one.less?.part ?? 0));
   siege.due.push({ in: shoots.fly, at: unit.id, x: unit.x, y: unit.y, damage, ...(shoots.splash ? { splash: shoots.splash } : {}) });
   emit(siege, { type: 'shot', from: one.id, to: unit.id, x: one.x + one.size / 2, y: one.y + one.size / 2, toX: unit.x, toY: unit.y, by: one.kind, time: shoots.fly });
 }

@@ -107,3 +107,12 @@ The owner gave the OK on 2026-12-25. Nobody attacks you yet: that comes with rai
 **Strength:** your own buildings have their own table of HP and damage for each level, measured against the army and heroes of a player at the same level of the Lantern Hall. With everything upgraded and a sensible ring of walls, a careless attack gets 0 to 1 lanterns and a good one about 2. With the places of the first day the attacker wins. A better placed defence with the same levels has to make a clear difference.
 
 Done when: each upgrade makes the defence measurably better, a good ring of walls is worth it, tests leave the save untouched, old saves lose nothing but walls at the edge, it works at 320 px, all tests pass, and the checker passes it.
+
+### How part 3 came out
+
+- **Defence:** three Watchtowers and two Ember Cannons. The first of each stands from the start, the others are ruins to build. Each has five levels and a look for every level. The wall has five levels for all pieces together. Nothing gets higher than the Lantern Hall.
+- **The edge:** the outer 2 places of the land stay free, so attackers always find room. In old saves, buildings there move to the closest free place and pieces of wall there go back to the unused ones. The grid shows only the places that can be used.
+- **Test my kingdom:** on the kingdom page, as soon as raids are open. Same fight as a raid, with id `home` instead of a camp. It costs, brings and breaks nothing. Afterwards: how it went, what fell first and when, when the wall broke. On the way back the page shows that piece of wall.
+- **Measured** (`node tests/siege-measure.js home`): against a full ring a careless attack gets about 0 lanterns, a good one about 2. One level behind the Lantern Hall, even a careless attack nearly always gets all three. Levels 4 and 5 rest on a guess about the gear of the players.
+- **Old bug fixed for all camps too:** in three camps a hero could start inside of a building or wall. The careless result of the Woodcutters' Rest went from 1.81 to 1.91 lanterns, so its limit in the test is 2 now.
+- **Open:** a defence one level behind may fall too easily, look at it again when friends can raid each other. Not tried on a real phone.

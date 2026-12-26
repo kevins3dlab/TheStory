@@ -25,10 +25,13 @@ export function cleanArmy(army, most = MOST_GROUPS) {
   return all.every((n) => Number.isInteger(n) && n >= 0) && groups >= 1 && groups <= most ? out : null;
 }
 
+export const HOME = 'home'; // instead of the id of a camp: the player's own kingdom, only to test it. Never in best
+
 // state: a running game or a save.
-export function isCampOpen({ cleared, kingdom }, id) {
+export const raidsOpen = ({ cleared }) => cleared >= SIEGE_OPENS.stage;
+export function isCampOpen(state, id) {
   const at = CAMPS.findIndex((camp) => camp.id === id);
-  return at >= 0 && cleared >= SIEGE_OPENS.stage && (at === 0 || kingdom.sieges.best[CAMPS[at - 1].id] >= 1);
+  return at >= 0 && raidsOpen(state) && (at === 0 || state.kingdom.sieges.best[CAMPS[at - 1].id] >= 1);
 }
 
 // One moment of play.

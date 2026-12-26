@@ -28,6 +28,9 @@ export const HEROES = { speed: 1.8, near: 4 };
 // What a building can take at level 1, and what shoots. LEVELS: how many times as much HP and damage at each level.
 export const TOUGH = { hall: 2600, store: 1100, barracks: 1100, watchtower: 800, cannon: 1200, wall: 260, other: 900 };
 export const LEVELS = { hp: [1, 1.8, 3.2, 5.2, 8], atk: [1, 1.7, 2.8, 4.4, 6.5] };
+// The same for the player's own kingdom, where nothing else makes it harder (tough, sharp and stone of a camp). wall: HP of the walls, by their own level.
+// Measured against the army and the heroes of a player at the same level of the Lantern Hall: node tests/siege-measure.js home
+export const OWN_LEVELS = { hp: [1, 2.4, 6.5, 16, 37], atk: [0.7, 1.35, 2.9, 5.5, 11], wall: [5, 13, 36, 90, 200] };
 // every: seconds between two shots. splash: hits everybody this close, and aims where most of them stand. fly: seconds until the shot lands.
 export const SHOOTS = {
   watchtower: { range: 6, every: 0.7, atk: 17, fly: 0.2 },

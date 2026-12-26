@@ -7,6 +7,7 @@ import { SIEGE } from '../data/siege.js';
 import { ULTIMATES } from '../data/ultimates.js';
 import { buildingOf } from '../rules/kingdom.js';
 import { mayDeploy } from '../rules/siege.js';
+import { isOutside } from '../rules/siege-path.js';
 import { drawPart, partOf, visualOf } from './effects.js';
 import { blob, burst, flame, hoop, out, pick, puff } from './hand/brushes.js';
 import { DUST, FIRE, paintCracks, paintFlag, paintItem, paintRuin, SMOKE } from './hand/camp.js';
@@ -73,8 +74,8 @@ export function createSiegeView(canvas) {
   }
   function pictureOf(one, seed) {
     if (one.fallen) return keep(`ruin ${one.size} ${one.wall ? `wall ${seed % 4}` : seed}`, one.size, 1, (c, _, scale) => { scale(c); paintRuin(c, one.size, seed % 4 + (one.wall ? 0 : seed), one.wall); });
-    const b = buildingOf(one.wall ? 'wall' : one.kind), how = brokenAt(one), tall = tallOf(b, one.level);
-    const state = one.wall ? { later: true, joins: joins[seed] } : { level: one.level };
+    const b = buildingOf(one.wall ? 'wall' : one.kind), how = brokenAt(one), tall = tallOf(b, one.wall ? camp.wallLevel : one.level);
+    const state = one.wall ? { level: camp.wallLevel, joins: joins[seed] } : { level: one.level };
     return keep(`${b.id} ${how} ${JSON.stringify(state)}`, b.size, tall, (c, at, scale) => {
       drawBuilding(c, at, b, { x: 0, y: 0 }, state);
       if (how) { c.save(); scale(c); paintCracks(c, b.size, tall, how, seed + 1); c.restore(); }
@@ -220,7 +221,7 @@ export function createSiegeView(canvas) {
     drawEffects(true);
     const all = sorted(siege, places);
     const hall = siege.buildings.find((one) => one.kind === 'hall');
-    let flag = !hall.fallen;
+    let flag = !hall.fallen && siege.camp !== 'home'; // robbers show their flag
     const flagAt = [hall.x - 0.55, hall.y + hall.size + 0.35];
     for (const { kind, one, at, deep } of all) {
       if (flag && deep > flagAt[0] + flagAt[1]) { drawFlag(flagAt, dots); flag = false; }
@@ -371,21 +372,31 @@ export function createSiegeView(canvas) {
     ctx.globalAlpha = 1;
   }
 
-  // Red ground: too close to the camp. Everything else is free.
+  // Red ground, the same as mayDeploy: too close to a building or wall, or inside of a closed ring. The outermost row is always free.
+  // Fallen walls still count, so the inside is the same for the whole siege.
+  let insideOf = null, inside = [];
   function drawZone(siege) {
+    if (insideOf !== siege) {
+      [insideOf, inside] = [siege, []];
+      for (let x = 1; x < LAND - 1; x++) for (let y = 1; y < LAND - 1; y++) if (!isOutside(siege, x + 0.5, y + 0.5)) inside.push([x, y]);
+    }
+    const path = (corners) => { corners.forEach(([px, py], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, ...toScreen(view, px, py))); ctx.closePath(); };
+    ctx.save();
     ctx.beginPath();
+    path([[1, 1], [LAND - 1, 1], [LAND - 1, LAND - 1], [1, LAND - 1]]);
+    ctx.clip();
+    ctx.beginPath();
+    for (const [x, y] of inside) path([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]);
     const far = SIEGE.free, cut = far * 0.7;
     for (const { x, y, size = 1 } of [...siege.buildings, ...siege.walls]) {
       const [a, b, c, d] = [x - far, y - far, x + size + far, y + size + far];
-      [[x, b], [x + size, b], [x + size + cut, y - cut], [c, y], [c, y + size], [x + size + cut, y + size + cut], [x + size, d], [x, d], [x - cut, y + size + cut], [a, y + size], [a, y], [x - cut, y - cut]]
-        .forEach(([px, py], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, ...toScreen(view, px, py)));
-      ctx.closePath();
+      path([[x, b], [x + size, b], [x + size + cut, y - cut], [c, y], [c, y + size], [x + size + cut, y + size + cut], [x + size, d], [x, d], [x - cut, y + size + cut], [a, y + size], [a, y], [x - cut, y - cut]]);
     }
     ctx.fillStyle = 'rgba(214, 52, 52, .26)';
     ctx.fill('nonzero');
+    ctx.restore();
     ctx.beginPath();
-    [[0, 0], [LAND, 0], [LAND, LAND], [0, LAND]].forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, ...toScreen(view, x, y)));
-    ctx.closePath();
+    path([[0, 0], [LAND, 0], [LAND, LAND], [0, LAND]]);
     ctx.setLineDash([9, 7]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255, 248, 200, .8)'; ctx.stroke(); ctx.setLineDash([]);
   }
   function drawCursor(siege, { x, y }) {

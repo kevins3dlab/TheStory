@@ -1,10 +1,11 @@
 // From the game into a siege, and its reward back into the game. No drawing.
 // state: a running game. The fight itself is in rules/siege.js and never touches it.
-import { CAMPS, RAID_ITEMS, SIEGE_AGAIN, START_ARMY, WARRIORS } from '../data/siege.js';
+import { BUILDINGS } from '../data/kingdom.js';
+import { CAMPS, OWN_LEVELS, RAID_ITEMS, SIEGE_AGAIN, START_ARMY, WARRIORS } from '../data/siege.js';
 import { everyone } from './everyone.js';
 import { buildingOf, takeGoods } from './kingdom.js';
 import { siegeSkillsOf } from './siege-skills.js';
-import { campOf, cleanArmy, isCampOpen } from './siege-progress.js';
+import { HOME, campOf, cleanArmy, isCampOpen, raidsOpen } from './siege-progress.js';
 import { groupSize, newSiege } from './siege.js';
 import { isValidLineup } from './team.js';
 
@@ -61,17 +62,28 @@ export function setSiegeSquad(state, squad) {
 
 // skills: { [cls]: id }, the skill the player chose for each hero. Without one it is the first on the bar that fits. Gives back a siege, or null if the camp is not open.
 export function startSiege(state, campId, skills = {}) {
-  if (!isCampOpen(state, campId)) return null;
+  return isCampOpen(state, campId) ? against(state, campOf(campId), skills) : null;
+}
+function against(state, camp, skills) {
   const all = everyone(state);
   const heroes = siegeSquad(state).map((cls) => {
     const hero = all.find((one) => one.cls === cls);
     const fit = siegeSkillsOf(hero);
     return { cls: hero.cls, level: hero.level, gear: hero.gear, skill: fit.includes(skills[hero.cls]) ? skills[hero.cls] : fit[0] };
   });
-  return newSiege({ camp: campOf(campId), heroes, army: armyFor(state), items: itemsOpen(state), seed: Math.floor(state.random() * 2 ** 32) });
+  return newSiege({ camp, heroes, army: armyFor(state), items: itemsOpen(state), seed: Math.floor(state.random() * 2 ** 32) });
 }
 
-// Pays a siege that is over, once. Every new lantern pays in full. If there is no new one, every lantern pays a small part, only so many times an hour.
+// The player's own kingdom as a camp, a copy of its own: everything that is built, where it stands now, with its level. What does nothing yet counts as level 1.
+export function homeCamp({ kingdom: { layout, levels } }) {
+  const buildings = BUILDINGS.map(({ id, kind = id }) => ({ kind, x: layout[id].x, y: layout[id].y, level: levels[id] ?? 1, from: id })).filter(({ level }) => level > 0);
+  return { id: HOME, buildings, walls: layout.walls.map((at) => [...at]), wallLevel: levels.wall, levels: structuredClone(OWN_LEVELS) };
+}
+// Test my kingdom: the army, the squad and the items of the next raid against the player's own kingdom. It pays nothing and changes nothing there.
+// Gives back a siege, or null while the raids are not open.
+export const startTest = (state, skills = {}) => (raidsOpen(state) ? against(state, homeCamp(state), skills) : null);
+
+// Pays a siege that is over, once. A test of the own kingdom pays nothing. Every new lantern pays in full. If there is no new one, every lantern pays a small part, only so many times an hour.
 // Gives back { lanterns, fresh, best, wood, stone, gold, waits, left, opens }, or null if there is nothing to pay any more.
 // fresh: how many lanterns are new. waits, left: see takeGoods in rules/kingdom.js. opens: the id of a camp that is open now, or null.
 export function paySiege(state, siege) {

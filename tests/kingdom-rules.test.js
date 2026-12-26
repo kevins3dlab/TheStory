@@ -8,7 +8,7 @@ import { BAG_SIZE } from '../src/data/gear.js';
 import { BUILDINGS } from '../src/data/kingdom.js';
 import { newGame, progressOf, step, takeEvents } from '../src/rules/combat.js';
 import { bagFull, putInBag } from '../src/rules/gear.js';
-import { WORKING, bagSize, campHolds, collect, freshKingdom, hurdle, mendLayout, move, nextOf, readyToUpgrade, runKingdom, startLayout, startUpgrade, storeHolds, takeBundle, workOf } from '../src/rules/kingdom.js';
+import { WORKING, bagSize, buildingOf, campHolds, collect, freshKingdom, hurdle, mendLayout, move, nextOf, readyToUpgrade, runKingdom, startLayout, startUpgrade, storeHolds, takeBundle, workOf } from '../src/rules/kingdom.js';
 import { freshProgress } from '../src/rules/team.js';
 import { SAVE_VERSION, createSaves, sanitise } from '../src/save.js';
 import { bundleWords, timeWords } from '../src/ui/kingdom-words.js';
@@ -66,15 +66,15 @@ test('clearing a stage drops one bundle, and uses no luck of the fight', () => {
 
 test('whatever is upgraded first, the next cost fits in the Storehouse, and nobody gets stuck', () => {
   const seen = new Set();
-  // The army buildings give nothing that another upgrade needs, so they are looked at apart.
-  const ARMY = ['barracks', 'camp', 'yard'];
+  // The army and the defence give nothing that another upgrade needs, so they are looked at apart.
+  const ARMY = ['barracks', 'camp', 'yard', 'watchtower', 'watchtower2', 'watchtower3', 'cannon', 'cannon2', 'wall'];
   const visit = (levels) => {
     const name = WORKING.filter((id) => !ARMY.includes(id)).map((id) => levels[id]).join();
     if (seen.has(name)) return;
     seen.add(name);
     const state = rich(levels);
     const can = WORKING.filter((id) => !ARMY.includes(id) && !hurdle(state, id));
-    for (const id of ARMY) assert.equal(hurdle(state, id)?.kind ?? null, levels.hall === 1 ? 'hall' : null, `${id} at ${name}`);
+    for (const id of ARMY) assert.equal(hurdle(state, id)?.kind ?? null, levels.hall === 1 && levels[id] ? 'hall' : null, `${id} at ${name}`);
     assert.ok(can.length || name === '5,5,5,5,5', `stuck at ${name}`);
     for (const id of can) visit({ ...levels, [id]: levels[id] + 1 });
   };
@@ -82,7 +82,7 @@ test('whatever is upgraded first, the next cost fits in the Storehouse, and nobo
   assert.ok(seen.has('5,5,5,5,5'));
   // The cost of a level always fits in a Storehouse one level lower.
   const { levels } = BUILDINGS.find((b) => b.id === 'store');
-  for (const id of WORKING) BUILDINGS.find((b) => b.id === id).levels.slice(1).forEach((next, i) => assert.ok(Math.max(next.wood, next.stone) <= levels[i].holds, `${id} ${i + 2}`));
+  for (const id of WORKING) buildingOf(id).levels.slice(1).forEach((next, i) => assert.ok(Math.max(next.wood, next.stone) <= levels[i].holds, `${id} ${i + 2}`));
 });
 
 test('every reason not to upgrade, one after the other', () => {
@@ -142,7 +142,7 @@ test('the bag holds 40, 50, 60, 70 and 80 items', () => {
 // ---------- the save ----------
 
 test('a kingdom survives saving, with 80 items in the bag', () => {
-  const kingdom = at({ hall: 5, store: 5, lumber: 3 }, { stock: { wood: 9000, stone: 12 }, camps: { wood: 700, stone: 3 }, work: { id: 'lumber', until: NOW + 1000 }, layout: move(startLayout(), 'watchtower', 23, 23) });
+  const kingdom = at({ hall: 5, store: 5, lumber: 3 }, { stock: { wood: 9000, stone: 12 }, camps: { wood: 700, stone: 3 }, work: { id: 'lumber', until: NOW + 1000 }, layout: move(startLayout(), 'watchtower', 21, 21) });
   const progress = { ...freshProgress(), bag: hats(80), nextItem: 81, kingdom };
   assert.deepEqual(sanitise(copy(progress), NOW), progress);
   const played = progressOf(newGame(progress));
@@ -173,7 +173,7 @@ test('a tampered or damaged kingdom is repaired part by part, and no item is los
   const clean = (kingdom, more) => sanitise({ ...freshProgress(), ...more, kingdom }, NOW);
   for (const odd of [null, 5, [], 'x', {}, { stock: 1, camps: [], levels: 'a', work: 3, layout: null }]) assert.deepEqual(clean(odd).kingdom, freshKingdom());
   const { kingdom } = clean(at({ hall: 99, lumber: -3, quarry: 2.9 }, { stock: { wood: 1e9, stone: '5' }, camps: { wood: 1e9, stone: -1 } }));
-  assert.deepEqual(kingdom.levels, { hall: 5, lumber: 1, quarry: 2, store: 1, bossGate: 0, barracks: 1, yard: 1, camp: 1 });
+  assert.deepEqual(kingdom.levels, { hall: 5, lumber: 1, quarry: 2, store: 1, bossGate: 0, barracks: 1, yard: 1, camp: 1, watchtower: 1, watchtower2: 0, watchtower3: 0, cannon: 1, cannon2: 0, wall: 1 });
   assert.deepEqual([kingdom.stock, kingdom.camps], [{ wood: 200, stone: 0 }, { wood: campHolds(kingdom, 'wood'), stone: 0 }]);
   // The number of the hall is gone. The Storehouse keeps its level, so 80 items stay 80.
   const saved = clean(at({ hall: 'x', store: 5 }), { bag: hats(80), nextItem: 81 });

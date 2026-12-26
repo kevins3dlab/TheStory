@@ -81,7 +81,7 @@ test('clearing 1-5 brings the witch once: one level under the weakest, in Rare g
 });
 
 test('an old save that has cleared 1-5 gets her at the next start, and nobody loses anything', () => {
-  assert.equal(SAVE_VERSION, 24);
+  assert.equal(SAVE_VERSION, 25);
   const old = { stage: 9, cleared: 8, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'witch' }]);

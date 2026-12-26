@@ -7,12 +7,12 @@ import { CAMPS, SIEGE_OPENS, WARRIORS } from '../data/siege.js';
 import { SKILLS } from '../data/skills.js';
 import { ULTIMATES } from '../data/ultimates.js';
 import { deploy, groupSize, isWaiting, leave, mayDeploy, setAuto, stepSiege, takeSiegeEvents, useItem, useSkill, useUltimate } from '../rules/siege.js';
-import { campOf, isCampOpen } from '../rules/siege-progress.js';
+import { HOME, campOf, isCampOpen, raidsOpen } from '../rules/siege-progress.js';
 import { everyone } from '../rules/everyone.js';
 import { armyChoice, groupsAllowed, itemsOpen, kindsOpen, siegeSquad } from '../rules/siege-reward.js';
 import { siegeSkillsOf } from '../rules/siege-skills.js';
 import { ultimateOf } from '../rules/ultimates.js';
-import { ARMY_HURDLE, ITEMS, armyWords, clockWords, endWords, giftWords, gotWords, groupWords, hurdleWords } from './siege-words.js';
+import { ARMY_HURDLE, ITEMS, armyWords, clockWords, endWords, giftWords, gotWords, groupWords, hurdleWords, testWords, weakWords } from './siege-words.js';
 import { drawPortrait } from './fight.js';
 import { paintItem } from './hand/camp.js';
 import { createSiegeView } from './siege-view.js';
@@ -38,8 +38,8 @@ const LANTERN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="top" d
 const lanterns = (n) => `<span class="lanterns" role="img" aria-label="${n} of 3 lanterns">${[1, 2, 3].map((i) => LANTERN.replace('<svg', `<svg class="${i <= n ? 'lit' : ''}"`)).join('')}</span>`;
 
 // onArmy(groups) keeps how many groups of each kind come along.
-// onSquad(classes) keeps the four who go to the camps. onStart(camp, skills) gives back a siege or null. onPay(siege) pays it once, saves, and gives back what came. onBack() goes to the kingdom.
-export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart, onPay, onBack }) {
+// onSquad(classes) keeps the four who go to the camps. onStart(camp, skills) gives back a siege or null. onPay(siege) pays it once, saves, and gives back what came. onBack() goes to the kingdom. onTested(weak): a test is over. weak: where the wall broke first, or null.
+export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart, onPay, onTested = () => {}, onBack }) {
   const root = $('siege-page');
   const canvas = $('siege-view');
   const view = createSiegeView(canvas);
@@ -56,6 +56,9 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
   let plates = {};
   let list = ''; // what the list was made from, so it is only made again when something changed
 
+  const isHome = () => (siege?.camp ?? camp) === HOME;
+  const isOpen = (id) => (id === HOME ? raidsOpen(game) : isCampOpen(game, id));
+
   // ---------- before the fight ----------
 
   function showList() {
@@ -70,8 +73,11 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
       return `<li><button type="button" id="siege-camp-${id}" data-camp="${id}" aria-pressed="${id === camp}" ${open ? '' : 'disabled'}><strong>${name}</strong>${open ? lanterns(best[id] ?? 0) : ''}
         <small>${open ? `For heroes around level ${level}.${id === camp ? ` ${about}` : ''}` : hurdleWords(game, id)}</small></button></li>`;
     }).join('');
-    const open = isCampOpen(game, camp);
-    $('siege-gives').textContent = open ? giftWords(game, camp) : '';
+    const open = isOpen(camp), home = isHome();
+    for (const id of ['siege-camps', 'siege-robbers']) $(id).hidden = home;
+    setText($('siege-title'), home ? 'Test my kingdom' : 'Raid a camp');
+    setText($('siege-start'), home ? 'Attack my kingdom' : 'Go to the camp');
+    $('siege-gives').textContent = home ? 'Attack your own kingdom with your own army and see how good your towers and walls are. Nothing is lost and nothing is won, as often as you like.' : open ? giftWords(game, camp) : '';
     const all = everyone(game), going = all.filter(({ cls }) => team.includes(cls)), short = SQUAD - team.length;
     $('siege-count').textContent = short ? `Choose ${short} more ${short === 1 ? 'hero' : 'heroes'}.` : 'Tap a hero to leave them at home and make room for another. The squad in your stages stays the same.';
     $('siege-team').innerHTML = all.map(({ cls, level }) => `<li><button type="button" id="siege-pick-${cls}" data-pick="${cls}" aria-pressed="${team.includes(cls)}" ${short || team.includes(cls) ? '' : 'disabled'}><canvas id="siege-face-${cls}" aria-hidden="true"></canvas><strong>${CLASSES[cls].name}</strong><small>Level ${level}</small></button></li>`).join('');
@@ -202,7 +208,7 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
     $('siege-before').hidden = !!siege;
     $('siege-fight').hidden = !siege;
     $('siege-result').hidden = !paid;
-    if (siege) { setText($('siege-name'), campOf(siege.camp).name); showTop(); showGroups(); showPlates(); } else { list = ''; showList(); }
+    if (siege) { setText($('siege-name'), isHome() ? 'Your kingdom' : campOf(siege.camp).name); showTop(); showGroups(); showPlates(); } else { list = ''; showList(); }
   }
   function showTop() {
     setText($('siege-time'), clockWords(siege.left));
@@ -232,11 +238,14 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
 
   function finish() {
     told = true;
-    paid = onPay(siege);
+    const home = isHome();
+    if (home) { const { wall } = siege.firsts; onTested(wall && [wall.x, wall.y]); }
+    paid = home ? { lanterns: siege.over.lanterns } : onPay(siege);
     if (!paid) return;
-    $('siege-result-name').textContent = endWords(siege.over);
+    setText($('siege-done'), home ? 'To my kingdom' : 'To the camps');
+    $('siege-result-name').textContent = home ? testWords(siege) : endWords(siege.over);
     $('siege-result-lanterns').innerHTML = lanterns(paid.lanterns);
-    $('siege-result-got').textContent = gotWords(paid, campOf(paid.opens)?.name);
+    $('siege-result-got').textContent = home ? weakWords(siege) : gotWords(paid, campOf(paid.opens)?.name);
     $('siege-result').hidden = false;
     group = null;
     say('');
@@ -247,8 +256,11 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
 
   $('siege-start').onclick = start;
   $('siege-again').onclick = () => { camp = siege.camp; stop(); start(); };
-  $('siege-done').onclick = () => { camp = paid?.opens ?? siege.camp; stop(); show(); $('siege-title').focus({ preventScroll: true }); };
-  $('siege-back').onclick = onBack;
+  $('siege-done').onclick = () => {
+    if (isHome()) { stop(); show(); return onBack(); }
+    camp = paid?.opens ?? siege.camp; stop(); show(); $('siege-title').focus({ preventScroll: true });
+  };
+  $('siege-back').onclick = () => onBack();
   $('siege-auto').onclick = () => { if (siege) { setAuto(siege, !siege.auto); showTop(); } };
   $('siege-leave').onclick = () => {
     if (!siege || siege.over) return;
@@ -319,7 +331,7 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
       const [x, y] = STEPS[event.key], keep = (n) => Math.min(LAND - 0.5, Math.max(0.5, n));
       cursor = cursor ? { x: keep(cursor.x + x / 2), y: keep(cursor.y + y / 2) } : { x: LAND - 2.5, y: LAND - 2.5 }; // starts at the front corner
       view.show(cursor.x, cursor.y);
-      say(ITEMS[group] || mayDeploy(siege, cursor.x, cursor.y) ? 'Free. Enter puts it down here.' : 'Too close to the camp.');
+      say(ITEMS[group] || mayDeploy(siege, cursor.x, cursor.y) ? 'Free. Enter puts it down here.' : 'Too close.');
     } else if (event.key === '+' || event.key === '=') view.zoom(1.35);
     else if (event.key === '-') view.zoom(1 / 1.35);
     else if (event.key === 'Enter' && cursor && !event.repeat) putDown(cursor.x, cursor.y);
@@ -344,11 +356,16 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
     update,
     open(current) { game = current; team = siegeSquad(game); fingers.clear(); drag = null; show(); },
     close: () => view.forget(), // the fight waits, only its pictures go
+    // Which one the next visit is about: HOME, or the camps. A fight that goes on stays.
+    choose(which) {
+      if (siege?.over) stop();
+      if (!siege && (which === HOME) !== (camp === HOME)) camp = which === HOME ? HOME : '';
+    },
     // The stage waits while a siege goes on and can be seen.
     isFighting: () => !!siege && !siege.over && !root.hidden,
     isWaiting: () => !!siege && !siege.over,
     // The player goes away: lanterns that are already won are paid now, because a siege is not kept in the save.
-    settle() { if (siege?.lanterns && !siege.over) { leave(siege); finish(); } },
+    settle() { if (!isHome() && siege?.lanterns && !siege.over) { leave(siege); finish(); } },
     reset() { stop(); [camp, list] = ['', '']; for (const cls of Object.keys(skills)) delete skills[cls]; },
   };
 }

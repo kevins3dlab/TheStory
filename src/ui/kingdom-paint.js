@@ -1,6 +1,6 @@
 // Paints the picture of the kingdom. Zooming and dragging have to be smooth on a phone, so the land and every building are painted once
 // and kept as pictures. A new frame only puts them in their places.
-import { LAND } from '../data/kingdom.js';
+import { EDGE, LAND } from '../data/kingdom.js';
 import { backToFront, buildingOf, hasWall } from '../rules/kingdom.js';
 import { drawLand } from './hand/land.js';
 import { drawBuilding, tallOf } from './hand/town.js';
@@ -33,9 +33,11 @@ function drawChosen(ctx, view, size, { x, y }) {
   }
 }
 
+// Only where something can stand. The edge stays free for those who come.
 function drawGrid(ctx, view) {
   ctx.beginPath();
-  for (let i = 0; i <= LAND; i++) for (const [a, b] of [[[i, 0], [i, LAND]], [[0, i], [LAND, i]]]) { ctx.moveTo(...toScreen(view, ...a)); ctx.lineTo(...toScreen(view, ...b)); }
+  const last = LAND - EDGE;
+  for (let i = EDGE; i <= last; i++) for (const [a, b] of [[[i, EDGE], [i, last]], [[EDGE, i], [last, i]]]) { ctx.moveTo(...toScreen(view, ...a)); ctx.lineTo(...toScreen(view, ...b)); }
   ctx.strokeStyle = 'rgba(24, 70, 50, .5)';
   ctx.lineWidth = 1;
   ctx.stroke();
@@ -137,7 +139,7 @@ export function createPainter(canvas, onLost) {
       const b = buildingOf(one.id);
       const [x, y] = toScreen(view, one.x, one.y);
       if (x < -(b.size + 1) * half || x > view.width + (b.size + 1) * half || y > view.height + 6 * half || y < -(b.size + 1) * half) continue;
-      const picture = pictureOf(b, b.wall ? { later: true, joins: joinsOf(layout, one) } : { level: levels[one.id] ?? 1, later: !!b.later, work: work?.id === one.id ? Math.floor(work.part * 50) / 50 : null });
+      const picture = pictureOf(b, b.wall ? { level: levels.wall ?? 1, joins: joinsOf(layout, one) } : { level: levels[one.id] ?? 1, later: !!b.later, work: work?.id === one.id ? Math.floor(work.part * 50) / 50 : null });
       ctx.globalAlpha = leaving(one) ? 0.35 : grid && !b.wall ? 0.7 : 1;
       const snap = (n) => Math.round(n * dots) / dots; // on whole dots, so it stays sharp
       ctx.drawImage(picture.el, snap(x - picture.wide * half), snap(y - picture.high * half), picture.w * half, picture.h * half);

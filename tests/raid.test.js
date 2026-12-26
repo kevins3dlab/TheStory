@@ -9,7 +9,7 @@ import { MONSTERS } from '../src/data/monsters.js';
 import { HURRY, RAIDS, REWARD, RING, SHELL } from '../src/data/raids.js';
 import { changeLineup, enterStage, leaveRaid, maxHp, newGame, progressOf, startRaid, step, takeEvents, tapSkill, choiceLeft, RAID_CHOICE } from '../src/rules/combat.js';
 import { armorOf, crack, getsThrough, noEffects, putOnShell } from '../src/rules/effects.js';
-import { hurdle, isFree, isLayout, mendLayout, move, runKingdom, startLayout, startUpgrade } from '../src/rules/kingdom.js';
+import { hurdle, isFree, isLayout, mendLayout, move, onLand, runKingdom, startLayout, startUpgrade } from '../src/rules/kingdom.js';
 import { heroStats } from '../src/rules/levels.js';
 import { openWound } from '../src/rules/passives.js';
 import { addPoison } from '../src/rules/poison.js';
@@ -409,7 +409,7 @@ test('raids survive saving. Odd values are repaired one by one', () => {
 });
 
 test('a layout without a Boss Gate keeps every building, and the Boss Gate finds a free place', () => {
-  const { bossGate, ...old } = move(move(startLayout(), 'forge', 12, 9), 'watchtower', 23, 23);
+  const { bossGate, ...old } = move(move(startLayout(), 'forge', 12, 9), 'watchtower', 21, 21);
   assert.deepEqual(mendLayout(old), { ...old, bossGate });
   const taken = { ...old, watchtower: { x: bossGate.x, y: bossGate.y } };
   for (const gate of [undefined, null, 5, { x: 99, y: 0 }, { x: 5, y: 5 }, { x: 0.5, y: 2 }]) {
@@ -424,14 +424,18 @@ test('a layout without a Boss Gate keeps every building, and the Boss Gate finds
   assert.deepEqual(mendLayout({ ...old, forge: old.hall }), startLayout(), 'anything else that is wrong still goes back');
 });
 
-test('no free place at all: back to the start', () => {
+test('no free place at all: the walls in the way go, and everything else stays', () => {
   const { bossGate, ...full } = startLayout();
   // Wall on every second place both ways leaves no 2 x 2 anywhere.
   const walls = [];
   for (let x = 1; x < 24; x += 2) for (let y = 1; y < 24; y += 2) if (isFree({ ...full, bossGate: { x: -24, y: -24 } }, 'wall', x, y)) walls.push([x, y]);
   const mended = mendLayout({ ...full, walls: [...full.walls, ...walls] });
   assert.ok(isLayout(mended));
-  assert.deepEqual(mended, startLayout());
+  const { bossGate: _, walls: left, ...others } = mended;
+  const { walls: __, cannon2: cannon, watchtower2: second, watchtower3: third, ...before } = full;
+  for (const id of Object.keys(before)) assert.deepEqual(others[id], before[id], `${id} stays`);
+  const allowed = [...full.walls, ...walls].filter(([x, y]) => onLand('wall', x, y));
+  assert.ok(left.length < allowed.length && left.length >= allowed.length - 4, `${left.length} of ${allowed.length} walls`);
 });
 
 test('the Boss Gate is built from nothing, and its level opens as many levels of the raid', () => {

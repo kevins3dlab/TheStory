@@ -59,7 +59,7 @@ test('walls: straight on, corners and ends look different', () => {
 
 test('paths lead from the hall to every building, wherever they stand, and never through one', () => {
   let layout = startLayout();
-  for (const [id, x, y] of [[null], ['forge', 0, 0], ['watchtower', 23, 23], ['hall', 0, 10]]) {
+  for (const [id, x, y] of [[null], ['forge', 2, 2], ['watchtower', 21, 21], ['hall', 2, 10]]) {
     if (id) layout = move(layout, id, x, y);
     const { at, steps } = pathsOf(layout);
     for (const key of at) assert.equal(buildingAt(layout, ...key.split(',').map(Number)), null, key);

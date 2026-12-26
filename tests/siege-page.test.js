@@ -4,9 +4,10 @@ import { test } from 'node:test';
 import { fakePage } from './fake-page.js';
 import { CAMPS, SIEGE_OPENS } from '../src/data/siege.js';
 import { newGame } from '../src/rules/combat.js';
-import { armyChoice, groupsAllowed, paySiege, setArmy, startSiege } from '../src/rules/siege-reward.js';
-import { mayDeploy } from '../src/rules/siege.js';
-import { clockWords, endWords, giftWords, gotWords, groupWords, hurdleWords } from '../src/ui/siege-words.js';
+import { armyChoice, groupsAllowed, paySiege, setArmy, startSiege, startTest } from '../src/rules/siege-reward.js';
+import { HOME } from '../src/rules/siege-progress.js';
+import { deploy, mayDeploy } from '../src/rules/siege.js';
+import { clockWords, endWords, giftWords, gotWords, groupWords, hurdleWords, testWords, weakWords } from '../src/ui/siege-words.js';
 
 test('the clock and the words of a siege', () => {
   assert.deepEqual([180, 59.2, 9, 0].map(clockWords), ['3:00', '1:00', '0:09', '0:00']);
@@ -120,4 +121,47 @@ test('the army: more and fewer groups, never above the Camp, never nobody', asyn
   press('siege-more-slinger', 'slinger', '1');
   assert.equal(all(armyChoice(game)), groupsAllowed(game), 'one too many is not taken');
   assert.match(part('siege-kinds').innerHTML, /Opens with level 2 of the Barracks/);
+});
+
+test('testing the own kingdom: never paid, nothing changes, and it says where the wall broke', async (t) => {
+  const { part } = fakePage(t);
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const { createSiegePage } = await import('../src/ui/siege-page.js');
+  const game = newGame();
+  game.cleared = SIEGE_OPENS.stage;
+  const before = JSON.stringify(game.kingdom);
+  let [paid, siege, back] = [0, null, 0];
+  const tested = [];
+  const page = createSiegePage({
+    onStart: (camp, skills) => { assert.equal(camp, HOME); return (siege = startTest(game, skills)); },
+    onPay() { paid += 1; },
+    onTested: (weak) => tested.push(weak),
+    onBack() { back += 1; },
+  });
+  part('siege-page').hidden = false;
+  page.choose(HOME);
+  page.open(game);
+  assert.deepEqual([part('siege-title').textContent, part('siege-camps').hidden, part('siege-start').disabled], ['Test my kingdom', true, false]);
+  part('siege-start').onclick();
+  for (const what of ['militia', 'heroes', 'slinger']) assert.ok(deploy(siege, what, 23.5, 23.5));
+  page.update(game, [], 0.5);
+  page.settle(); // leaving the page in the middle pays nothing either
+  siege.firsts.wall = { x: 16, y: 16, time: 12 };
+  part('siege-leave').onclick();
+  page.update(game, [], 0.1);
+  assert.match(part('siege-result-got').textContent, /^Nothing is broken for real\..*The wall broke for the first time after 0:12\./);
+  part('siege-done').onclick();
+  assert.deepEqual([paid, back, tested, page.isWaiting(), JSON.stringify(game.kingdom)], [0, 1, [[16, 16]], false, before]);
+  page.choose('camp');
+  page.open(game);
+  assert.deepEqual([part('siege-title').textContent, part('siege-camps').hidden], ['Raid a camp', false]);
+});
+
+test('the words after a test', () => {
+  const siege = (why, lanterns, hall) => ({ over: { why, lanterns }, buildings: [{ kind: 'hall', fallen: hall }], walls: [], firsts: { wall: null, building: null } });
+  assert.match(testWords(siege('nobody', 0, false)), /held/);
+  assert.match(testWords(siege('time', 1, true)), /Lantern Hall/);
+  assert.match(testWords(siege('time', 1, false)), /Half/);
+  assert.match(testWords(siege('all', 3, true)), /whole/);
+  assert.match(weakWords(siege('nobody', 0, false)), /There is no wall/);
 });

@@ -1,5 +1,6 @@
 // Measures the camps: the same army with a careless plan and with a good one, from every side.
 // Run with: node tests/siege-measure.js        (or: node tests/siege-measure.js 2  for two levels of heroes more)
+// The player's own kingdom, at one level of the Lantern Hall or at all five: node tests/siege-measure.js home 3
 // The same army in each camp, only the last four groups are of another kind: node tests/siege-measure.js armies
 import { pathToFileURL } from 'node:url';
 import { CLASSES } from '../src/data/classes.js';
@@ -7,6 +8,8 @@ import { GEAR, GEAR_SLOTS } from '../src/data/gear.js';
 import { BUILDINGS } from '../src/data/kingdom.js';
 import { CAMPS, RAID_ITEMS, START_ARMY, WARRIORS } from '../src/data/siege.js';
 import { canWear, tierAt } from '../src/rules/gear.js';
+import { WORKING, startLayout } from '../src/rules/kingdom.js';
+import { homeCamp } from '../src/rules/siege-reward.js';
 import { deploy, groupSize, mayDeploy, newSiege, setAuto, stepSiege, takeSiegeEvents, useItem } from '../src/rules/siege.js';
 
 // How far players are when they have the level of a camp, from tests/simulate.js: the stage their gear comes from, how rare it is, and the levels of
@@ -58,10 +61,33 @@ export function typical(camp, squad, { groups = usual(mostGroups(TYPICAL[camp.id
   return { camp, heroes: squadOf(squad, camp.level + more, stage, rank), army: armyOf(groups, TYPICAL[camp.id]), items: Object.keys(RAID_ITEMS).filter((item) => before.includes(RAID_ITEMS[item].camp)), groups };
 }
 
+// ---------- the player's own kingdom ----------
+
+// Who attacks, for each level of the Lantern Hall. hero: the level of the heroes. The army buildings are as good as the hall.
+export const HOME = [at(6, 1, 1, 1, 1), at(13, 2, 2, 2, 2), at(21, 3, 3, 3, 3), at(28, 4, 4, 4, 4), at(30, 5, 5, 5, 5, 'epic')].map((one, i) => ({ ...one, hero: [7, 12, 20, 32, 45][i], items: i ? Object.keys(RAID_ITEMS).slice(0, i > 1 ? 2 : 1) : [] }));
+// A sensible ring: everything close together, towers and cannons near the middle, one closed wall of 48 pieces around it.
+const line = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+export const RING = {
+  hall: { x: 11, y: 11 }, store: { x: 7, y: 7 }, lumber: { x: 10, y: 7 }, quarry: { x: 13, y: 7 }, forge: { x: 16, y: 7 }, barracks: { x: 7, y: 11 }, yard: { x: 16, y: 11 },
+  lodge: { x: 7, y: 16 }, camp: { x: 10, y: 16 }, bossGate: { x: 13, y: 16 }, cannon: { x: 9, y: 9 }, cannon2: { x: 14, y: 14 }, watchtower: { x: 14, y: 10 }, watchtower2: { x: 10, y: 14 }, watchtower3: { x: 16, y: 16 },
+  walls: [...line(6, 18).flatMap((n) => [[n, 6], [n, 18]]), ...line(7, 17).flatMap((n) => [[6, n], [18, n]])],
+};
+export const TOWERS = ['watchtower', 'watchtower2', 'watchtower3'];
+export const CANNONS = ['cannon', 'cannon2'];
+// hall: its level. level: of everything else. some: other levels for some of them, such as { wall: 3 }.
+export const homeOf = (layout, hall, level = hall, some = {}) => homeCamp({ kingdom: { layout, levels: { ...Object.fromEntries(WORKING.map((id) => [id, Math.max(level, BUILDINGS.find((b) => b.id === id)?.start ?? 1)])), hall, ...some } } });
+// All fights against it: four squads, eight sides, with the army of a player at this level of the hall. plan: careless, oneplace or good.
+export function attacks(camp, hall, plan, sides = EIGHT) {
+  const { hero, stage, rank, items, ...levels } = HOME[hall - 1];
+  const groups = usual(mostGroups(levels.camp));
+  return SQUADS.flatMap((squad) => sides.map((side) => play({ camp, heroes: squadOf(squad, hero, stage, rank), army: armyOf(groups, levels), items, plan: plan(side, groups) })));
+}
+
 // ---------- plans ----------
 
 // Everybody at one place at the same moment, and nobody uses a skill or throws anything.
 export const careless = (side, groups = START_ARMY) => ({ auto: false, sends: [['heroes', side, 0], ...KINDS.flatMap((kind) => Array(groups[kind] ?? 0).fill([kind, side, 0]))] });
+export const onePlace = (side, groups) => ({ ...careless(side, groups), auto: true }); // the same, but with skills
 // Shieldbearers and militia keep the towers busy from three places, then the others come behind the middle, and the rest of the militia later.
 // Skills on Auto. items: whatever there is gets thrown at a good moment.
 export function good(side, groups = START_ARMY) {
@@ -110,7 +136,22 @@ export const EIGHT = SIDES.filter((_, i) => i % 2 === 0);
 export const scoreOf = (siege) => siege.over.lanterns + siege.over.share + (siege.over.why === 'all' ? siege.left / 180 : 0);
 
 const isMain = import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
-if (isMain && process.argv[2] === 'armies') {
+if (isMain && process.argv[2] === 'home') {
+  const halls = process.argv[3] ? [Number(process.argv[3])] : [1, 2, 3, 4, 5];
+  const about = (list) => `${mean(list.map((one) => one.over.lanterns)).toFixed(2)}, ${Math.round(100 * mean(list.map((one) => one.over.share)))}%, ${Math.round(mean(list.map((one) => one.time)))} s`;
+  const rows = halls.flatMap((hall) => {
+    const under = hall - 1; // at the first level: the ruins are not built yet
+    const all = (ids, level) => Object.fromEntries(ids.map((id) => [id, level]));
+    const kinds = hall > 1 ? { 'ring, only towers better': all(TOWERS, hall), 'ring, only cannons better': all(CANNONS, hall), 'ring, only walls better': { wall: hall } } : { 'ring, only towers built': all(TOWERS, 1), 'ring, only cannons built': all(CANNONS, 1) };
+    const camps = {
+      'start places': homeOf(startLayout(), hall), ring: homeOf(RING, hall), 'ring, one level lower': homeOf(RING, hall, under),
+      ...Object.fromEntries(Object.entries(kinds).map(([name, some]) => [name, homeOf(RING, hall, under, some)])),
+    };
+    return Object.entries(camps).map(([name, camp]) => ({ hall, name, ...Object.fromEntries(Object.entries({ careless, 'one place, skills': onePlace, good }).map(([title, plan]) => [title, about(attacks(camp, hall, plan))])) }));
+  });
+  console.table(rows);
+  console.log('lanterns, how much has fallen, seconds');
+} else if (isMain && process.argv[2] === 'armies') {
   const only = process.argv.slice(3); // names of camps, or all of them
   console.table(CAMPS.filter(({ id }) => !only.length || only.includes(id)).map((camp) => {
     const { barracks, camp: holds } = TYPICAL[camp.id];
@@ -125,7 +166,7 @@ if (isMain && process.argv[2] === 'armies') {
 } else if (isMain) {
   const more = Number(process.argv[2]) || 0;
   let [time, steps] = [0, 0];
-  const plans = { careless, 'one place, skills': (side, groups) => ({ ...careless(side, groups), auto: true }), good };
+  const plans = { careless, 'one place, skills': onePlace, good };
   const only = process.argv.slice(3);
   const rows = CAMPS.filter(({ id }) => !only.length || only.includes(id)).flatMap((camp) => Object.entries(plans).map(([name, plan]) => {
     const began = performance.now();

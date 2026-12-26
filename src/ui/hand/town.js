@@ -222,55 +222,77 @@ const ART = {
     },
   },
   watchtower: {
-    tall: () => 3.05,
-    draw(p) {
+    tall: (v) => (v ? 2.9 + v * 0.15 : 1),
+    draw(p, v) {
+      if (!v) { // a stump with stones around it
+        p.round(0.5, 0.5, 0.38, 0, 0.2, SLATE, { tex: 'stone' }); p.round(0.5, 0.5, 0.27, 0.18, 0.62, STONE, { tex: 'stone' });
+        p.rock(0.2, 0.86, 0.5, ROCK); p.rock(0.84, 0.8, 0.42, ROCK); p.ivy('left', 0.74, 0.4, 0.5, 4);
+        return;
+      }
+      const high = 1.7 + v * 0.15, wide = v >= 4 ? 0.31 : 0.27, roof = v >= 5 ? PURPLE : v >= 3 ? BLUE : RED;
       p.round(0.5, 0.5, 0.38, 0, 0.3, SLATE, { tex: 'stone' });
-      p.round(0.5, 0.5, 0.27, 0.25, 1.85, STONE, { tex: 'stone' });
+      const body = v >= 4 ? SLATE : STONE, ring = high * 0.72;
+      p.round(0.5, 0.5, wide, 0.25, v >= 2 ? ring : high, body, { tex: 'stone' });
+      if (v >= 2) { p.round(0.5, 0.5, wide + 0.03, ring, ring + 0.08, BRASS); p.round(0.5, 0.5, wide, ring + 0.08, high, body, { tex: 'stone' }); }
       p.on(0.72, 0.72, 0.9, () => { const d = 'M-3 6 V-3 Q0 -7 3 -3 V6 Z', k = p.tone(BARK); p.line(d, k[0], 3.2); p.line(d, k[3], 1.8); p.fill(d, p.later ? '#4a6070' : '#ffdc8a'); });
-      p.round(0.5, 0.5, 0.43, 1.83, 2.06, WOOD);
-      for (const [x, y] of [[0.16, 0.5], [0.5, 0.16]]) p.post([x, y, 2.05], [x, y, 2.45], BARK, 1.8);
-      p.lantern(0.5, 0.5, 2.28, 0.16);
-      p.post([0.72, 0.72, 2.02], [0.72, 0.72, 2.42], BARK, 1.8);
-      p.cone(0.5, 0.5, 0.5, 2.38, 0.68, RED);
+      p.round(0.5, 0.5, 0.43, high - 0.02, high + 0.21, v >= 4 ? STONE : WOOD, v >= 4 ? { tex: 'stone' } : {});
+      for (const [x, y] of [[0.16, 0.5], [0.5, 0.16]]) p.post([x, y, high + 0.2], [x, y, high + 0.6], BARK, 1.8);
+      p.lantern(0.5, 0.5, high + 0.43, 0.13 + v * 0.02);
+      p.post([0.72, 0.72, high + 0.17], [0.72, 0.72, high + 0.57], BARK, 1.8);
+      p.cone(0.5, 0.5, 0.5, high + 0.53, 0.66, roof);
+      if (v >= 5) p.flag(0.5, 0.5, high + 1.12, 0.3, RED); else if (v >= 3) p.ball(0.5, 0.5, high + 1.2, 1.7, BRASS);
     },
   },
   cannon: {
-    tall: () => 1.45,
-    draw(p) {
-      p.round(1, 1, 0.84, 0, 0.3, SLATE, { tex: 'stone', top: STONE });
-      p.round(1, 1, 0.54, 0.3, 0.46, WOOD);
+    tall: (v) => (v ? 1.45 + v * 0.05 : 0.7),
+    draw(p, v) {
+      if (!v) { // only the round floor is left
+        p.round(1, 1, 0.84, 0, 0.16, SLATE, { tex: 'stone', top: STONE });
+        p.rock(0.6, 1.3, 0.7, ROCK); p.rock(1.4, 0.8, 0.55, ROCK); p.logs(0.75, 0.9, 1, 0.8); p.bush(1.55, 1.5, 0.45);
+        return;
+      }
+      p.round(1, 1, 0.84, 0, 0.3, v >= 4 ? STONE : SLATE, { tex: 'stone', top: v >= 4 ? SLATE : STONE });
+      if (v >= 2) p.round(1, 1, 0.72, 0.29, 0.35, BRASS);
+      p.round(1, 1, 0.54, 0.3, 0.46, v >= 4 ? STEEL : WOOD);
       p.on(0.95, 0.95, 0.46, () => {
         p.cel('M10 -2 L17 -16 L21 -14 L17 0 Z', BARK, { w: 1 });
         p.at(1, -13, -0.36, () => { // the barrel looks to the front left
-          p.cel('M-26 -7 C-18 -9 -4 -11 8 -11 C17 -11 20 -5 20 0 C20 6 16 11 8 11 C-4 11 -18 9 -26 7 Z', ['#1c1a34', '#34365a', '#4c5078', '#7078a0', '#aeb6d8'], { sh: 'M-28 2 C-8 5 8 5 22 0 V13 H-28 Z', hi: 'M-22 -5 C-8 -8 0 -8 8 -8 L6 -5 C-4 -5 -14 -4 -22 -3 Z' });
+          p.cel('M-26 -7 C-18 -9 -4 -11 8 -11 C17 -11 20 -5 20 0 C20 6 16 11 8 11 C-4 11 -18 9 -26 7 Z', v >= 5 ? ['#24123a', '#46246a', '#683a96', '#9462c4', '#d0aaf0'] : ['#1c1a34', '#34365a', '#4c5078', '#7078a0', '#aeb6d8'], { sh: 'M-28 2 C-8 5 8 5 22 0 V13 H-28 Z', hi: 'M-22 -5 C-8 -8 0 -8 8 -8 L6 -5 C-4 -5 -14 -4 -22 -3 Z' });
           for (const [x, h] of [[-27, 8.5], [-9, 10.6], [6, 12]]) p.cel(`M${x} ${-h} h5 V${h} h-5 Z`, BRASS, { w: 0.9, sh: `M${x - 1} 2 h7 V${h + 1} h-7 Z` });
           p.fill('M-29 0 a2.600 6.400 0 1 0 5.200 0 a2.600 6.400 0 1 0 -5.200 0 Z', '#141226'); if (!p.later) p.fill('M-28 1 a1.600 4 0 1 0 3.200 0 a1.600 4 0 1 0 -3.200 0 Z', '#ff8a3a');
         });
         p.cel('M-3 -11 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 Z', WOOD, { sh: 'M6 -21 C10 -12 8 -5 4 -2 H15 V-21 Z', inside: () => p.line('M5 -19 V-3 M-3 -11 H13', p.tone(BARK)[1], 1.6) }); p.cel('M3 -11 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 Z', BRASS, { w: 0.7 });
       });
-      for (const [x, y, z] of [[0.42, 1.7, 0.12], [0.68, 1.84, 0.12], [0.58, 1.78, 0.32]]) p.ball(x, y, z, 2.9, SLATE);
+      for (const [x, y, z] of [[0.42, 1.7, 0.12], [0.68, 1.84, 0.12], [0.58, 1.78, 0.32], [0.9, 1.92, 0.12], [0.8, 1.88, 0.32]].slice(0, 2 + v)) p.ball(x, y, z, 2.9, v >= 5 ? RED : SLATE); // more to fire with every level
+      if (v >= 3) { p.post([1.76, 1.5, 0], [1.76, 1.5, 0.5], v >= 5 ? BRASS : WOOD, 2); p.lantern(1.76, 1.5, 0.62, 0.14); }
     },
   },
   wall: {
-    tall: () => 1.1,
+    tall: (v) => 1.05 + v * 0.05,
     // joins: on which sides more wall stands: at the back left, back right, front right and front left.
     draw(p, v, joins = []) {
       const [bl, br, fr, fl] = joins;
-      const run = (x0, y0, x1, y1) => p.box(x0, y0, x1, y1, 0, 0.62, STONE, { tex: 'stone' });
-      const tooth = (x, y) => p.box(x - 0.13, y - 0.13, x + 0.13, y + 0.13, 0.62, 0.8, STONE);
+      const body = v >= 4 ? SLATE : STONE, cap = v >= 5 ? PURPLE : v >= 4 ? STONE : SLATE, up = 0.57 + v * 0.05;
+      const run = (x0, y0, x1, y1) => {
+        p.box(x0, y0, x1, y1, 0, up, body, { tex: 'stone' });
+        if (v >= 2) p.box(x0 - 0.02, y0 - 0.02, x1 + 0.02, y1 + 0.02, up - 0.13, up - 0.05, v >= 5 ? BRASS : v >= 3 ? STEEL : WOOD); // a band that holds it together
+      };
+      const tooth = (x, y) => p.box(x - 0.13, y - 0.13, x + 0.13, y + 0.13, up, up + 0.18, v >= 4 ? cap : STONE);
       if (bl && fr && !br && !fl) { run(0, 0.25, 1, 0.75); for (const x of [0.2, 0.7]) { tooth(x, 0.4); tooth(x, 0.62); } return; } // straight on
       if (br && fl && !bl && !fr) { run(0.25, 0, 0.75, 1); for (const y of [0.2, 0.7]) { tooth(0.4, y); tooth(0.62, y); } return; }
       if (bl) run(0, 0.25, 0.2, 0.75);
       if (br) run(0.25, 0, 0.75, 0.2);
-      p.box(0.14, 0.14, 0.86, 0.86, 0, 0.82, STONE, { tex: 'stone' }); // a corner or an end: a small tower
-      p.box(0.08, 0.08, 0.92, 0.92, 0.82, 0.92, SLATE, { top: STONE });
-      for (const [x, y] of [[0.22, 0.22], [0.78, 0.22], [0.22, 0.78], [0.78, 0.78]]) p.box(x - 0.13, y - 0.13, x + 0.13, y + 0.13, 0.92, 1.08, STONE);
+      const top = up + 0.2;
+      p.box(0.14, 0.14, 0.86, 0.86, 0, top, body, { tex: 'stone' }); // a corner or an end: a small tower
+      p.box(0.08, 0.08, 0.92, 0.92, top, top + 0.1, v >= 2 ? (v >= 5 ? BRASS : v >= 3 ? STEEL : WOOD) : SLATE, { top: STONE });
+      for (const [x, y] of [[0.22, 0.22], [0.78, 0.22], [0.22, 0.78], [0.78, 0.78]]) p.box(x - 0.13, y - 0.13, x + 0.13, y + 0.13, top + 0.1, top + 0.26, v >= 4 ? cap : STONE);
+      if (v >= 3) p.lantern(0.5, 0.5, top + 0.24, 0.12);
       if (fr) run(0.86, 0.25, 1, 0.75);
       if (fl) run(0.25, 0.86, 0.75, 1);
     },
   },
 };
-const artOf = (b) => ART[b.wall ? 'wall' : b.id];
+const artOf = (b) => ART[b.wall ? 'wall' : b.kind ?? b.id];
 const seedOf = new Map([...BUILDINGS, WALL].map((b, i) => [b.id, i + 3]));
 
 export const tallOf = (b, level = 1) => artOf(b).tall(level ?? 1);

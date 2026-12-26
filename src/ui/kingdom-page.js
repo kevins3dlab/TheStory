@@ -1,6 +1,6 @@
 // The Kingdom page: looking around, choosing and moving buildings, and building walls. The numbers and upgrades beside it: kingdom-panel.js.
 // Where things are in the picture: kingdom-view.js. How it is painted: kingdom-paint.js.
-import { BUILDINGS, GROUPS, LAND } from '../data/kingdom.js';
+import { BUILDINGS, EDGE, GROUPS, LAND, WALL } from '../data/kingdom.js';
 import { CAMPS, SIEGE_OPENS } from '../data/siege.js';
 import { WORKING, buildWalls, buildingOf, hasWall, inTheWay, isFree, keepOnLand, lineOf, move, moveWalls, readyToUpgrade, rowOf, startLayout, takeWalls, wallsAllowed, workOf } from '../rules/kingdom.js';
 import { isCampOpen } from '../rules/siege-progress.js';
@@ -27,15 +27,16 @@ const pieces = (n) => `${n} ${n === 1 ? 'piece' : 'pieces'}`;
 
 // now(): the clock of the server. What the player does goes to the game through the others: onLayout(layout) keeps the places,
 // onCollect and onUpgrade are explained in kingdom-panel.js, onRaid(id, level) starts a boss raid,
-// and onSiege() opens the raids on camps.
-export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid, onSiege, isSiegeWaiting = () => false }) {
+// onSiege() opens the raids on camps, and onTest() the test of this kingdom.
+export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid, onSiege, onTest, isSiegeWaiting = () => false }) {
   const root = $('kingdom-page');
   const canvas = $('kingdom-view');
   const painter = createPainter(canvas, () => { drawn = ''; });
   const { ctx } = painter;
   let game = null;
   let chosen = 'hall'; // the id of a building, or 'wall'
-  let picked = []; // the pieces of wall that are chosen. The first one is where the finger was
+  let picked = []; // the pieces of wall that are chosen. The first one is where the finger was. None: the wall as a whole, from the list
+  let weak = null; // where the wall broke first in a test, shown at the next visit
   let held = false; // it was chosen by a tap on the picture, so it can be dragged right away
   let mode = ''; // 'move': the chosen one is being moved. 'walls': walls are being built
   let ghost = null; // the place that is looked at, { x, y }
@@ -52,7 +53,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
   // What can be used now comes first. The rest is folded away.
   const pick = ({ id, name, levels }) => `<li><button type="button" id="kingdom-pick-${id}" data-id="${id}">${name}${levels ? ` <small id="kingdom-tag-${id}"></small>` : ''}</button></li>`;
   const later = BUILDINGS.filter((b) => !b.levels);
-  $('kingdom-list').innerHTML = `<h3 id="kingdom-yours">Your buildings</h3><ul aria-labelledby="kingdom-yours">${BUILDINGS.filter((b) => b.levels).map(pick).join('')}</ul>
+  $('kingdom-list').innerHTML = `<h3 id="kingdom-yours">Your buildings</h3><ul aria-labelledby="kingdom-yours">${[...BUILDINGS.filter((b) => b.levels), WALL].map(pick).join('')}</ul>
     <details id="kingdom-later"><summary>For later (${later.length})</summary><ul>${later.map(pick).join('')}</ul></details>`;
   $('kingdom-signs').innerHTML = WORKING.map((id) => `<b id="kingdom-sign-${id}" hidden></b>`).join('');
 
@@ -60,6 +61,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
   const panel = createKingdomPanel({ now, onCollect, onUpgrade, say });
   const raids = createRaidPanel({ onStart: onRaid });
   $('kingdom-siege').onclick = onSiege;
+  $('kingdom-test').onclick = onTest;
   const layoutNow = () => game.kingdom.layout;
   const most = () => wallsAllowed(game.kingdom.levels);
   const wallsLeft = () => Math.max(0, most() - layoutNow().walls.length);
@@ -74,11 +76,11 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
     setText($('kingdom-group'), GROUPS[b.group].name);
     $('kingdom-spot').className = `spot ${b.group}`;
     setText($('kingdom-about'), walls ? 'Drag over the land to draw a wall. Tap a wall to take it back. Two fingers move the picture, with a mouse the right button does.' : b.about);
-    $('kingdom-move').hidden = !!mode;
+    $('kingdom-move').hidden = !!mode || (chosen === 'wall' && !picked.length);
     $('kingdom-moving').hidden = !mode;
     $('kingdom-upgrading').hidden = !!mode;
-    $('kingdom-row').hidden = !!mode || chosen !== 'wall' || rowOf(layoutNow(), ...picked[0]).length <= picked.length;
-    $('kingdom-take').hidden = !!mode || chosen !== 'wall';
+    $('kingdom-row').hidden = !!mode || chosen !== 'wall' || !picked.length || rowOf(layoutNow(), ...picked[0]).length <= picked.length;
+    $('kingdom-take').hidden = !!mode || chosen !== 'wall' || !picked.length;
     $('kingdom-taking').hidden = !walls;
     showPick();
     $('kingdom-taking').setAttribute('aria-pressed', taking);
@@ -89,7 +91,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
     $('kingdom-moving').setAttribute('aria-label', walls ? 'Build walls' : `Move: ${b.name}`);
     $('kingdom-undo').hidden = !steps.length;
     $('kingdom-kind').hidden = walls;
-    for (const { id } of BUILDINGS) $(`kingdom-pick-${id}`).setAttribute('aria-pressed', !walls && id === chosen);
+    for (const { id } of [...BUILDINGS, WALL]) $(`kingdom-pick-${id}`).setAttribute('aria-pressed', !walls && id === chosen);
     panel.show(game, chosen);
     raids.show(game, chosen, moving || walls);
     drawn = '';
@@ -111,7 +113,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
     const walls = mode === 'walls';
     stop();
     if (walls) mode = 'walls';
-    if (chosen === 'wall') {
+    if (chosen === 'wall' && picked.length) {
       picked = picked.filter((at) => hasWall(layoutNow(), ...at));
       if (!picked.length) chosen = 'hall';
     }
@@ -122,7 +124,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
 
   function choose(id, at) {
     stop();
-    [held, chosen, picked] = [false, id, id === 'wall' ? [at] : []];
+    [held, chosen, picked] = [false, id, id === 'wall' && at ? [at] : []];
     show();
     say(`${buildingOf(id).name} chosen.`);
   }
@@ -133,7 +135,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
   function keep(x, y) {
     if (chosen !== 'wall') return keepOnLand(chosen, x, y);
     const [[px, py]] = picked;
-    const fit = (n, own, i) => { const all = picked.map((at) => at[i] - own); return Math.min(LAND - 1 - Math.max(...all), Math.max(-Math.min(...all), Math.round(n))); };
+    const fit = (n, own, i) => { const all = picked.map((at) => at[i] - own); return Math.min(LAND - EDGE - 1 - Math.max(...all), Math.max(EDGE - Math.min(...all), Math.round(n))); };
     return { x: fit(x, px, 0), y: fit(y, py, 1) };
   }
   const shifted = ({ x, y }) => picked.map(([a, b]) => [a + x - picked[0][0], b + y - picked[0][1]]);
@@ -203,7 +205,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
     if (away) return say('There is no wall here.');
     if (!wallsLeft()) return say('No pieces left. The next level of the Lantern Hall gives more.');
     const other = inTheWay(before, 'wall', ...places[0]);
-    say(other ? `${buildingOf(other).name} is here. Choose a free place.` : 'That is not on the land.');
+    say(other ? `${buildingOf(other).name} is here. Choose a free place.` : 'The edge of the land stays free.');
   }
   const workAt = ({ x, y }) => work([[x, y]], taking || hasWall(layoutNow(), x, y));
 
@@ -346,7 +348,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
 
   // ---------- buttons and keys ----------
 
-  const lookAt = (id) => { if (!view) return; const { x, y } = layoutNow()[id], { size } = buildingOf(id); view = viewOf(view.width, view.height, { half: view.half, x: x + size / 2, y: y + size / 2 }); };
+  const lookAt = (id) => { if (!view) return; const [wx, wy] = picked[0] ?? layoutNow().walls[0] ?? []; const { x, y } = id === 'wall' ? { x: wx, y: wy } : layoutNow()[id], { size } = buildingOf(id); if (x === undefined) return; view = viewOf(view.width, view.height, { half: view.half, x: x + size / 2, y: y + size / 2 }); };
   $('kingdom-closer').onclick = () => view && zoom(CLOSER);
   $('kingdom-farther').onclick = () => view && zoom(1 / CLOSER);
   $('kingdom-home').onclick = () => lookAt('hall');
@@ -444,7 +446,9 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
       el.hidden = !signs.includes(id);
       if (el.hidden) continue;
       const label = labels.find((l) => l.id === id);
-      const { x, y } = game.kingdom.layout[id];
+      const { layout } = game.kingdom, [wx, wy] = layout.walls[0] ?? [];
+      const { x, y } = id === 'wall' ? { x: wx, y: wy } : layout[id];
+      if (x === undefined) { el.hidden = true; continue; } // no piece of wall stands
       const middle = buildingOf(id).size / 2;
       const [cx, cy] = label ? [label.left + label.w / 2, label.top] : toScreen(view, x + middle, y + middle, tallNow(buildingOf(id), game.kingdom.levels));
       const busy = work?.id === id;
@@ -495,7 +499,9 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
     raids.show(game, chosen, !!mode);
     const open = isCampOpen(game, CAMPS[0].id);
     if ($('kingdom-siege').disabled === open) $('kingdom-siege').disabled = !open;
-    setText($('kingdom-siege'), !open ? `Raid a camp: opens after stage ${stageName(SIEGE_OPENS.stage)}` : isSiegeWaiting() ? 'Back to the raid' : 'Raid a camp');
+    setText($('kingdom-siege'), !open ? `Raid a camp: opens after stage ${stageName(SIEGE_OPENS.stage)}` : isSiegeWaiting() ? 'Back to the fight' : 'Raid a camp');
+    $('kingdom-test').hidden = !open;
+    if ($('kingdom-test').disabled !== isSiegeWaiting()) $('kingdom-test').disabled = isSiegeWaiting();
     for (const e of events) if (e.type === 'built') { panel.tell(builtWords(e)); setText($('kingdom-walls'), `Walls: ${wallsLeft()} left`); }
     const width = canvas.clientWidth, height = heightOf(width, window.innerHeight);
     if (!width) return;
@@ -532,14 +538,21 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
     show();
     say('Tap a building to see what it does. Drag to look around.');
     update(game);
+    if (weak && hasWall(layoutNow(), ...weak)) {
+      choose('wall', weak);
+      lookAt('wall');
+      say('The wall broke here first.');
+    }
+    weak = null;
   }
 
   // Another player, or a new start: nothing of the last one stays.
   function reset() {
     stop();
     [chosen, picked, held, steps, view, drawn] = ['hall', [], false, [], null, ''];
+    weak = null;
     raids.reset();
   }
 
-  return { update, open, reset };
+  return { update, open, reset, mark(at) { weak = at; } };
 }

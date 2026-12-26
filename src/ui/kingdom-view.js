@@ -74,7 +74,7 @@ export function placeLabels(view, layout, chosen, measure, levels = {}, signs = 
   };
   const seen = (id) => { const [, x, y] = spotOf(id); return x >= 0 && x <= view.width && y >= -LABEL && y <= view.height; };
   // Of the others only those that do something, so the names do not hide the kingdom.
-  const others = backToFront(layout).map((one) => one.id).filter((id) => id !== chosen && buildingOf(id).levels && seen(id)).sort((a, b) => signs.includes(b) - signs.includes(a));
+  const others = backToFront(layout).map((one) => one.id).filter((id) => id !== chosen && id !== 'wall' && buildingOf(id).levels && seen(id)).sort((a, b) => signs.includes(b) - signs.includes(a));
   const first = chosen !== 'wall' && seen(chosen) ? [chosen] : [];
   const attempt = (word) => {
     const placed = [];

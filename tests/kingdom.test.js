@@ -62,10 +62,10 @@ test('places: taken, free, on its own old place, off the land', () => {
   assert.equal(inTheWay(layout, 'forge', 12, 12), 'hall');
   assert.equal(move(layout, 'forge', 12, 12), layout);
   assert.ok(isFree(layout, 'hall', 11, 11), 'its own place is not in the way');
-  assert.ok(!isFree(layout, 'watchtower', -1, 0) && !isFree(layout, 'hall', 22, 0) && !isFree(layout, 'watchtower', 2.5, 0));
-  assert.deepEqual([keepOnLand('hall', 40, -3), keepOnLand('hall', 1.4, 2.6)], [{ x: 21, y: 0 }, { x: 1, y: 3 }]);
-  const after = move(layout, 'watchtower', 23, 23);
-  assert.deepEqual([buildingAt(after, 23, 23), buildingAt(after, 15, 15), buildingAt(layout, 15, 15), buildingAt(layout, 13, 13), buildingAt(layout, 14, 14), buildingAt(layout, 16, 16)], ['watchtower', null, 'watchtower', 'hall', null, 'wall']);
+  assert.ok(!isFree(layout, 'watchtower', -1, 5) && !isFree(layout, 'watchtower', 1, 5) && isFree(layout, 'watchtower', 2, 5) && !isFree(layout, 'hall', 20, 5) && isFree(layout, 'hall', 19, 5) && !isFree(layout, 'watchtower', 2.5, 0));
+  assert.deepEqual([keepOnLand('hall', 40, -3), keepOnLand('hall', 1.4, 2.6)], [{ x: 19, y: 2 }, { x: 2, y: 3 }]);
+  const after = move(layout, 'watchtower', 21, 21);
+  assert.deepEqual([buildingAt(after, 21, 21), buildingAt(after, 15, 15), buildingAt(layout, 15, 15), buildingAt(layout, 13, 13), buildingAt(layout, 14, 14), buildingAt(layout, 16, 16)], ['watchtower', null, 'watchtower', 'hall', null, 'wall']);
 });
 
 test('drawn from back to front: what stands in front of a block comes after it', () => {
@@ -93,8 +93,8 @@ test('walls: lines, how many there are, taking away and moving a row', () => {
   assert.deepEqual([lineOf([2, 3], [1, 0]).length, lineOf([2, 3], [2, 3])], [4, [[2, 3]]]);
   const built = buildWalls(layout, lineOf([0, 12], [23, 12]), 60);
   assertSound(built);
-  assert.ok(isLayout(built) && !hasWall(built, 12, 12) && hasWall(built, 0, 12));
-  assert.equal(buildWalls(layout, lineOf([0, 0], [23, 0]), 12).walls.length, 12, 'only as many as there are');
+  assert.ok(isLayout(built) && !hasWall(built, 12, 12) && hasWall(built, 2, 12) && !hasWall(built, 1, 12), 'the edge stays free');
+  assert.equal(buildWalls(layout, lineOf([2, 2], [21, 2]), 12).walls.length, 12, 'only as many as there are');
   assert.equal(buildWalls(layout, [[16, 16], [-1, 4], [12, 12], [2.5, 1]], 60), layout, 'nothing is free there');
   assert.equal(takeWalls(layout, [[0, 0]]), layout);
   assert.equal(takeWalls(layout, [[16, 16], [16, 15]]).walls.length, 7);
@@ -104,7 +104,7 @@ test('walls: lines, how many there are, taking away and moving a row', () => {
   assertSound(moved);
   assert.ok(hasWall(moved, 17, 11) && !hasWall(moved, 16, 16) && moved.walls.length === 9);
   assert.equal(moveWalls(layout, row, -5, 0), layout, 'into the hall');
-  assert.equal(moveWalls(layout, row, 8, 0), layout, 'off the land');
+  assert.equal(moveWalls(layout, row, 6, 0), layout, 'into the edge');
   assert.equal(inTheWay(layout, 'forge', 15, 15), 'watchtower');
   assert.equal(inTheWay(layout, 'forge', 16, 12), 'wall');
 });
@@ -125,10 +125,10 @@ test('an old town moves to the middle of the bigger land, with its walls', () =>
 });
 
 test('walls from a save that cannot be right are left out, and the town stays', () => {
-  const good = move(startLayout(), 'forge', 0, 0);
-  const walls = [[5, 5], [5, 5], [12, 12], [-1, 0], [24, 0], [1.5, 2], ['3', 3], null, 7, [], {}, [6, 5]];
+  const good = move(startLayout(), 'forge', 2, 2);
+  const walls = [[5, 5], [5, 5], [12, 12], [-1, 0], [24, 0], [1, 5], [22, 5], [1.5, 2], ['3', 3], null, 7, [], {}, [6, 5]];
   assert.deepEqual(mendLayout({ ...good, walls }, 60), { ...good, walls: [[5, 5], [6, 5]] });
-  assert.deepEqual(mendLayout({ ...good, walls: lineOf([0, 20], [23, 20]) }, 10).walls.length, 10);
+  assert.deepEqual(mendLayout({ ...good, walls: lineOf([2, 20], [21, 20]) }, 10).walls.length, 10);
   assert.deepEqual(mendLayout({ ...good, walls: [] }, 60).walls, []);
 });
 
@@ -340,10 +340,10 @@ test('the reasons are exact, and a building of later has none', (t) => {
 test('opening the page collects by itself, and the layout is the one of the game', (t) => {
   const { page, game, text } = setup(t);
   runKingdom(game.kingdom, 60, 0);
-  game.kingdom.layout = move(game.kingdom.layout, 'watchtower', 23, 23);
+  game.kingdom.layout = move(game.kingdom.layout, 'watchtower', 21, 21);
   page.open(game);
   assert.deepEqual([text('news'), game.kingdom.stock], ['Came in: 10 wood and 10 stone.', { wood: 10, stone: 10 }]);
-  assert.deepEqual(game.kingdom.layout.watchtower, { x: 23, y: 23 });
+  assert.deepEqual(game.kingdom.layout.watchtower, { x: 21, y: 21 });
 });
 
 test('a sign shows what can be upgraded and how long the work still takes, and the page opens on it', (t) => {
@@ -353,7 +353,7 @@ test('a sign shows what can be upgraded and how long the work still takes, and t
   Object.assign(game, { gold: 1e6 });
   Object.assign(game.kingdom.stock, { wood: 200, stone: 200 });
   play(0);
-  assert.deepEqual(signs(), ['hall', 'bossGate']);
+  assert.deepEqual(signs(), ['hall', 'bossGate', 'watchtower2', 'watchtower3', 'cannon2']);
   assert.equal(part('kingdom-sign-hall').textContent, '▲');
   part('kingdom-upgrade').onclick();
   play(10);
@@ -407,7 +407,7 @@ test('building walls: a line, a tap, taking away, undo, and never too many', (t)
   part('kingdom-undo').onclick();
   assert.equal(layout().walls.length, 15);
   part('kingdom-taking').onclick();
-  game.kingdom.layout = buildWalls(layout(), Array.from({ length: 200 }, (_, i) => [i % 24, Math.floor(i / 24)]), 58);
+  game.kingdom.layout = buildWalls(layout(), Array.from({ length: 200 }, (_, i) => [2 + (i % 20), 2 + Math.floor(i / 20)]), 58);
   drag([12.5, 19.5], [17.5, 19.5]);
   assert.deepEqual([layout().walls.length, text('say')], [60, '2 pieces built, 0 left.']);
   tap(12.5, 20.5);
@@ -499,4 +499,22 @@ test('a damaged town never breaks the game', () => {
   const { walls, ...places } = startLayout();
   for (const odd of [undefined, 7, {}]) assert.deepEqual(mendLayout({ ...places, walls: odd }, 60), { ...places, walls: [] }, 'nothing moves');
   assert.deepEqual(mendLayout(places, 60), { ...places, walls: [] });
+});
+
+test('the wall as a whole from the list, and the place where it broke in a test', (t) => {
+  const { part, page, game, pick, text } = setup(t);
+  pick('wall');
+  assert.deepEqual([text('name'), part('kingdom-move').hidden, part('kingdom-take').hidden, part('kingdom-row').hidden], ['Wall', true, true, true]);
+  assert.match(text('now'), /every piece/);
+  page.mark([16, 14]);
+  page.open(game);
+  assert.deepEqual([text('name'), text('say'), part('kingdom-move').hidden], ['Wall', 'The wall broke here first.', false]);
+  page.open(game);
+  assert.doesNotMatch(text('say'), /broke/);
+  game.kingdom.layout.walls = [];
+  pick('wall');
+  assert.equal(text('name'), 'Wall');
+  page.mark([16, 14]); // it was taken away since then
+  page.open(game);
+  assert.doesNotMatch(text('say'), /broke/);
 });

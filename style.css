@@ -573,7 +573,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 @media (min-width: 560px) and (max-height: 500px) { #plates { background: none; } #gauge { gap: 2px; min-width: 0; } #gauge li { border-width: 1px; } #gauge li.boss { padding: 0 5px; font-size: .7rem; } #stage { font-size: 1.1rem; } .plate { border-bottom-color: var(--ink); } }
 
 /* Raids on camps: the choice before, the fight from above, and what it brought. */
-#kingdom-siege { grid-column: 1 / -1; justify-self: start; }
+#kingdom-war { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 #siege-page { max-width: 1500px; }
 #siege-before { display: grid; gap: 12px; max-width: 46rem; margin: auto; }
 #siege-before[hidden], #siege-fight[hidden] { display: none; }

@@ -1,5 +1,6 @@
 // The kingdom: the land, every building on it, what upgrades cost and what they give. Numbers and names only.
 export const LAND = 24; // the land is LAND x LAND places
+export const EDGE = 2; // nothing may stand in the outer places all around, so attackers always find room to go in
 
 export const GROUPS = {
   center: { name: 'Center', color: '#e0a03c' },
@@ -13,14 +14,23 @@ export const GROUPS = {
 // later: it stands there and can be moved, but does nothing yet.
 // levels: only for buildings that work. The first entry is level 1, which everybody starts with, or level 0 if start says so: then it is a ruin
 //   that has to be built first. since: the save version it came with. In an older save it gets a free place.
+// kind: what it is, for a building there is more than one of. The rules of a siege and the drawings go by it. Without it: the id.
 //   wood, stone, gold and seconds: what it takes to get to this level. An upgrade to level 3 has to fit in a Storehouse of level 2, and so on.
 //   perMinute and holds (camps): how much they make while the game is played, and how much can pile up there.
 //   holds and moreBag (Storehouse): how much of each it keeps, and how many places the bag has on top of BAG_SIZE.
 //   kinds and more (Barracks): which warriors can come on a raid, and how many more are in a group of those that grow. groups (Camp): how many groups can come.
 //   power (Training Yard): how many times as strong the warriors are. See WARRIORS in data/siege.js. does: what the level does, in words for the page.
-// The walls are not in BUILDINGS: a layout has a list of them. first: how many pieces there are at level 1 of the Lantern Hall, each: how many more with every level.
+//   The numbers behind does for towers, cannons and walls: OWN_LEVELS in data/siege.js. A test compares them.
+// The walls are not in BUILDINGS: a layout has a list of them. They have one level for all pieces together. first: how many pieces there are at level 1 of the Lantern Hall, each: how many more with every level.
 export const WALLS = { first: 60, each: 10 };
-export const WALL = { id: 'wall', name: 'Wall', short: 'Wall', group: 'defense', size: 1, wall: true, later: true, about: 'Will slow attackers down and lead them past the towers.' };
+export const WALL = { id: 'wall', name: 'Wall', short: 'Wall', group: 'defense', size: 1, wall: true, about: 'Holds attackers up while the towers shoot. The level counts for every piece you have.',
+  levels: [
+    { does: 'every piece has 1,300 HP' },
+    { wood: 30, stone: 80, gold: 400, seconds: 30, does: 'every piece has 3,380 HP' },
+    { wood: 200, stone: 450, gold: 5000, seconds: 300, does: 'every piece has 9,360 HP' },
+    { wood: 900, stone: 1900, gold: 45000, seconds: 2700, does: 'every piece has 23,400 HP' },
+    { wood: 3500, stone: 6800, gold: 350000, seconds: 10800, does: 'every piece has 52,000 HP' },
+  ] };
 // One corner of the land. The rest waits to be built.
 export const START_WALLS = [[16, 11], [16, 12], [16, 13], [16, 14], [16, 15], [16, 16], [15, 16], [14, 16], [13, 16]];
 
@@ -91,8 +101,46 @@ export const BUILDINGS = [
     ] },
   { id: 'lodge', name: "Heroes' Lodge", short: 'Lodge', group: 'army', size: 2, x: 10, y: 15, later: true, about: 'Will be the home of the heroes. Here you will choose who defends and who raids.' },
   { id: 'forge', name: 'Forge', short: 'Forge', group: 'army', size: 2, x: 16, y: 7, later: true, about: 'Will work on gear for the heroes.' },
-  { id: 'watchtower', name: 'Watchtower', short: 'Tower', group: 'defense', size: 1, x: 15, y: 15, later: true, about: 'Will shoot arrows at attackers.' },
-  { id: 'cannon', name: 'Ember Cannon', short: 'Cannon', group: 'defense', size: 2, x: 14, y: 9, later: true, about: 'Will fire slow, strong shots at groups on the ground.' },
+  { id: 'watchtower', name: 'Watchtower', short: 'Tower', group: 'defense', size: 1, x: 15, y: 15, about: 'Shoots quick arrows, always at one attacker.',
+    levels: [
+      { does: 'every arrow does 12 damage, and the tower has 800 HP' },
+      { wood: 40, stone: 60, gold: 300, seconds: 30, does: 'every arrow does 23 damage, and the tower has 1,920 HP' },
+      { wood: 250, stone: 350, gold: 4000, seconds: 300, does: 'every arrow does 49 damage, and the tower has 5,200 HP' },
+      { wood: 1100, stone: 1500, gold: 35000, seconds: 1800, does: 'every arrow does 94 damage, and the tower has 12,800 HP' },
+      { wood: 4500, stone: 5500, gold: 280000, seconds: 7200, does: 'every arrow does 187 damage, and the tower has 29,600 HP' },
+    ] },
+  { id: 'watchtower2', name: 'Second Watchtower', short: 'Tower 2', group: 'defense', size: 1, x: 9, y: 9, kind: 'watchtower', start: 0, since: 25, about: 'Shoots quick arrows, always at one attacker. Best where the first one does not reach.',
+    levels: [
+      { wood: 30, stone: 40, gold: 200, seconds: 30, does: 'every arrow does 12 damage, and the tower has 800 HP' },
+      { wood: 40, stone: 60, gold: 300, seconds: 30, does: 'every arrow does 23 damage, and the tower has 1,920 HP' },
+      { wood: 250, stone: 350, gold: 4000, seconds: 300, does: 'every arrow does 49 damage, and the tower has 5,200 HP' },
+      { wood: 1100, stone: 1500, gold: 35000, seconds: 1800, does: 'every arrow does 94 damage, and the tower has 12,800 HP' },
+      { wood: 4500, stone: 5500, gold: 280000, seconds: 7200, does: 'every arrow does 187 damage, and the tower has 29,600 HP' },
+    ] },
+  { id: 'watchtower3', name: 'Third Watchtower', short: 'Tower 3', group: 'defense', size: 1, x: 6, y: 15, kind: 'watchtower', start: 0, since: 25, about: 'Shoots quick arrows, always at one attacker. With three of them you can look after every side.',
+    levels: [
+      { wood: 40, stone: 50, gold: 300, seconds: 30, does: 'every arrow does 12 damage, and the tower has 800 HP' },
+      { wood: 40, stone: 60, gold: 300, seconds: 30, does: 'every arrow does 23 damage, and the tower has 1,920 HP' },
+      { wood: 250, stone: 350, gold: 4000, seconds: 300, does: 'every arrow does 49 damage, and the tower has 5,200 HP' },
+      { wood: 1100, stone: 1500, gold: 35000, seconds: 1800, does: 'every arrow does 94 damage, and the tower has 12,800 HP' },
+      { wood: 4500, stone: 5500, gold: 280000, seconds: 7200, does: 'every arrow does 187 damage, and the tower has 29,600 HP' },
+    ] },
+  { id: 'cannon', name: 'Ember Cannon', short: 'Cannon', group: 'defense', size: 2, x: 14, y: 9, about: 'Fires slow, strong shots that hit everybody who stands close together.',
+    levels: [
+      { does: 'every shot does 34 damage to all it hits, and the cannon has 1,200 HP' },
+      { wood: 60, stone: 70, gold: 400, seconds: 30, does: 'every shot does 65 damage to all it hits, and the cannon has 2,880 HP' },
+      { wood: 350, stone: 400, gold: 5000, seconds: 300, does: 'every shot does 139 damage to all it hits, and the cannon has 7,800 HP' },
+      { wood: 1500, stone: 1800, gold: 45000, seconds: 2700, does: 'every shot does 264 damage to all it hits, and the cannon has 19,200 HP' },
+      { wood: 5500, stone: 6500, gold: 350000, seconds: 10800, does: 'every shot does 528 damage to all it hits, and the cannon has 44,400 HP' },
+    ] },
+  { id: 'cannon2', name: 'Second Cannon', short: 'Cannon 2', group: 'defense', size: 2, x: 9, y: 17, kind: 'cannon', start: 0, since: 25, about: 'Fires slow, strong shots that hit everybody who stands close together. Two of them stop a crowd.',
+    levels: [
+      { wood: 50, stone: 60, gold: 400, seconds: 30, does: 'every shot does 34 damage to all it hits, and the cannon has 1,200 HP' },
+      { wood: 60, stone: 70, gold: 400, seconds: 30, does: 'every shot does 65 damage to all it hits, and the cannon has 2,880 HP' },
+      { wood: 350, stone: 400, gold: 5000, seconds: 300, does: 'every shot does 139 damage to all it hits, and the cannon has 7,800 HP' },
+      { wood: 1500, stone: 1800, gold: 45000, seconds: 2700, does: 'every shot does 264 damage to all it hits, and the cannon has 19,200 HP' },
+      { wood: 5500, stone: 6500, gold: 350000, seconds: 10800, does: 'every shot does 528 damage to all it hits, and the cannon has 44,400 HP' },
+    ] },
 ];
 
 // What the boss of a cleared stage leaves: this much wood and this much stone, and a little more with every stage.

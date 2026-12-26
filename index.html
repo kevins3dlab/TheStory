@@ -157,7 +157,7 @@
         <p id="kingdom-news" role="status"></p>
         <p id="kingdom-full" class="warning"></p>
         <p id="kingdom-next"></p>
-        <button id="kingdom-siege" type="button" class="primary"></button>
+        <div id="kingdom-war"><button id="kingdom-siege" type="button" class="primary"></button><button id="kingdom-test" type="button" hidden>Test my kingdom</button></div>
       </div>
       <div id="kingdom-body">
         <div id="kingdom-land"><canvas id="kingdom-view" tabindex="0" role="application" aria-label="The land with its buildings, seen from above at an angle. The arrows look around, plus and minus zoom. All buildings are in the list on this page."></canvas><div id="kingdom-signs" aria-hidden="true"></div>
@@ -220,17 +220,17 @@
         </div>
         <div id="kingdom-list"></div>
       </div>
-      <p class="hint">Towers of your own and raids on friends come later.</p>
+      <p class="hint">Raids on friends come later.</p>
     </section>
 
     <section id="siege-page" class="page" aria-labelledby="siege-title" hidden>
       <div id="siege-before">
         <button type="button" id="siege-back">&lsaquo; Kingdom</button>
         <h2 id="siege-title" tabindex="-1">Raid a camp</h2>
-        <p>Robbers live around your kingdom. Lead your squad and your warriors against them.</p>
+        <p id="siege-robbers">Robbers live around your kingdom. Lead your squad and your warriors against them.</p>
         <ul id="siege-camps" aria-label="Camps"></ul>
         <p id="siege-gives"></p>
-        <h3>Your team for the camp</h3>
+        <h3>Your team</h3>
         <p id="siege-count" role="status"></p>
         <ul id="siege-team" aria-label="Heroes"></ul>
         <h3>One skill for each hero</h3>
@@ -245,7 +245,7 @@
       </div>
       <div id="siege-fight" hidden>
         <div id="siege-top"><h2 id="siege-name" tabindex="-1"></h2><span id="siege-lanterns"></span><span><span class="unseen">Fallen: </span><b id="siege-share"></b></span><span><span class="unseen">Time left: </span><b id="siege-time"></b></span></div>
-        <div id="siege-scene"><canvas id="siege-view" tabindex="0" role="application" aria-label="The camp from above. The arrows choose a place, Enter puts the chosen group down there, plus and minus zoom."></canvas>
+        <div id="siege-scene"><canvas id="siege-view" tabindex="0" role="application" aria-label="The land from above. The arrows choose a place, Enter puts the chosen group down there, plus and minus zoom."></canvas>
           <div id="siege-zoom">
             <button id="siege-closer" type="button" aria-label="Closer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
             <button id="siege-farther" type="button" aria-label="Farther"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>

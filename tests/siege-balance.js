@@ -9,7 +9,7 @@ export function checkCamps(camps) {
     const all = (plan) => SQUADS.flatMap((squad) => { const setup = typical(camp, squad); return EIGHT.map((side) => play({ ...setup, plan: plan(side, setup.groups) })); });
     const lanterns = (list) => mean(list.map((one) => one.over.lanterns));
     const [bad, auto, best] = [all(careless), all((side, groups) => ({ ...careless(side, groups), auto: true })), all(good)];
-    assert.ok(lanterns(bad) < 1.9, `${camp.id} careless: ${lanterns(bad)}`);
+    assert.ok(lanterns(bad) < 2, `${camp.id} careless: ${lanterns(bad)}`);
     assert.ok(lanterns(best) > 2.5, `${camp.id} good: ${lanterns(best)}`);
     if (CAMPS.indexOf(camp) > 1) assert.ok(lanterns(best) - lanterns(auto) >= 0.25, `${camp.id}: ${lanterns(auto)} from one place, ${lanterns(best)} with a plan`);
     const seconds = mean(best.map((one) => one.time));

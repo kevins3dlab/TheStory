@@ -4,7 +4,7 @@
 // work: null, or the one upgrade that is going on, { id, until }. until: when it is ready, in milliseconds on the clock of the server.
 // A "state" here needs kingdom and gold, so a running game fits.
 import { BAG_SIZE } from '../data/gear.js';
-import { BUILDINGS, BUNDLE, LAND, START_WALLS, WALL, WALLS } from '../data/kingdom.js';
+import { BUILDINGS, BUNDLE, EDGE, LAND, START_WALLS, WALL, WALLS } from '../data/kingdom.js';
 import { copySieges, freshSieges, runSieges } from './siege-progress.js';
 
 const BY_ID = Object.fromEntries([...BUILDINGS, WALL].map((b) => [b.id, b]));
@@ -12,15 +12,16 @@ const BY_ID = Object.fromEntries([...BUILDINGS, WALL].map((b) => [b.id, b]));
 export const buildingOf = (id) => BY_ID[id];
 export const startLayout = () => ({ ...Object.fromEntries(BUILDINGS.map(({ id, x, y }) => [id, { x, y }])), walls: START_WALLS.map((at) => [...at]) });
 
-export function onLand(id, x, y) {
-  const last = LAND - BY_ID[id].size;
-  return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x <= last && y <= last;
+// May it stand here, if nothing else does? Not in the free edge. edge: another width of it, for old saves.
+export function onLand(id, x, y, edge = EDGE) {
+  const last = LAND - edge - BY_ID[id].size;
+  return Number.isInteger(x) && Number.isInteger(y) && x >= edge && y >= edge && x <= last && y <= last;
 }
 
-// The nearest place where the whole building is on the land.
+// The nearest place where the whole building is on the land and not in the free edge.
 export function keepOnLand(id, x, y) {
-  const last = LAND - BY_ID[id].size;
-  const keep = (n) => Math.min(last, Math.max(0, Math.round(n)));
+  const last = LAND - EDGE - BY_ID[id].size;
+  const keep = (n) => Math.min(last, Math.max(EDGE, Math.round(n)));
   return { x: keep(x), y: keep(y) };
 }
 
@@ -89,7 +90,7 @@ export function moveWalls(layout, row, dx, dy) {
 // Every building is there and on the land, and none stands on another or on a wall. raw may be anything, such as a part of a damaged save.
 export function isLayout(raw) {
   const there = BUILDINGS.every(({ id }) => typeof raw?.[id] === 'object' && raw[id] !== null && onLand(id, raw[id].x, raw[id].y));
-  if (!there || !Array.isArray(raw.walls) || !raw.walls.every((at) => Array.isArray(at) && onLand('wall', ...at))) return false;
+  if (!there || !Array.isArray(raw.walls) || !raw.walls.every((at) => Array.isArray(at) && at.length === 2 && onLand('wall', ...at))) return false;
   return BUILDINGS.every(({ id }) => !inTheWay(raw, id, raw[id].x, raw[id].y)) && new Set(raw.walls.map(String)).size === raw.walls.length;
 }
 
@@ -105,25 +106,39 @@ function widen(raw) {
 }
 
 // A layout from a save, repaired if possible. most: how many walls there may be.
-// Buildings that are newer than the save get a free place, as close as possible to their own, and nothing else moves. Walls that cannot be right are left out.
-// If anything else is wrong, or there is no free place, everything goes back to the start.
+// Buildings that are newer than the save get a free place, as close as possible to their own. Those in the edge, which was not always free, get
+// the free place closest to where they stood. Nothing else moves. Walls that cannot be right, or stand in the edge, are left out.
+// If anything else is wrong, everything goes back to the start.
 export function mendLayout(saved, most = Infinity) {
   const raw = widen(saved);
   const away = { x: -LAND, y: -LAND }; // in nobody's way
-  const newer = BUILDINGS.filter((b) => b.since);
-  const keep = { ...Object.fromEntries(BUILDINGS.map(({ id, since }) => [id, since ? away : { x: raw?.[id]?.x, y: raw?.[id]?.y }])), walls: [] };
-  if (!BUILDINGS.every(({ id, since }) => since || isFree(keep, id, keep[id].x, keep[id].y))) return startLayout();
-  for (const { id } of newer) if (isFree(keep, id, raw[id]?.x, raw[id]?.y)) keep[id] = { x: raw[id].x, y: raw[id].y }; // this one is fine where it is
+  const keep = { ...Object.fromEntries(BUILDINGS.map(({ id }) => [id, away])), walls: [] };
+  const homeless = []; // { id, x, y }: who needs a place, close to here
+  for (const old of [true, false]) { // the newer ones after all others
+    for (const { id, since, x, y } of BUILDINGS) {
+      if (!since !== old) continue;
+      const at = { x: raw?.[id]?.x, y: raw?.[id]?.y };
+      const fits = onLand(id, at.x, at.y, 0) && !inTheWay(keep, id, at.x, at.y);
+      if (fits) keep[id] = at;
+      else if (old) return startLayout();
+      if (!fits) homeless.push({ id, x, y });
+    }
+  }
+  const inEdge = BUILDINGS.filter(({ id }) => keep[id] !== away && !onLand(id, keep[id].x, keep[id].y)).map(({ id }) => ({ id, ...keep[id] }));
+  for (const { id } of inEdge) keep[id] = away;
   keep.walls = buildWalls(keep, Array.isArray(raw.walls) ? raw.walls.filter(Array.isArray) : [], most).walls;
-  for (const b of newer) {
-    if (keep[b.id] !== away) continue;
-    const spots = Array.from({ length: LAND * LAND }, (_, i) => ({ x: i % LAND, y: Math.floor(i / LAND) })).filter(({ x, y }) => isFree(keep, b.id, x, y));
-    if (!spots.length) return startLayout();
-    const far = ({ x, y }) => Math.hypot(x - b.x, y - b.y);
-    keep[b.id] = spots.reduce((a, one) => (far(one) < far(a) ? one : a));
+  for (const { id, x, y } of [...inEdge, ...homeless]) {
+    const far = (spot) => Math.hypot(spot.x - x, spot.y - y);
+    const closest = (layout) => ALL_PLACES.filter((spot) => isFree(layout, id, spot.x, spot.y)).reduce((a, one) => (a && far(a) <= far(one) ? a : one), null);
+    const spot = closest(keep) ?? closest({ ...keep, walls: [] }); // walls everywhere: those in the way go back to the pieces that are left
+    if (!spot) return startLayout();
+    keep[id] = { ...spot };
+    const { size } = BY_ID[id];
+    keep.walls = keep.walls.filter(([a, b]) => a < spot.x || b < spot.y || a >= spot.x + size || b >= spot.y + size);
   }
   return keep;
 }
+const ALL_PLACES = Array.from({ length: LAND * LAND }, (_, i) => ({ x: i % LAND, y: Math.floor(i / LAND) }));
 
 // Everything that stands on the land, { id, x, y }, in the order to draw in: what stands in front covers what stands behind. Right for sizes 1 to 3.
 export function backToFront(layout) {
@@ -134,7 +149,7 @@ export function backToFront(layout) {
 
 // ---------- wood and stone ----------
 
-export const WORKING = BUILDINGS.filter((b) => b.levels).map((b) => b.id); // the buildings that do something
+export const WORKING = [...BUILDINGS, WALL].filter((b) => b.levels).map((b) => b.id); // everything with a level. The walls have one together
 export const GOODS = Object.fromEntries(BUILDINGS.filter((b) => b.makes).map((b) => [b.makes, b.id])); // { wood: 'lumber', stone: 'quarry' }
 const each = (count) => Object.fromEntries(Object.keys(GOODS).map((good) => [good, count(good)]));
 

@@ -39,8 +39,9 @@ import { SLOTS, canUse, equip, freshHero, freshProgress, growLineup, isValidLine
 // 22: heroes join earlier, the witch after 1-5. The shape is the same, but an older page would throw a hero away who is here before the old stage.
 // 23: also the sieges of the kingdom. An older page would throw the lanterns away.
 // 24: also levels for the Barracks, the Camp and the Training Yard, and the army that was chosen. An older page would throw them away.
+// 25: also levels for the towers, the cannon and the walls, two more towers and a second cannon, and a free edge. An older page would throw them away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 const CAME = { 16: 19, 26: 20 }; // the skills of this level came with this version
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
