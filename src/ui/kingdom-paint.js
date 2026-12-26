@@ -76,6 +76,18 @@ export function drawLabels(ctx, labels, chosen) {
 
 // ---------- the kept pictures ----------
 
+// The whole land on a canvas of its own. layout: see drawLand in hand/land.js.
+export function paintLand(land, layout, dots) {
+  const { side, top, bottom } = WORLD;
+  const half = Math.min(CLOSEST * dots, Math.sqrt(LAND_DOTS / (side * 2 * (bottom - top))));
+  const [width, height] = [Math.round(side * 2 * half), Math.round((bottom - top) * half)];
+  Object.assign(land, { width, height });
+  drawLand(land.getContext('2d'), { half, width, height, at: (x, y, up = 0) => [(side + x - y) * half, ((x + y) / 2 - up - top) * half] }, layout);
+}
+export function putLand(ctx, land, { half, middle, top }) {
+  ctx.drawImage(land, middle - WORLD.side * half, top + WORLD.top * half, WORLD.side * 2 * half, (WORLD.bottom - WORLD.top) * half);
+}
+
 const joinsOf = (layout, { x, y }) => [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([a, b]) => hasWall(layout, x + a, y + b)); // back left, back right, front right, front left
 
 // onLost(): the browser threw a picture away and has given it back empty, so everything has to be painted again.
@@ -88,13 +100,6 @@ export function createPainter(canvas, onLost) {
   const lost = () => { landLooks = ''; kept = new Map(); onLost(); };
   for (const one of [canvas, land]) one.addEventListener('contextrestored', lost);
 
-  function paintLand(layout, dots) {
-    const { side, top, bottom } = WORLD;
-    const half = Math.min(CLOSEST * dots, Math.sqrt(LAND_DOTS / (side * 2 * (bottom - top))));
-    const [width, height] = [Math.round(side * 2 * half), Math.round((bottom - top) * half)];
-    Object.assign(land, { width, height });
-    drawLand(land.getContext('2d'), { half, width, height, at: (x, y, up = 0) => [(side + x - y) * half, ((x + y) / 2 - up - top) * half] }, layout);
-  }
 
   function pictureOf(b, state) {
     const looks = JSON.stringify([b.id, state]);
@@ -120,12 +125,12 @@ export function createPainter(canvas, onLost) {
     ctx.setTransform(dots, 0, 0, dots, 0, 0);
     ctx.lineJoin = 'round';
     const wanted = `${dots} ${JSON.stringify(layout)}`;
-    if (landLooks !== wanted && (calm || !landLooks)) { paintLand(layout, dots); landLooks = wanted; }
+    if (landLooks !== wanted && (calm || !landLooks)) { paintLand(land, layout, dots); landLooks = wanted; }
     if (sharp !== view.half * dots && (calm || !sharp)) { kept = new Map(); sharp = view.half * dots; }
     if (kept.size > 150) kept = new Map(); // the steps of a long scaffold
 
     const { half } = view;
-    ctx.drawImage(land, view.middle - WORLD.side * half, view.top + WORLD.top * half, WORLD.side * 2 * half, (WORLD.bottom - WORLD.top) * half);
+    putLand(ctx, land, view);
     if (grid) drawGrid(ctx, view);
     for (const one of chosen) drawChosen(ctx, view, one.size, one);
     for (const one of backToFront(layout)) {

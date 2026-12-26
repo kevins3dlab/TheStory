@@ -2,7 +2,6 @@
 // Open fields lie on every side, so whoever attacks can come from anywhere.
 // The paths find their own way, so they always fit to where the player has put the buildings.
 import { BUILDINGS, LAND } from '../../data/kingdom.js';
-import { buildingOf } from '../../rules/kingdom.js';
 import { pen } from './pen.js';
 import { random } from './scenery.js';
 import { MOSS, tools, U } from './town-kit.js';
@@ -25,19 +24,22 @@ function search(starts, free) {
   return { cost, from };
 }
 
+// What stands on the land, [{ id, x, y, size }]: the buildings of the kingdom, or the things of a camp.
+const thingsOf = (layout) => layout.things ?? BUILDINGS.map(({ id, size }) => ({ id, size, ...layout[id] }));
+
 // Every place where something stands.
 function takenBy(layout) {
   const taken = new Set(layout.walls.map(([x, y]) => key(x, y)));
-  for (const { id, size } of BUILDINGS) for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) taken.add(key(layout[id].x + i, layout[id].y + j));
+  for (const { x, y, size } of thingsOf(layout)) for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) taken.add(key(x + i, y + j));
   return taken;
 }
 
 // Gives { at: Set of places with a path, steps: [[from, to]] between the middles of places, in places of the land }.
 export function pathsOf(layout) {
-  const taken = takenBy(layout);
+  const taken = takenBy(layout), things = Object.fromEntries(thingsOf(layout).map((one) => [one.id, one]));
   const free = (x, y) => x >= 0 && y >= 0 && x < LAND && y < LAND && !taken.has(key(x, y));
   const beside = (id) => { // the free places along its front sides first, then the others. Each with the point where the building starts
-    const { x, y } = layout[id], { size } = buildingOf(id);
+    const { x, y, size } = things[id];
     const all = [];
     for (let i = 0; i < size; i++) {
       const near = Math.abs(i - (size - 1) / 2);
@@ -52,8 +54,8 @@ export function pathsOf(layout) {
   at.add(key(start.x, start.y));
   steps.push([start.edge, [start.x + 0.5, start.y + 0.5]]);
   const { x: hx, y: hy } = layout.hall;
-  const others = BUILDINGS.map((b) => b.id).filter((id) => id !== 'hall')
-    .sort((a, b) => Math.hypot(layout[a].x - hx, layout[a].y - hy) - Math.hypot(layout[b].x - hx, layout[b].y - hy) || a.localeCompare(b));
+  const others = Object.keys(things).filter((id) => id !== 'hall')
+    .sort((a, b) => Math.hypot(things[a].x - hx, things[a].y - hy) - Math.hypot(things[b].x - hx, things[b].y - hy) || a.localeCompare(b));
   for (const id of others) {
     const goals = beside(id);
     if (!goals.length) continue;

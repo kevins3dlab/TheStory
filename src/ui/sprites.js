@@ -9,6 +9,7 @@ import { lifeOf, liven } from './hand/life.js';
 import { BEASTS, BEAST_POSES, beastPoseAt, paintBeast } from './hand/beasts.js';
 import { HELPER_POSES, helperPoseAt, HELPERS, paintHelper } from './hand/helpers.js';
 import { paintPose, paintTrail, poseAt, posesOf, SETS, TRAILS, trailAt } from './hand/poses.js';
+import { paintWarrior, WARRIOR_LOOKS, WARRIOR_POSES, warriorPoseAt } from './hand/warriors.js';
 
 // ---------- Colours ----------
 const CREAM = '#fff6e0';
@@ -279,12 +280,27 @@ export function drawHelper(ctx, kind, { time = 0, walking = false, swing = 0, fl
   ctx.restore();
 }
 
+// ---------- The warriors of the kingdom ----------
+for (const kind of Object.keys(WARRIOR_LOOKS)) for (const pose of WARRIOR_POSES) addPart(`warrior ${kind} ${pose}`, { paint: (c) => paintWarrior(c, kind, pose) });
+export function drawWarrior(ctx, kind, { time = 0, walking = false, swing = 0, flash = 0 }) {
+  ctx.save();
+  ctx.scale(HAND_SIZE, HAND_SIZE);
+  puppet(ctx, flash, sharpness(ctx) * 0.6).put(`warrior ${kind} ${warriorPoseAt({ time, walking, swing })}`);
+  ctx.restore();
+}
+
 // ---------- Normal attacks that fly ----------
+const PEBBLE = ['#25243e', '#64617e', '#a9a3b0', '#ebe4d0', '#ffffff'];
 const SHOTS = { bolt: ['#22335c', '#4d74ac', '#8dbbe8', '#d3ecff', '#ffffff'], spore: ['#20480c', '#4a9a14', '#8edc28', '#d8ff66', '#ffffff'], arrow: ['#1c4a10', '#4a9420', '#86d63a', '#d6fb7e', '#ffffff'], star: ['#2a1168', '#5e30b8', '#9a62f4', '#d6b8ff', '#ffffff'] };
 export function drawShot(ctx, shot, time) {
   if (shot.kind === 'arrow') {
     glow(ctx, 4, 0, 16, 0.5, '205,255,70');
     dart(ctx, 14, 0, 0, 26, SHOTS.arrow, 26);
+  } else if (shot.kind === 'stone') {
+    blob(ctx, 0, 0, 7.4, 7.4, PEBBLE[0]); blob(ctx, 0, 0, 6, 6, PEBBLE[2]); blob(ctx, -1.6, -1.8, 3.2, 2.8, PEBBLE[3]);
+  } else if (shot.kind === 'ball') { // of the cannon, with a glowing fuse
+    glow(ctx, 0, 0, 26, 0.7, GLOW.ember);
+    blob(ctx, 0, 0, 11.6, 11.6, '#141226'); blob(ctx, 0, 0, 10, 10, '#34365a'); blob(ctx, -3, -3.4, 4.4, 3.8, '#7078a0');
   } else if (shot.kind === 'bolt') {
     glow(ctx, 0, 0, 18, 0.5, GLOW.ice);
     dart(ctx, 15, 0, 0, 20, SHOTS.bolt, 22);
