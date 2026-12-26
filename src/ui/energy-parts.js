@@ -15,11 +15,12 @@ export function timeWords(minutes) {
 }
 
 // The lines of the card: [what, words, rank for the color].
-export function farmedLines({ from, stage, cleared, gold = 0, levels = [], ranks = {}, found = 0, lost = 0, melted }) {
+export function farmedLines({ from, stage, cleared, gold = 0, levels = [], ranks = {}, found = 0, lost = 0, melted, oil = 0 }) {
   const best = Object.keys(RANKS).reverse().filter((rank) => ranks[rank]);
   return [
     ['Stage', cleared ? `${stageName(from)} to ${stageName(stage)}` : stageName(stage)],
     ['Gold', `+${number(gold)}`],
+    ...(oil ? [['Lamp oil', `+${number(oil)}`]] : []),
     ...levels.map(([cls, was, is]) => [CLASSES[cls]?.name ?? '', `Level ${was} to ${is}`]),
     ...best.map((rank) => [`${RANKS[rank].name} finds`, `+${ranks[rank]}`, rank]),
     ...(melted?.count ? [['Dismantled finds', `${number(melted.count)}, +${number(melted.dust)} dust`]] : []),

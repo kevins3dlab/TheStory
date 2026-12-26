@@ -7,6 +7,7 @@ import { paySiege, setArmy, setSiegeSquad, startSiege, startTest } from './rules
 import { stageName } from './rules/stages.js';
 import { equip, setManual, unequip } from './rules/team.js';
 import { packItem, unpackItem } from './rules/gear-lines.js';
+import { kindle, litOf, withLight } from './rules/kindle.js';
 import { itemOf, swapItem, takeReroll } from './rules/reroll.js';
 import { createGearActions } from './gear-actions.js';
 import { playTime } from './frame.js';
@@ -94,11 +95,13 @@ const rerollPage = createRerollPage({
     return { fresh, up: answer.up, tries: answer.tries };
   },
   onTake(fresh) {
-    if (itemOf(game, fresh.id)?.turns?.join() !== fresh.turns.join()) return false;
-    changeGear(game, () => swapItem(game, fresh));
+    const now = itemOf(game, fresh.id);
+    if (now?.turns?.join() !== fresh.turns.join()) return false;
+    changeGear(game, () => swapItem(game, withLight(fresh, litOf(now))));
     save();
     return true;
   },
+  onKindle(id) { const lit = changeGear(game, () => kindle(game, id)); save(); return lit; },
   onBack: () => pages.back(),
 });
 const mapPage = createMapPage({

@@ -121,7 +121,7 @@
     </section>
 
     <section id="bag-page" class="page" aria-labelledby="bag-title" hidden>
-      <div class="gear-head"><h2 id="bag-title" tabindex="-1">Bag</h2><p id="gold-line">Gold <strong id="gold">0</strong> · Glow dust <strong id="dust">0</strong></p></div>
+      <div class="gear-head"><h2 id="bag-title" tabindex="-1">Bag</h2><p id="gold-line">Gold <strong id="gold">0</strong> · Glow dust <strong id="dust">0</strong> · Lamp oil <strong id="oil">0</strong></p></div>
       <p id="bag-full" class="look"></p>
       <p id="bag-note" role="status"></p>
       <div id="bag-top"></div>
@@ -159,14 +159,16 @@
     </section>
 
     <section id="reroll-page" class="page" aria-labelledby="reroll-title" hidden>
-      <div class="gear-head"><button type="button" id="reroll-back" data-do="back">Back</button><h2 id="reroll-title" tabindex="-1">Reroll</h2><p>Gold <strong id="reroll-gold">0</strong> · Glow dust <strong id="reroll-dust">0</strong></p></div>
+      <div class="gear-head"><button type="button" id="reroll-back" data-do="back">Back</button><h2 id="reroll-title" tabindex="-1">Improve</h2><p>Gold <strong id="reroll-gold">0</strong> · Glow dust <strong id="reroll-dust">0</strong> · Lamp oil <strong id="reroll-oil">0</strong></p></div>
       <p id="reroll-none" hidden>This item is not here any more. Go back and choose another one.</p>
       <div id="reroll-body">
         <div id="reroll-item"></div>
-        <div id="reroll-kinds" role="group" aria-label="What to reroll">
-          <button type="button" id="reroll-kind-glow" data-do="kind" data-value="glow" aria-pressed="true">Glow lines</button>
+        <div id="reroll-kinds" role="group" aria-label="What to improve">
+          <button type="button" id="reroll-kind-kindle" data-do="kind" data-value="kindle" aria-pressed="true">Lanterns</button>
+          <button type="button" id="reroll-kind-glow" data-do="kind" data-value="glow" aria-pressed="false">Glow lines</button>
           <button type="button" id="reroll-kind-bonus" data-do="kind" data-value="bonus" aria-pressed="false">Bonus stats</button>
         </div>
+        <div id="kindle-box"></div>
         <div id="reroll-lines"><section aria-labelledby="reroll-now-title"><h3 id="reroll-now-title">Current</h3><ul id="reroll-now"></ul></section><section aria-labelledby="reroll-new-title"><h3 id="reroll-new-title">New</h3><ul id="reroll-new"></ul></section></div>
         <p id="reroll-say" role="status"></p>
         <div id="reroll-do"></div>

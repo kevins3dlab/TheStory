@@ -1,4 +1,4 @@
-// The Reroll page: new glow lines or new bonus stats for one item. What comes out is decided by the server, see main.js and server/rolls.js.
+// The page to improve one item: its lanterns (see kindle-panel.js), new glow lines or new bonus stats. What comes out is decided by the server, see main.js and server/rolls.js.
 import { CLASSES } from '../data/classes.js';
 import { RANKS } from '../data/gear.js';
 import { LINES, SPECIALS } from '../data/gear-lines.js';
@@ -7,6 +7,8 @@ import { canWear, worthOf } from '../rules/gear.js';
 import { isSpecial } from '../rules/gear-lines.js';
 import { everyone } from '../rules/heroes.js';
 import { canPay, chancesOf, itemOf, mostHits, priceOf, rankUpOf, turnsOf } from '../rules/reroll.js';
+import { litOf, withLight } from '../rules/kindle.js';
+import { kindlePanel } from './kindle-panel.js';
 import { drawGearIcons, effectOf, exact, howMuch, iconOf, lineWords, nameOf } from './gear-parts.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,10 +19,11 @@ const lineName = (id) => (LINES[id] ?? SPECIALS[id]).name;
 const KEYHOLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="bow" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="body" d="M5.500 11h13v9h-13z"/></svg>';
 
 // onReroll(item, wish) asks the server, pays, and gives back { fresh, up, tries } or { error }. onTake(fresh) puts the new lines on.
-export function createRerollPage({ onReroll, onTake, onBack }) {
+// onKindle(id) lights the next lantern and gives back how many.
+export function createRerollPage({ onReroll, onTake, onKindle, onBack }) {
   const root = $('reroll-page');
   let game = null, id = 0, hero = null; // hero: whom it is for, a class
-  let kind = 'glow', locks = [], fresh = null, rolling = false, sure = false, words = '';
+  let kind = 'kindle', flare = 0, locks = [], fresh = null, rolling = false, sure = false, words = '';
   let want = [], least = 1, most = TRIES[1];
   let shown = '';
   const waitingFor = new Map(); // new lines that are paid but not chosen yet: from the number of the item and the kind to the item with them, and the game it was in
@@ -28,7 +31,8 @@ export function createRerollPage({ onReroll, onTake, onBack }) {
   // They are only good as long as the item was not rerolled again.
   function waitingOn(one, what) {
     const { lines, of } = waitingFor.get(nameFor(one, what)) ?? {};
-    return lines && of === game && itemOf(game, one)?.turns?.join() === lines.turns.join() ? lines : null;
+    const now = itemOf(game, one);
+    return lines && of === game && now?.turns?.join() === lines.turns.join() ? withLight(lines, litOf(now)) : null; // it may have more lanterns by now
   }
 
   // The same game was loaded again: what is not chosen yet still waits.
@@ -38,8 +42,9 @@ export function createRerollPage({ onReroll, onTake, onBack }) {
 
   // Opens on this item. cls: the hero it was looked at with.
   function choose(item, cls) {
-    [id, hero, kind, locks, fresh, sure, words, want, least, shown] = [item, cls, 'glow', [], waitingOn(item, 'glow'), false, '', [], 1, ''];
-    if (!fresh && waitingOn(item, 'bonus')) [kind, fresh] = ['bonus', waitingOn(item, 'bonus')];
+    [id, hero, locks, fresh, sure, words, want, least, shown, flare] = [item, cls, [], waitingOn(item, 'glow'), false, '', [], 1, '', 0]; // the tab stays the one that was used last
+    if (fresh) kind = 'glow';
+    else if (waitingOn(item, 'bonus')) [kind, fresh] = ['bonus', waitingOn(item, 'bonus')];
     if (fresh) words = CHOOSE;
   }
   const wearerOf = (item) => everyone(game).find((one) => Object.values(one.gear).some((worn) => worn?.id === item.id))?.cls;
@@ -53,6 +58,12 @@ export function createRerollPage({ onReroll, onTake, onBack }) {
     if (action === 'back') return onBack();
     const item = itemOf(game, id);
     if (!item) return;
+    if (action === 'kindle') {
+      flare = onKindle(id);
+      words = !flare ? 'That did not work. Nothing was paid.' : `${flare > 1 ? 'Two lanterns at once! ' : ''}It is +${litOf(itemOf(game, id))} now.`;
+      return draw();
+    }
+    flare = 0;
     if (action === 'kind' && value !== kind) [kind, locks, fresh, want, least, sure, words] = [value, [], waitingOn(id, value), [], 1, false, waitingOn(id, value) ? CHOOSE : ''];
     if (action === 'lock') {
       const at = Number(value);
@@ -170,25 +181,29 @@ export function createRerollPage({ onReroll, onTake, onBack }) {
   }
 
   function draw() {
-    const item = itemOf(game, id);
+    const item = itemOf(game, id), lanterns = kind === 'kindle';
     $('reroll-body').hidden = !item;
     $('reroll-none').hidden = !!item;
     $('reroll-gold').textContent = number(game.gold);
     $('reroll-dust').textContent = number(game.dust);
-    if (!item) $('reroll-none').textContent = id ? 'This item is not here any more. Go back and choose another one.' : 'Go back, and choose an item to reroll.';
+    $('reroll-oil').textContent = number(game.oil);
+    if (!item) $('reroll-none').textContent = id ? 'This item is not here any more. Go back and choose another one.' : 'Go back, and choose an item to improve.';
     if (!item) return;
     const by = wearerOf(item);
     if (by) hero = by;
     if (!hero || !canWear(hero, item)) hero = everyone(game).find((one) => canWear(one.cls, item))?.cls ?? game.heroes[0].cls;
     put($('reroll-item'), `${iconOf(item)}<span class="words"><strong>${nameOf(item)}</strong><small>${effectOf(item)}${by ? ` · worn by the ${CLASSES[by].name}` : ' · in the bag'}</small></span>`);
     drawGearIcons($('reroll-item'));
-    for (const one of ['glow', 'bonus']) { $(`reroll-kind-${one}`).setAttribute('aria-pressed', String(kind === one)); $(`reroll-kind-${one}`).disabled = rolling; }
+    for (const one of ['kindle', 'glow', 'bonus']) { $(`reroll-kind-${one}`).setAttribute('aria-pressed', String(kind === one)); $(`reroll-kind-${one}`).disabled = rolling; }
+    for (const part of ['reroll-lines', 'reroll-do', 'reroll-auto', 'reroll-chances']) $(part).hidden = lanterns;
+    $('reroll-up').hidden = kind !== 'glow';
+    $('kindle-box').hidden = !lanterns;
+    if ($('reroll-say').textContent !== words) $('reroll-say').textContent = words;
+    if (lanterns) return put($('kindle-box'), kindlePanel(game, item, flare));
     put($('reroll-now'), rows(item, item));
     put($('reroll-new'), fresh ? rows(item, fresh) : waiting(kind === 'glow' ? GLOW.lines : item.lines.length));
     root.classList.toggle('rolling', rolling);
-    if ($('reroll-say').textContent !== words) $('reroll-say').textContent = words;
     put($('reroll-do'), doing(item));
-    $('reroll-up').hidden = kind !== 'glow';
     put($('reroll-up'), rankUp(item));
     for (const bar of $('reroll-up').querySelectorAll('i')) bar.style.transform = `scaleX(${bar.dataset.part})`; // not in the HTML: the page allows no styles there
     put($('reroll-search-box'), searching(item));
@@ -200,7 +215,7 @@ export function createRerollPage({ onReroll, onTake, onBack }) {
     game = current;
     if (root.hidden) return;
     const item = itemOf(game, id);
-    const state = [id, item?.turns, Math.floor(game.gold), game.dust, item && wearerOf(item)].join();
+    const state = [id, item?.turns, item?.lit, Math.floor(game.gold), game.dust, game.oil, item && wearerOf(item)].join();
     if (state === shown) return;
     shown = state;
     draw();

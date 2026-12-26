@@ -56,9 +56,10 @@ test('a version 1 save keeps everything, gets the rogue and starts with an empty
     stage: 11, fight: 4, gold: 4321, repeat: true, lineup: ['mage', 'fighter', 'archer'],
     heroes: Object.fromEntries(['fighter', 'mage', 'archer'].map((cls) => [cls, { cls, level: 25, exp: 600, equipped: [null, null, null, null] }])),
   };
-  const { bag, nextItem, cleared, best, began, auto, chest, kingdom, raids, dust, filter, ...rest } = sanitise(old);
+  const { bag, nextItem, cleared, best, began, auto, chest, kingdom, raids, dust, filter, oil, ...rest } = sanitise(old);
   assert.deepEqual(filter, { upTo: 'off', keep: true }, 'nothing is dismantled until the player says so');
   assert.deepEqual([dust, sanitise(old, NaN, 1).dust], [0, 60], 'a gift, to try the rerolls');
+  assert.deepEqual([oil, sanitise(old, NaN, 29).oil], [0, 20], 'and one for the lanterns');
   assert.deepEqual([kingdom, raids], [freshProgress().kingdom, freshProgress().raids]);
   assert.deepEqual([bag, nextItem, cleared, best, began, auto, chest], [[], 1, 10, {}, null, true, { count: 0, exp: 0, stage: null }]);
   for (const hero of Object.values(rest.heroes)) {
@@ -85,7 +86,7 @@ test('bad items are dropped, misplaced ones go to the bag, and cleaning twice ch
     },
   };
   const clean = sanitise(raw);
-  assert.deepEqual(clean.bag.map((i) => i.id), [1, 9, 21, 23]);
+  assert.deepEqual(clean.bag.map((i) => i.id), [1, 9, 21, 22, 23]);
   assert.deepEqual(Object.keys(clean.bag[1]), ['id', 'type', 'tier', 'rank', 'family', 'lines', 'glow'], 'nothing extra comes along');
   assert.deepEqual([clean.heroes.fighter.gear.weapon.id, clean.heroes.fighter.gear.hat, clean.heroes.mage.gear.weapon], [20, null, null]);
   assert.equal(clean.nextItem, 24, 'above every number in use');

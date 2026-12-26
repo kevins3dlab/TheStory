@@ -1,4 +1,5 @@
 // Boss raids: the rules without a screen, the reward, the save, and the pages with stand-ins for the parts of the browser.
+import { GEAR } from '../src/data/gear.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakePage } from './fake-page.js';
@@ -270,8 +271,9 @@ test('a win: the full reward with an item, then back to the fight the squad was 
   const [won] = of(events, 'raidwin');
   assert.deepEqual([won.level, won.newBest, won.time > 0, of(events, 'defeat').length, game.monsters.length], [3, true, true, 2, 0]);
   const { item, ...reward } = won.reward;
-  assert.deepEqual(reward, { full: true, wood, stone, gold, waits: 0, left: 0, kept: false });
+  assert.deepEqual(reward, { full: true, oil: 5, wood, stone, gold, waits: 0, left: 0, kept: false });
   assert.ok(item.tier === tier && item.rank !== 'rare' && game.bag.at(-1) === item);
+  assert.ok(GEAR[item.type].accessory && game.oil === before.oil + 5, 'always an accessory, and lamp oil');
   assert.deepEqual([game.kingdom.stock, game.gold], [{ wood, stone }, gold]);
   assert.deepEqual([game.raids[ID].wins, game.raids[ID].best], [{ 3: 1 }, { 3: won.time }]);
   const after = progressOf(game);

@@ -1,7 +1,7 @@
 // Which heroes there are: joining, the squad and the bench, and who gets how much EXP. No drawing.
 // game.heroes is the squad, in line-up order. game.bench is everybody else who has joined. A hero in neither does not exist yet.
 import { CLASSES } from '../data/classes.js';
-import { GEAR, GEAR_SLOTS } from '../data/gear.js';
+import { GEAR } from '../data/gear.js';
 import { everyone } from './everyone.js';
 import { canWear, tierAt } from './gear.js';
 import { familyOf, withLines } from './gear-lines.js';
@@ -25,7 +25,7 @@ export function joinHeroes(game) {
     const hero = freshHero(cls);
     hero.level = Math.max(1, Math.min(...game.heroes.map((h) => h.level)) - 1);
     unlockSkills(hero, 1);
-    for (const slot of CLASSES[cls].unlock ? Object.keys(GEAR_SLOTS) : []) {
+    for (const slot of CLASSES[cls].unlock ? ['weapon', 'gloves', 'hat', 'shoes'] : []) {
       const type = Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t }));
       hero.gear[slot] = withLines({ id: game.nextItem++, type, tier: tierAt(CLASSES[cls].unlock), rank: 'rare' }, familyOf(cls) ?? undefined);
     }

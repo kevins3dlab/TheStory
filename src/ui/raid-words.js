@@ -1,6 +1,7 @@
 // The words for a boss raid, shared by the Kingdom page, the Fight page and the news. No rules and no numbers of our own in here.
 import { CLASSES } from '../data/classes.js';
 import { TIERS } from '../data/gear.js';
+import { OIL } from '../data/kindle.js';
 import { RAIDS } from '../data/raids.js';
 import { rewardOf } from '../rules/raid.js';
 import { timeText } from '../rules/stages.js';
@@ -14,8 +15,8 @@ export const raidTitle = (id, level) => `${RAIDS[id].name}, level ${level}`;
 export function givesWords(raids, id, level) {
   const { full, wood, stone, gold } = rewardOf(raids, id, level);
   const { tier } = RAIDS[id].levels[level - 1];
-  if (full) return `A win gives ${goodsWords({ wood, stone, gold })}, and one item: tier ${tier}, ${TIERS[tier - 1].name}, Epic or better.`;
-  return `A win gives ${goodsWords({ wood, stone, gold })} now. The full reward gives a lot more, and one item.`;
+  if (full) return `A win gives ${goodsWords({ wood, stone, gold })}, ${OIL.raid} lamp oil and one accessory: tier ${tier}, ${TIERS[tier - 1].name}, Epic or better.`;
+  return `A win gives ${goodsWords({ wood, stone, gold })} now. The full reward gives a lot more, with lamp oil and an accessory.`;
 }
 // bagFull: there is no room for an item right now.
 export function readyWords({ wait, owed }, bagFull) {
@@ -28,9 +29,9 @@ export const squadWords = (heroes) => `Your squad: ${heroes.map((h) => `${CLASSE
 export const raidFit = (heroes, id, level) => fitOf(heroes, RAIDS[id].levels[level - 1].heroes);
 
 // What came home, after a win.
-export function gainedWords({ full, wood, stone, gold, waits, left, item, kept }) {
+export function gainedWords({ full, wood, stone, gold, waits, left, item, kept, oil }) {
   return [
-    `You got ${goodsWords({ wood, stone, gold })}${item ? `, and ${itemName(item)}` : ''}.`,
+    `You got ${goodsWords({ wood, stone, gold })}${oil ? `, ${oil} lamp oil` : ''}${item ? `, and ${itemName(item)}` : ''}.`,
     left ? `Storehouse and camps are full: ${left.toLocaleString('en')} left behind.` : waits ? 'Storehouse full: the rest waits at the camps.' : '',
     kept ? 'The bag is full: the item waits until you make room.' : '',
     full ? '' : 'The full reward was not ready yet.',

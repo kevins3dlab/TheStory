@@ -809,7 +809,8 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 #reroll-item { display: flex; align-items: center; gap: 12px; }
 #reroll-item .words { display: grid; }
 #reroll-item small { color: var(--soft); }
-#reroll-kinds, #reroll-do { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#reroll-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#reroll-do { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #reroll-lines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #reroll-lines section { min-width: 0; }
 #reroll-lines h3 { margin: 0 0 4px; font-size: 1rem; }
@@ -918,3 +919,51 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 #bag-filter select { min-height: 40px; }
 #bag-filter .check { margin: 0; }
 #bag-filter .check:has(:disabled) { opacity: .55; }
+/* What a hero wears: small tiles, and the open one below them. */
+.worn { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.worn .tile { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 7px 2px 5px; color: var(--soft); }
+.worn .tile[aria-pressed="true"] { color: var(--night); }
+.worn .tile small { font-size: .8rem; line-height: 1.1; }
+.worn .gear-icon.none { border-style: dashed; border-color: var(--line); background: none; box-shadow: none; }
+.worn + .slot { min-height: 6.4rem; margin-top: 8px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: inset 0 2px #3f5a76; }
+.worn + .slot.empty { border: 2px dashed var(--line); background: none; box-shadow: none; }
+.worn + .slot .words { flex: 1; min-width: 0; }
+.worn + .slot .actions { display: flex; gap: 6px; }
+.worn + .slot button { padding: 6px 10px; }
+#hero-tab .worn + .slot + h3 { margin-top: 16px; }
+.counts .many { display: none; }
+.counts { gap: 6px 12px; }
+@media (max-width: 560px) {
+  .worn { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .worn .tile small { font-size: .72rem; }
+  .worn + .slot { min-height: 7.4rem; }
+  .worn + .slot .actions { flex-direction: column; }
+  .counts { display: flex; flex-wrap: wrap; }
+  .gear-head:has(#oil, #reroll-oil) { flex-wrap: wrap; row-gap: 2px; }
+}
+/* Lanterns on gear, see kindle-panel.js. */
+.gear-icon em { position: absolute; left: -5px; top: -7px; padding: 0 4px; border: 1px solid var(--ink); border-radius: 6px; background: #ffd35a; color: #43200c; font-size: .75rem; font-style: normal; font-weight: bold; line-height: 1.35; }
+.lanterns { display: flex; gap: 1px; }
+.lanterns i { flex: 0 1 34px; min-width: 0; }
+.lanterns svg { display: block; width: 100%; }
+.lanterns path { stroke: #57708c; stroke-width: 1.4; stroke-linejoin: round; fill: #1b2a3c; }
+.lanterns .ring { fill: none; }
+.lanterns .fire { opacity: 0; stroke: none; }
+.lanterns .lit path { stroke: #3a1d10; fill: #b8863f; }
+.lanterns .lit .ring { fill: none; stroke: #b8863f; }
+.lanterns .lit .glass { fill: #ffd35a; }
+.lanterns .lit .fire { opacity: 1; stroke: none; fill: #fff6d0; }
+.lanterns .lit svg { filter: drop-shadow(0 0 4px #ffb83c); }
+.lanterns .fresh { animation: lantern-lights .7s cubic-bezier(.2, 1.6, .5, 1) both; }
+@keyframes lantern-lights { from { transform: scale(.6); opacity: .3; } 45% { transform: scale(1.5); filter: brightness(1.7); } }
+.item-card .lanterns i { flex-basis: 19px; }
+#kindle-box { display: grid; gap: 10px; }
+#kindle-box p { margin: 0; }
+.kindle-row { padding: 12px 10px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); }
+.kindle-row .lanterns { justify-content: center; gap: 4px; }
+.kindle-gives { font-size: 1.15rem; text-align: center; }
+#kindle-go { display: grid; align-content: center; min-height: 60px; }
+#kindle-go small { font-weight: normal; }
+#kindle-box .done { opacity: .5; }
+#kindle-box[hidden], #reroll-lines[hidden], #reroll-do[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .lanterns .fresh { animation: none; } }

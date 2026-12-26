@@ -7,15 +7,17 @@ import { BUNDLE, WORKERS } from '../src/data/kingdom.js';
 import { RAIDS, REWARD } from '../src/data/raids.js';
 import { mostExp } from '../src/rules/chest.js';
 import { goldFor, tierAt } from '../src/rules/gear.js';
+import { OIL } from '../src/data/kindle.js';
 import { packItem } from '../src/rules/gear-lines.js';
+import { costBetween, lightBack, litOf } from '../src/rules/kindle.js';
 import { KINDS, basePrice, dustFor, turnsOf } from '../src/rules/reroll.js';
 import { GOODS, WORKING, buildingOf } from '../src/rules/kingdom.js';
 import { expNeeded } from '../src/rules/levels.js';
 import { SAVE_VERSION, sanitise } from '../src/save.js';
 
 // exp and gold: in the most that one monster gives on the furthest open stage. goods: in what the camps and the bundles give, see below.
-export const RATES = { exp: 0.15, gold: 0.13, stages: 1 / 22, finds: 0.2, legends: 12 / 3600, wins: 1 / 20, lanterns: 1 / 8, goods: 1, dust: 0.05 };
-export const START = { exp: 60, gold: 60, stages: 4, finds: 40, legends: 8, wins: 5, lanterns: 9, goods: 900, dust: 60 };
+export const RATES = { exp: 0.15, gold: 0.13, stages: 1 / 22, finds: 0.2, legends: 12 / 3600, wins: 1 / 20, lanterns: 1 / 8, goods: 1, dust: 0.05, oil: 1 / 10 };
+export const START = { exp: 60, gold: 60, stages: 4, finds: 40, legends: 8, wins: 5, lanterns: 9, goods: 900, dust: 60, oil: 30 };
 const LONGEST = 24 * 3600; // seconds that count at most, however long nobody was here
 const SLACK = 30; // seconds: clocks and slow connections
 const CLOCK = 300; // for buildings: the clock of the server may be set back a little
@@ -115,7 +117,7 @@ function raiding(before, after, seconds) {
 // Rerolls: what they cost. every: { was, is } for each item, was may be missing. Gives back { gold, dust, problem }.
 function rerolls(every, older, isSigned) {
   const cost = { gold: 0, dust: 0, problem: null };
-  const bare = ({ turns, sig, ...item }) => packItem(item);
+  const bare = ({ turns, sig, lit, ...item }) => packItem(item);
   for (const { was, is } of every) {
     if (is.turns && !isSigned(is)) cost.problem = 'a reroll nobody made here';
     if (was && !is.turns && (older ? was.rank !== is.rank : bare(was) !== bare(is))) cost.problem = 'an item changed by itself';
@@ -126,6 +128,20 @@ function rerolls(every, older, isSigned) {
       cost.gold += (now[i] - old[i]) * gold;
       cost.dust += (now[i] - old[i]) * dust;
     });
+  }
+  return cost;
+}
+
+// Lanterns: what they cost, and what came back for items that are gone. old: the items before, by number. have: the items now.
+function lanterns(old, have) {
+  const back = lightBack([...old.values()].filter(({ id }) => !have.some((item) => item.id === id)));
+  const cost = { gold: -back.gold, oil: -back.oil, problem: null };
+  for (const item of have) {
+    const was = litOf(old.get(item.id));
+    if (litOf(item) < was) cost.problem = 'a lantern went out';
+    const { gold, oil } = costBetween(item, was, litOf(item));
+    cost.gold += gold;
+    cost.oil += oil;
   }
   return cost;
 }
@@ -188,11 +204,15 @@ export function judge(was, after, budget, since, now, version = SAVE_VERSION, is
   const gone = (list) => list.filter(({ id }) => !have.some((item) => item.id === id));
   spend('dust', after.dust - before.dust + rolled.dust - dustFor(gone([...old.values()])) - Math.max(0, finds - fresh.length) * dustFor([{ rank: 'rare' }]));
 
+  const lights = lanterns(old, have);
+  if (lights.problem) problems.push(lights.problem);
+  spend('oil', after.oil - before.oil + lights.oil - raids.prizes * OIL.raid);
+
   // Gold, wood and stone: what is more now, and what was paid.
   const kept = new Set(have.map(({ id }) => id));
   const sold = goldFor([...old.values()].filter(({ id }) => !kept.has(id))) + Math.max(0, finds - fresh.length) * goldFor([{ tier: tierAt(open) }])
     + (raids.tier ? Math.max(0, raids.prizes - prizes.length) * goldFor([{ tier: raids.tier }]) : 0); // also what was found and sold since
-  spend('gold', (after.gold - before.gold + built.cost.gold + rolled.gold - sold - raids.gold) / mostGold(open));
+  spend('gold', (after.gold - before.gold + built.cost.gold + rolled.gold + lights.gold - sold - raids.gold) / mostGold(open));
   const goods = (kingdom, good) => kingdom.stock[good] + kingdom.camps[good];
   spend('goods', Math.max(...Object.keys(GOODS).map((good) => {
     const perSecond = 2 * (levelOf(GOODS[good], after.kingdom.levels[GOODS[good]]).perMinute / 60 + (BUNDLE.first + BUNDLE.each * open) / 45);

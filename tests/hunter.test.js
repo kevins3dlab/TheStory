@@ -84,7 +84,7 @@ test('clearing 1-10 brings the hunter once: one level under the weakest, in Rare
   assert.deepEqual(win(), ['hunter']);
   const hunter = game.bench.find((h) => h.cls === 'hunter');
   assert.deepEqual([hunter.level, hunter.equipped], [15, ['frostTrap', 'powderFlask', 'getThemBurr', null]]);
-  assert.deepEqual(Object.values(hunter.gear).map((i) => [i.type, i.tier, i.rank]), ['crossbow', 'gloves', 'hat', 'shoes'].map((type) => [type, 3, 'rare']));
+  assert.deepEqual(Object.values(hunter.gear).filter(Boolean).map((i) => [i.type, i.tier, i.rank]), ['crossbow', 'gloves', 'hat', 'shoes'].map((type) => [type, 3, 'rare']));
   enterStage(game, 10);
   game.fight = 9;
   assert.deepEqual(win(), []);
@@ -92,7 +92,7 @@ test('clearing 1-10 brings the hunter once: one level under the weakest, in Rare
 });
 
 test('an old save past 1-10 gets the hunter right away, once. Before 1-10 the hunter is taken out, and the gear goes to the bag', () => {
-  assert.equal(SAVE_VERSION, 29, 'an older page would throw the hunter away');
+  assert.equal(SAVE_VERSION, 30, 'an older page would throw the hunter away');
   const old = { stage: 12, cleared: 11, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13, witch: 13 }) };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'hunter' }]);

@@ -48,10 +48,11 @@ import { SKILLS } from '../data/skills.js';
 import { STAGGER } from '../data/stagger.js';
 import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, MORE_HP, LINES_PAY, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
+import { OIL } from '../data/kindle.js';
 import { addBeat, bestChant, changeChant, chantBonus, fadeChant, isHurt, newChant, nextChant, noChant, sounding } from './chant.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { addRings, breaksShell, cannotWalk, crack, daze, fadeEffects, follow, forceOf, freeze, gearChill, getsThrough, hex, hold, iceTakes, isPinned, isToppled, makeFrog, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter, slowDown, standsFirm, topple } from './effects.js';
-import { isUnwanted, joinedOf, melt, putInBag, rollDrop, squadOf } from './gear.js';
+import { isUnwanted, joinedOf, melt, putInBag, rollAccessory, rollDrop, squadOf } from './gear.js';
 import { squadSums } from './gear-lines.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { helperActs, makeRoom, newHelper, refit } from './helpers.js';
@@ -108,7 +109,7 @@ const lasting = ({ cls, level, exp, equipped, manual, gear }) => ({ cls, level, 
 // random decides what drops and which hits are critical. Tests pass their own, so the same things happen every time.
 export function newGame(progress = freshProgress(), random = Math.random) {
   const game = {
-    random, stage: progress.stage, fight: progress.fight, gold: progress.gold, dust: progress.dust, repeat: progress.repeat,
+    random, stage: progress.stage, fight: progress.fight, gold: progress.gold, dust: progress.dust, oil: progress.oil, repeat: progress.repeat,
     bag: [...progress.bag], nextItem: progress.nextItem, filter: { ...progress.filter },
     cleared: progress.cleared, best: { ...progress.best },
     // Seconds since fight 1 of this try, and what that was when the current fight began. null: not known.
@@ -136,7 +137,7 @@ function welcome(game) {
 // The part of the game that gets saved. A fight always starts again after loading, so the clock is saved as it was when
 // the fight began. The running clock would also make every autosave look like news.
 export const progressOf = (game) => ({
-  stage: game.stage, fight: game.fight, gold: game.gold, dust: game.dust, repeat: game.repeat,
+  stage: game.stage, fight: game.fight, gold: game.gold, dust: game.dust, oil: game.oil, repeat: game.repeat,
   bag: [...game.bag], nextItem: game.nextItem, filter: { ...game.filter },
   cleared: game.cleared, best: { ...game.best }, began: game.began,
   auto: game.auto, chest: savedChest(game.chest), kingdom: copyKingdom(game.kingdom), raids: copyRaids(game.raids),
@@ -2086,7 +2087,10 @@ function clearDefeated(game) {
 
 // The item goes in the bag. Nobody puts it on by themselves. With a full bag it stays on the road.
 function dropFrom(game, monster, more) {
-  const drop = rollDrop(game.stage, monster.boss, game.random, joinedOf(game), squadOf(game), more);
+  leave(game, rollDrop(game.stage, monster.boss, game.random, joinedOf(game), squadOf(game), more), monster);
+  if (monster.boss) leave(game, rollAccessory(game.stage, game.random, joinedOf(game), squadOf(game)), monster);
+}
+function leave(game, drop, monster) {
   if (drop && isUnwanted(game, drop)) emit(game, { type: 'melt', item: drop, ...melt(game, drop), x: monster.x });
   else if (drop) emit(game, { type: 'drop', item: drop, left: !putInBag(game, drop), x: monster.x });
 }
@@ -2156,11 +2160,12 @@ function winStage(game) {
   if (newBest) game.best[stage] = time;
   game.cleared = Math.max(game.cleared, stage);
   game.wipes = 0;
+  game.oil += OIL.boss;
   freshStart(game);
   sendAway(game, (helper) => !helper.stays, 'time');
   for (const hero of game.heroes) bringPet(game, hero, hero.x);
   game.clock = game.began = 0;
-  emit(game, { type: 'stageclear', stage, time, newBest });
+  emit(game, { type: 'stageclear', stage, time, newBest, oil: OIL.boss });
   emit(game, { type: 'bundle', ...takeBundle(game.kingdom, stage), x: Math.max(...game.heroes.map((h) => h.x)) });
   game.fight = 0;
   if (!game.repeat) game.stage = Math.min(MAX_STAGE, game.stage + 1);

@@ -51,7 +51,7 @@ export function farmAway(progress, minutes, random = Math.random) {
   return {
     progress: progressOf(game),
     report: {
-      gold: game.gold - before.gold, from: home, stage: game.stage, cleared: game.cleared - before.cleared, found, lost, ranks, melted,
+      gold: game.gold - before.gold, oil: game.oil - before.oil, from: home, stage: game.stage, cleared: game.cleared - before.cleared, found, lost, ranks, melted,
       levels: Object.entries(now).filter(([cls, level]) => level > (before.levels[cls] ?? level)).map(([cls, level]) => [cls, before.levels[cls], level]),
     },
   };

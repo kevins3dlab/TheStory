@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLASSES } from '../src/data/classes.js';
+import { typeFor } from './kit.js';
 import { BAG_SIZE, GEAR, GEAR_SLOTS, RANKS, TIERS } from '../src/data/gear.js';
 import { FOUR, LINES_PAY, MORE_HP, MAX_STAGE, MONSTERS } from '../src/data/monsters.js';
 import { changeGear, maxHp, newGame, progressOf, spawnFight, step, takeEvents } from '../src/rules/combat.js';
@@ -38,8 +39,8 @@ const duel = (game, extra = {}) => {
   return hero(game, 'fighter');
 };
 
-test('data: 12 types, 4 slots, 8 tiers, 4 ranks, and a higher tier or rank is always stronger', () => {
-  assert.deepEqual([Object.keys(GEAR).length, Object.keys(GEAR_SLOTS).length, TIERS.length, Object.keys(RANKS).length], [12, 4, 8, 4]);
+test('data: 19 types, 12 slots, 8 tiers, 4 ranks, and a higher tier or rank is always stronger', () => {
+  assert.deepEqual([Object.keys(GEAR).length, Object.keys(GEAR_SLOTS).length, TIERS.length, Object.keys(RANKS).length], [19, 12, 8, 4]);
   for (const cls of Object.keys(CLASSES)) assert.equal(Object.values(GEAR).filter((g) => g.cls === cls && g.slot === 'weapon').length, 1);
   for (const key of ['odds', 'bossOdds']) assert.equal(Object.values(RANKS).reduce((sum, r) => sum + r[key], 0), 100);
   for (let tier = 1; tier <= 8; tier++) {
@@ -115,7 +116,7 @@ test('swapping works with a full bag, taking off does not', () => {
 test('wear best takes the strongest that fits, and leaves other heroes alone', () => {
   const game = withBag(gear('hat', 3), gear('hat', 2), gear('hat', 3, 'epic'), gear('sword', 1), gear('bow', 8));
   wear(game, 'archer', 3);
-  assert.deepEqual(ids(betterFor(game, 'fighter')), [4, 1]);
+  assert.deepEqual(ids(betterFor(game, 'fighter')).sort(), [1, 4]);
   assert.equal(wearBest(game, 'fighter'), 2);
   assert.equal(wearBest(game, 'fighter'), 0);
   assert.deepEqual([hero(game, 'fighter').gear.hat.id, hero(game, 'archer').gear.hat.id], [1, 3]);
@@ -141,15 +142,15 @@ test('dismantling pays once, by tier, and never takes worn gear', () => {
   const game = withBag(gear('hat', 1), gear('hat', 3), gear('sword', 2, 'legendary'));
   wear(game, 'mage', 1);
   assert.equal(goldFor(game.bag), 600);
-  assert.deepEqual(dismantle(game, [1, 2, 2, 3, 99]), { count: 2, gold: 600, dust: 13 });
-  assert.deepEqual(dismantle(game, [1, 2, 3]), { count: 0, gold: 0, dust: 0 });
+  assert.deepEqual(dismantle(game, [1, 2, 2, 3, 99]), { count: 2, gold: 600, dust: 13, oil: 0 });
+  assert.deepEqual(dismantle(game, [1, 2, 3]), { count: 0, gold: 0, dust: 0, oil: 0 });
   assert.deepEqual([game.gold, game.dust, game.bag.length, hero(game, 'mage').gear.hat.id], [600, 13, 0, 1]);
   assert.equal(putInBag(game, gear('bow')).id, 4, 'an old number is never used again');
 });
 
 test('each slot changes its own number', () => {
   const plain = heroStats({ cls: 'fighter', level: 10, gear: noGear() });
-  const best = Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot) => [slot, gear(slot === 'weapon' ? 'sword' : slot, 8, 'legendary')]));
+  const best = Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot) => [slot, gear(typeFor(slot, 'fighter'), 8, 'legendary')]));
   const geared = heroStats({ cls: 'fighter', level: 10, gear: best });
   assert.ok(geared.atk > plain.atk && geared.maxHp > plain.maxHp && geared.attackEvery < plain.attackEvery);
   assert.equal(plain.block, 0);

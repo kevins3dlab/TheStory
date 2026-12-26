@@ -26,7 +26,7 @@ async function readSecret(dir) {
 export function createRolls(dir) {
   let secret = null;
   const hash = (...parts) => createHmac('sha256', secret).update(parts.join(' ')).digest('hex');
-  const plain = ({ turns, sig, ...item }) => `${packItem(item)} ${turns?.join() ?? ''}`;
+  const plain = ({ turns, sig, lit, ...item }) => `${packItem(item)} ${turns?.join() ?? ''}`;
   const sign = (player, item) => ({ ...item, sig: hash('item', player, plain(item)).slice(0, 16) });
 
   return {
@@ -42,7 +42,7 @@ export function createRolls(dir) {
       // An item that was rerolled has its signature, and may be some rerolls further than the save. Any other one is exactly as it was saved.
       const saved = itemOf({ bag: save.bag, heroes: Object.values(save.heroes), bench: [] }, item.id);
       if (!saved || saved.type !== item.type || saved.tier !== item.tier) return null;
-      if (item.turns ? !this.isSigned(player, item) : packItem(saved) !== packItem(item)) return null;
+      if (item.turns ? !this.isSigned(player, item) : packItem({ ...saved, lit: 0 }) !== packItem({ ...item, lit: 0 })) return null;
       if (asked.want.length && asked.least > mostHits(item, asked.kind, asked.locks, asked.want)) return null; // would only burn gold
       const { keep, fresh, up, tries } = reroll(item, asked, (kind, paid) => luckFrom(hash('luck', player, item.id, kind, paid)));
       return { item: packItem(sign(player, keep)), fresh: fresh && packItem(sign(player, fresh)), up, tries };

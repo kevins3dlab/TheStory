@@ -3,7 +3,7 @@
 // a special line is one of those. Armor has a family. What a reroll adds to an item: see reroll.js.
 // Items are never changed after they were made, so what was worked out for one can be kept.
 import { CLASSES } from '../data/classes.js';
-import { GEAR, GEAR_SLOTS, RANKS, TIERS } from '../data/gear.js';
+import { ACCESSORIES, GEAR, GEAR_SLOTS, RANKS, TIERS } from '../data/gear.js';
 import { FAMILIES, GOALS, LEAN, LINES, LINE_GROWS, LINE_RANKS, NO_USE, SPECIALS, SPECIAL_WORTH, START_GOAL } from '../data/gear-lines.js';
 import { BONUS_TIERS, GLOW, RANK_ORDER } from '../data/reroll.js';
 
@@ -16,9 +16,10 @@ export const specialOf = (item) => item.glow?.find(isSpecial) ?? null; // the fi
 // null for a class that has none: it can wear everything.
 export const familyOf = (cls) => (has(FAMILIES, CLASSES[cls]?.family) ? CLASSES[cls].family : null);
 export const isFamily = (family) => has(FAMILIES, family);
-export const isArmor = (type) => !GEAR[type].cls;
+const partOf = (type) => (GEAR[type]?.accessory ? ACCESSORIES.lines : 1); // how strong its lines are
+export const isArmor = (type) => !GEAR[type].cls && !GEAR[type].accessory;
 // Which way the lines of an item lean.
-const leaningOf = ({ type, family }) => (isArmor(type) ? family : familyOf(GEAR[type].cls));
+const leaningOf = ({ type, family }) => (isArmor(type) ? family : familyOf(GEAR[type].cls)); // an accessory leans nowhere
 
 // ---------- luck ----------
 
@@ -132,25 +133,28 @@ export function cleanTurns(turns, sig) {
   return { turns: [...turns], sig };
 }
 
-// ---------- on the way to the server: one short text for each item ----------
+// ---------- on the way to the server: one short text for each item. Lit lanterns stand at the end, such as +3 ----------
 
-export const packItem = ({ id, type, tier, rank, family, lines, glow, turns, sig }) => [id, type, tier, rank, family ?? '-', lines.map((line) => `${line.id}${Math.round(line.roll * 100)}`).join(),
-  glow.map((line) => `${line.id}${RANK_ORDER.indexOf(line.rank)}`).join(), ...(turns ? [turns.join(), sig] : [])].join(' ');
+export const packItem = ({ id, type, tier, rank, family, lines, glow, turns, sig, lit }) => [id, type, tier, rank, family ?? '-', lines.map((line) => `${line.id}${Math.round(line.roll * 100)}`).join(),
+  glow.map((line) => `${line.id}${RANK_ORDER.indexOf(line.rank)}`).join(), ...(turns ? [turns.join(), sig] : []), ...(lit ? [`+${lit}`] : [])].join(' ');
+const LIT = / \+(\d{1,2})$/;
 // Only takes the text apart. Whether it is a real item is checked like for any other, see cleanGear in save.js.
 export function unpackItem(text) {
-  const [id, type, tier, rank, family, lines = '', glow = '', turns = '', sig = ''] = text.split(' ', 9);
+  const [id, type, tier, rank, family, lines = '', glow = '', turns = '', sig = ''] = text.replace(LIT, '').split(' ', 9);
+  const lit = Number(LIT.exec(text)?.[1] ?? 0);
   const parts = (all) => all.split(',', 20).map((line) => /^([a-zA-Z]+)(\d{1,3})$/.exec(line) ?? []);
   return { id: Number(id), type, tier: Number(tier), rank, ...(family !== '-' && { family }), lines: parts(lines).map(([, name, roll]) => ({ id: name, roll: roll / 100 })),
-    glow: parts(glow).map(([, name, at]) => ({ id: name, rank: RANK_ORDER[at] })), ...(turns && { turns: turns.split(',', 4).map(Number), sig }) };
+    glow: parts(glow).map(([, name, at]) => ({ id: name, rank: RANK_ORDER[at] })), ...(turns && { turns: turns.split(',', 4).map(Number), sig }), ...(lit && { lit }) };
 }
 
 // ---------- what a line gives ----------
 
 // A glow line has a rank of its own, a bonus stat a roll.
-export function valueOf({ tier, rank }, { id, roll, rank: glow }) {
-  if (has(SPECIALS, id)) return SPECIALS[id].max * GLOW.specialPower[glow];
+export function valueOf({ type, tier, rank }, { id, roll, rank: glow }) {
+  const part = partOf(type);
+  if (has(SPECIALS, id)) return part * SPECIALS[id].max * GLOW.specialPower[glow];
   const { min, max } = LINES[id];
-  return (glow ? max * GLOW.power[glow] : (min + (max - min) * roll) * LINE_RANKS[rank].power) * (1 + LINE_GROWS * (Math.min(tier, TIERS.length) - 1));
+  return part * (glow ? max * GLOW.power[glow] : (min + (max - min) * roll) * LINE_RANKS[rank].power) * (1 + LINE_GROWS * (Math.min(tier, TIERS.length) - 1));
 }
 
 export const allLines = (item) => (item ? [...(item.lines ?? []), ...(item.glow ?? [])] : []);
@@ -166,7 +170,7 @@ export function lineSums(gear) {
   const sums = { ...NONE };
   for (const slot of SLOTS) for (const line of allLines(gear[slot])) {
     sums[line.id] += valueOf(gear[slot], line);
-    sums.crit += SPECIALS[line.id]?.crit ?? 0;
+    sums.crit += (SPECIALS[line.id]?.crit ?? 0) * partOf(gear[slot].type);
   }
   for (const [id, { most = Infinity }] of Object.entries({ ...LINES, ...SPECIALS })) sums[id] = Math.min(most, sums[id]);
   known.set(gear, { items: SLOTS.map((slot) => gear[slot]), sums });

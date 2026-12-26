@@ -321,12 +321,12 @@ test('clearing 2-5 brings the monk once, one level under the weakest, with knuck
   assert.deepEqual(of(takeEvents(game), 'join').map((e) => e.hero), ['monk']);
   const monk = game.bench.find((h) => h.cls === 'monk');
   assert.deepEqual([monk.level, monk.equipped], [23, ['risingFist', 'lowSweep', 'flyingKick', 'echoFist']]);
-  assert.deepEqual(Object.values(monk.gear).map((i) => [i.type, i.tier, i.rank]), ['fists', 'gloves', 'hat', 'shoes'].map((type) => [type, 4, 'rare']));
+  assert.deepEqual(Object.values(monk.gear).filter(Boolean).map((i) => [i.type, i.tier, i.rank]), ['fists', 'gloves', 'hat', 'shoes'].map((type) => [type, 4, 'rare']));
   assert.deepEqual(game.heroes.map((h) => h.cls), lineup);
 });
 
 test('a save from before the monk keeps everything and gets the monk once if it is past 2-5. Before that the monk is taken out', () => {
-  assert.equal(SAVE_VERSION, 29, 'an older page would throw the monk away');
+  assert.equal(SAVE_VERSION, 30, 'an older page would throw the monk away');
   const { monk, ...others } = everybody(30);
   const raw = { stage: 28, cleared: 27, gold: 5, lineup: ['berserker', 'witch', 'hunter', 'mage'], heroes: others, bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 40 };
   const clean = sanitise(copy(raw), NaN, 20);

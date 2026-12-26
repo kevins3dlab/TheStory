@@ -39,18 +39,20 @@ function ultimateCard(hero, id) {
 
 const ultimatesOf = (cls) => Object.keys(ULTIMATES).filter((id) => ULTIMATES[id].cls === cls); // one for now, more may come
 
+let openSlot = 'weapon'; // which place on the Gear tab is open. It stays with another hero, which helps with comparing
+
 // Every tab: its name, what it depends on (it is built again when that changes), and what is in it.
 // A new tab, such as looks, is one more entry here.
 export const TABS = {
   gear: {
     name: 'Gear',
-    key: (game, hero) => [hero.gear, betterFor(game, hero.cls).length, bagFull(game), squadSums(game.heroes), game.heroes.includes(hero)],
+    key: (game, hero) => [openSlot, hero.gear, betterFor(game, hero.cls).length, bagFull(game), squadSums(game.heroes), game.heroes.includes(hero)],
     html(game, hero) {
       const better = betterFor(game, hero.cls).length;
       const full = bagFull(game);
       return `<div class="gear-head"><button type="button" id="hero-best" data-do="best"${better ? ' class="primary"' : ' disabled'}>${better ? `Wear best (${better} better in the bag)` : 'Nothing better in the bag'}</button></div>
         ${full ? '<p class="warning">The bag is full, so nothing can be taken off.</p>' : ''}
-        ${wornGear(hero, 'hero', full)}
+        ${wornGear(hero, 'hero', full, openSlot)}
         ${lineTotals(game, hero)}`;
     },
   },
@@ -151,6 +153,7 @@ export function createHeroPage({ onSwitch, onLineup, onEquip, onUnequip, onManua
     if (event.detail && !steady.look()) return; // the keyboard has no detail, and always knows its button
     if (action === 'equip') onEquip(chosen, value);
     if (action === 'reroll') return onReroll(Number(value), chosen);
+    if (action === 'slot') { openSlot = value; update(game); }
     if (action === 'takeOff') onTakeOff(chosen, value);
     if (action === 'best') onWearBest(chosen);
     if (action === 'auto' || action === 'manual') onManual(chosen, value, action === 'manual');

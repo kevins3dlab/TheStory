@@ -307,7 +307,7 @@ test('clearing 2-3 brings the berserker: one level under the weakest, in Rare ge
   game.monsters[0].hp = 0;
   assert.deepEqual(once(game).filter((e) => e.type === 'join'), [{ type: 'join', hero: 'berserker' }]);
   const one = find(game, 'berserker');
-  assert.deepEqual([one.level, one.equipped, Object.values(one.gear).map((i) => [i.type, i.tier, i.rank])],
+  assert.deepEqual([one.level, one.equipped, Object.values(one.gear).filter(Boolean).map((i) => [i.type, i.tier, i.rank])],
     [19, ['wildSwing', 'bloodFeast', 'roar', 'leap'], [['axe', 4, 'rare'], ['gloves', 4, 'rare'], ['hat', 4, 'rare'], ['shoes', 4, 'rare']]]);
   assert.deepEqual(classes(game.heroes), START);
 });

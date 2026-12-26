@@ -12,7 +12,8 @@
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CLASSES, SQUAD } from '../src/data/classes.js';
-import { GEAR, GEAR_SLOTS } from '../src/data/gear.js';
+import { MAIN } from './kit.js';
+import { GEAR } from '../src/data/gear.js';
 import { canWear, tierAt } from '../src/rules/gear.js';
 import { mayJoin } from '../src/rules/heroes.js';
 import { stageName } from '../src/rules/stages.js';
@@ -31,7 +32,7 @@ function strongSquad(level, stage = 20, rank = 'epic', { tier = tierAt(stage), w
   for (const [cls, hero] of Object.entries(progress.heroes)) {
     hero.level = level;
     unlockSkills(hero, 1);
-    for (const slot of Object.keys(GEAR_SLOTS)) {
+    for (const slot of MAIN) {
       const type = Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t }));
       hero.gear[slot] = { id: progress.nextItem++, type, tier, rank };
     }

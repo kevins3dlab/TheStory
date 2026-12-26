@@ -4,7 +4,8 @@ import { after, test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { START, judge } from '../server/guard.js';
 import { CLASSES } from '../src/data/classes.js';
-import { GEAR, GEAR_SLOTS } from '../src/data/gear.js';
+import { typeFor } from './kit.js';
+import { GEAR_SLOTS } from '../src/data/gear.js';
 import { CAMPS } from '../src/data/siege.js';
 import { callChest } from '../src/rules/chest.js';
 import { changeGear, enterStage, newGame, progressOf, step, takeEvents } from '../src/rules/combat.js';
@@ -60,7 +61,7 @@ function best(stage, level = 55) {
   const heroes = Object.fromEntries(Object.keys(CLASSES).map((cls) => {
     const hero = Object.assign(freshHero(cls), { level });
     unlockSkills(hero, 1);
-    for (const slot of Object.keys(GEAR_SLOTS)) hero.gear[slot] = { id: id++, type: Object.keys(GEAR).find((type) => GEAR[type].slot === slot && (!GEAR[type].cls || GEAR[type].cls === cls)), tier: 8, rank: 'legendary' };
+    for (const slot of Object.keys(GEAR_SLOTS)) hero.gear[slot] = { id: id++, type: typeFor(slot, cls), tier: 8, rank: 'legendary', lit: 10 };
     return [cls, hero];
   }));
   return { ...freshProgress(), stage, cleared: Math.max(20, stage - 1), repeat: true, heroes, nextItem: id, lineup: ['rogue', 'mage', 'archer', 'witch'] };

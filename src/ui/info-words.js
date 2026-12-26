@@ -10,15 +10,16 @@ import { SKILLS } from '../data/skills.js';
 import { ULTIMATES } from '../data/ultimates.js';
 import { LINES, SPECIALS } from '../data/gear-lines.js';
 import { cooldownOf } from '../rules/combat.js';
-import { canWear, compare, goldFor, slotOf } from '../rules/gear.js';
+import { canWear, compare, goldFor, placeFor } from '../rules/gear.js';
 import { familyOf, isUseless, lineSums } from '../rules/gear-lines.js';
+import { lightBack, litOf } from '../rules/kindle.js';
 import { dustFor } from '../rules/reroll.js';
 import { everyone } from '../rules/heroes.js';
 import { heroStats } from '../rules/levels.js';
 import { hasPassive } from '../rules/passives.js';
 import { groupSize, newWarrior } from '../rules/siege.js';
 import { ultimateOf } from '../rules/ultimates.js';
-import { effectOf, exact, familyName, howMuch, lineList, percent, wearersOf } from './gear-parts.js';
+import { effectOf, exact, familyName, howMuch, lanternRow, lineList, percent, shortName, wearersOf } from './gear-parts.js';
 import { listed } from './kingdom-words.js';
 import { ITEMS } from './siege-words.js';
 
@@ -148,8 +149,9 @@ const SPECIAL = Object.entries(SPECIALS).map(([id, { name }]) => [name, (s) => s
 // hero: whom it is compared with. What they wear now against how they would be with this item.
 function itemCard(game, hero, item) {
   const here = everyone(game).filter(({ cls: one }) => familyOf(one) === item.family).map(({ cls: one }) => CLASSES[one].name);
-  const slot = slotOf(item), { cls } = GEAR[item.type], { name } = GEAR_SLOTS[slot];
-  const by = wornBy(game, item), now = hero.gear[slot];
+  const by = wornBy(game, item);
+  const slot = by?.cls === hero.cls ? Object.keys(hero.gear).find((one) => hero.gear[one]?.id === item.id) : placeFor(hero, item), { cls } = GEAR[item.type], { name } = GEAR_SLOTS[slot];
+  const now = hero.gear[slot];
   const rows = [];
   const fits = canWear(hero.cls, item);
   if (fits) {
@@ -165,10 +167,10 @@ function itemCard(game, hero, item) {
       if (a !== b) rows.push([what, `${a} → ${b}`, read(after) > read(before) !== !!less ? 'better' : 'worse']);
     }
   }
-  if (!by) rows.push(['Dismantle', `${number(goldFor([item]))} gold, ${dustFor([item])} dust`]);
+  if (!by) rows.push(['Dismantle', `${number(goldFor([item]) + lightBack([item]).gold)} gold, ${dustFor([item])} dust${lightBack([item]).oil ? `, ${lightBack([item]).oil} oil` : ''}`]);
   return {
-    icon: ['gear', item.type], rank: item.rank, name: `${TIERS[item.tier - 1].name} ${GEAR[item.type].name}`, sub: `${RANKS[item.rank].name}, tier ${Number(item.tier)}, ${item.family ? `${familyName(item).toLowerCase()} armor` : name.toLowerCase()}`,
-    gives: effectOf(item), lines: lineList(item),
+    icon: ['gear', item.type], rank: item.rank, name: shortName(item), sub: `${RANKS[item.rank].name}, tier ${Number(item.tier)}, ${item.family ? `${familyName(item).toLowerCase()} armor` : name.toLowerCase()}`,
+    gives: effectOf(item), lines: `${litOf(item) ? `<li>${lanternRow(item)}</li>` : ''}${lineList(item)}`,
     about: by ? `Worn by the ${CLASSES[by.cls].name}. This is what it adds:` : !fits ? (cls ? `Only for the ${CLASSES[cls].name}.` : `${familyName(item)} armor, for the ${listed(here.length ? here : wearersOf(item.family))}.`) : now ? `On the ${CLASSES[hero.cls].name}, instead of ${RANKS[now.rank].name} ${TIERS[now.tier - 1].name} ${GEAR[now.type].name}:` : `On the ${CLASSES[hero.cls].name}, where nothing is worn yet:`,
     rows, hint: fits ? (item.lines ?? []).filter((line) => isUseless(hero.cls, line)).map(({ id }) => `${LINES[id].name} does nothing for the ${CLASSES[hero.cls].name}.`).join(' ') : '',
   };

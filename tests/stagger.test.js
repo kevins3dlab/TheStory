@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { seeded } from './simulate.js';
 import { STAGE_BOSSES, TRICKS } from '../src/data/bosses.js';
 import { CLASSES } from '../src/data/classes.js';
-import { GEAR, GEAR_SLOTS } from '../src/data/gear.js';
+import { MAIN } from './kit.js';
+import { GEAR } from '../src/data/gear.js';
 import { BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, MAX_STAGE, MONSTERS } from '../src/data/monsters.js';
 import { SKILLS } from '../src/data/skills.js';
 import { STAGGER } from '../src/data/stagger.js';
@@ -296,7 +297,7 @@ const geared = (cls, item, nextId) => {
 // The last fight of a stage, with gear of that stage, or of another one. Gives back { won, falls, downs, first, lying, time }.
 function bossFight(stage, level, lineup, seed, rank = 'epic', gearOf = stage) {
   const progress = Object.assign(freshProgress(), { stage, cleared: MAX_STAGE, repeat: true, lineup, heroes: everybody(level) });
-  for (const [cls, hero] of Object.entries(progress.heroes)) for (const slot of Object.keys(GEAR_SLOTS)) {
+  for (const [cls, hero] of Object.entries(progress.heroes)) for (const slot of MAIN) {
     const type = Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t }));
     hero.gear[slot] = geared(cls, { type, tier: tierAt(gearOf), rank }, () => progress.nextItem++);
   }

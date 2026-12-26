@@ -3,6 +3,7 @@
 // game.raid is null, or the raid that is going on, see newRaid. game.raids is what is saved, for each raid:
 //   { wait, owed, best, wins }. wait: seconds of play until the full reward is ready. owed: the level of a win whose item waits for room in the bag, or 0.
 //   best and wins: the best time and the number of wins, for each level that was won.
+import { OIL } from '../data/kindle.js';
 import { HURRY, RAIDS, REWARD, RING } from '../data/raids.js';
 import { bagFull, joinedOf, putInBag, rollPrize, squadOf } from './gear.js';
 import { takeGoods } from './kingdom.js';
@@ -66,6 +67,7 @@ export function payRaid(state, { id, level }, time) {
   state.gold += reward.gold;
   Object.assign(reward, takeGoods(state.kingdom, reward), { item: null, kept: false });
   if (reward.full) {
+    state.oil += reward.oil = OIL.raid;
     mine.wait = REWARD.every;
     if (bagFull(state)) {
       reward.kept = true;

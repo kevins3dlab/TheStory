@@ -74,14 +74,14 @@ test('clearing 1-5 brings the witch once: one level under the weakest, in Rare g
   assert.deepEqual(win(), ['witch']);
   const witch = game.bench.find((h) => h.cls === 'witch');
   assert.deepEqual([witch.level, witch.equipped], [11, ['callToadlings', 'bubblingBrew', null, null]]);
-  assert.deepEqual(Object.values(witch.gear).map((i) => [i.type, i.tier, i.rank]), [['branch', 2, 'rare'], ['gloves', 2, 'rare'], ['hat', 2, 'rare'], ['shoes', 2, 'rare']]);
+  assert.deepEqual(Object.values(witch.gear).filter(Boolean).map((i) => [i.type, i.tier, i.rank]), [['branch', 2, 'rare'], ['gloves', 2, 'rare'], ['hat', 2, 'rare'], ['shoes', 2, 'rare']]);
   enterStage(game, 5);
   game.fight = 9;
   assert.deepEqual(win(), []);
 });
 
 test('an old save that has cleared 1-5 gets her at the next start, and nobody loses anything', () => {
-  assert.equal(SAVE_VERSION, 29);
+  assert.equal(SAVE_VERSION, 30);
   const old = { stage: 9, cleared: 8, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'witch' }]);
@@ -409,7 +409,7 @@ test('with the best gear at level 60 her helpers alone do not carry her through 
   all.witch.gear = Object.fromEntries([['weapon', 'branch'], ['gloves', 'gloves'], ['hat', 'hat'], ['shoes', 'shoes']].map(([slot, type], i) => [slot, { id: i + 1, type, tier: 8, rank: 'legendary' }]));
   all.witch.equipped = ['callToadlings', 'oldCroaker', 'heavyHex', 'bubblingBrew'];
   const game = newGame(sanitise({ stage: 30, cleared: 30, repeat: true, lineup: ['witch', 'mage', 'archer', 'fighter'], heroes: all }), seeded(3));
-  for (const [slot, one] of Object.entries(game.heroes[0].gear)) game.heroes[0].gear[slot] = { ...one, lines: [] }; // only the skills are looked at here, not how lucky the bonus lines are
+  for (const [slot, one] of Object.entries(game.heroes[0].gear)) if (one) game.heroes[0].gear[slot] = { ...one, lines: [] }; // only the skills are looked at here, not how lucky the bonus lines are
   let falls = 0;
   for (let t = 0; t < 1200; t += 1 / 20) {
     for (const h of game.heroes.slice(1)) Object.assign(h, { fallen: true, hp: 0, reviveIn: 99 });

@@ -1,13 +1,17 @@
 // Pieces of page about gear that the bag, the page of a hero and the news line share.
 // Every word comes from the data files. From an item only its numbers and known keys are used, never text.
 import { CLASSES } from '../data/classes.js';
-import { GEAR, GEAR_SLOTS, RANKS, TIERS } from '../data/gear.js';
+import { ACCESSORIES, GEAR, GEAR_SLOTS, RANKS, TIERS } from '../data/gear.js';
 import { FAMILIES, LINES, SPECIALS } from '../data/gear-lines.js';
+import { LANTERNS } from '../data/kindle.js';
+import { litOf } from '../rules/kindle.js';
 import { bonusOf, slotOf } from '../rules/gear.js';
+import { stageName } from '../rules/stages.js';
 import { isSpecial, lineSums, specialOf, squadSums, valueOf } from '../rules/gear-lines.js';
 import { drawGearIcon, keepDrawn } from './skill-icons.js';
 
-export const nameOf = (item) => `${RANKS[item.rank].name} ${TIERS[item.tier - 1].name} ${GEAR[item.type].name}`;
+export const shortName = (item) => `${TIERS[item.tier - 1].name} ${GEAR[item.type].name}${item.lit ? ` +${Number(item.lit)}` : ''}`;
+export const nameOf = (item) => `${RANKS[item.rank].name} ${shortName(item)}`;
 export const percent = (part) => `${Math.round(part * 100)}%`;
 // From rules/gear.js, compare: how much better in %, below 0 for worse. Never 0 if there is a difference.
 export const howMuch = (more) => Math.sign(more) * Math.max(more ? 0.1 : 0, Math.abs(Math.round((Math.exp(more) - 1) * 1000) / 10));
@@ -18,6 +22,10 @@ export function effectOf(item) {
   const { stat, about } = GEAR_SLOTS[slotOf(item)];
   return `${stat === 'block' ? '' : '+'}${percent(bonusOf(item))} ${about}`;
 }
+
+const LANTERN = '<svg viewBox="0 0 20 26"><path class="ring" d="M7 6a3 3 0 0 1 6 0"/><path class="cap" d="M4.500 9.500 7 6h6l2.500 3.500z"/><path class="glass" d="M5 9.500h10l1 10H4z"/><path class="fire" d="M10 11c3 3 2.600 7 0 7s-3-4 0-7z"/><path class="cap" d="M3.500 19.500h13v3h-13z"/></svg>';
+// The row of lanterns of an item. fresh: how many were lit just now.
+export const lanternRow = (item, fresh = 0) => `<span class="lanterns"><span class="unseen">${litOf(item)} of ${LANTERNS.most} lanterns are lit</span>${Array.from({ length: LANTERNS.most }, (_, i) => `<i aria-hidden="true" class="${i < litOf(item) ? 'lit' : ''}${i < litOf(item) && i >= litOf(item) - fresh ? ' fresh' : ''}">${LANTERN}</i>`).join('')}</span>`;
 
 // ---------- bonus lines ----------
 
@@ -73,19 +81,24 @@ export function lineTotals(game, hero) {
 
 // The icon with a border for the rank and the tier number in the corner.
 export const iconOf = (item) =>
-  `<span class="gear-icon rank-${item.rank}"><canvas data-gear="${item.type}" aria-hidden="true"></canvas><b><span class="unseen">Tier </span>${Number(item.tier)}</b></span>`;
+  `<span class="gear-icon rank-${item.rank}"><canvas data-gear="${item.type}" aria-hidden="true"></canvas><b><span class="unseen">Tier </span>${Number(item.tier)}</b>${item.lit ? `<em aria-hidden="true">+${Number(item.lit)}</em>` : ''}</span>`;
 
 export function drawGearIcons(root) {
   for (const canvas of root.querySelectorAll('canvas[data-gear]')) keepDrawn(canvas, (c) => drawGearIcon(c, c.dataset.gear));
 }
 
-// The four slots of one hero, each with a button to take the item off. page keeps the ids apart.
-export const wornGear = (hero, page, full) => `<ul class="worn" aria-label="Worn by the ${CLASSES[hero.cls].name}">${Object.entries(GEAR_SLOTS).map(([slot, { name }]) => {
-  const item = hero.gear[slot];
-  if (!item) return `<li class="slot empty">${name}: empty</li>`;
-  return `<li class="slot" data-info="item ${hero.cls} ${Number(item.id)}">${iconOf(item)}<span class="words"><strong>${nameOf(item)}</strong><small>${effectOf(item)}</small>${linesInShort(item)}</span>
-    <span class="actions"><button type="button" id="${page}-reroll-${slot}" data-do="reroll" data-value="${Number(item.id)}" aria-label="Reroll the lines of ${nameOf(item)}">Reroll</button><button type="button" id="${page}-off-${slot}" data-do="takeOff" data-value="${slot}" aria-label="Take off ${nameOf(item)}"${full ? ' disabled' : ''}>Take off</button></span></li>`;
-}).join('')}</ul>`;
+// Every place of one hero as a small tile, and below them the open one with its buttons. open: that slot. page keeps the ids apart.
+export function wornGear(hero, page, full, open) {
+  const tiles = Object.entries(GEAR_SLOTS).map(([slot, { name }]) => {
+    const item = hero.gear[slot];
+    return `<li><button type="button" id="${page}-slot-${slot}" class="tile${item ? '' : ' empty'}" data-do="slot" data-value="${slot}" aria-pressed="${slot === open}"${item ? ` data-info="item ${hero.cls} ${Number(item.id)}"` : ''} aria-label="${name}: ${item ? nameOf(item) : 'empty'}">${item ? iconOf(item) : '<span class="gear-icon none"></span>'}<small aria-hidden="true">${name === 'Second ring' ? 'Ring' : name}</small></button></li>`;
+  }).join('');
+  const item = hero.gear[open], { name } = GEAR_SLOTS[open];
+  const one = !item ? `<span class="words"><strong>${name}: empty</strong><small>${GEAR_SLOTS[open].stat === 'block' ? 'Gives' : 'Gives more'} ${GEAR_SLOTS[open].about}. ${page !== 'bag' ? 'Put gear on in the Bag.' : Object.values(GEAR).find(({ slot }) => slot === (GEAR_SLOTS[open].like ?? open)).accessory ? `Found on stage bosses from ${stageName(ACCESSORIES.from)} on, and in boss raids.` : 'Monsters and bosses drop it.'}</small></span>`
+    : `${iconOf(item)}<span class="words"><strong>${nameOf(item)}</strong><small>${effectOf(item)}</small>${linesInShort(item)}</span>
+    <span class="actions"><button type="button" id="${page}-reroll" data-do="reroll" data-value="${Number(item.id)}" aria-label="Improve ${nameOf(item)}">Improve</button><button type="button" id="${page}-off" data-do="takeOff" data-value="${open}" aria-label="Take off ${nameOf(item)}"${full ? ' disabled' : ''}>Take off</button></span>`;
+  return `<ul class="worn" aria-label="Worn by the ${CLASSES[hero.cls].name}">${tiles}</ul><div class="slot${item ? '' : ' empty'}">${one}</div>`;
+}
 
 // The words for a few drops at once.
 export function found(drops) {

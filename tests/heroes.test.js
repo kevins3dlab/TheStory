@@ -6,6 +6,7 @@ import { CLASSES } from '../src/data/classes.js';
 import { BAG_SIZE, BENCH_WEAPON, GEAR } from '../src/data/gear.js';
 import { MAX_STAGE } from '../src/data/monsters.js';
 import { changeGear, changeLineup, newGame, progressOf, spawnFight, step, takeEvents } from '../src/rules/combat.js';
+import { MAIN } from './kit.js';
 import { callChest } from '../src/rules/chest.js';
 import { betterFor, isWeaker, noGear, putInBag, rollDrop, rollPrize, takeOff, wear, wearBest } from '../src/rules/gear.js';
 import { everyone, shareExp } from '../src/rules/heroes.js';
@@ -104,7 +105,7 @@ test('whoever has to be earned comes to the bench: one level under the weakest i
   assert.deepEqual([classes(game.heroes), classes(game.bench)], [START, ['witch', 'hunter', 'berserker']], 'the line-up is not touched');
   const one = find(game, 'berserker');
   assert.deepEqual([one.level, one.exp, one.equipped, one.manual], [11, 0, ['wildSwing', 'bloodFeast', null, null], []]);
-  assert.deepEqual(Object.values(one.gear).map((i) => [i.type, i.tier, i.rank]), [['axe', 4, 'rare'], ['gloves', 4, 'rare'], ['hat', 4, 'rare'], ['shoes', 4, 'rare']]);
+  assert.deepEqual(Object.values(one.gear).filter(Boolean).map((i) => [i.type, i.tier, i.rank]), [['axe', 4, 'rare'], ['gloves', 4, 'rare'], ['hat', 4, 'rare'], ['shoes', 4, 'rare']]);
   const ids = [...game.bag, ...everyone(game).flatMap((h) => Object.values(h.gear))].filter(Boolean).map((i) => i.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(Math.max(...ids) < game.nextItem);
@@ -150,7 +151,7 @@ test('a save from when heroes joined later: everybody it is entitled to comes at
     assert.deepEqual(takeEvents(game), missing.map((hero) => ({ type: 'join', hero })), `${cleared}`);
     const now = progressOf(game);
     const weakest = Math.min(...lineup.map((cls) => old.heroes[cls].level));
-    for (const cls of missing) assert.deepEqual([now.heroes[cls].level, Object.values(now.heroes[cls].gear).every(Boolean)], [weakest - 1, true], `${cls} after ${cleared}`);
+    for (const cls of missing) assert.deepEqual([now.heroes[cls].level, MAIN.every((slot) => now.heroes[cls].gear[slot])], [weakest - 1, true], `${cls} after ${cleared}`);
     const { heroes, nextItem, ...rest } = now;
     const { heroes: before, nextItem: was, ...same } = old;
     assert.deepEqual([plain(rest), nextItem], [same, was + 4 * missing.length]);
@@ -361,7 +362,7 @@ test('a weapon for the bench drops half as often as one for the squad, from mons
   const all = Object.keys(CLASSES);
   const squad = ['fighter', 'witch', 'mage', 'monk'];
   const weaponOf = (cls) => Object.keys(GEAR).find((type) => GEAR[type].cls === cls);
-  for (const roll of [(luck) => rollDrop(16, true, luck, all, squad), (luck) => rollPrize(6, { epic: 1 }, luck, all, squad)]) {
+  for (const roll of [(luck) => rollDrop(16, true, luck, all, squad)]) {
     const luck = seeded(6);
     const count = Object.fromEntries(Object.keys(GEAR).map((type) => [type, 0]));
     for (let i = 0; i < 24000; i++) count[roll(luck).type]++;

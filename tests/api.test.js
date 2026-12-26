@@ -6,6 +6,7 @@ import { connect } from 'node:net';
 import { join } from 'node:path';
 import { MAX_BODY, addressOf, readPublicOrigin } from '../server/api.js';
 import { SAVE_VERSION, packed, sanitise } from '../src/save.js';
+import { typeFor } from './kit.js';
 import { BAG_SIZE, GEAR_SLOTS } from '../src/data/gear.js';
 import { freshProgress } from '../src/rules/team.js';
 import { PASSWORD, newClient, startWorld } from './helpers.js';
@@ -445,9 +446,8 @@ test('a full bag and full gear fit in a save with plenty of room', async () => {
   const item = (type) => ({ id: next++, type, tier: 8, rank: 'legendary' });
   for (const id of Object.keys(body.progress.kingdom.levels)) body.progress.kingdom.levels[id] = 5;
   body.progress.bag = Array.from({ length: BAG_SIZE * 2 }, () => item('gloves'));
-  const weapons = { fighter: 'sword', rogue: 'dagger', mage: 'staff', archer: 'bow' };
   for (const [cls, hero] of Object.entries(body.progress.heroes)) {
-    for (const slot of Object.keys(GEAR_SLOTS)) hero.gear[slot] = item(slot === 'weapon' ? weapons[cls] : slot);
+    for (const slot of Object.keys(GEAR_SLOTS)) hero.gear[slot] = { ...item(typeFor(slot, cls)), lit: 10 };
   }
   body.progress.nextItem = next;
   const full = sanitise(body.progress); // with all bonus lines
