@@ -102,7 +102,7 @@ Everything else keeps its place in the list below.
    - This replaces the plain "endless tower" in 19 and 21: the Gauntlet is the endless one, the tower has an end every month.
    - Best after gear worth hunting for (6), so there are rewards that people want.
 
-23. **A download version for PC, phone and tablet** (owner, 2026-12-25). For later, when the game has settled. The same game and the same account everywhere.
+23. **A download version for PC, phone and tablet** (owner, 2026-12-25). For later, when the game has settled. The same game and the same account everywhere. The owner set it aside on 2026-12-25: it gets a **workshop of its own** first, about the final name, logo, icon, a launch screen like big games have, licensing and stores.
    - First small step: let the browser install the page as an app, with its own icon and no address bar. It works on all three and needs no store.
    - After that a real program for PC and an app for phones, built around the same code. Needs a server that does not depend on one PC at home.
    - The fight already grows with the window on a PC (2026-12-25), so a large screen shows large heroes.
@@ -123,7 +123,7 @@ Everything else keeps its place in the list below.
    - A powder keg: breaks walls.
    - A smoke jar: towers do not see who is inside.
    - A limited number for each raid, chosen before it starts. A building in the kingdom could make and improve them. Later also for raiding friends, so they have to be counted by the server.
-26. **Info cards** (owner, 2026-12-25): what a skill or an item does, right where you see it, without going into a menu. Does not need the download version.
+26. **Info cards** (owner, 2026-12-25; built the same day for skills, strong hits, ultimates, passives, heroes, items and the raid pieces, see tasks/step25-info-cards.md; effects on monsters and buildings are still open): what a skill or an item does, right where you see it, without going into a menu. Does not need the download version.
    - PC: rest the mouse on it. Phone and tablet: press and hold. Keyboard: when it is chosen. A short tap still uses the skill.
    - Skills, strong hits, ultimates and passives: picture, name, what it does, seconds to wait, real damage with the gear and level of now.
    - Items: picture, name, rarity, stats, better or worse than what is worn. Ready for bonus lines later.
