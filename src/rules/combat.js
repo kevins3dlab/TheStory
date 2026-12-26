@@ -589,7 +589,7 @@ function heroActs(game, hero, dt) {
     hero.attackIn = atChest ? CLASSES[hero.cls].attackEvery : heroStats(hero).attackEvery / (1 + (furyOf(game, hero)?.faster ?? 0) + (hero.oathFor > 0 ? hero.oathFaster : 0));
     const offBalance = passive(hero, 'offBalance');
     const kick = !!offBalance && hero.combo === offBalance.every - 1;
-    emit(game, { type: 'attack', hero: hero.cls, ...(offBalance && { combo: hero.combo }) });
+    emit(game, { type: 'attack', hero: hero.cls, toX: target.x, ...(offBalance && { combo: hero.combo }) });
     if (offBalance) hero.combo = (hero.combo + 1) % offBalance.every;
     launch(game, hero, target, { power: 1, rings: kick ? 1 : 0 });
   }

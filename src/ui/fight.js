@@ -153,16 +153,14 @@ export function createFightView(canvas) {
   const say = (words, small = '', life = 1.8) => { banner = { words, small, life, age: 0 }; };
 
   // Close-up heroes behind the first one reach further in the rules. Here they jump to the monster, cut, and are back at once, so nobody hits the air.
-  // Gives back how far. toX: whom they hit, or the nearest one.
-  function dartOf(game, cls, toX = null) {
+  // Gives back how far. toX: where whom they hit stands, a monster or a chest. It goes by the range of the class, so every new close-up hero does it too.
+  const missing = (hero, toX) => (CLASSES[hero.cls].shot || lessMotion.matches || Math.abs(toX - hero.x) < CLASSES[hero.cls].range + 10
+    ? 0 : Math.sign(toX - hero.x) * Math.min(150, Math.abs(toX - hero.x) - CLASSES[hero.cls].range + 24));
+  const FROM_AFAR = (skill) => skill && (!['strike', 'area', 'field'].includes(skill.kind) || skill.flies || skill.trades || skill.leaps); // these need no jump, or have one of their own
+  function dartOf(game, cls, toX) {
     const hero = game.heroes.find((h) => h.cls === cls);
-    if (!hero || CLASSES[cls].shot || hero.storm || lessMotion.matches) return 0;
-    const at = toX ?? game.monsters.reduce((best, m) => (best === null || Math.abs(m.x - hero.x) < Math.abs(best - hero.x) ? m.x : best), null);
-    if (at === null) return 0;
-    const far = Math.abs(at - hero.x) - CLASSES[cls].range;
-    if (far < 10) return 0;
-    const by = Math.sign(at - hero.x) * Math.min(150, far + 24);
-    Object.assign(moving(cls), { dart: 1, by });
+    const by = hero && Number.isFinite(toX) ? missing(hero, toX) : 0;
+    if (by && !hero.storm) Object.assign(moving(cls), { dart: 1, by }); // whoever spins stays out there, see stay
     return by;
   }
 
@@ -171,7 +169,7 @@ export function createFightView(canvas) {
     switch (e.type) {
       case 'attack': // an attack ends the skill pose
         Object.assign(moving(e.hero), { swing: 1, cast: 0, hits: e.combo ?? 0 });
-        dartOf(game, e.hero);
+        dartOf(game, e.hero, e.toX);
         break;
       case 'bite': Object.assign(moving(e.monster), { swing: 1, away: e.away }); break;
       case 'strong':
@@ -179,7 +177,7 @@ export function createFightView(canvas) {
         Object.assign(moving(e.hero), { swing: 0, cast: 1, skill: e.skill });
         // No name over the hero: the icon under the fight and the effect already show which skill it was.
         { // in the second row the cut happens where the monster is
-          const by = Math.abs(e.toX - e.x) > 1 && ['strike', 'area', undefined].includes(SKILLS[e.skill]?.kind) && !SKILLS[e.skill]?.trades && !SKILLS[e.skill]?.leaps ? dartOf(game, e.hero, e.toX) : 0;
+          const by = FROM_AFAR(SKILLS[e.skill]) ? 0 : dartOf(game, e.hero, e.toX);
           skillEffect(e.skill, 'cast', { x: e.x + by, dir: Math.sign(e.toX - e.x) || 1, far: Math.abs(e.toX - e.x - by) });
         }
         if (SKILLS[e.skill]?.both && e.targets?.length > 1) skillEffect(e.skill, 'hit', { x: e.toX, radius: 40, n: 0 }); // the friend gets it too
@@ -466,6 +464,11 @@ export function createFightView(canvas) {
     fade = Math.max(0, fade - dt * 1.8);
     if (banner && (banner.age += dt) > banner.life) banner = null;
     dress(game, dt);
+    for (const hero of game.heroes) { // the storm of the berserker turns where it hits, for as long as it turns
+      const its = moving(hero.cls), goal = hero.storm && !hero.fallen ? missing(hero, hero.storm.x) : 0;
+      its.stay = goal + ((its.stay ?? 0) - goal) * Math.exp(-dt * 16);
+      if (!goal && Math.abs(its.stay) < 0.5) its.stay = 0;
+    }
     const run = runOf(game);
     if (flashing && (flashing.left -= dt) <= 0) flashing = null;
 
@@ -703,10 +706,10 @@ export function createFightView(canvas) {
     const swing = place?.swing ?? (place?.cast ? 0 : pose.swing);
     const cast = place?.cast ?? (place?.swing ? 0 : pose.cast);
     ctx.save();
-    const { leap = 0, from = 0, trade = 0, to = 0, flight = 0, dart = 0, by = 0 } = lessMotion.matches ? {} : place ? { ...pose, dart: 0 } : pose;
+    const { leap = 0, from = 0, trade = 0, to = 0, flight = 0, dart = 0, by = 0, stay = 0 } = lessMotion.matches ? {} : place ? { ...pose, dart: 0, stay: 0 } : pose;
     const out = Math.min(1, (1 - dart) / 0.18, dart / 0.4); // there in a flash, back a little slower
     const away = flight ? Math.min(1, (1 - flight) / 0.4, flight / 0.35) : trade > 0.35 ? 1 : trade / 0.35; // at once on the far side, and back in a dash
-    ctx.translate(hero.x + from * leap + to * away + by * out, 0);
+    ctx.translate(hero.x + from * leap + to * away + by * out + stay, 0);
     glow(ctx, 0, -28, 62, 0.22);
     drawRage(rageOf(hero).anger);
     if (hero.standFor > 0) drawStand();
