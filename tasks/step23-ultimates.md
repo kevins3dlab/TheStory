@@ -28,7 +28,7 @@ All names and numbers are first guesses. Measuring decides.
 ## For the heroes to come
 | Hero | Ultimate | What happens |
 |---|---|---|
-| Monk | **Hundred Palms** | Everything flies into the air, a hundred hits, one last palm. Everything topples. (Moves here from the skills at level 30, which needs a new one) |
+| Monk | **Storm of Fists** | Rushes in with a hail of punches and kicks, and ends with an uppercut as high as a house. |
 | Chanter | **The Last Verse** | All three chants at once for 8 seconds and everybody's ultimate comes back sooner |
 | Stormguard | **Heart of the Storm** | Takes every hit for the squad for 5 seconds, then gives all of it back as lightning |
 | Chain fighter | **The Reaping** | The chain catches everything, pulls it together, and the blade goes once around |

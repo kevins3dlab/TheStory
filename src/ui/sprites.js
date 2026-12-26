@@ -8,7 +8,7 @@ import { drawSpark, paintChestBox, paintChestLid } from './hand/props.js';
 import { lifeOf, liven } from './hand/life.js';
 import { BEASTS, BEAST_POSES, beastPoseAt, paintBeast } from './hand/beasts.js';
 import { HELPER_POSES, helperPoseAt, HELPERS, paintHelper } from './hand/helpers.js';
-import { paintPose, paintTrail, POSES, poseAt, SETS, TRAILS, trailAt } from './hand/poses.js';
+import { paintPose, paintTrail, poseAt, posesOf, SETS, TRAILS, trailAt } from './hand/poses.js';
 
 // ---------- Colours ----------
 const CREAM = '#fff6e0';
@@ -151,7 +151,7 @@ const between = (a, b, t) => a + (b - a) * t;
 
 // The heroes drawn by hand: every drawing of a hero is one finished picture. They do not turn, so they need fewer dots.
 const HAND_SIZE = 0.8; // their size next to the others
-for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys(heroes)) for (const pose of POSES) {
+for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys(heroes)) for (const pose of posesOf(cls)) {
   addPart(`${cls} ${look} ${pose}`, { paint: (c) => paintPose(c, cls, look, pose), room: 130 });
 }
 for (const cls of Object.keys(TRAILS)) for (const part of [1, 2]) addPart(`${cls} trail ${part}`, { paint: (c) => paintTrail(c, cls, part) });
@@ -166,11 +166,11 @@ function handHero(ctx, cls, look, pose, flash, trail = 0, sharp = sharpness(ctx,
 
 // swing (normal attack) and cast (skill): 1 just started, 0 finished. look: what they wear, from looks.js.
 // calm: for people who asked for less motion.
-export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast = 0, flash = 0, look = 'simple', calm = false }) {
+export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast = 0, flash = 0, look = 'simple', calm = false, skill, hits, move }) {
   const sharp = sharpness(ctx, HAND_SIZE); // before it is stretched, or one picture would be painted in several sizes
   ctx.save();
   liven(ctx, lifeOf({ time, swing, flash, walking, calm }), 1);
-  handHero(ctx, cls, look, poseAt({ time, walking, swing, cast }), flash, trailAt(cls, swing), sharp);
+  handHero(ctx, cls, look, poseAt({ time, walking, swing, cast, cls, skill, hits, move }), flash, trailAt(cls, swing, hits), sharp);
   ctx.restore();
 }
 

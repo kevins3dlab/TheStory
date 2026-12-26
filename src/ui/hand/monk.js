@@ -81,6 +81,15 @@ const poses = {
   hold: { far: [[14, -8], [21, -9], -0.1], near: [[4, -6], [30, -13], 0.06] },
   cast: { far: [[22, -16], [17, -15], -0.7], near: [[-13, -14], [4, -13], -0.5] }, // both fists together before the chest
   fallen: { far: [[17, -14], [24, -8], 0.4], near: [[-15, -14], [-17, -5], 2.4] },
+  // moves of their own, see MOVES
+  crouch: { far: [[20, -12], [21, -15], -0.2], near: [[-16, -10], [-10, -4], 0.4] },
+  upper: { far: [[25, -36], [30, -52], -1.35], near: [[-16, -22], [-9, -16], 0.3] },
+  cross: { far: [[13, -12], [19, -15], -0.3], near: [[8, -14], [34, -19], 0] },
+  kick: { far: [[14, -10], [6, -12], 2.7], near: [[-22, -22], [-23, -14], 1.2] },
+  sweep: { far: [[17, -18], [21, -24], -0.6], near: [[-18, -14], [-20, -3], 1.5] },
+  fly: { far: [[16, -16], [10, -18], 2.8], near: [[-18, -26], [-25, -28], 2.9] },
+  dive: { far: [[24, -14], [25, -2], 1.45], near: [[8, -10], [15, -1], 1.5] },
+  shield: { far: [[23, -18], [24, -26], -1.1], near: [[2, -12], [13, -21], -0.9] },
 };
 const stance = {
   idle: { back: [[-8, -8], [-11, 0], 0], front: [[11, -8], [12, 0], 0] }, idle2: { back: [[-8.5, -7], [-11, 0], 0], front: [[11.5, -7], [12, 0], 0] },
@@ -88,6 +97,25 @@ const stance = {
   strike: { body: [9, 2], lean: 0.24, head: [1, 1, -0.14], back: [[-2, -6], [-7, 0], 0.15], front: [[20, -10], [20, 0], 0], wind: 5, mood: 'shout' },
   hold: { body: [12, 2], lean: 0.4, head: [2, 2, -0.26], back: [[1, -6], [-5, 0], 0.25], front: [[24, -9], [23, 0], 0], wind: 7, mood: 'shout' },
   cast: { mood: 'shut' },
+  crouch: { body: [-4, 7], lean: 0.12, head: [0, 1, 0], back: [[-13, -7], [-13, 0], 0], front: [[10, -8], [9, 0], 0], wind: 1, mood: 'calm' },
+  upper: { body: [6, -13], lean: -0.1, head: [0, 0, -0.1], back: [[-3, -10], [-5, -4], 0.6], front: [[17, -16], [10, -8], 0.5], wind: -4, mood: 'shout' },
+  cross: { body: [11, 2], lean: 0.3, head: [2, 1, -0.18], back: [[0, -6], [-6, 0], 0.2], front: [[23, -10], [22, 0], 0], wind: 6, mood: 'shout' },
+  kick: { body: [3, 0], lean: -0.42, head: [2, 1, 0.34], back: [[-3, -8], [1, 0], 0], front: [[18, -24], [34, -23], -1.2], wind: 5, mood: 'shout' },
+  sweep: { body: [-5, 8], lean: -0.2, head: [2, 1, 0.16], back: [[-13, -9], [-8, 0], 0], front: [[14, -7], [31, -1], -0.25], wind: 6, mood: 'shout' },
+  fly: { body: [6, -16], lean: -0.62, head: [3, 1, 0.5], back: [[4, -10], [-5, -12], 0.7], front: [[20, -26], [36, -24], -1.15], wind: 8, mood: 'shout' },
+  dive: { body: [6, 8], lean: 0.72, head: [2, 1, -0.44], back: [[-7, -9], [-12, 0], 0.15], front: [[18, -9], [14, 0], 0], wind: -4, mood: 'shout' },
+  shield: { body: [-3, 3], lean: 0.02, head: [0, 1, 0], back: [[-10, -7], [-13, 0], 0], front: [[10, -8], [11, 0], 0], wind: 1, mood: 'calm' },
+};
+// Which drawings follow each other. combo: the normal attacks take turns, and the third one is a kick.
+export const MOVES = {
+  combo: [['ready', 'strike', 'idle'], ['ready', 'cross', 'hold'], ['crouch', 'kick', 'shield']],
+  risingFist: ['crouch', 'upper', 'upper', 'hold'],
+  lowSweep: ['crouch', 'sweep', 'sweep', 'crouch'],
+  flyingKick: ['crouch', 'fly', 'fly', 'crouch'],
+  echoFist: ['ready', 'strike', 'strike', 'strike'],
+  deepBreath: ['cast'],
+  counterStance: ['shield'],
+  mountainBreaker: ['upper', 'dive', 'dive', 'dive'],
 };
 const shared = { farOver: true, poses, stance, wide: [5, 6.2, 5.4] };
 const bare = [4, 3.7, 3.3];

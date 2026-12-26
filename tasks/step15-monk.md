@@ -10,24 +10,24 @@ All names and numbers are first guesses. Measuring decides.
 - **Not a second rogue.** The rogue lives from lucky hits on one monster. The monk hits many times and decides who may stand.
 
 ## Passive: Off Balance
-- Every third hit of the monk puts a ring under the feet of a monster.
+- Normal attacks are a combo: punch, punch, kick. **The kick, every third hit,** puts a ring under the feet of a monster.
 - A normal monster with 5 rings topples: it lies on the ground for 2 seconds, and the monk gets some HP back.
 - A boss has no rings of its own, because it has the stagger bar. There every ring fills a part of that bar. So there is one bar to watch, not two.
 
 ## Skills: seven, as for everybody
 | Skill | From level | What it does |
 |---|---|---|
-| Rising Palm | 1 | Throws one monster into the air. 2 rings. |
-| Staff Sweep | 6 | Trips a group. 1 ring each. |
-| Flowing Step | 12 | Runs through the monsters to the furthest one, dodges everything for a moment, and comes back. |
-| Echo Palm | 16 | One blow, and its echo runs on through everybody behind. The more rings a monster has, the harder it hits. |
-| Deep Breath | 20 | Heals the monk and whoever is most hurt, a little each. |
-| Still Water | 26 | Stands calm for 3 seconds: every hit on the monk is turned aside and answered with a blow and a ring. |
-| Falling Mountain | 30 | The staff comes down on a whole group. Everybody with 3 rings or more topples at once. |
+| Rising Fist | 1 | An uppercut that throws one monster into the air. 2 rings. |
+| Low Sweep | 6 | A low kick all around trips a group. 1 ring each. |
+| Flying Kick | 12 | Flies foot first through the monsters to the furthest one, dodges everything for a moment, and comes back. |
+| Echo Fist | 16 | One punch, and its echo runs on through everybody behind. The more rings a monster has, the harder it hits. |
+| Deep Breath | 20 | Fists together: heals the monk and whoever is most hurt, a little each. |
+| Counter Stance | 26 | Guard up for 3 seconds: every hit on the monk is knocked aside and answered with punches and a ring. |
+| Mountain Breaker | 30 | Both fists into the ground, and blocks of stone break out under a whole group. Everybody with 3 rings or more topples at once. |
 
 Strong hit: **Bead Strike**, a hard blow with a ring at once.
 
-**Ultimate, from level 15: Hundred Palms.** Big hands of light strike from every side, faster and faster, and a last one pushes everything away. A single boss gets all of them. The bar fills faster with every ring and every monster that topples.
+**Ultimate, from level 15: Storm of Fists.** The monk rushes in, and a hail of punches and kicks follows, 12 blows that are shared by those who are there. The last blow is an uppercut as high as a house for a whole group. A single boss gets all of them. The bar fills faster with every ring and every monster that topples.
 
 ## How the monk works with the others
 - Fighter, berserker, archer: a daze adds a ring on normal monsters, so everybody who dazes helps to topple.

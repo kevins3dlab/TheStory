@@ -161,7 +161,7 @@ export function createFightView(canvas) {
   function onEvent(game, e) {
     const monster = e.monster && game.monsters.find((m) => m.id === e.monster);
     switch (e.type) {
-      case 'attack': Object.assign(moving(e.hero), { swing: 1, cast: 0 }); break; // an attack ends the skill pose
+      case 'attack': Object.assign(moving(e.hero), { swing: 1, cast: 0, hits: (moving(e.hero).hits ?? -1) + 1 }); break; // an attack ends the skill pose
       case 'bite': Object.assign(moving(e.monster), { swing: 1, away: e.away }); break;
       case 'strong':
       case 'skill':
@@ -700,7 +700,7 @@ export function createFightView(canvas) {
       ctx.rotate(-0.16 * slip);
     }
     if (!place) castGlow(pose);
-    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : hero.storm ? 0.4 : cast, flash: flash * 0.6, look, calm: lessMotion.matches });
+    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : hero.storm ? 0.4 : cast, flash: flash * 0.6, look, calm: lessMotion.matches, skill: pose.skill, hits: pose.hits, move: place?.move });
     if (hero.ambush) drawAmbush(ctx, lessMotion.matches ? 0 : time);
     ctx.restore();
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });

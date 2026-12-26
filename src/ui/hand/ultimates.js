@@ -1,7 +1,7 @@
 // The ultimates, drawn by hand. Far bigger than any skill. The ground is y = 0 and up is negative, like everywhere in the fight.
 // For each one:
 // color, size: its damage number. low: the number is lower, because the hero is up there. night: the colour and the strength of the dark that falls over the world meanwhile.
-// place(run, x): where the hero is while it goes on: { x, y, swing, cast, turn, size, hidden }. x: the place on the road. Without it the hero stays there.
+// place(run, x): where the hero is while it goes on: { x, y, swing, cast, move (one drawing, see hand/poses.js), turn, size, hidden }. x: the place on the road. Without it the hero stays there.
 // sky:   behind everybody, while it goes on.    over: before everybody, while it goes on.
 // hit:   where a blow lands. e: { x, from, n, last, radius, side }, t: 0 to 1. life: seconds of it, longer for the last blow.
 // run: { id, at, all, n, x, toX, next, middle, left, wide }. next: where the next blow will most likely land. left, wide: what the screen shows.
@@ -9,12 +9,13 @@ import { drawHelper, glow } from '../sprites.js';
 import { blob, burst, clamp, cloud, dart, flame, hoop, out, petal, pick, poly, puff, shard, slit, spike, stroke, swoosh, twinkle } from './brushes.js';
 import { lantern, RAMPS } from './skills.js';
 import { bubble, drop, MORE_RAMPS } from './skills-more.js';
-import { MONK_RAMPS, palm } from './skills-monk.js';
+import { lightFist, MONK_RAMPS } from './skills-monk.js';
 import { ULTIMATES } from '../../data/ultimates.js';
 
 const { GOLD, STEEL, FIRE, SUN, ICE, VIOLET, LIME, PAPER } = RAMPS;
 const { BLOOD, BOG, VENOM, MUD, POND, RIME } = MORE_RAMPS;
 const { JADE, SILK } = MONK_RAMPS;
+const FLURRY = ['strike', 'cross', 'kick', 'cross', 'strike', 'upper']; // what the monk does in the storm, one drawing for each blow
 const MOONLIGHT = ['#1d5a34', '#4fa85a', '#a4e88a', '#e2ffc4', '#ffffff'];
 const between = (v, a, b) => clamp((v - a) / (b - a));
 const at = (ctx, x, y, size, draw, turn = 0) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(size, size); draw(); ctx.restore(); };
@@ -292,33 +293,38 @@ export const ULTS = {
     },
   },
 
-  // ---------- monk: hands of light from every side, faster and faster, and one as big as a gate ----------
-  hundredPalms: {
-    color: '#8ff5d4', size: 26, night: ['4,34,44', 0.6], life: 0.5, shake: 0.9,
-    place: (run, x) => ({ x, y: -20 * out(between(run.at, 0, 0.3)) * (1 - between(run.at, 2.62, 2.8)), cast: 0.5 }),
-    sky(ctx, { at: now }, { x }) { // a wheel of a thousand arms behind the monk
-      const grown = out(between(now, 0, 0.4)) * (1 - between(now, 2.6, 2.8));
-      glow(ctx, x, -52, 170 * grown, 0.8, '90,240,200');
-      hoop(ctx, x, -52, 104 * grown, 104 * grown, 5, SUN); hoop(ctx, x, -52, 70 * grown, 70 * grown, 3, JADE);
-      for (let i = 0; i < 12; i++) { const a = now * 0.9 + (i / 12) * Math.PI * 2; palm(ctx, x + Math.cos(a) * 104 * grown, -52 + Math.sin(a) * 104 * grown, 0.62 * grown, a, i % 2 ? SILK : JADE); }
+  // ---------- monk: a storm of punches and kicks, and at the end an uppercut as high as the sky ----------
+  stormOfFists: {
+    color: '#8ff5d4', size: 26, night: ['4,34,44', 0.6], life: 0.45, shake: 0.9,
+    place(run, x) { // rushes in, hits with everything, jumps with the last blow, and is back
+      const { at: now, middle } = run, side = Math.sign(middle - x) || 1, near = middle - side * 62;
+      const go = out(between(now, 0, 0.22)) * (1 - between(now, 2.62, 2.8)), up = Math.sin(between(now, 2.2, 2.66) * Math.PI);
+      const move = now < 0.22 ? 'fly' : now < 2.05 ? FLURRY[run.n % FLURRY.length] : now < 2.24 ? 'crouch' : now < 2.62 ? 'upper' : 'idle';
+      return { x: x + (near - x) * go, y: -96 * up, dir: side, move, cast: 0.5 };
     },
-    over(ctx, run) { // the last one comes from the side of the monk
-      const p = between(run.at, 2.05, 2.5);
-      if (p > 0 && p < 1) { const s = 1.6 + out(clamp(p * 2.2)) * 3.4, far = 190 - 150 * p ** 3; glow(ctx, run.middle - far, -76, 60 * s, 0.7, '90,240,200'); palm(ctx, run.middle - far, -76, s, 0); }
+    sky(ctx, run, { x }) { // the air is torn around the fight
+      const { at: now, middle } = run, k = out(between(now, 0.1, 0.4)) * (1 - between(now, 2.6, 2.8)), beat = Math.floor(now * 12);
+      glow(ctx, middle, -56, 210 * k, 0.75, '90,240,200');
+      if (now < 0.3) for (let i = 0; i < 3; i++) slit(ctx, (x + middle) / 2, -14 - i * 15, 0, Math.abs(middle - x) / 2 + 20, 7 * (1 - now / 0.3), i === 1 ? SUN : JADE);
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + pick(beat + i) * 0.3, r = 150 + pick(i * 3 + beat) * 60; slit(ctx, middle + Math.cos(a) * r, -56 + Math.sin(a) * r * 0.8, a, 46 * k, 4.5 * k, i % 4 ? JADE : SUN); }
     },
+    over() {},
     hit(ctx, e, t) {
-      if (e.last) {
-        const p = out(clamp(t * 1.8)), fade = 1 - between(t, 0.45, 0.9);
-        glow(ctx, 0, -70, 230, 0.95 * (1 - t), '120,255,220');
-        for (let k = 0; k < 3; k++) { const q = out(clamp(t * 1.5 - k * 0.14)); if (q) hoop(ctx, 30 + q * 60, -72, 40 + q * 60, 60 + q * 110, 15 * (1 - q) + 0.5, k % 2 ? SILK : JADE); }
-        if (t < 0.4) burst(ctx, 0, -72, 90 + p * 90, 14, [JADE[1], JADE[2], JADE[3], '#ffffff'], 0.1, 0.42, 1);
-        palm(ctx, -40 + p * 120, -76, 5 * fade, 0);
-        hoop(ctx, 0, 5, 240 * p, 30 * p, 16 * (1 - t) + 0.5, JADE);
+      if (e.last) { // a fist as high as a house shoots up
+        const p = out(clamp(t * 1.9)), fade = 1 - between(t, 0.5, 0.92);
+        glow(ctx, 0, -90, 230, 0.95 * (1 - t), '120,255,220'); hoop(ctx, 0, 5, 230 * p, 28 * p, 16 * (1 - t) + 0.5, JADE);
+        for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 34; slit(ctx, x, -60 - p * 90 - pick(i) * 40, Math.PI / 2, 74 * fade, 8 * fade, i % 2 ? JADE : SUN); }
+        for (let i = 0; i < 4; i++) stroke(ctx, [[0, 6], [[-1, -0.5, 0.5, 1][i] * 90 * p, 3 + (i % 2) * 7], [[-1, -0.5, 0.5, 1][i] * 170 * p, 7]], i % 2 ? '#0c1420' : JADE[3], 5 * (1 - t));
+        if (t < 0.4) burst(ctx, 0, -40, 90 + p * 90, 14, [JADE[1], JADE[2], SUN[3], '#ffffff'], 0.1, 0.42, 1);
+        lightFist(ctx, 0, -20 - p * 130, 4.4 * fade, -Math.PI / 2);
         return;
       }
-      const a = pick(e.n * 7 + 3) * 2.6 - 1.3 + (e.n % 2 ? Math.PI : 0), p = out(clamp(t * 3.2)), far = 120 * (1 - p), fade = 1 - between(t, 0.5, 1);
-      palm(ctx, -Math.cos(a) * far, -40 - Math.sin(a) * far, 1.7 * fade, a, e.n % 3 ? JADE : SILK);
-      if (p > 0.6) { burst(ctx, Math.cos(a) * 14, -40 + Math.sin(a) * 14, 46 * fade, 8, [JADE[1], JADE[3], '#ffffff'], e.n, 0.34, 1); hoop(ctx, 0, -40, 50 * t + 16, 44 * t + 14, 5 * fade, JADE); }
+      // from the side of the monk, high and low. Every fourth one is gold
+      const way = e.side || 1, y = -18 - pick(e.n * 5 + 2) * 52, p = out(clamp(t * 3.4)), fade = 1 - between(t, 0.45, 1), lean = (pick(e.n * 3 + 1) - 0.5) * 0.7;
+      const x = -way * (96 * (1 - p) + 12);
+      slit(ctx, x - way * 46, y, lean * way, 56 * fade, 7 * fade, e.n % 4 ? JADE : SUN);
+      lightFist(ctx, x, y, 1.5 * fade, way > 0 ? lean : Math.PI - lean, e.n % 4 === 3 ? SUN : e.n % 2 ? JADE : SILK);
+      if (p > 0.5) { burst(ctx, way * 16, y, 42 * fade, 9, [JADE[1], SUN[3], '#ffffff'], e.n, 0.36, 1); hoop(ctx, way * 14, y, 8 + 22 * t, 14 + 44 * t, 5 * fade, JADE); }
     },
   },
 };

@@ -15,11 +15,11 @@ import { drawHall, drawHallFront } from '../src/ui/hand/hall.js';
 import { drawMeadow, drawMeadowFront } from '../src/ui/hand/meadow.js';
 import { LOOKS, lookAt } from '../src/data/looks.js';
 import { lengths } from '../src/ui/hand/body.js';
-import { paintPose, POSES, poseAt, SETS, trailAt } from '../src/ui/hand/poses.js';
+import { MOVES, paintPose, POSES, poseAt, posesOf, SETS, trailAt } from '../src/ui/hand/poses.js';
 
 test('no arm or leg ever stretches, in any drawing of any hero', () => {
   const seen = {};
-  for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys(heroes)) for (const pose of POSES) {
+  for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys(heroes)) for (const pose of posesOf(cls)) {
     lengths.length = 0;
     const { ctx, count } = fakeCanvas();
     paintPose(ctx, cls, look, pose);
@@ -47,6 +47,14 @@ test('a hit is shown right away: drawn back for a moment, then the strike', () =
   for (let t = 0; t < 8; t += 0.05) assert.ok(POSES.includes(poseAt({ time: t })));
   assert.ok(trailAt('rogue', 0.85) > 0);
   assert.equal(trailAt('mage', 0.85), 0, 'no trail without a blade');
+});
+
+test('the monk has moves: a combo of three, and every skill moves the whole body', () => {
+  const blow = (hits) => poseAt({ cls: 'monk', swing: 0.8, hits });
+  assert.deepEqual([0, 1, 2, 3].map(blow), ['strike', 'cross', 'kick', 'strike']);
+  for (const skill of Object.keys(MOVES.monk)) for (const cast of [1, 0.7, 0.4, 0.15]) assert.ok(posesOf('monk').includes(poseAt({ cls: 'monk', skill, cast, hits: 0 })) || skill === 'combo');
+  assert.equal(poseAt({ cls: 'monk', skill: 'lowSweep', cast: 0.7 }), 'sweep');
+  assert.equal(poseAt({ cls: 'mage', skill: 'lowSweep', cast: 0.7 }), 'cast', 'only for who has them');
 });
 
 test('the Lantern gear comes with the last stage of the first area', () => {

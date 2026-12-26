@@ -12,11 +12,17 @@ const LATER = { berserker, witch, hunter, monk }; // the heroes who join later. 
 const wearing = (look, starters) => ({ ...starters, ...Object.fromEntries(Object.entries(LATER).map(([cls, looks]) => [cls, looks[look]])) });
 export const SETS = { simple: wearing('simple', simpleStarters), lantern: wearing('lantern', lanternStarters) };
 export const POSES = [...Object.keys(STANCE), 'blink'];
+// Heroes with moves of their own: which drawings follow each other for a skill, and for one normal attack after the other.
+export const MOVES = { monk: monk.MOVES };
+export const posesOf = (cls) => [...POSES, ...new Set(Object.values(MOVES[cls] ?? {}).flat(2).filter((pose) => !POSES.includes(pose)))];
 
 const WALK = ['walk1', 'walk2', 'walk3', 'walk4'];
-// swing (normal attack) and cast (skill): 1 just started, 0 finished.
-export function poseAt({ time = 0, walking = false, swing = 0, cast = 0 }) {
-  const p = 1 - swing;
+// swing (normal attack) and cast (skill): 1 just started, 0 finished. hits: how many normal attacks there were. move: one drawing that is wished for.
+export function poseAt({ time = 0, walking = false, swing = 0, cast = 0, cls = '', skill = '', hits = 0, move = '' }) {
+  if (move) return move;
+  const p = 1 - swing, own = MOVES[cls];
+  if (own && swing > 0 && p < 0.72) return own.combo[hits % own.combo.length][p < 0.1 ? 0 : p < 0.42 ? 1 : 2];
+  if (own?.[skill] && swing <= 0 && cast > 0.1) return own[skill][Math.min(own[skill].length - 1, cast > 0.86 ? 0 : cast > 0.55 ? 1 : cast > 0.28 ? 2 : 3)];
   if (swing > 0 && p < 0.1) return 'ready';
   if (swing > 0 && p < 0.42) return 'strike';
   if (swing > 0 && p < 0.72) return 'hold';
@@ -36,7 +42,7 @@ export function paintPose(ctx, cls, look, pose) {
 
 // The trail of a blade: a big one, then a thin rest of it. Only for heroes who hit close by.
 export const TRAILS = { fighter: ['#a24a12', '#ffb03c', '#ffe58a', '#ffffff'], rogue: [R.rose[1], '#f0406e', '#ff9ab0', '#ffffff'], berserker: ['#24406c', '#6fb4e0', '#d4efff', '#ffffff'], monk: ['#0f5560', '#2ab4ae', '#a4ffe4', '#ffffff'] };
-export const trailAt = (cls, swing) => { const p = 1 - swing; return !(cls in TRAILS) || !swing || p < 0.1 || p > 0.42 ? 0 : p < 0.27 ? 1 : 2; };
+export const trailAt = (cls, swing, hits = 0) => { const p = 1 - swing; return !(cls in TRAILS) || !swing || p < 0.1 || p > 0.42 ? 0 : p < 0.27 ? 1 : 2; };
 export function paintTrail(ctx, cls, part) {
   const p = pen(ctx), [line, base, light, white] = TRAILS[cls];
   if (cls === 'monk') { // fists go straight ahead, two in a row
