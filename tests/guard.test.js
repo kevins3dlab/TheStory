@@ -10,8 +10,8 @@ import { callChest } from '../src/rules/chest.js';
 import { changeGear, enterStage, newGame, progressOf, step, takeEvents } from '../src/rules/combat.js';
 import { everyone } from '../src/rules/everyone.js';
 import { dismantle, weakerItems, wearBest } from '../src/rules/gear.js';
-import { WORKING, collect, readyToUpgrade, runKingdom, startUpgrade } from '../src/rules/kingdom.js';
-import { payRaid } from '../src/rules/raid.js';
+import { WORKING, buildingOf, collect, readyToUpgrade, runKingdom, startUpgrade } from '../src/rules/kingdom.js';
+import { payRaid, runRewards } from '../src/rules/raid.js';
 import { paySiege } from '../src/rules/siege-reward.js';
 import { isCampOpen } from '../src/rules/siege-progress.js';
 import { freshHero, freshProgress, unlockSkills } from '../src/rules/team.js';
@@ -86,6 +86,24 @@ test('the best squad there can be passes, on easy stages and on the way up', () 
 });
 test('hours without the server count in full when it is back', () => {
   assert.deepEqual(play(undefined, 2, { every: 7000, seed: 3 }).refused, []);
+  // Late in the game, with all camps and a boss raid every hour.
+  for (const hours of [1.1, 3, 5]) for (const raid of [0, 5]) {
+    const before = { ...best(30, 50), cleared: 30 };
+    before.kingdom = sanitise(before).kingdom;
+    for (const id of WORKING) before.kingdom.levels[id] = buildingOf(id).levels.length;
+    for (const { id } of CAMPS) before.kingdom.sieges.best[id] = 3;
+    const was = sanitise(before, T0);
+    const game = newGame(structuredClone(was), seeded(1));
+    for (let t = 0; t < hours * 3600; t += 60) {
+      runRewards(game, 60);
+      runKingdom(game.kingdom, 60, T0 + t * 1000);
+      paySiege(game, { camp: CAMPS.at(-1).id, over: { lanterns: 3 }, paid: false });
+      if (raid && t % 180 === 0) payRaid(game, { id: 'drownedBell', level: raid }, 100);
+      if (game.bag.length > 30) dismantle(game, game.bag.map(({ id }) => id));
+    }
+    const now = T0 + hours * 3600 * 1000;
+    assert.equal(judge(was, sanitise(progressOf(game), now), null, T0, now).problem, null, `${hours} h, raid ${raid}`);
+  }
 });
 
 // ---------- cheats ----------
@@ -104,10 +122,12 @@ test('made up progress is refused', () => {
     levels: [(p) => { p.heroes.fighter.level += 12; }, /exp/],
     gold: [(p) => { p.gold += 1e7; }, /gold/],
     stages: [(p) => { p.cleared += 6; }, /stages/],
-    'better gear': [(p) => { Object.values(p.heroes.fighter.gear).find(Boolean).rank = 'legendary'; }, /changed/],
+    'better gear': [(p) => { Object.values(p.heroes.fighter.gear).find(Boolean).rank = 'legendary'; }, /stages/],
     'gear out of nowhere': [(p) => { p.bag = [{ id: p.nextItem++, type: 'hat', tier: 8, rank: 'legendary' }]; }, /too good/],
-    'an old number': [(p) => { p.bag = [{ id: 1, type: 'hat', tier: 1, rank: 'legendary' }]; }, /came back|changed/],
+    'an old number': [(p) => { p.bag = [{ id: 1, type: 'hat', tier: 1, rank: 'legendary' }]; }, /stages/],
     'many finds': [(p) => { p.bag = []; for (let i = 0; i < 39; i++) p.bag.push({ id: p.nextItem++, type: 'hat', tier: 1, rank: 'legendary' }); }, /legends/],
+    'finds sold as treasures': [(p) => { p.nextItem += 39; p.gold += 30 * 1_000_000; }, /gold/],
+    'an item nobody won': [(p) => { p.kingdom.levels.bossGate = 1; p.raids.drownedBell.owed = 1; }, /nobody won/],
     buildings: [(p) => { for (const id of WORKING) p.kingdom.levels[id] = 3; }, /built too fast/],
     wood: [(p) => { p.kingdom.levels.store = 5; p.kingdom.levels.hall = 5; p.kingdom.stock.wood = 5000; }, /built too fast/],
     camps: [(p) => { p.cleared = Math.max(5, p.cleared); for (const { id } of CAMPS) p.kingdom.sieges.best[id] = 3; }, /lanterns|early/],
@@ -150,8 +170,9 @@ test('the server puts a save that cannot be true aside, keeps the good one, and 
   const no = await put({ ...freshProgress(), gold: 1e12 }, 2);
   assert.deepEqual([no.status, no.data.code], [409, 'impossible']);
   assert.equal((await client.call('GET', '/api/save')).data.progress.gold, 5);
-  assert.match(await world.file(`${data.id}/save.refused.json`), /"why": "gold"/);
-  assert.equal((await put({ ...freshProgress(), gold: 6 }, 3)).status, 200, 'and it goes on');
+  await put({ ...freshProgress(), gold: 2e12 }, 3);
+  assert.deepEqual(JSON.parse(await world.file(`${data.id}/save.refused.json`)).map(({ why, progress }) => [why, progress.gold]), [['gold', 1e12], ['gold', 2e12]]);
+  assert.equal((await put({ ...freshProgress(), gold: 6 }, 4)).status, 200, 'and it goes on');
 });
 
 test('the page: packed saves arrive, calm ones wait, and after a refusal the good save counts', async (t) => {

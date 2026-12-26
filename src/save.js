@@ -460,7 +460,7 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
     if (changed) writeBackup(s);
     if (s.savedSeq === s.seq || s.expired || s.held) return Promise.resolve();
     if (calm && clock() - sentAt < CALM) return Promise.resolve();
-    if (s.sendingSeq !== s.seq || (closing && s.packing)) {
+    if (s.sendingSeq !== s.seq || (closing && s.packing > 0)) {
       sentAt = clock();
       s.sendingSeq = s.seq;
       s.sending = send(s, s.seq, closing);
@@ -473,9 +473,9 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
       const body = { player: s.id, version: SAVE_VERSION, tab: s.tab, seq, baseRevision: s.base, progress: JSON.parse(s.text) };
       let packed = null;
       if (packs && !closing) {
-        s.packing = true;
+        s.packing = (s.packing ?? 0) + 1;
         packed = await pack(JSON.stringify(body));
-        s.packing = false;
+        s.packing--;
       }
       const { revision } = await api('PUT', '/api/save', body, TIMEOUT, packed);
       if (s.stopped) return;
@@ -489,8 +489,9 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
       if (s.stopped) return;
       if (error.code === 'conflict') return stop(s, ELSEWHERE);
       if (error.code === 'login') return expire(s);
-      if (error.code === 'impossible') { // put aside, and next time the save of the server counts
-        if (putAside(s.id, backupOf(s))) store(getStorage, null, backupKey(s.id));
+      if (error.code === 'impossible') { // put aside, here and by the server, and next time the save of the server counts
+        putAside(s.id, backupOf(s));
+        if (!takenOver(s)) store(getStorage, null, backupKey(s.id));
         return stop(s, error.message);
       }
       if (error.code === 'switched' || error.code === 'newer' || error.code === 'version') return stop(s, error.message);

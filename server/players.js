@@ -152,7 +152,10 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
       const { budget, problem } = judge(save.progress, next.progress, save.budget, Date.parse(save.savedAt), now());
       if (problem && fair) {
         console.error(`Game server: a save of ${id} (${save.name}) cannot be true: ${problem}. It was put aside.`);
-        await replaceFile(join(dir, id, 'save.refused.json'), toText({ why: problem, before: save.budget, ...next }));
+        const aside = join(dir, id, 'save.refused.json'); // the last five, the newest one last
+        let list = [];
+        try { list = JSON.parse(await fs.readFile(aside, 'utf8')); } catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; }
+        await replaceFile(aside, toText([...(Array.isArray(list) ? list : []), { why: problem, before: save.budget, ...next }].slice(-5)));
         throw new PlayerError('impossible', 'The game server did not take the latest progress, because it cannot have happened in that time. Reload the page to go on from the last good save. If you played as always, tell the owner of the game: nothing is lost.');
       }
       next.budget = problem ? save.budget : budget;
