@@ -234,11 +234,11 @@ test('balance: early stages are safe, no gear stalls, and gear gets past the wal
 });
 
 test('every gear type has its own icon that draws, and comes back after a graphics reset', async () => {
-  assert.deepEqual(Object.keys(GEAR_ICONS), Object.keys(GEAR));
-  assert.equal(new Set(Object.values(GEAR_ICONS).map(([color]) => color)).size, 12);
+  for (const type of [...Object.keys(GEAR), 'ring', 'earrings', 'mask', 'necklace', 'belt', 'cape', 'charm']) assert.ok(GEAR_ICONS[type], type);
+  assert.equal(new Set(Object.values(GEAR_ICONS).map(([color]) => color)).size, Object.keys(GEAR_ICONS).length);
   globalThis.window = { devicePixelRatio: 1 };
   const { keepDrawn } = await import('../src/ui/skill-icons.js');
-  for (const type of Object.keys(GEAR)) {
+  for (const type of Object.keys(GEAR_ICONS)) {
     const { ctx, count } = fakeCanvas();
     const canvas = Object.assign(new EventTarget(), { getContext: () => ctx });
     keepDrawn(canvas, (c) => drawGearIcon(c, type));
