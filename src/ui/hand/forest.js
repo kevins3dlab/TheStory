@@ -1,140 +1,242 @@
 // The Lantern Road by day, painted by hand: a forest in layers. Far layers move slower than near ones.
-import { around, G, HEIGHT, leaves, LOOP, random, scenery } from './scenery.js';
+// The further away, the paler and the simpler. What is behind the fighters stays calm, so the fight is what you look at.
+// How a tree or a lantern is painted: fine-forest.js.
+import { around, G, HEIGHT, LOOP, random, scenery } from './scenery.js';
+import { dot, groove, pits, tufts } from './fine.js';
+import { BARK, bunch, fern, FLAME, hut, lantern, LEAVES, MOSS, mushroom, stone, trunk } from './fine-forest.js';
 
-const BARK = ['#2c1c30', '#4a2e3c', '#6e4844', '#96684e', '#c4926a'];
-const LEAVES = ['#123a34', '#1f6048', '#3a8c4c', '#77bd4c', '#cbe573'];
-const LAMP = ['#5e2c1c', '#a0522a', '#f0a030', '#ffd45e', '#fff6c0'];
+const LAMPS = [150, 470, 790];
+const LIT = ['#2f7a50', '#3f8f50', '#68ad50', '#9acb5e', '#d9ec92']; // leaves in the sun
+const FAR = ['#74b9ae', '#7dc0b0', '#8ac9b4', '#9bd3ba', '#b0dcc2'];
+const WOODS = ['#559f89', '#5da78a', '#71b48c', '#8cc593', '#aed69c'];
+const BUSH = ['#4b957f', '#549e80', '#66ab83', '#80bc88', '#a3cf94'];
+const EARTH = ['#5e4038', '#734f41', '#87604b', '#9a7156', '#b48b69'];
+const SLAB = ['#6d5548', '#8c7460', '#a58c73', '#bda68a', '#d8c6a6'];
+const TINTS = [SLAB, ['#6d5548', '#8a7160', '#9f8872', '#b5a089', '#cfbf9f'], ['#6d5548', '#907560', '#ab8f72', '#c2a888', '#dac6a2']];
+const RED = ['#5a2a30', '#8c3e3a', '#b25a48', '#cf7a5c', '#eda983'];
+const TAN = ['#5a4030', '#8f6a48', '#b38a5c', '#d0ab78', '#ecd3a2'];
 
-function trunk(p, mid, w, lean, seed) {
-  around(mid, w * 2 + 20, (x) => {
-    const q = random(seed);
-    const top = -10;
-    const base = G + 4;
-    const t = x + lean;
-    p.cel(`M${t - w * 0.42} ${top} C${x - w * 0.5} ${base - 90} ${x - w * 0.55} ${base - 30} ${x - w * 1.15} ${base} H${x + w * 1.2} C${x + w * 0.6} ${base - 30} ${x + w * 0.5} ${base - 90} ${t + w * 0.42} ${top} Z`, BARK, { w: 0.9, inside() {
-      p.fill(`M${t + w * 0.05} ${top} C${x + w * 0.1} ${base - 80} ${x} ${base - 30} ${x + w * 0.2} ${base + 5} H${x + w * 2} V${top} Z`, BARK[2]);
-      p.fill(`M${t + w * 0.3} ${top} C${x + w * 0.3} ${base - 80} ${x + w * 0.25} ${base - 20} ${x + w * 0.8} ${base + 5} H${x + w * 2} V${top} Z`, BARK[1]);
-      for (let i = 0; i < 13; i++) {
-        const a = x - w * 0.4 + q() * w * 0.8 + lean * 0.4;
-        const y = top + q() * (base - top);
-        const h = 10 + q() * 26;
-        p.fill(`M${a} ${y} Q${a - 2.5} ${y + h * 0.5} ${a + 0.5} ${y + h} Q${a + 1.5} ${y + h * 0.5} ${a} ${y} Z`, i % 3 ? BARK[1] : BARK[4]);
-      }
-    } });
-  });
+function across(p, colors, from, to) { // a soft change from top to bottom
+  const g = p.ctx.createLinearGradient(0, from, 0, to);
+  colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
+  p.fill(`M0 0 H${LOOP} V${HEIGHT} H0 Z`, g);
+}
+const over = (p, paint) => { p.ctx.globalCompositeOperation = 'source-atop'; paint(); p.ctx.globalCompositeOperation = 'source-over'; }; // only where something is painted already
+
+// a closed shape through points, with soft corners
+function round(points) {
+  const mid = (i) => { const [a, b] = [points[i % points.length], points[(i + 1) % points.length]]; return `${n((a[0] + b[0]) / 2)} ${n((a[1] + b[1]) / 2)}`; };
+  return `M${mid(0)} ${points.map((_, i) => { const c = points[(i + 1) % points.length]; return `Q${n(c[0])} ${n(c[1])} ${mid(i + 1)}`; }).join(' ')} Z`;
+}
+
+function cloud(p, x, y, s, seed) {
+  const q = random(seed);
+  const puffs = Array.from({ length: 7 }, (_, i) => [(i - 3) * 11 + q() * 5, -4 - (3 - Math.abs(i - 3)) * 3.4 - q() * 4, 9 + (3 - Math.abs(i - 3)) * 2 + q() * 3]);
+  p.at(x, y, 0, () => {
+    for (const [a, b, r] of puffs) p.fill(dot(a, b + 2, r, r * 0.8), '#cfe9e2');
+    p.fill('M-44 2 C-20 9 24 9 46 1 C30 -6 -30 -6 -44 2 Z', '#cfe9e2');
+    for (const [a, b, r] of puffs) p.fill(dot(a - 1, b, r * 0.88, r * 0.68), '#e8f6ea');
+    for (const [a, b, r] of puffs) p.fill(dot(a - 2.5, b - r * 0.2, r * 0.6, r * 0.42), '#fbfdf0');
+  }, s);
 }
 
 const LAYERS = {
   sky(p) {
-    ['#5fb6c9', '#7cc8cd', '#a0dacd', '#c6e8c8', '#eaf0c2'].forEach((color, i) => { // broad steps, like brush strokes
-      let d = `M0 ${HEIGHT} V${i * 38}`;
-      for (let x = 0; x < LOOP; x += 80) d += ` q20 ${-8 + (i * x / 80) % 5} 40 0 t40 0`;
-      p.fill(i ? `${d} V${HEIGHT} Z` : `M0 0 H${LOOP} V${HEIGHT} H0 Z`, color);
-    });
-    for (const [mid, y, s] of [[90, 34, 0.7], [310, 56, 1], [470, 92, 0.5], [640, 30, 0.85], [860, 72, 0.7]]) around(mid, 60, (x) => p.at(x, y, 0, () => {
-      p.fill('M-46 10 C-52 0 -38 -8 -30 -4 C-28 -18 -8 -20 -4 -8 C4 -22 26 -16 24 -3 C36 -8 48 2 42 10 Z', '#dff2e4');
-      p.fill('M-34 4 C-30 -2 -26 -2 -22 0 C-22 -14 -10 -15 -6 -4 C2 -17 20 -13 20 0 C10 -3 0 4 -10 1 C-18 6 -28 2 -34 4 Z', '#fffdf0');
-    }, s));
+    across(p, ['#72c0d0', '#97d3d3', '#bfe5d2', '#e6f1cd', '#eef3cf'], 0, 215);
+    const q = random(9);
+    for (let i = 0; i < 16; i++) { // long soft strokes of the brush
+      const y = 6 + q() * 150;
+      const wide = 60 + q() * 110;
+      around(q() * LOOP, wide, (x) => p.fill(`M${x - wide} ${y} Q${x - wide * 0.3} ${y - 9} ${x + wide} ${y - 1} Q${x + wide * 0.2} ${y + 7} ${x - wide} ${y} Z`, i % 2 ? 'rgba(255,255,240,.1)' : 'rgba(96,184,200,.07)'));
+    }
+    for (const [mid, y, s, seed] of [[90, 44, 0.7, 2], [310, 66, 1.05, 5], [470, 100, 0.5, 8], [650, 40, 0.85, 11], [860, 82, 0.72, 17]]) around(mid, 70, (x) => cloud(p, x, y, s, seed));
   },
-  far(p) { // woods that are blue with distance
-    p.fill(`M0 166 H${LOOP} V${HEIGHT} H0 Z`, '#6db3a8');
-    for (let i = 0; i < 24; i++) leaves(p, i * 40, 168 - ((i * 37) % 5) * 9, 34, ['#6db3a8', '#7fc2ab', '#97d0ae'], i + 3, 0.8);
+  far(p) { // woods that are blue with distance: only shapes
+    p.fill(`M0 178 H${LOOP} V${HEIGHT} H0 Z`, FAR[0]);
+    const q = random(21);
+    for (let i = 0; i < 26; i++) { // pointed firs between round trees
+      const [y, tall, w] = [182 + q() * 6, 42 + q() * 30, 11 + q() * 5];
+      around(i * (LOOP / 26) + q() * 18, 24, (x) => {
+        let d = `M${x} ${y - tall}`;
+        for (let k = 1; k <= 5; k++) d += ` L${x + w * k / 5} ${y - tall + tall * k / 5} L${x + w * k / 5 * 0.62} ${y - tall + tall * k / 5 - 1}`;
+        for (let k = 5; k >= 1; k--) d += ` L${x - w * k / 5 * 0.62} ${y - tall + tall * k / 5 - 1} L${x - w * k / 5} ${y - tall + tall * k / 5}`;
+        p.fill(`${d} Z`, FAR[i % 2]);
+        p.line(`M${x - 1} ${y - tall + 5} L${x - w * 0.5} ${y - tall * 0.42}`, FAR[3], 1.2);
+      });
+    }
+    for (let i = 0; i < 19; i++) bunch(p, i * (LOOP / 19) + q() * 16, 176 - q() * 20, 27 + q() * 11, 20 + q() * 8, FAR, i + 3, { leaf: 6, many: 0.8, bright: -0.05 });
   },
   woods(p) {
-    p.fill(`M0 201 H${LOOP} V${HEIGHT} H0 Z`, '#4a9a82');
-    for (let i = 0; i < 20; i++) leaves(p, i * 48, 203 - ((i * 29) % 4) * 8, 33, ['#4a9a82', '#5fae83', '#83c486', '#a8d88a'], i + 40, 0.9);
-    for (const [mid, seed] of [[210, 3], [690, 8]]) around(mid, 60, (x) => p.at(x, 214, 0, () => { // a hut of the lantern keepers, far away
-      const lit = seed > 5;
-      p.cel('M-19 0 V-24 H19 V0 Z', ['#5c4a50', '#a08478', '#c8ac90', '#ecd8b0', '#fff4d8'], { w: 0.8, sh: 'M6 -26 H22 V2 H6 Z' });
-      p.cel('M-26 -22 L-2 -46 L25 -22 Z', ['#5a2a38', '#8a3c44', '#b45850', '#dc8062', '#ffb48a'], { w: 0.8, sh: 'M-2 -48 L28 -20 H4 Z' });
-      p.fill('M-12 -17 h8 v9 h-8 Z M7 -15 h7 v15 h-7 Z', lit ? '#ffe08a' : '#7a5450');
-    }));
-    for (let i = 0; i < 12; i++) leaves(p, i * 80 + 20, 226, 24, ['#3f8f7c', '#54a67c', '#79be7c'], i + 80, 0.9);
+    const floor = p.ctx.createLinearGradient(0, 190, 0, 236);
+    floor.addColorStop(0, 'rgba(98,172,152,0)'); floor.addColorStop(1, WOODS[0]);
+    p.fill(`M0 190 H${LOOP} V${HEIGHT} H0 Z`, floor);
+    const q = random(33);
+    for (let i = 0; i < 17; i++) { // slim trunks in the half dark
+      const at = i * (LOOP / 17) + q() * 26;
+      const w = 2.4 + q() * 2.6;
+      around(at, 12, (x) => { p.fill(`M${x - w * 0.8} 170 L${x - w * 1.3} 246 H${x + w * 1.4} L${x + w * 0.7} 170 Z`, '#6f9a88'); p.line(`M${x - w * 0.6} 172 L${x - w} 244`, '#93b79a', 0.9); });
+    }
+    for (let i = 0; i < 15; i++) {
+      const [x, y, r] = [i * (LOOP / 15) + q() * 20, 188 - q() * 20, 24 + q() * 11];
+      bunch(p, x + r * 0.55, y + 8, r * 0.8, r * 0.58, WOODS, i + 60, { leaf: 4.3, bright: -0.2 });
+      bunch(p, x - r * 0.3, y - 2, r, r * 0.72, WOODS, i + 40, { leaf: 4.3 });
+    }
+    hut(p, 212, 222, 0.95, false); hut(p, 690, 223, 1.05, true);
+    for (let i = 0; i < 18; i++) bunch(p, i * (LOOP / 18) + q() * 24, 233 - q() * 7, 17 + q() * 9, 11 + q() * 5, BUSH, i + 80, { leaf: 3.6, bright: -0.08 });
+    over(p, () => across(p, ['rgba(214,238,214,0)', 'rgba(214,238,214,0)', 'rgba(210,236,212,.34)'], 0, 246)); // mist near the ground
   },
   trees(p) { // the near trees, whose tops are above the picture
-    const trees = [[70, 38, -8], [262, 26, 9], [452, 34, 6], [668, 42, -10], [858, 28, 7]];
-    trees.forEach(([x, w, lean], i) => trunk(p, x, w, lean, i + 5));
-    trees.forEach(([x, w, lean], i) => {
-      const tall = w / 38;
-      for (const [dx, y, r] of [[-46, 14, 40], [44, 18, 34], [-4, 0, 50], [22, 30, 24]]) leaves(p, x + lean + dx * tall, y * tall, r * tall, LEAVES, i * 41 + Math.round(r), 1.15);
+    for (const [mid, y, reach, up] of [[76, 74, -34, 40], [66, 62, 36, 44], [262, 66, 27, 40], [455, 72, 38, 46], [446, 60, -32, 40], [672, 82, 44, 50], [664, 70, -38, 46], [861, 68, -26, 38]]) around(mid, 60, (x) => p.cel(`M${x} ${y + 9} C${x + reach * 0.3} ${y} ${x + reach * 0.7} ${y - up * 0.5} ${x + reach} ${y - up} L${x + reach * 0.8} ${y - up} C${x + reach * 0.5} ${y - up * 0.5} ${x + reach * 0.2} ${y - 8} ${x} ${y - 7} Z`, BARK, { w: 0.7, sh: `M${x} ${y + 12} C${x + reach * 0.3} ${y + 2} ${x + reach * 0.7} ${y - up * 0.4} ${x + reach} ${y - up} L${x + reach * 0.8} ${y - up} C${x + reach * 0.5} ${y - up * 0.4} ${x + reach * 0.2} ${y - 1} ${x} ${y + 1} Z` }));
+    trunk(p, 70, 38, { lean: -8, seed: 5, knots: [[-0.2, 118, 1.1]], ivy: true });
+    trunk(p, 262, 26, { lean: 9, seed: 6, knots: [[0.1, 92, 0.75]], moss: 0.8, shelf: true });
+    trunk(p, 452, 34, { lean: 6, seed: 7, hollow: [-0.1, 128], moss: 1.2 });
+    trunk(p, 668, 42, { lean: -10, seed: 8, knots: [[0.25, 98, 1.2], [-0.4, 172, 0.8]], moss: 1.3 });
+    trunk(p, 858, 28, { lean: 7, seed: 9, knots: [[-0.1, 140, 0.8]], moss: 0.7 });
+    const crowns = [ // bunches of leaves, the ones behind first: [x, y, rx, ry]
+      [[112, 10, 40, 24], [18, 16, 40, 24], [88, 34, 24, 15], [62, 8, 46, 30]],
+      [[238, 6, 30, 20], [306, 14, 30, 19], [270, 10, 34, 25]],
+      [[410, 14, 36, 22], [500, 8, 40, 25], [440, 32, 22, 13], [462, 8, 38, 28]],
+      [[606, 10, 38, 26], [722, 14, 44, 26], [690, 38, 26, 16], [652, 12, 50, 34]],
+      [[828, 6, 30, 22], [898, 16, 30, 18], [862, 14, 36, 25]],
+    ];
+    crowns.flat().forEach(([x, y, rx, ry], i) => bunch(p, x, y, rx, ry, LEAVES, i * 7 + 90, { leaf: 5, veins: true, bright: i % 4 === 3 || rx > 45 ? 0 : -0.22 }));
+    for (const [x, y, r] of [[40, 8, 17], [78, 20, 13], [252, 10, 14], [292, 6, 11], [446, 10, 16], [488, 14, 14], [636, 14, 20], [676, 26, 14], [712, 6, 15], [852, 10, 15], [884, 16, 11]]) bunch(p, x, y, r * 1.2, r * 0.72, LIT, x, { leaf: 4.4, veins: true, bright: 0.12 }); // where the sun gets in
+    const q = random(15);
+    for (const [mid, y, long] of [[22, 34, 20], [100, 44, 15], [238, 20, 17], [312, 28, 14], [418, 32, 18], [512, 28, 22], [600, 32, 16], [728, 34, 24], [697, 50, 15], [836, 24, 14], [900, 28, 18]]) around(mid, 20, (x) => { // sprigs that hang down
+      p.line(`M${x} ${y} q${long * 0.1} ${long * 0.6} 0 ${long}`, LEAVES[0], 0.8);
+      for (let k = 0; k < 7; k++) { const s = k % 2 ? 1 : -1; p.at(x + s * 1.6, y + long * (0.25 + k * 0.125), s > 0 ? 0.9 : 2.2, () => p.fill('M-1 0 C-.5 -.62 .35 -.6 1 0 C.35 .5 -.5 .52 -1 0 Z', LEAVES[k % 3 ? 2 : 3]), 3.7 - k * 0.22); }
     });
-    for (const [x, r] of [[20, 24], [128, 18], [212, 17], [318, 21], [400, 20], [512, 23], [596, 17], [736, 24], [802, 18], [914, 21]]) leaves(p, x, G + 3 - r * 0.45, r, LEAVES, x, 1.2);
-    p.ctx.globalCompositeOperation = 'source-atop'; // a little haze, so the fight in front stands out
-    p.fill(`M0 0 H${LOOP} V${HEIGHT} H0 Z`, 'rgba(150,205,195,.24)');
+    [[128, 18], [212, 14], [330, 19], [512, 20], [596, 14], [748, 21], [914, 17]].forEach(([x, r], i) => bunch(p, x, G + 2 - r * 0.4, r, r * 0.66, LEAVES, x, { leaf: 3.4, bright: -0.12 }));
+    [[24, 24], [172, 17], [300, 20], [398, 24], [556, 18], [622, 22], [802, 21], [890, 16]].forEach(([mid, r], i) => around(mid, 30, (x) => fern(p, x, G + 3, r, LEAVES.slice(1, 4), i + 3)));
+    for (const [mid, s, c, t] of [[104, 0.9, RED, 0.1], [112, 0.6, RED, -0.1], [286, 0.7, TAN, 0], [424, 0.8, TAN, -0.1], [432, 0.55, TAN, 0.15], [712, 1, RED, 0.05], [723, 0.65, RED, 0.2]]) around(mid, 12, (x) => mushroom(p, x, G + 1, s, c, t));
+    over(p, () => across(p, ['rgba(160,212,200,.12)', 'rgba(168,214,202,.26)', 'rgba(176,216,206,.42)'], 0, G)); // haze, so the fight in front stands out
+    for (const [mid, w, long, a] of [[178, 26, 250, 0.2], [350, 14, 215, 0.13], [560, 34, 255, 0.2], [610, 12, 220, 0.13], [800, 22, 240, 0.17]]) around(mid, 160, (x) => { // light that falls between the trees
+      const g = p.ctx.createLinearGradient(0, 0, 0, long);
+      g.addColorStop(0, `rgba(255,250,205,${a})`); g.addColorStop(1, 'rgba(255,250,205,0)');
+      p.fill(`M${x} 0 H${x + w} L${x + w * 1.9 - long * 0.42} ${long} H${x - long * 0.42} Z`, g);
+    });
   },
   road(p) { // what the squad walks on, with the lanterns of the keepers
-    for (const mid of [150, 470, 790]) around(mid, 40, (x) => p.at(x, G, 0, () => {
-      p.cel('M-3 2 L-2.4 -92 H2.4 L3 2 Z', BARK, { sh: 'M.3 -94 H5 V4 H.3 Z' });
-      p.cel('M-3.500 -90 C6 -101 22 -99 26 -88 L23 -86.500 C19 -94 8 -94 -1 -86 Z', BARK, { sh: 'M4 -90 C12 -95 20 -92 24 -85 L28 -88 V-82 H2 Z' });
-      p.cel('M2 -70 L14 -83 L15.500 -81 L2.500 -66 Z', BARK, { w: 0.9 });
-      p.cel('M14 -82 H33 L30 -59 H17 Z', LAMP, { sh: 'M26 -84 H36 V-56 H24 Z', hi: 'M17.500 -79 H22 L21 -62 H19 Z' });
-      p.cel('M11 -81 C15 -90 32 -90 36 -81 Z M15 -60 H32 V-56 H15 Z', BARK, { sh: 'M25 -92 H38 V-54 H25 Z' });
-      p.cel('M-8 3 C-8 -5 -3 -7 0 -6 C5 -8 9 -4 8 3 Z', ['#4e2c2c', '#7d5a58', '#a88a80', '#d3b8a0', '#f0dcc0'], { w: 0.8, sh: 'M1 -9 H10 V5 H-2 Z' });
-    }));
+    LAMPS.forEach((mid, i) => around(mid, 40, (x) => lantern(p, x, i + 3, i === 1)));
     const q = random(77);
-    p.fill(`M0 ${G + 6} H${LOOP} V${HEIGHT} H0 Z`, '#8a5a42');
-    p.fill(`M0 ${G + 30} q40 -5 80 0 ${'t80 0 '.repeat(LOOP / 80 - 1)} V${HEIGHT} H0 Z`, '#744636');
-    for (let i = 0; i < 100; i++) {
-      const at = q() * LOOP;
-      const y = G + 16 + q() * 38;
-      around(at, 20, (x) => p.fill(`M${x} ${y} q7 -3.5 13 0 q-5 3.5 -13 0 Z`, i % 2 ? '#744636' : '#a57150'));
-    }
-    for (let i = 0; i < 28; i++) {
-      const at = i * (LOOP / 28) + q() * 16;
-      const y = G + 27 + q() * 22;
-      const s = 3 + q() * 4;
-      around(at, 12, (x) => p.cel(`M${x - s} ${y + s * 0.7} C${x - s * 1.3} ${y - s * 0.6} ${x - s * 0.3} ${y - s} ${x + s * 0.4} ${y - s * 0.8} C${x + s * 1.4} ${y - s * 0.3} ${x + s * 1.2} ${y + s * 0.6} ${x + s * 0.8} ${y + s * 0.8} Z`, ['#4e2c2c', '#7d5a58', '#a88a80', '#d3b8a0', '#f0dcc0'], { w: 0.7, sh: `M${x} ${y - s * 2} L${x + s * 2} ${y - s} V${y + s} H${x - s} Z` }));
-    }
-    const hang = (deep, color, seed) => { // thick grass that hangs over the earth
-      const r = random(seed);
-      const many = 104;
-      const w = LOOP / many;
-      let d = `M0 ${G - 3} H${LOOP} V${G + deep}`;
-      for (let i = 0; i < many; i++) { const h = 4 + r() * 7; d += ` q${-w * 0.15} ${h} ${-w * 0.5} ${h} q${-w * 0.35} 0 ${-w * 0.5} ${-h}`; }
-      p.fill(`${d} Z`, color);
-    };
-    hang(13, '#5b3233', 4); hang(10, '#1f6048', 4); hang(7, '#3a8c4c', 8); hang(2.5, '#77bd4c', 12);
-    for (let i = 0; i < 300; i++) {
-      const at = q() * LOOP;
-      const h = 3 + q() * 5;
-      const t = q() * 4 - 2;
-      around(at, 6, (x) => p.fill(`M${x - 1.4} ${G} Q${x + t * 0.3} ${G - h * 0.6} ${x + t} ${G - h} Q${x + t * 0.3 + 1.4} ${G - h * 0.5} ${x + 1.4} ${G} Z`, LEAVES[2 + (i % 3)]));
-    }
-    [40, 96, 214, 262, 330, 402, 436, 560, 616, 700, 742, 880, 928].forEach((x, i) => {
-      p.line(`M${x} ${G} q1 -4 0 -8`, '#1f6048', 1.1);
-      for (let k = 0; k < 5; k++) p.at(x, G - 9, k * 1.257, () => p.fill('M0 -.6 q-2 -3 0 -4.2 q2 1.2 0 4.2', i % 2 ? '#ffb0a0' : '#fff4d8'));
-      p.fill(`M${x - 1.1} ${G - 9} a1.1 1.1 0 1 0 2.2 0 a1.1 1.1 0 1 0 -2.2 0`, '#f0a030');
+    const grass = (y, many, tall, colors) => { for (let i = 0; i < many; i++) {
+      const [at, h, t, c, dy] = [q() * LOOP, tall * (0.5 + q() * 0.7), q() * 5 - 2.5, colors[Math.floor(q() * colors.length)], q() * 1.5];
+      around(at, 8, (x) => p.fill(`M${n(x - 1.1)} ${n(y + dy)} Q${n(x + t * 0.2 - 0.4)} ${n(y - h * 0.6)} ${n(x + t)} ${n(y - h)} Q${n(x + t * 0.3 + 1)} ${n(y - h * 0.45)} ${n(x + 1.1)} ${n(y + dy)} Z`, c));
+    } };
+    grass(G + 1, 330, 8, MOSS.slice(1, 4)); // behind the road
+    [40, 104, 226, 258, 334, 409, 560, 616, 702, 742, 884, 921].forEach((x, i) => { // small flowers
+      p.line(`M${x} ${G + 1} q${i % 3 - 1} -5 0 -8`, MOSS[1], 0.8);
+      for (let k = 0; k < 5; k++) p.at(x, G - 8, k * 1.257 + i, () => p.fill('M0 -.4 C-1.900 -1.600 -1.300 -3.500 0 -3.300 C1.300 -3.500 1.900 -1.600 0 -.4', ['#e9b3a4', '#f1ead2', '#c9b8dc'][i % 3]));
+      p.fill(dot(x, G - 8, 0.9), '#dca24a');
     });
+    p.fill(`M0 ${G} H${LOOP} V${HEIGHT} H0 Z`, EARTH[3]); // the trodden way
+    for (let i = 0; i < 90; i++) { const [at, y, w] = [q() * LOOP, G + 2 + q() * 11, 5 + q() * 9]; around(at, 20, (x) => p.fill(`M${n(x - w)} ${n(y)} q${n(w)} -1.600 ${n(w * 2)} 0 q${n(-w)} 1.400 ${n(-w * 2)} 0 Z`, i % 2 ? EARTH[2] : EARTH[4])); }
+    for (const [y, h, gap] of [[G + 2.6, 3, 4], [G + 6.6, 4.4, 3], [G + 11.6, 5.4, 3]]) for (let at = q() * 14; at < LOOP - 8;) { // old flat stones, worn round by many feet
+      const wide = 11 + q() * q() * 24 + h;
+      const mid = at + wide / 2;
+      at += wide + gap * (0.4 + q() * 1.2);
+      if (q() < 0.24) continue; // some are gone, and grass or earth is there
+      const corners = Array.from({ length: 9 }, (_, i) => { const a = (i + (q() - 0.5) * 0.55) * 0.698; const c = Math.cos(a), s = Math.sin(a); return [Math.sign(c) * Math.pow(Math.abs(c), 0.7) * wide * (0.46 + q() * 0.06), Math.sign(s) * Math.pow(Math.abs(s), 0.75) * h * (0.5 + q() * 0.12) + (q() - 0.5) * 0.5]; });
+      const [crack, mossy, lean, tint] = [q(), q(), (q() - 0.5) * 0.04, Math.floor(q() * 3)];
+      around(mid, 26, (x) => p.at(x, y, lean, () => p.cel(round(corners), TINTS[tint], { w: 0.5, sh: `M${n(-wide)} ${n(h * 0.2)} Q0 ${n(h * 0.42)} ${n(wide)} ${n(-h * 0.15)} V${h} H${n(-wide)} Z`, inside() {
+        p.line(`M${n(-wide * 0.34)} ${n(-h * 0.28)} Q${n(-wide * 0.1)} ${n(-h * 0.46)} ${n(wide * 0.2)} ${n(-h * 0.34)}`, SLAB[4], 0.6);
+        if (crack < 0.4) { groove(p, [wide * 0.1, -h * 0.6, wide * 0.02, 0, wide * 0.14, h * 0.6, 0.7], SLAB[1], SLAB[4]); groove(p, [wide * 0.05, 0, wide * 0.2, h * 0.1, wide * 0.3, -h * 0.1, 0.5], SLAB[1]); }
+        pits(p, [[-wide * 0.2, h * 0.1, 0.55], [wide * 0.32, h * 0.15, 0.5]], SLAB[1]);
+        if (mossy < 0.3) for (const [a, r] of [[-0.42, 1.6], [-0.34, 1.1], [-0.27, 0.7]]) p.fill(dot(a * wide, h * 0.22, r * 1.5, r * 0.6), mossy < 0.15 ? '#7f9a5c' : '#6c8a58');
+      } })));
+      if (mossy > 0.72) around(at, 8, (x) => { for (const t of [-2.2, -0.6, 1, 2.6]) p.fill(`M${n(x + t * 0.4 - 0.7)} ${n(y + 1.5)} Q${n(x + t * 0.5)} ${n(y - 1.5)} ${n(x + t)} ${n(y - 3 + Math.abs(t) * 0.5)} Q${n(x + t * 0.8)} ${n(y - 0.5)} ${n(x + t * 0.4 + 0.7)} ${n(y + 1.5)} Z`, t > 0 ? '#5c9250' : '#76a856'); }); // a tuft between two stones
+    }
+    grass(G + 1.2, 210, 4, MOSS.slice(1, 4)); // so the far edge of the road is not a straight line
+    // The earth below, cut open: darker further down, with stones and thin roots.
+    const wave = (y, high, color, seed) => {
+      const r = random(seed);
+      const ys = Array.from({ length: 24 }, () => y + (r() - 0.5) * high);
+      let d = `M0 ${n((ys[23] + ys[0]) / 2)}`;
+      ys.forEach((a, i) => { d += ` Q${(i + 0.5) * 40} ${n(a)} ${(i + 1) * 40} ${n((a + ys[(i + 1) % 24]) / 2)}`; });
+      p.fill(`${d} V${HEIGHT} H0 Z`, color);
+    };
+    wave(G + 15, 2, EARTH[0], 3); wave(G + 17, 3, EARTH[2], 5); wave(G + 32, 7, EARTH[1], 6); wave(G + 46, 6, '#674638', 7);
+    for (let i = 0; i < 120; i++) { const [at, y, w] = [q() * LOOP, G + 20 + q() * 34, 2 + q() * 5]; around(at, 10, (x) => p.fill(`M${n(x - w)} ${n(y)} q${n(w)} -1.800 ${n(w * 2)} 0 q${n(-w)} 1.500 ${n(-w * 2)} 0 Z`, i % 3 ? EARTH[i % 2 ? 1 : 0] : EARTH[3])); }
+    for (let i = 0; i < 11; i++) { // roots of the near trees
+      const [at, y, l, t] = [i * 87 + q() * 50, G + 15 + q() * 5, 22 + q() * 26, q() < 0.5 ? -1 : 1];
+      const root = (x1, y1, x2, y2, x3, y3, w) => { p.fill(`M${n(x1 - w)} ${n(y1)} Q${n(x2 - w * 0.5)} ${n(y2 + w * 0.8)} ${n(x3)} ${n(y3)} Q${n(x2 + w * 0.7)} ${n(y2 - w * 0.6)} ${n(x1 + w)} ${n(y1)} Z`, BARK[1]); p.fill(`M${n(x1 - w * 0.5)} ${n(y1)} Q${n(x2)} ${n(y2 + w * 0.2)} ${n(x3)} ${n(y3)} Q${n(x2 + w * 0.6)} ${n(y2 - w * 0.5)} ${n(x1 + w * 0.7)} ${n(y1)} Z`, '#8a6650'); };
+      around(at, 60, (x) => { root(x + t * l * 0.25, y + 8, x + t * l * 0.3, y + 20, x + t * l * 0.05, y + 27, 1.1); root(x, y, x + t * l * 0.25, y + 15, x + t * l, y + 11 + l * 0.4, 2.2); root(x + t * l * 0.5, y + 12, x + t * l * 0.8, y + 13, x + t * l * 1.05, y + 8, 0.9); });
+    }
+    for (let i = 0; i < 30; i++) { const [at, y, s, t] = [i * (LOOP / 30) + q() * 18, G + 27 + q() * 21, 0.28 + q() * q() * q() * 1.05, q() - 0.5]; around(at, 14, (x) => stone(p, x, y, s, i, t)); }
+    // Grass that hangs over the edge, in tufts of different length
+    for (const [y, count, s, cols] of [[G + 18, 130, 1.5, [MOSS[0], MOSS[0], MOSS[0], MOSS[1], MOSS[1]]], [G + 16.5, 150, 1.25, [MOSS[0], MOSS[0], MOSS[1], MOSS[1], MOSS[2]]], [G + 14.5, 150, 1.1, MOSS]]) {
+      const r = random(count);
+      const all = [];
+      for (let i = 0; i < count; i++) { const at = i * LOOP / count + r() * 5; const one = [at, y + (r() - 0.5) * 3 + Math.sin(at * 0.0393) * 0.9, s * (0.75 + r() * 0.6), (r() - 0.5) * 0.5]; if (r() < 0.86) around(at, 8, (x) => all.push([x, ...one.slice(1)])); }
+      tufts(p, all, cols);
+    }
+    grass(G + 13.5, 170, 4, MOSS.slice(2, 4));
+    over(p, () => p.fill(`M0 ${G - 104} H${LOOP} V${G} H0 Z`, 'rgba(176,216,206,.2)')); // the lanterns stand a little behind the fighters
   },
-  front(p) { // dark leaves close to the eye
-    for (const [mid, s, turn] of [[60, 1, 0], [250, 0.8, 0.2], [395, 1.1, -0.1], [590, 0.85, 0.1], [745, 1.05, -0.2], [900, 0.8, 0.1]]) around(mid, 60, (x) => p.at(x, HEIGHT + 5, turn, () => {
-      for (const [a, long, color] of [[-1.05, 34, '#123a34'], [1.05, 36, '#123a34'], [-0.55, 38, '#17503f'], [0.6, 36, '#17503f'], [0, 34, '#1f6048']]) p.at(0, 0, a, () => { p.fill(`M-4 0 C-9 ${-long * 0.4} -5 ${-long * 0.8} 0 ${-long} C5 ${-long * 0.8} 9 ${-long * 0.4} 4 0 Z`, color); p.line(`M0 0 V${-long * 0.8}`, '#0e2e2c', 0.9); });
-    }, s));
+  front(p) { // ferns and leaves close to the eye. They end below the feet of everybody
+    const DARK = ['#143a34', '#1a4a3c', '#235c45'];
+    [[60, 31], [250, 25], [395, 33], [590, 27], [745, 32], [900, 25]].forEach(([mid, r], i) => around(mid, 60, (x) => {
+      if (i % 3 !== 1) fern(p, x, HEIGHT + 3, r, DARK, i + 11, '#0f2e2c');
+      else for (const [a, long, c] of [[-1.05, 0.95, 0], [1.05, 1, 0], [-0.52, 1.1, 1], [0.6, 1.05, 1], [0.04, 1.12, 2]]) p.at(x, HEIGHT + 5, a, () => { // broad leaves
+        const l = r * long;
+        p.fill(`M-3 0 C${n(-l * 0.32)} ${n(-l * 0.4)} ${n(-l * 0.18)} ${n(-l * 0.8)} 0 ${n(-l)} C${n(l * 0.18)} ${n(-l * 0.8)} ${n(l * 0.32)} ${n(-l * 0.4)} 3 0 Z`, DARK[c]);
+        p.line(`M0 0 V${n(-l * 0.88)} M0 ${n(-l * 0.3)} l${n(-l * 0.15)} ${n(-l * 0.16)} M0 ${n(-l * 0.3)} l${n(l * 0.15)} ${n(-l * 0.16)} M0 ${n(-l * 0.55)} l${n(-l * 0.12)} ${n(-l * 0.13)} M0 ${n(-l * 0.55)} l${n(l * 0.12)} ${n(-l * 0.13)}`, '#0f2e2c', 0.7);
+      });
+    }));
   },
 };
+function n(v) { return Math.round(v * 10) / 10; }
+
 const { lay, forget } = scenery({
   sky: [LAYERS.sky, 0, 0.02, 0.6], far: [LAYERS.far, 90, 0.1, 0.6], woods: [LAYERS.woods, 130, 0.25], trees: [LAYERS.trees, 0, 0.6], road: [LAYERS.road, 140, 1], front: [LAYERS.front, 245, 1.3],
 });
 export const forgetForest = forget;
 
-export function drawForest(ctx, width, height, ground, camera) {
+const wrap = (v, by) => ((v % by) + by) % by;
+
+export function drawForest(ctx, width, height, ground, camera, time = 0, calm = false) {
   for (const name of ['sky', 'far', 'woods', 'trees', 'road']) lay(ctx, name, width, camera);
+  life(ctx, width, camera, calm ? 0 : time, calm);
 }
 
-// In front of the fight: big leaves at the lower edge, and small leaves that sail down.
-export function drawForestFront(ctx, width, height, camera, time, calm = false) {
-  lay(ctx, 'front', width, camera);
+// What moves: the flames, dots of light and falling leaves. All behind the fighters, so nothing ever covers a face or a number.
+function life(ctx, width, camera, time, calm) {
+  const dots = ctx.getTransform().a || 1;
+  const by = Math.round(wrap(camera, LOOP) * dots) / dots; // the same whole dots as the road, so the flame stays in its lantern
+  LAMPS.forEach((mid, i) => {
+    for (let x = mid + FLAME[0] - by; x < width + 8; x += LOOP) if (x > -8) {
+      const high = 6.4 + Math.sin(time * 7 + i * 2) * 0.7 + Math.sin(time * 11.3 + i) * 0.5;
+      const lean = Math.sin(time * 5 + i * 3) * 0.8;
+      const y = G + 2 + FLAME[1] + 4.5;
+      for (const [s, color] of [[1, '#fff3b4'], [0.55, '#fffdf0']]) {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.moveTo(x + lean * s, y - high * s); ctx.quadraticCurveTo(x + 3.6 * s, y - 2 * s, x, y); ctx.quadraticCurveTo(x - 3.6 * s, y - 2 * s, x + lean * s, y - high * s); ctx.fill();
+      }
+    }
+  });
   if (calm) return; // for people who asked for less motion
+  ctx.save();
+  ctx.fillStyle = '#fffbd2';
+  for (let i = 0; i < 8; i++) { // dust in the light
+    const x = wrap(i * 131 - camera * 0.6 + Math.sin(time * 0.4 + i) * 14, width + 20) - 10;
+    const y = 60 + (i * 47) % 130 + Math.sin(time * 0.55 + i * 1.7) * 12;
+    ctx.globalAlpha = 0.3 + Math.sin(time * 1.1 + i * 2.3) * 0.25;
+    ctx.beginPath(); ctx.arc(x, y, 0.9 + (i % 3) * 0.35, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
   for (let i = 0; i < 7; i++) {
     const fall = (time * (0.05 + (i % 3) * 0.012) + i * 0.37) % 1;
-    const wide = width + 60;
-    const x = ((((i * 173 - camera * 0.9 + Math.sin(time * 0.9 + i * 2) * 16 - fall * 70) % wide) + wide) % wide) - 30;
     ctx.save();
-    ctx.translate(x, 20 + fall * 215);
+    ctx.translate(wrap(i * 173 - camera * 0.9 + Math.sin(time * 0.9 + i * 2) * 16 - fall * 70, width + 60) - 30, 20 + fall * 215);
     ctx.rotate(Math.sin(time * 1.3 + i) * 1.1);
-    ctx.globalAlpha = Math.min(1, fall * 8, (1 - fall) * 8) * 0.85;
-    ctx.fillStyle = ['#cbe573', '#ffd45e', '#a3d47f'][i % 3];
+    ctx.globalAlpha = Math.min(1, fall * 8, (1 - fall) * 8) * 0.8;
+    ctx.fillStyle = ['#c0df78', '#efcf74', '#a3cf86'][i % 3];
     ctx.beginPath(); ctx.moveTo(-5, 0); ctx.quadraticCurveTo(-1, -4, 5, 0); ctx.quadraticCurveTo(-1, 4, -5, 0); ctx.fill();
     ctx.restore();
   }
+}
+
+// In front of the fight: only ferns at the lower edge.
+export function drawForestFront(ctx, width, height, camera) {
+  lay(ctx, 'front', width, camera);
 }
