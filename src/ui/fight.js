@@ -33,6 +33,11 @@ const HEIGHT = 300; // world units from top to bottom
 const GROUND = 246;
 const MIN_WIDTH = 460; // narrow phones still see this much
 const MAX_WIDTH = 760;
+// Where things are on the page, for what lies over the picture: pixels for one unit, how much of the road is seen, and the height of the ground.
+export function fightPlace(cssWidth) {
+  const width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, cssWidth));
+  return { scale: cssWidth / width, width, ground: GROUND };
+}
 const MOST_DOTS = 2400; // across the picture. On a very large, very sharp screen more would only cost speed
 const SWING_TIME = { usual: 0.32, rogue: 0.24, monk: 0.28, berserker: 0.5 }; // short enough to end before the next attack, also with the best gloves and lines
 export const swingTime = (id) => SWING_TIME[id] ?? SWING_TIME.usual;
@@ -112,8 +117,8 @@ export function createFightView(canvas) {
   function resize() {
     const cssWidth = canvas.parentElement.clientWidth;
     if (!cssWidth) return;
-    width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, cssWidth));
-    const scale = cssWidth / width;
+    const { scale, ...place } = fightPlace(cssWidth);
+    width = place.width;
     const dots = Math.min(3, window.devicePixelRatio || 1, Math.max(1, MOST_DOTS / cssWidth)); // sharp on high-DPI screens
     canvas.style.height = `${HEIGHT * scale}px`;
     const w = Math.round(cssWidth * dots);
