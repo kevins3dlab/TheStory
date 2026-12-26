@@ -337,7 +337,7 @@ test('Skyfall Slam: lands after 0.8 s, dazes, 3 cracks each, and lets the stored
   assert.deepEqual([of(seen, 'shockwave').length, hero.store], [1, null]);
 });
 
-test('Thousand Shadows: ten cuts, more on whoever is marked or cracked, a critical one opens a wound, and no shadow repeats them', () => {
+test('Thousand Shadows: ten cuts, more on whoever is marked or cracked, each opens a wound, and no shadow repeats them', () => {
   const plain = facing('rogue', { monsters: 2, boss: false });
   const [first, second] = plain.game.monsters;
   second.markedFor = 1e9;
@@ -345,7 +345,7 @@ test('Thousand Shadows: ten cuts, more on whoever is marked or cracked, a critic
   const cuts = (m) => hits.filter((e) => e.monster === m.id && !e.last).length;
   assert.deepEqual([cuts(first) + cuts(second), cuts(second) > cuts(first)], [10, true]);
   assert.equal(hits.filter((e) => e.last).length, 2, 'both light up');
-  assert.deepEqual([first.wounds.length, plain.hero.echoes.length], [0, 0]);
+  assert.deepEqual([first.wounds.length, second.wounds.length, plain.hero.echoes.length], [Math.min(5, cuts(first)), Math.min(5, cuts(second)), 0], 'the wounds of the cuts add up');
   const lucky = facing('rogue', { crit: 0 });
   use(lucky);
   assert.equal(lucky.boss.wounds.length, 5);

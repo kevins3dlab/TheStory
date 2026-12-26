@@ -50,12 +50,12 @@ const quiet = (hero) => Object.assign(hero, { attackIn: 1e9, strongIn: 1e9 });
 
 // ---------- learning ----------
 
-test('every class has one passive, the rogue and the berserker two. Blood Thirst, Slow Venom, Hunting Together, Off Balance and Rhythm are there from the start, the others come at level 10, Shadow Twin and Red Harvest at 14', () => {
+test('every class has two passives, only the mage still has one. The first is there from the start for whoever joins late, or comes at level 10, and the second at level 14', () => {
   assert.deepEqual(passivesOf('rogue'), ['openWounds', 'shadowTwin']);
   for (const cls of Object.keys(CLASSES)) for (const id of passivesOf(cls)) {
-    assert.equal(passivesOf(cls).length, ['rogue', 'berserker'].includes(cls) ? 2 : 1);
+    assert.equal(passivesOf(cls).length, cls === 'mage' ? 1 : 2);
     const { level } = PASSIVES[id];
-    assert.equal(level, ['shadowTwin', 'redHarvest'].includes(id) ? 14 : ['berserker', 'witch', 'hunter', 'monk', 'chanter'].includes(cls) ? 1 : 10);
+    assert.equal(level, ['shadowTwin', 'redHarvest', 'bodyguard', 'steadyEye', 'flowingHands', 'badLuck', 'easyPrey', 'lastNote'].includes(id) ? 14 : ['berserker', 'witch', 'hunter', 'monk', 'chanter'].includes(cls) ? 1 : 10);
     assert.deepEqual([hasPassive({ cls, level: level - 1 }, id), hasPassive({ cls, level }, id)], [false, true]);
   }
   assert.equal(hasPassive({ cls: 'mage', level: 60 }, 'shieldWall'), false);
@@ -268,17 +268,17 @@ test('it also flies on from a monster that falls, but not too far, not backwards
 });
 
 test('a pierced hit does not daze, rain does not fly on, and orbs of the mage do not either', () => {
-  const cast = (cls, id) => {
+  const cast = (cls, id, still = 0) => {
     const { game, hero, monsters } = alone(cls, { equipped: id ? [id] : [], at: [100, 230] });
-    for (const m of monsters) m.stunFor = 0;
+    for (const m of monsters) m.stunFor = still;
     hero.attackIn = id ? 1e9 : 0;
     if (!id) { step(game, DT); hero.attackIn = 1e9; }
     let dazed = false;
     const events = run(game, 1.2, () => { dazed ||= monsters[1].stunFor > 0; });
-    return { hits: of(events, 'damage').map((e) => e.monster), dazed };
+    return { hits: [...new Set(of(events, 'damage').map((e) => e.monster))], dazed };
   };
   assert.deepEqual(cast('archer', 'pinningShot'), { hits: [500, 501], dazed: false });
-  assert.deepEqual(cast('archer', 'arrowRain'), { hits: [500], dazed: false });
+  assert.deepEqual(cast('archer', 'arrowRain', 9).hits, [500], 'it goes on falling, so nobody may walk into it');
   assert.deepEqual(cast('mage', null), { hits: [500], dazed: false });
 });
 

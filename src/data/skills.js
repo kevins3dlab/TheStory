@@ -34,7 +34,8 @@
 // wave:   lets that out as a shock wave, this far around the caster. By itself it waits until the guard is over
 // seeks:  goes for marked monsters first
 // pull:   how far it pulls normal monsters towards the caster. A boss stands firm
-// turns:  goes on spinning, one more turn every seconds with this power each. most: how many with all HP missing, evenly less with more HP
+// turns:  goes on spinning, one more turn every seconds with this power each. most: how many with all HP missing, evenly less with more HP.
+//         always: all of them, however much HP is missing
 // ambush: the next hit of the caster is critical and opens this many wounds, see Open Wounds in passives.js
 // solid:  seconds the shadow of the caster is solid, see Shadow Twin in passives.js
 // poison: how many poisons each hit adds. Every other hit of the witch adds one, see Slow Venom in passives.js
@@ -65,6 +66,12 @@
 // Of the monk:
 // rings:  how many rings each hit adds, see Off Balance in passives.js. topples: those with at least this many topple at once
 // both:   heals the caster and the most hurt friend
+// crowd:  heals this much more for each monster within reach, at most for so many. boss: as many as a boss counts for
+// rains:  goes on for time seconds after it lands, with this power every so many seconds, and walks to a marked monster within reach at this pace
+// backs:  the part of the damage on the way back of what flies out and returns
+// critsAdd: every critical hit adds one more, up to so many
+// spree:  if it beats its monster it is ready again at once, up to so many times in a row
+// deepens: the wounds of a bleeding monster bleed this much more, once for each wound
 // Three more kinds: flight - flies through everybody up to far away, never past a boss, hits each once and is back at once. dodges: seconds nothing hits the caster
 //         echo    - one hit on the closest monster, and the same for everybody up to reach behind it. ring: more damage for each ring. boss: as many rings a boss counts for
 //         counter - for time seconds every hit on the caster does nothing and is answered with power and rings
@@ -81,7 +88,7 @@ export const SKILLS = {
   standFirm: { cls: 'fighter', name: 'Stand Firm', level: 6, cd: 12, kind: 'guard', amount: 0.5, time: 4, stores: 0.25, keeps: 8, back: 2, about: 'Take half damage for 4s and store the rest for 8s, up to 25% of max HP. Wide Sweep or Ground Shaker lets it out, doubled.' },
   wideSweep: { cls: 'fighter', name: 'Wide Sweep', level: 12, cd: 7, kind: 'area', power: 1.8, radius: 90, wave: 150, about: 'Hits everything nearby. Lets out what Stand Firm has stored as a shock wave.' },
   shieldThrow: { cls: 'fighter', name: 'Shield Throw', level: 16, cd: 10, kind: 'strike', power: 1, cracks: 1, far: 200, flies: 'shield', speed: 480, bounces: { count: 2, reach: 140, cracks: 2, wait: 0.25 }, about: 'The shield hits 3 monsters close together, 1 crack each. A single one is hit 3 times and gets 2 cracks.' },
-  secondWind: { cls: 'fighter', name: 'Second Wind', level: 20, cd: 16, kind: 'heal', self: true, amount: 0.35, below: 0.5, about: 'Heals the fighter when badly hurt.' },
+  secondWind: { cls: 'fighter', name: 'Second Wind', level: 20, cd: 16, kind: 'heal', self: true, amount: 0.35, below: 0.5, crowd: { each: 0.05, most: 4, boss: 3, reach: 130 }, about: 'Heals the fighter by 35% of max HP when badly hurt, and 5% more for each monster close by, up to 4. A boss counts as 3.' },
   lanternBanner: { cls: 'fighter', name: 'Lantern Banner', level: 26, cd: 16, kind: 'field', radius: 200, time: 8, before: 40, shelters: 0.25, ram: { power: 2.2, radius: 120 }, stagger: 0.1, group: 3, worth: 25, about: 'Rams a banner into the ground and hurts everything around it. For 8s friends near it take 25% less damage.' },
   groundShaker: { cls: 'fighter', name: 'Ground Shaker', level: 30, cd: 14, kind: 'area', power: 3.5, radius: 140, stun: 0.8, wave: 150, about: 'Shakes and dazes a whole group. Lets out what Stand Firm has stored as a shock wave.' },
 
@@ -95,19 +102,19 @@ export const SKILLS = {
 
   longShot: { cls: 'archer', name: 'Long Shot', level: 1, cd: 7, kind: 'strike', power: 2.6, shatters: true, about: 'One careful, strong arrow. Bursts ice: 100% of the hit again for everything close by.' },
   pinningShot: { cls: 'archer', name: 'Pinning Shot', level: 8, cd: 10, kind: 'strike', power: 1.4, stun: 1.5, mark: true, about: 'Dazes for 1.5s and marks the monster: it takes 20% more damage from everybody for 8s. When it falls, the mark jumps on.' },
-  arrowRain: { cls: 'archer', name: 'Arrow Rain', level: 14, cd: 9, kind: 'area', power: 1.5, radius: 100, speed: 420, about: 'Arrows fall on a group.' },
+  arrowRain: { cls: 'archer', name: 'Arrow Rain', level: 14, cd: 9, kind: 'area', power: 1.5, radius: 100, speed: 420, rains: { time: 3, every: 0.6, power: 0.3, pace: 140, reach: 260 }, about: 'Arrows fall on a group and keep falling for 3s, 0.3x every 0.6s. The rain follows the marked monster.' },
   netArrow: { cls: 'archer', name: 'Net Arrow', level: 16, cd: 13, kind: 'area', power: 1.5, radius: 85, speed: 460, holds: 2.5, stagger: 0.25, group: 2, about: 'A net holds a small group in place for 2.5s. They still hit whoever is close. A boss is 25% slower instead.' },
   fireflyVolley: { cls: 'archer', name: 'Firefly Volley', level: 22, cd: 11, kind: 'strike', power: 0.8, hits: 5, seeks: true, about: 'Five glowing arrows. They fly to a marked monster first, see Pinning Shot.' },
   whistlingArrow: { cls: 'archer', name: 'Whistling Arrow', level: 26, cd: 14, kind: 'strike', power: 0.6, speed: 460, sticks: { time: 3, share: 0.25, most: 8, power: 1.4, radius: 90 }, worth: 10, about: 'Sticks in the strongest monster and collects 25% of all damage to it, up to 8x attack. After 3s it blows up with all of it.' },
-  moonArrow: { cls: 'archer', name: 'Moon Arrow', level: 32, cd: 16, kind: 'strike', power: 6, speed: 460, about: 'An arrow of moonlight.' },
+  moonArrow: { cls: 'archer', name: 'Moon Arrow', level: 32, cd: 16, kind: 'fans', power: 6, stagger: 0.1, far: 300, out: 0.4, back: 0.95, backs: 0.5, about: 'An arrow of moonlight flies through everybody ahead for 6x damage and comes back for half of it.' },
 
   weakSpot: { cls: 'rogue', name: 'Weak Spot', level: 1, cd: 8, kind: 'strike', power: 1.6, crit: true, cracks: 1, shatters: true, about: 'Always critical. Makes 1 crack: 5% armor gone for 10s, up to 5 cracks. Bursts ice for 100% of the hit.' },
   smokeCloak: { cls: 'rogue', name: 'Smoke Cloak', level: 6, cd: 12, kind: 'guard', amount: 0.6, time: 3, ambush: 2, solid: 4, about: 'Take 60% less damage for 3s. The next hit is critical. With Open Wounds it opens 2 wounds, and Shadow Twin gets solid for 4s.' },
-  bladeSpin: { cls: 'rogue', name: 'Blade Spin', level: 12, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits everything nearby.' },
+  bladeSpin: { cls: 'rogue', name: 'Blade Spin', level: 12, cd: 8, kind: 'area', power: 1.4, radius: 80, turns: { most: 7, always: true, power: 0.8, every: 0.42 }, about: 'Hits everything nearby for 1.4x and keeps spinning for 3s: 7 more turns with 0.8x each. Each turn can be critical.' },
   fanOfKnives: { cls: 'rogue', name: 'Fan of Knives', level: 16, cd: 9, kind: 'area', power: 1.4, radius: 100, wounds: 1, about: 'Knives fly at a whole group. With Open Wounds each hit opens a wound, also without being critical.' },
-  flurry: { cls: 'rogue', name: 'Flurry', level: 20, cd: 12, kind: 'strike', power: 0.8, hits: 5, about: 'Five cuts in a row, each can be critical.' },
+  flurry: { cls: 'rogue', name: 'Flurry', level: 20, cd: 12, kind: 'strike', power: 0.8, hits: 5, critsAdd: 5, about: 'Five cuts in a row, 0.8x each. Every critical one adds a cut, up to 5 more.' },
   tradePlaces: { cls: 'rogue', name: 'Trade Places', level: 26, cd: 12, kind: 'area', power: 2, radius: 90, trades: 35, twin: 1, about: 'She and her shadow swap places. Both cut everything between them, the shadow as hard as she does.' },
-  lightsOut: { cls: 'rogue', name: 'Lights Out', level: 30, cd: 16, kind: 'strike', power: 3.5, crit: true, about: 'One huge hit, always critical.' },
+  lightsOut: { cls: 'rogue', name: 'Lights Out', level: 30, cd: 16, kind: 'strike', power: 3.5, crit: true, spree: 3, about: 'One huge hit, always critical. If it beats the monster, it is ready again at once, up to 3 times in a row.' },
 
   wildSwing: { cls: 'berserker', name: 'Wild Swing', level: 1, cd: 8, kind: 'area', power: 1.4, radius: 80, cuts: 0.8, about: 'Hits a small group and makes everybody in it bleed.' },
   bloodFeast: { cls: 'berserker', name: 'Blood Feast', level: 8, cd: 14, kind: 'strike', power: 1.8, feast: 0.25, below: 0.4, about: 'A heavy hit that gives back 25% of max HP. By itself only when badly hurt.' },
@@ -119,7 +126,7 @@ export const SKILLS = {
 
   frostTrap: { cls: 'hunter', name: 'Frost Trap', level: 1, cd: 14, kind: 'trap', power: 0.8, radius: 90, time: 10, before: 40, step: 22, freeze: true, about: 'Waits on the ground for up to 10s. The first monster on it freezes for 3s, with everything close by. A boss is chilled.' },
   powderFlask: { cls: 'hunter', name: 'Powder Flask', level: 6, cd: 8, kind: 'area', power: 1.5, radius: 85, speed: 420, shatters: true, about: 'A small bomb hits a group. Bursts ice: 100% of the hit again for everything close by.' },
-  getThemBurr: { cls: 'hunter', name: 'Get Them, Burr!', level: 12, cd: 12, kind: 'pet', power: 2.2, reach: 230, lures: 4, about: 'Burr jumps on the strongest monster and bites hard. Monsters nearby go for Burr for 4s. Calls Burr back if away.' },
+  getThemBurr: { cls: 'hunter', name: 'Get Them, Burr!', level: 12, cd: 12, kind: 'pet', power: 2.2, reach: 230, lures: 4, deepens: 0.5, about: 'Burr bites the strongest monster, and its wounds bleed 50% more. Monsters go for Burr for 4s. Calls him back if away.' },
   netSnare: { cls: 'hunter', name: 'Net Snare', level: 16, cd: 10, kind: 'area', power: 1.4, radius: 120, speed: 460, gathers: 150, stagger: 0.25, group: 2, about: 'Pulls a group together, onto the Frost Trap if one lies there. A boss does not move. By itself it waits for 2 monsters.' },
   barbedBolts: { cls: 'hunter', name: 'Barbed Bolts', level: 20, cd: 11, kind: 'strike', power: 1.1, hits: 3, onIce: 0.3, about: 'Three heavy bolts. They do 30% more damage to a frozen or chilled monster.' },
   goodBadger: { cls: 'hunter', name: 'Good Badger', level: 26, cd: 13, kind: 'pet', power: 1.8, reach: 230, pins: { time: 3, every: 0.7 }, stagger: 0.25, worth: 8, about: 'Burr holds the strongest monster down for 3s and bites. It cannot walk or hit. A boss is 30% slower. Calls Burr back if away.' },

@@ -12,7 +12,7 @@
 // radius: such a blow hits everything this close. Without it a blow hits one monster, and all blows are shared between those who are there,
 //         so a single monster or boss gets every one of them.
 // last:   one more blow at the end, at this second. each: its power counts once for each blow that monster has had.
-// stun, cracks, shatters, freeze, chill, onIce, poison, crit, rings: as in skills.js.
+// stun, cracks, shatters, freeze, chill, onIce, poison, crit, rings, wounds: as in skills.js.
 // letsOut: also lets out what Stand Firm has stored, this far around. more: a marked or cracked monster is chosen this many times as often.
 // light:  heals this part of max HP every second, for the whole squad, for time seconds after the last blow.
 // marks:  marks everything in reach at the start. calls: helpers that come at the end.
@@ -44,7 +44,7 @@ export const CHARGE = {
 
 export const ULTIMATES = {
   skyfallSlam: { cls: 'fighter', name: 'Skyfall Slam', level: 15, time: 1.3, first: 0.8, every: 1, count: 1, power: 23, radius: 200, stagger: 0.25, stun: 2, cracks: 3, letsOut: 200, about: 'Leaps into the sky and lands on a sword of light: 23x damage, a 2s daze and 3 cracks for everything close by. Lets out what Stand Firm has stored.' },
-  thousandShadows: { cls: 'rogue', name: 'Thousand Shadows', level: 15, time: 2.2, first: 0.15, every: 0.16, count: 10, power: 2.2, stagger: 0.02, more: 2, last: { at: 1.9, each: true, power: 1.2, stagger: 0.05 }, about: 'Ten cuts for 2.2x each, from monster to monster, or all ten on a single one. At the end every cut lights up again for 1.2x.' },
+  thousandShadows: { cls: 'rogue', name: 'Thousand Shadows', level: 15, time: 2.2, first: 0.15, every: 0.16, count: 10, power: 2.6, wounds: 1, stagger: 0.02, more: 2, last: { at: 1.9, each: true, power: 1.4, stagger: 0.05 }, about: 'Ten cuts for 2.6x each, and every one opens a bleeding wound. All ten on a monster that is alone. At the end every cut lights up again for 1.4x.' },
   greatLantern: { cls: 'mage', name: 'The Great Lantern', level: 15, time: 1.6, first: 1.1, every: 1, count: 1, power: 21, radius: 170, stagger: 0.25, shatters: true, light: { part: 0.05, time: 5 }, about: 'A huge lantern falls on a group for 21x damage and bursts ice. Its light then heals the whole squad: 5% of max HP a second for 5s.' },
   moonfall: { cls: 'archer', name: 'Moonfall', level: 15, time: 3.1, first: 0.3, every: 0.2, count: 14, power: 1.9, stagger: 0.018, marks: true, about: 'Marks everything, then 14 arrows of light fall for 1.9x each, on marked monsters first. A single one gets all of them.' },
   bloodMoon: { cls: 'berserker', name: 'Blood Moon', level: 15, time: 8.3, first: 0, every: 1, count: 0, last: { at: 8, power: 15, radius: 130, stagger: 0.25 }, fury: { faster: 0.6, rage: 0.6 }, about: '8s of rage: 60% faster attacks, up to 60% more damage the more HP is missing, and no falling. Ends with one blow for 15x.' },

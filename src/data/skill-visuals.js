@@ -24,12 +24,12 @@ export const SKILL_VISUALS = {
   // Archer: one look for each kind of arrow
   twinArrows: { shape: 'twin', color: '130,235,120', accent: '235,255,225', life: 0.35, about: 'Two green streaks, one above the other.' },
   longShot: { shape: 'lance', color: '255,244,214', accent: '255,255,255', life: 0.45, about: 'One very long white line that goes right through.' },
-  arrowRain: { shape: 'rain', color: '80,225,185', accent: '220,255,245', life: 0.8, about: 'Teal arrows go up, then fall on the whole group.' },
+  arrowRain: { shape: 'rain', color: '80,225,185', accent: '220,255,245', life: 0.8, about: 'Teal arrows go up, fall on the whole group and keep falling.' },
   pinningShot: { shape: 'pin', color: '240,95,85', accent: '225,190,140', life: 1.3, about: 'A red arrow ties the monster down with ropes.' },
   netArrow: { shape: 'netArrow', color: '210,172,98', accent: '246,223,164', life: 0.8, about: 'An arrow opens into a net that falls over the group.' },
   fireflyVolley: { shape: 'fireflies', color: '205,255,70', accent: '250,255,215', life: 0.45, about: 'Five lime lights dance through the air.' },
   whistlingArrow: { shape: 'whistlingArrow', color: '242,112,72', accent: '255,226,190', life: 0.6, about: 'A whistling arrow sticks in a monster, fills up with light and blows up.' },
-  moonArrow: { shape: 'moon', color: '165,190,255', accent: '245,248,255', life: 0.9, shake: 0.6, about: 'A flying crescent moon.' },
+  moonArrow: { shape: 'moon', color: '165,190,255', accent: '245,248,255', life: 0.9, shake: 0.6, about: 'A crescent moon flies through everybody and comes back.' },
 
   // Rogue: rose steel, smoke and the dark
   quickCuts: { shape: 'cuts', color: '255,120,165', accent: '255,240,245', life: 0.4, about: 'Two thin rose cuts, one down and one up.' },

@@ -133,6 +133,7 @@ test('the banner is rammed in with one hit, stands for its time, and friends nea
   assert.equal(of(events, 'skill')[0].toX, field.x);
   assert.equal(hits(events, 'lanternBanner')[0].amount, Math.round(heroStats(hero).atk * ram.power * (1 - first.boss * MONSTERS.oldStump.armor)));
   const [friend] = rest;
+  hero.hp = maxHp(hero) * 0.2; // too hurt himself to step in, see Bodyguard
   const takes = (guard) => {
     Object.assign(friend, { x: field.x - 30, hp: maxHp(friend), guard, guardFor: guard ? 9 : 0, guardBy: null });
     Object.assign(first, { x: friend.x + 10, stunFor: 0, attackIn: 0, atk: 40 });

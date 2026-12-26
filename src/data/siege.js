@@ -56,7 +56,7 @@ export const SIEGE_SKILLS = {
   lanternCircle: { kind: 'heal', all: true }, emberRain: { kind: 'field' }, fallingStar: { kind: 'area' },
 
   longShot: { kind: 'strike' }, pinningShot: { kind: 'strike' }, arrowRain: { kind: 'area' }, netArrow: { kind: 'area' },
-  fireflyVolley: { kind: 'strike' }, whistlingArrow: { kind: 'strike', later: true, why: 'It has to collect the damage of everybody.' }, moonArrow: { kind: 'strike' },
+  fireflyVolley: { kind: 'strike' }, whistlingArrow: { kind: 'strike', later: true, why: 'It has to collect the damage of everybody.' }, moonArrow: { kind: 'line', hits: 2, far: 230 },
 
   weakSpot: { kind: 'strike' }, smokeCloak: { kind: 'guard' }, bladeSpin: { kind: 'area' }, fanOfKnives: { kind: 'area' }, flurry: { kind: 'strike' },
   tradePlaces: { kind: 'line', hits: 2 }, lightsOut: { kind: 'strike' },

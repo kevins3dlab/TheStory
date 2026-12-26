@@ -319,7 +319,8 @@ test('a trap lies between the squad and the closest monster. The first one on it
   const events = run(game, 3);
   assert.deepEqual(of(events, 'snap'), [{ type: 'snap', x: trap.x, radius: trap.radius }]);
   assert.deepEqual([monsters.map((m) => m.freezeRest > 0), game.traps], [[true, true, false], []]);
-  assert.deepEqual(of(events, 'damage').map((e) => [e.monster, e.amount]), [500, 501].map((id) => [id, Math.round(heroStats(hero).atk * SKILLS.frostTrap.power)]));
+  // The third one is the bite of Easy Prey.
+  assert.deepEqual(of(events, 'damage').slice(0, 2).map((e) => [e.monster, e.amount]), [500, 501].map((id) => [id, Math.round(heroStats(hero).atk * SKILLS.frostTrap.power)]));
 });
 
 test('under a boss that already stands there it snaps at once, and only chills it', () => {
@@ -438,7 +439,7 @@ test('whoever has thawed cannot be frozen or chilled again for a short time, cou
 test('Winter Ground freezes a group, and chills a boss for its own, shorter time', () => {
   const { game, hero, monsters: [boss, moss, far] } = alone({ equipped: ['winterGround'], kinds: ['oldStump', 'mossling', 'mossling'], at: [100, 160, 320] });
   const events = cast(game, hero, 0.5);
-  assert.deepEqual(of(events, 'damage').map((e) => e.monster), [500, 501]);
+  assert.deepEqual(of(events, 'damage').map((e) => e.monster), [500, 501, 500], 'and Burr bites the boss, see Easy Prey');
   assert.ok(boss.chilledFor > 2 && boss.chilledFor <= SKILLS.winterGround.chill && moss.frozenFor > 2 && far.frozenFor === 0);
 });
 

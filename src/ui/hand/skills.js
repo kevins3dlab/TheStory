@@ -329,7 +329,15 @@ export const STARTER_SHAPES = {
       for (let i = 0; i < 5; i++) { const a = i * 1.26 + n; twinkle(ctx, Math.cos(a) * out(t) * 30, y + Math.sin(a) * out(t) * 24 - t * 10, 7 * (1 - t) + 1, LIME[0], i % 2 ? LIME[4] : LIME[3]); }
     },
   },
-  moon: {
+  moon: { // the crescent flies out through everybody and comes back
+    cast({ ctx, t, far }) {
+      const long = Math.max(150, far) + 40, at = (v) => { const k = Math.sin(clamp(v) * Math.PI) ** 0.75; return [20 + k * long, v < 0.5 ? -44 + k * 8 : -14 - k * 22]; };
+      const back = t > 0.5;
+      for (let i = 5; i > 0; i--) { const v = t - i * 0.028; if (v > 0) { const [x, y] = at(v); moon(ctx, x, y, 24 - i * 3.2, t * 22 - i, [MOON[1], MOON[1], MOON[1], MOON[2], MOON[3]]); } }
+      const [x, y] = at(t);
+      glow(ctx, x, y, 62, 0.8, '165,190,255'); moon(ctx, x, y, back ? 25 : 30, t * 22, MOON);
+      for (let i = 1; i < 5; i++) { const [a, b] = at(t - i * 0.05); twinkle(ctx, a, b + (i % 2 ? 13 : -13), 8 - i, MOON[1], '#ffffff'); }
+    },
     castUnder({ ctx, t }) { glow(ctx, -4, -56, 80, 0.6 * (1 - t), '165,190,255'); moon(ctx, -4, -56, 44 + out(held(t)) * 10, 2.6, MOON); },
     shot({ ctx, time, tail = 1 }) {
       const k = Math.floor(time * 14) % 2;

@@ -49,6 +49,15 @@ export function openWound(monster, damage, share = 1) {
   for (const wound of monster.wounds) wound.left = time;
 }
 
+// A bite on a bleeding monster: its wounds bleed this much more, each of them only once, and their time starts again. Gives back whether there were any.
+export function deepen(monster, by) {
+  for (const wound of monster.wounds) {
+    if (!wound.deeper) Object.assign(wound, { perSecond: wound.perSecond * (1 + by), deeper: true });
+    wound.left = PASSIVES.openWounds.time;
+  }
+  return monster.wounds.length > 0;
+}
+
 // How strong a wound has to be to do this part of a hit again over its whole time, for openWound.
 export const wholeWound = (part) => part / (PASSIVES.openWounds.perSecond * PASSIVES.openWounds.time);
 

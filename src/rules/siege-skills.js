@@ -245,7 +245,7 @@ function hit(siege, hero, skill, target, radius) {
     const [dx, dy] = [x - hero.x, y - hero.y];
     const long = Math.sqrt(dx * dx + dy * dy) || 1;
     const far = Math.max(long, places(skill.far ?? skill.reach ?? skill.radius));
-    for (let i = 0; i < (skill.hits ?? 1); i++) addBlow(siege, hero, 0.2 + i * BETWEEN, { ...blow, ...(skill.beats ? { beat: true } : {}), line: { x: hero.x + (dx / long) * far, y: hero.y + (dy / long) * far } });
+    for (let i = 0; i < (skill.hits ?? 1); i++) addBlow(siege, hero, 0.2 + i * BETWEEN, { ...blow, power: blow.power * (i ? skill.backs ?? 1 : 1), ...(skill.beats ? { beat: true } : {}), line: { x: hero.x + (dx / long) * far, y: hero.y + (dy / long) * far } });
     return;
   }
   const field = skill.kind === 'field';
@@ -254,9 +254,10 @@ function hit(siege, hero, skill, target, radius) {
   const count = field ? Math.round(skill.time / every) : skill.hits ?? 1;
   for (let i = 0; i < count; i++) addBlow(siege, hero, 0.2 + i * every, { ...blow, radius: around, ...(skill.spread ? { spread: places(skill.spread), n: i } : {}) });
   if (skill.turns) { // the more HP is missing, the more turns
-    const turns = Math.ceil(skill.turns.most * (1 - hero.hp / hero.maxHp));
+    const turns = skill.turns.always ? skill.turns.most : Math.ceil(skill.turns.most * (1 - hero.hp / hero.maxHp));
     for (let i = 1; i <= turns; i++) addBlow(siege, hero, 0.2 + i * skill.turns.every, { ...blow, radius: around, power: skill.turns.power });
   }
+  if (skill.rains) for (let i = 1; i <= Math.round(skill.rains.time / skill.rains.every); i++) addBlow(siege, hero, 0.2 + i * skill.rains.every, { ...blow, radius: around, power: skill.rains.power });
   addPoison(siege, hero, 0.2, skill.poison, { ...blow, radius: around });
 }
 

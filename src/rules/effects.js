@@ -23,8 +23,8 @@ export function armorOf(monster, past = false) {
   return Math.max(0, fullArmor(monster) + (shell ? SHELL.armor : 0) - monster.cracks * CRACKS.each * (shell ? SHELL.crackTimes : 1));
 }
 
-// A boss that lies open takes more, and one that is down too. The two do not add up.
-const helpless = (monster) => Math.max(monster.openFor > 0 ? SHELL.more : 0, isDown(monster) ? STAGGER.more : 0);
+// A boss that lies open takes more, and one that is down too, and a normal monster that has toppled. They do not add up.
+const helpless = (monster) => Math.max(monster.openFor > 0 ? SHELL.more : 0, isDown(monster) ? STAGGER.more : 0, isToppled(monster) ? TOPPLE.more : 0);
 
 // What is left of a hit. The armor also holds back a part of the extra damage of the mark, and of a boss that lies open or is down.
 // A boss that hides takes less, but not from poison and bleeding: those go past, as with the shell of a raid.

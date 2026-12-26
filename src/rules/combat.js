@@ -28,6 +28,14 @@
 //   game.fields has the bell too: { id, kind: 'bell', skill, target, x, radius, left, all }. x follows the monster target
 //   { type: 'bell', x, target, radius }: it rings. Its damage events have bell: true
 //   { type: 'echo', x, target, damage }: Second Voice repeats a critical hit. Its damage event has echo: true
+// And of the second passives and the better skills, see data/passives.js. hero.eye, hero.flow and hero.spree are in rules/moments.js:
+//   { type: 'bodyguard', hero, to, x, toX, monster }: the fighter catches a part of a hit on the hero to. Both get a damage event of their own
+//   { type: 'careful', hero, x, at, toX }: the careful shot has hit at at and goes on through everybody up to toX
+//   game.fields has the rain too: { kind: 'rain', skill, x, radius, left, all }. x follows the mark. Moon Arrow sends a fans event
+//   { type: 'morecuts', hero, skill, monster, x, more }: Flurry got so many more cuts. { type: 'spree', hero, skill, x, n }: Lights Out is ready again at once
+//   { type: 'badluck', monster, x, to }: this monster has missed and its poison flies to to. { type: 'deepen', monster, x }: its wounds bleed more now
+//   { type: 'prey', helper, monster, x }: Burr leaps on a stopped monster. A leap event follows
+//   { type: 'lastnote', hero, x, reach, choir }: the full Rhythm ends. choir: how many heroes sang. Its damage events have pair: 'lastnote'
 import { CHEST } from '../data/chest.js';
 import { TRICKS } from '../data/bosses.js';
 import { CLASSES } from '../data/classes.js';
@@ -50,7 +58,8 @@ import { helperActs, makeRoom, newHelper, refit } from './helpers.js';
 import { copyKingdom, takeBundle } from './kingdom.js';
 import { heroStats, monsterExp, rageOf } from './levels.js';
 import { dueEchoes, fadePairs, letOut, noPairs, storeUp } from './pairs.js';
-import { addShield, bleed, fadeShield, holdBack, lostTenth, openWound, passive, wholeWound } from './passives.js';
+import { flowOf, flowsOn, lookAt, noMoments, takesCare } from './moments.js';
+import { addShield, bleed, deepen, fadeShield, holdBack, lostTenth, openWound, passive, wholeWound } from './passives.js';
 import { addPoison, boil, jumping, poisonWorks } from './poison.js';
 import { copyRaids, helpersNow, hurryOf, isRaidOpen, newRaid, payRaid, raidLevel, runRewards, stopRinging, windUp } from './raid.js';
 import { fillByDamage, fillByHit, fillByRings, getsUp, goesDown, isDown, noStagger } from './stagger.js';
@@ -111,7 +120,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => lasting({ ...progress.heroes[cls], cls })),
     bench: Object.keys(progress.heroes).filter((cls) => !progress.lineup.includes(cls)).map((cls) => lasting({ ...progress.heroes[cls], cls })),
-    monsters: [], helpers: [], traps: [], fields: [], bursts: [], harvests: [], answers: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
+    monsters: [], helpers: [], traps: [], fields: [], bursts: [], harvests: [], answers: [], prey: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
     fans: [], voices: [], ...noChant(), // the Chanter: fans in the air, critical hits that will be heard again, and rules/chant.js
     ulting: null, light: null, // the ultimate that goes on and the light after one, see rules/ultimates.js
   };
@@ -149,7 +158,7 @@ const rested = () => ({
   wanted: [], // skills the player tapped, first tap first
   again: null, // a skill that goes off once more because of an Echo line: { id, in }
   combo: 0, flyFor: 0, counterFor: 0, counterAll: 0, // the monk: the next normal attack, and seconds of Flying Kick and Counter Stance
-  ...noPairs(),
+  ...noPairs(), ...noMoments(),
 });
 
 function resetPositions(game) {
@@ -162,6 +171,7 @@ function resetPositions(game) {
   game.harvests = []; // bleeding monsters that burst, see Red Harvest
   game.bursts = []; // shields of light that are gone and still have to burst
   game.answers = []; // of Counter Stance, which still have to land
+  game.prey = []; // monsters that somebody has just stopped, see Easy Prey
   Object.assign(game, { fans: [], voices: [], ...noChant() });
   game.waves = [];
   game.waveIn = 0;
@@ -320,6 +330,7 @@ function knockDown(game, monster) {
   if (monster.shell) shellBreaks(game, monster);
   const event = trickFalls(monster);
   if (event) showTrick(game, monster, event);
+  game.prey.push(id);
 }
 
 function shellBreaks(game, monster) {
@@ -439,6 +450,7 @@ export function step(game, dt) {
   shieldsBurst(game);
   harvestsLand(game);
   answersLand(game);
+  preyIsBitten(game);
   fansFly(game, dt);
   voicesSound(game, dt);
   for (const monster of game.monsters) bleeds(game, monster, dt);
@@ -585,6 +597,7 @@ function heroActs(game, hero, dt) {
   hero.standIn = Math.max(0, hero.standIn - dt);
   hero.flyFor = Math.max(0, hero.flyFor - dt);
   hero.counterFor = Math.max(0, hero.counterFor - dt);
+  hero.preyIn = Math.max(0, hero.preyIn - dt);
   hero.healed = lastSecond(hero.healed, dt);
   hero.walled = lastSecond(hero.walled, dt);
   const { shield } = hero;
@@ -609,7 +622,7 @@ function heroActs(game, hero, dt) {
     const id = hero.wanted.find(cast(true)) ?? byItself(game, hero).find(cast(false));
     if (id) {
       hero.wanted = hero.wanted.filter((s) => s !== id);
-      hero.cooldowns[id] = cooldownOf(hero, id);
+      hero.cooldowns[id] = goesOn(game, hero, id, target) ? 0 : cooldownOf(hero, id);
       if (echoes(game, hero, id)) hero.again = { id, in: SPECIALS.echo.after };
       hero.castIn = Math.max(0.6, hero.storm?.left ?? 0); // whoever spins does nothing else
       hero.attackIn = Math.max(hero.attackIn, AFTER_SKILL, hero.storm?.left ?? 0);
@@ -631,6 +644,16 @@ function heroActs(game, hero, dt) {
 
 // Seconds until a skill is ready again, with the lines on the gear.
 export const cooldownOf = (hero, id) => SKILLS[id].cd * (1 - heroStats(hero).sooner);
+
+// Lights Out: whether it is ready again at once, because it has just beaten its monster.
+function goesOn(game, hero, id, target) {
+  const { spree } = SKILLS[id];
+  if (!spree) return false;
+  const again = target?.hp <= 0 && hero.spree < spree;
+  hero.spree = again ? hero.spree + 1 : 0;
+  if (again) emit(game, { type: 'spree', hero: hero.cls, skill: id, x: hero.x, n: hero.spree });
+  return again;
+}
 
 // Echo: the second time is free, comes a moment later and never echoes again. Without the line no luck is used up.
 const echoes = (game, hero, id) => { const { echo } = heroStats(hero); return echo > 0 && SPECIALS.echo.kinds.includes(SKILLS[id].kind) && game.random() < echo; };
@@ -669,7 +692,13 @@ function breaks(game, hero) {
 
 // One blow, or several shortly after each other. cracks: only by the first one, on top of its own.
 function strike(game, hero, target, skill, id, cracks = 0) {
-  for (let i = 0; i < (skill.hits ?? 1); i++) launch(game, hero, target, cracks && !i ? { ...skill, cracks: (skill.cracks ?? 0) + cracks } : skill, i * 0.12, id);
+  const { hits = 1, critsAdd = 0 } = skill;
+  let all = hits;
+  for (let i = 0; i < all; i++) {
+    const { crit } = launch(game, hero, target, cracks && !i ? { ...skill, cracks: (skill.cracks ?? 0) + cracks } : skill, i * 0.12, id);
+    if (crit && all < hits + critsAdd) all++;
+  }
+  if (all > hits) emit(game, { type: 'morecuts', hero: hero.cls, skill: id, monster: target.id, x: target.x, more: all - hits });
 }
 
 // Returns true if the skill was used. The event says who was aimed at, so the screen can show it.
@@ -681,9 +710,10 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
   const used = (at) => {
     emit(game, { type: 'skill', hero: hero.cls, skill: id, x: hero.x, ...at });
     if (!echo) {
+      if (passive(hero, 'flowingHands')) flowsOn(hero, id);
       earns(game, hero.cls, 'skill');
       for (const field of game.fields) if (field.kind === 'bell') field.rings++; // it sounds in this step, see bellHangs
-      beats(game);
+      beats(game, hero.cls);
     }
   };
   const hurt = (h) => (tapped ? !!passive(hero, 'overflow') || h.hp <= maxHp(h) - 1 : h.hp / maxHp(h) < skill.below);
@@ -726,7 +756,7 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
   if (skill.sticks || skill.kind === 'bell') target = strongestOf(alive(game, hero.x, rangeOf(game, hero))) ?? target;
   if (skill.group && !tapped && !(skill.kind === 'flight' ? isRow(flightOf(game, hero, target, skill).reached, skill) : isCrowd(game, target.x, skill))) return false;
   if (skill.worth && !tapped && !isWorth(game, hero, skill.sticks || ['pet', 'bell', 'voice'].includes(skill.kind) ? null : target.x, skill)) return false;
-  if (['field', 'trap'].includes(skill.kind) && !tapped && game.fields.filter((f) => f.kind !== 'bell').length + game.traps.length >= GROUND.most) return false;
+  if (['field', 'trap'].includes(skill.kind) && !tapped && game.fields.filter((f) => !f.kind).length + game.traps.length >= GROUND.most) return false;
   if (skill.seeks) target = nearest(game.monsters.filter((m) => m.hp > 0 && m.markedFor > 0 && Math.abs(m.x - hero.x) <= rangeOf(game, hero)), hero.x) ?? target;
   if (skill.kind === 'trap') {
     const place = trapPlace(game, skill);
@@ -830,7 +860,7 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
     emit(game, { type: 'boil', monster: target.id, x: target.x, stacks, amount: Math.round(amount) });
     return true;
   }
-  const turns = skill.turns ? Math.round(skill.turns.most * Math.min(1, Math.max(0, 1 - hero.hp / maxHp(hero)))) : 0; // before the hit gives HP back
+  const turns = skill.turns?.always ? skill.turns.most : skill.turns ? Math.round(skill.turns.most * Math.min(1, Math.max(0, 1 - hero.hp / maxHp(hero)))) : 0; // before the hit gives HP back
   if (skill.trades) emit(game, { type: 'trade', hero: hero.cls, skill: id, x: hero.x, toX: farSide(game, hero, target, skill) });
   strike(game, hero, target, withChants(game, hero, skill), id);
   if (skill.wave) shockWave(game, hero, skill.wave);
@@ -907,9 +937,16 @@ function landingOf(game, hero, target, { radius }) {
 // How many times as much a heal or a shield is with the lines on the gear: of whoever gives it, and of whoever gets it.
 const mends = (to, by = to) => (1 + heroStats(to).healed) * (1 + heroStats(by).healing);
 
+// Second Wind: more for every monster close by.
+function crowdOf(game, hero, { crowd }) {
+  if (!crowd) return 0;
+  const near = alive(game, hero.x, crowd.reach).reduce((sum, m) => sum + (m.boss ? crowd.boss : 1), 0);
+  return Math.min(crowd.most, near) * crowd.each;
+}
+
 // With Overflow, a part of every heal and all that is above full HP becomes a shield of light.
 function healBySkill(game, healer, hero, skill, echo) {
-  const amount = maxHp(hero) * skill.amount * mends(hero, healer);
+  const amount = maxHp(hero) * (skill.amount + crowdOf(game, healer, skill)) * mends(hero, healer) * (skill.kind === 'heal' ? flowOf(healer) : 1);
   const above = Math.max(0, amount - (maxHp(hero) - hero.hp));
   if (canBeHealed(hero)) heal(game, hero, amount);
   if (!echo) earns(game, healer.cls, 'mend');
@@ -947,7 +984,10 @@ const venomOf = (hero, atk) => (passive(hero, 'slowVenom')?.perSecond ?? 0) * at
 // id: the skill or the strong hit, or null for a normal attack.
 function launch(game, hero, target, skill, wait = 0, id = null) {
   const atChest = game.chest.here === target;
-  const hit = hitOf(game, hero, skill, id, atChest ? 0 : hero.ambush); // a chest does not use the ambush up
+  const looks = !atChest && !skill.radius && !!passive(hero, 'steadyEye');
+  const careful = looks && !wait && takesCare(hero, target.id);
+  const hit = hitOf(game, hero, careful ? { ...skill, crit: true } : skill, id, atChest ? 0 : hero.ambush); // a chest does not use the ambush up
+  Object.assign(hit, { looks, careful });
   if (!atChest) hero.ambush = 0;
   hit.way = Math.sign(target.x - hero.x) || 1;
   const kind = skill.flies ?? CLASSES[hero.cls].shot;
@@ -956,11 +996,13 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
   if (!kind || skill.helper || skill.kind === 'pet') {
     const twin = atChest ? null : passive(hero, 'shadowTwin');
     if (twin) hero.echoes.push({ in: twin.after, targetId: target.id, x: target.x, damage: hit.damage, boss: hit.boss, radius: hit.radius, own: skill.twin ?? 0 });
-    return land(game, target.id, target.x, hit);
+    land(game, target.id, target.x, hit);
+    return hit;
   }
   game.shots.push({
     id: game.nextId++, owner: hero.cls, kind, speed: skill.speed ?? SHOT_SPEED, x: hero.x, fromX: hero.x, aimX: target.x, targetId: target.id, wait, hit,
   });
+  return hit;
 }
 
 // Everything that one blow does where it lands. Its luck is decided here.
@@ -974,7 +1016,8 @@ function hitOf(game, hero, skill, id, ambush = 0) {
   const fury = 1 + (furyOf(game, hero)?.rage ?? 0) * anger;
   const { more } = chantBonus(game);
   const learned = skill.ult || Object.hasOwn(SKILLS, id ?? '') ? 1 + skills : 1; // not the strong hit and normal attacks
-  const damage = atk * skill.power * power * fury * (crit ? critPower : 1) * learned * (1 + more);
+  const flow = passive(hero, 'flowingHands') && Object.hasOwn(SKILLS, id ?? '') ? flowOf(hero) : 1;
+  const damage = atk * skill.power * power * fury * (crit ? critPower : 1) * learned * (1 + more) * flow;
   const hit = {
     skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
     cracks: skill.cracks ?? 0, marks: !!skill.mark, freezes: !!skill.freeze, shatters: !!skill.shatters, critHeal: crit ? critHeal : 0,
@@ -999,6 +1042,8 @@ function hitOf(game, hero, skill, id, ambush = 0) {
   hit.holds = skill.holds;
   hit.frog = skill.frog;
   hit.gathers = skill.gathers;
+  hit.rains = skill.rains;
+  hit.deepens = skill.deepens;
   hit.pins = skill.pins;
   hit.rings = skill.rings ?? 0;
   hit.topples = skill.topples;
@@ -1020,7 +1065,10 @@ function moveShots(game, dt) {
       shot.x += Math.sign(left) * shot.speed * dt;
       return true;
     }
-    if (land(game, shot.targetId, shot.aimX, shot.hit) && shot.hit.pierce) onwards.push(pierced(game, shot));
+    if (land(game, shot.targetId, shot.aimX, shot.hit)) {
+      if (shot.hit.careful) goesThrough(game, shot);
+      else if (shot.hit.pierce) onwards.push(pierced(game, shot));
+    }
     if (shot.hit.bounces) onwards.push(bounced(game, shot));
     return false;
   });
@@ -1034,6 +1082,18 @@ function marked(game, { hit, targetId, aimX }) {
   return near.find((m) => m.id === targetId) ?? nearest(near, aimX);
 }
 
+// An arrow that has gone through its monster only hurts.
+const bare = (hit) => ({ ...hit, stun: 0, cracks: 0, marks: false, freezes: false, chills: false, shatters: false, critHeal: 0, pierce: null, seeks: false, stagger: 0, sticks: null, looks: false, careful: false });
+
+// The careful shot of Steady Eye goes on through everybody behind, with all of its damage.
+function goesThrough(game, { hit, targetId, aimX: x, fromX }) {
+  const way = Math.sign(x - fromX) || 1;
+  const { reach } = PASSIVES.steadyEye;
+  const behind = alive(game, x, reach).filter((m) => m.id !== targetId && (m.x - x) * way >= 0);
+  emit(game, { type: 'careful', hero: hit.by, x: fromX, at: x, toX: x + way * reach });
+  for (const m of behind) land(game, m.id, m.x, bare(hit));
+}
+
 // Piercing: the arrow flies on to the next monster behind, once, for a part of the damage. It leaves nothing behind and bursts no ice. null: nobody is there.
 function pierced(game, shot) {
   const { share, reach } = shot.hit.pierce;
@@ -1041,7 +1101,7 @@ function pierced(game, shot) {
   const way = Math.sign(x - shot.fromX) || 1;
   const next = nearest(game.monsters.filter((m) => m.id !== shot.targetId && m.hp > 0 && (m.x - x) * way >= 0 && Math.abs(m.x - x) <= reach), x);
   if (!next) return null;
-  const hit = { ...shot.hit, damage: shot.hit.damage * share, stun: 0, cracks: 0, marks: false, freezes: false, chills: false, shatters: false, critHeal: 0, pierce: null, seeks: false, stagger: 0, sticks: null };
+  const hit = { ...bare(shot.hit), damage: shot.hit.damage * share };
   return { ...shot, id: game.nextId++, x, fromX: x, aimX: next.x, targetId: next.id, hit, pierced: true };
 }
 
@@ -1086,7 +1146,7 @@ function land(game, targetId, x, hit) {
   const reached = game.monsters.filter((m) => m.hp > 0 && (radius ? Math.abs(m.x - x) <= radius : m.id === targetId));
   if (hit.sticks) for (const m of reached) stickIn(game, m, hit);
   for (const m of reached) {
-    const own = damage * onBoss(m, hit);
+    const own = damage * onBoss(m, hit) * (hit.looks ? lookAt(game.heroes.find((h) => h.cls === by), m.id) : 1);
     const found = hit.follows && m.scentFor > 0;
     const through = getsThrough(m, own * (found ? follow(m) : 1) * (hit.onIce && onIce(m) ? 1 + hit.onIce : 1));
     followed ||= found;
@@ -1097,6 +1157,7 @@ function land(game, targetId, x, hit) {
     loses(m, through, !hit.sticks);
     if (crit && game.voice > 0) game.voices.push({ in: ECHO_AFTER, target: m.id, damage: through * SKILLS.secondVoice.share });
     daze(m, stun);
+    if (hit.deepens && deepen(m, hit.deepens)) emit(game, { type: 'deepen', monster: m.id, x: m.x });
     for (let i = 0; i < wounds; i++) openWound(m, getsThrough(m, own, true), hit.deep);
     if (hit.cuts) openWound(m, getsThrough(m, own, true), hit.cuts);
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }), ...(hit.pair && { pair: hit.pair }), ...(hit.ult && { ult: hit.ult }) });
@@ -1109,6 +1170,7 @@ function land(game, targetId, x, hit) {
   for (const m of reached) if (m.hp > 0 && windsUp(m) && (stun || hit.freezes)) silence(game, m);
   for (const m of reached) if (m.hp > 0) leaveBehind(game, m, hit);
   if (hit.gathers) gather(game, reached, x, hit);
+  if (hit.rains) keepsRaining(game, x, hit);
   if (reached.length && (critHeal || drain)) {
     const hero = game.heroes.find((h) => h.cls === by);
     const { critHealMost, healPerSecond } = heroStats(hero);
@@ -1167,6 +1229,7 @@ function leaveBehind(game, monster, hit) {
     emit(game, { type: 'hex', monster: id, x });
   }
   if (holds) hold(monster, holds);
+  if ((stun > 0 || iced || holds) && !scents && (monster.boss || !standsFirm(monster))) game.prey.push(id);
   if (pins && !standsFirm(monster)) monster.pinnedFor = pins.time;
   unbalance(game, monster, hit);
   if (frog) {
@@ -1201,6 +1264,7 @@ function unbalance(game, monster, { rings, stun, by, ult, topples = TOPPLE.rings
   }
   if (monster.rings < topples) return;
   topple(monster);
+  game.prey.push(id);
   emit(game, { type: 'topple', monster: id, x, time: TOPPLE.time });
   earns(game, 'monk', 'topple');
   gives(part);
@@ -1348,6 +1412,7 @@ function jumpsOn(game, fallen) {
     if (!(fallen[time] > 0)) continue;
     next[time] = Math.max(next[time], fallen[time], least);
     emit(game, { type, monster: next.id, from: fallen.x, to: next.x });
+    if (type === 'markjump') for (const hero of game.heroes) if (hero.eye?.on === fallen.id) hero.eye.on = next.id; // and the Steady Eye with it
     const event = type === 'hexjump' && trickBreaks(next, true); // it cools a boss down like any other hex
     if (event) showTrick(game, next, event);
   }
@@ -1554,6 +1619,23 @@ function petLeaps(game, hero, pet, monster, skill, id) {
   if (skill.pins && monster.hp > 0) Object.assign(pet, { holds: monster.id, bitesEvery: skill.pins.every });
 }
 
+// Easy Prey: Burr bites one of those that somebody has just stopped, the strongest, on top of his own bites. He does not let go of a monster for it.
+function preyIsBitten(game) {
+  const stopped = game.prey.splice(0);
+  if (!stopped.length) return;
+  const hero = standing(game).find((h) => passive(h, 'easyPrey'));
+  const pet = hero && !(hero.preyIn > 0) && petOf(game, hero);
+  if (!pet || pet.holds || isUntouchable(game, pet)) return;
+  const { power, reach, wait } = PASSIVES.easyPrey;
+  const monster = strongestOf(alive(game, hero.x, reach).filter((m) => stopped.includes(m.id)));
+  if (!monster) return;
+  hero.preyIn = wait;
+  const { attackIn } = pet;
+  emit(game, { type: 'prey', helper: pet.id, monster: monster.id, x: monster.x });
+  petLeaps(game, hero, pet, monster, { kind: 'pet', power }, null);
+  pet.attackIn = attackIn;
+}
+
 // ---------- traps ----------
 
 // By itself, ice waits until it does something. Stopping a boss that winds up, for a bell or a slam, is always worth it.
@@ -1599,6 +1681,7 @@ function fieldsWork(game, dt) {
       bellHangs(game, field, dt);
       continue;
     }
+    if (field.kind === 'rain') followsMark(game, field, dt);
     if (field.slow) for (const m of alive(game, field.x, field.radius)) slowDown(m, m.boss ? field.bossSlow : field.slow);
     field.left -= dt;
     field.next -= dt;
@@ -1607,6 +1690,20 @@ function fieldsWork(game, dt) {
     if (field.hit) land(game, null, field.x, field.hit);
   }
   game.fields = game.fields.filter((field) => field.left > 1e-9);
+}
+
+// Arrow Rain: goes on where it has landed.
+function keepsRaining(game, x, { skill, by, radius, rains }) {
+  const { time, every, power } = rains;
+  const hero = game.heroes.find((h) => h.cls === by);
+  const hit = { ...hitOf(game, hero, { ...SKILLS[skill], rains: null, power }, skill), quiet: true };
+  game.fields = game.fields.filter((f) => f.kind !== 'rain');
+  game.fields.push({ id: game.nextId++, kind: 'rain', skill, x, left: time, all: time, radius, every, next: every, hit });
+}
+function followsMark(game, field, dt) {
+  const { reach, pace } = SKILLS[field.skill].rains;
+  const to = nearest(alive(game, field.x, reach).filter((m) => m.markedFor > 0), field.x);
+  if (to) field.x += Math.sign(to.x - field.x) * Math.min(pace * dt, Math.abs(to.x - field.x));
 }
 
 // ---------- the Chanter: the rules of the chants are in rules/chant.js ----------
@@ -1632,23 +1729,43 @@ function chooseChant(game) {
 function chantGoesOn(game, dt) {
   const hero = chanterOf(game);
   if (!hero) return void Object.assign(game, noChant());
-  if (game.chant) return fadeChant(game, dt);
+  if (game.chant) {
+    const was = game.chant.full;
+    fadeChant(game, dt);
+    if (was > 0 && !game.chant.full) lastNote(game, hero);
+    return;
+  }
   game.chant = newChant(null);
   // After a fall or on a new stage the player's last choice comes back. game.tune: that one, or not there.
   sing(game, (playerPicks(game, hero) && game.tune) || bestChant(squadIsHurt(game), bossIsHere(game)));
 }
 
 // Only skills, and each way of Flying Fans that hits. During a full Rhythm the count waits. Never an echo, a ring of the bell, poison or a helper.
-function beats(game) {
+function beats(game, cls) {
   if (!game.chant || game.chant.full > 0) return;
+  (game.chant.by ??= new Set()).add(cls);
   const { x } = chanterOf(game);
   const beat = game.chant.beats + 1;
   const full = addBeat(game.chant);
   emit(game, { type: 'beat', beats: beat, x });
   earns(game, 'chanter', 'beat');
   if (!full) return;
+  Object.assign(game.chant, { choir: game.chant.by.size, by: null }); // how many different heroes, for the Last Note
   emit(game, { type: 'rhythm', x, time: PASSIVES.rhythm.time });
   earns(game, 'chanter', 'rhythm');
+}
+
+// The full Rhythm is over: one great note for everybody ahead who can be seen, a boss too.
+function lastNote(game, hero) {
+  const note = passive(hero, 'lastNote');
+  if (!note) return;
+  const { reach, power, each, stagger } = note;
+  const ahead = alive(game, hero.x + reach / 2, reach / 2);
+  if (!ahead.length) return;
+  const { choir = 1 } = game.chant;
+  emit(game, { type: 'lastnote', hero: hero.cls, x: hero.x, reach, choir });
+  const hit = { ...hitOf(game, hero, { power: power + each * choir, stagger }, null), pair: 'lastnote' };
+  for (const m of ahead) land(game, m.id, m.x, hit);
 }
 
 // What the chants that sound do to a skill of the Chanter, and more hits during a full Rhythm. The shield goes to the friend in front at once.
@@ -1689,7 +1806,7 @@ function throwFans(game, hero, target, skill, id, used) {
   const { out, back } = skill;
   used({ toX, targets: row.map((m) => m.id) });
   emit(game, { type: 'fans', hero: hero.cls, skill: id, x: hero.x, toX, out, back });
-  for (const after of [out, back]) game.fans.push({ in: after, x: hero.x, toX, hit: hitOf(game, hero, skill, id) });
+  for (const [after, part] of [[out, 1], [back, skill.backs ?? 1]]) game.fans.push({ in: after, x: hero.x, toX, hit: hitOf(game, hero, { ...skill, power: skill.power * part }, id) });
   return true;
 }
 
@@ -1701,7 +1818,7 @@ function fansFly(game, dt) {
   for (const { x, toX, hit } of due) {
     const row = alive(game, (x + toX) / 2, Math.abs(toX - x) / 2 + FAN_WIDE);
     for (const m of row) land(game, m.id, m.x, hit);
-    if (row.length) beats(game);
+    if (row.length && hit.by === 'chanter') beats(game, hit.by);
   }
 }
 
@@ -1837,10 +1954,23 @@ function monsterActs(game, monster, dt) {
   if (monster.attackIn > 0 || frog) return;
   monster.attackIn = MONSTERS[monster.kind].attackEvery;
   emit(game, { type: 'bite', monster: monster.id, away: Math.abs(close.x - monster.x) });
+  if (misses(game, monster)) return;
   // A dodged hit does nothing at all. No luck is used up by heroes who cannot dodge.
   const dodge = close.kind ? 0 : CLASSES[close.cls].dodge;
   if (dodge && game.random() < dodge) return emit(game, { type: 'dodge', hero: close.cls, x: close.x });
   hurt(game, close, monster.atk * forceOf(monster) * levelGap(monster, close), monster);
+}
+
+// Bad Luck: whoever has too much poison in it sometimes misses, and one of its poisons goes to the closest monster beside it, or back to itself.
+function misses(game, monster) {
+  const { from, chance, boss, stumble, reach } = PASSIVES.badLuck;
+  if (!(monster.poison?.stacks >= from) || !standing(game).some((h) => passive(h, 'badLuck'))) return false;
+  if (game.random() >= (monster.boss ? boss : chance)) return false;
+  const to = nearest(alive(game, monster.x, reach).filter((m) => m !== monster), monster.x) ?? monster;
+  emit(game, { type: 'badluck', monster: monster.id, x: monster.x, to: to.x });
+  givePoison(game, to, [monster.poison.doses[0].power]);
+  if (!monster.boss) daze(monster, stumble);
+  return true;
 }
 
 // How many times as hard a stage boss hits this hero: softer above its level, harder below. Small monsters, the raid and helpers: always 1.
@@ -1875,12 +2005,31 @@ function hurt(game, close, force, monster) {
     emit(game, { type: 'helperhurt', helper: close.id, x: close.x, amount: Math.round(force) });
     return;
   }
+  force = stepsIn(game, close, force, monster);
+  takes(game, close, force, shelter);
+}
+
+// Bodyguard: the fighter takes a part of every hit on the most hurt friend. Gives back what is left for the friend.
+function stepsIn(game, friend, force, monster) {
+  const guard = standing(game).find((h) => passive(h, 'bodyguard'));
+  if (!guard || guard === friend || isUntouchable(game, guard)) return force;
+  const { share, least } = PASSIVES.bodyguard;
+  if (guard.hp <= maxHp(guard) * least) return force;
+  const needy = standing(game).filter((h) => h !== guard).reduce((a, b) => (b.hp / maxHp(b) < a.hp / maxHp(a) ? b : a));
+  if (needy !== friend) return force;
+  emit(game, { type: 'bodyguard', hero: guard.cls, to: friend.cls, x: guard.x, toX: friend.x, monster: monster.id });
+  takes(game, guard, force * share, shelterOf(game, guard), true);
+  return force * (1 - share);
+}
+
+// What a hit does to a hero. caught: by the Bodyguard. Then it never lands on the shield, and Stand Firm stores all of it.
+function takes(game, close, force, shelter, caught = false) {
   // Guard works on what the shoes let through, so the two together never stop everything.
   const guarded = close.guardFor > 0;
   const wall = passive(close, 'shieldWall');
-  const onShield = !!wall && (guarded || game.random() < wall.chance); // no luck is used up without the passive, or on guard
+  const onShield = !caught && !!wall && (guarded || game.random() < wall.chance); // no luck is used up without the passive, or on guard
   const comes = force * (1 - heroStats(close).block) * (1 - chantBonus(game).less);
-  if (guarded && close.guardBy) storeUp(close, comes * close.guard, SKILLS[close.guardBy], maxHp(close));
+  if (guarded && close.guardBy) storeUp(close, comes * (caught ? 1 : close.guard), SKILLS[close.guardBy], maxHp(close));
   const kept = Math.max(guarded ? close.guard : 0, shelter); // of a guard and a banner only the stronger counts
   const damage = comes * (1 - kept) * (onShield ? 1 - wall.block : 1);
   const { shield } = close;
@@ -1888,7 +2037,7 @@ function hurt(game, close, force, monster) {
   if (shield && !close.shield) shieldGone(game, close, shield);
   close.hp -= damage - held;
   emit(game, { type: 'damage', hero: close.cls, amount: Math.round(damage - held), x: close.x, ...(held && { held: Math.round(held) }) });
-  earns(game, close.cls, 'hurt');
+  if (!caught) earns(game, close.cls, 'hurt');
   if (!onShield) return;
   emit(game, { type: 'block', hero: close.cls, x: close.x });
   earns(game, close.cls, 'block');
@@ -2035,7 +2184,7 @@ function checkFalls(game) {
     if (hero.hp <= 0 && inUltimate(game, hero)) hero.hp = 1;
     if (hero.hp > 0 || refusesToFall(game, hero)) continue;
     hero.ult.wanted = 0;
-    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, yields: false, moving: false, guardFor: 0, counterFor: 0, flyFor: 0, shield: null, wanted: [], again: null, ...noPairs() });
+    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, yields: false, moving: false, guardFor: 0, counterFor: 0, flyFor: 0, shield: null, wanted: [], again: null, ...noPairs(), ...noMoments() });
     // Arrows already flying still land, but a fallen hero cannot let go of any more.
     game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0 || shot.had);
     emit(game, { type: 'fall', hero: hero.cls, x: hero.x });

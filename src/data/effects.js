@@ -27,4 +27,5 @@ export const GROUND = { most: 2 };
 // TOPPLE: with this many rings a normal monster falls over. time: seconds it lies there and does nothing.
 //   rest: seconds after that, and after every daze, ice, net or pin it still had, in which it stands firm: no ring, daze, ice, net or pin takes hold.
 //   So all of them together never hold a monster for ever.
-export const TOPPLE = { rings: 5, time: 2, rest: 2.5 };
+//   more: how much more damage it takes from everybody while it lies there.
+export const TOPPLE = { rings: 5, time: 2, rest: 2.5, more: 0.2 };

@@ -41,7 +41,8 @@ test('every class has one: by itself, on its own timer, with its own numbers, on
     assert.ok(!seen.some((e) => e.type === 'skill'));
     const hits = seen.filter((e) => e.type === 'damage' && e.skill === strong.id);
     assert.equal(hits.length, 5 * (strong.hits ?? 1), cls);
-    for (const e of hits) assert.equal(e.amount, Math.round(heroStats(hero).atk * strong.power), cls);
+    // The arrows get stronger one after the other, see Steady Eye.
+    for (const e of hits) assert.ok(cls === 'archer' ? e.amount >= Math.round(heroStats(hero).atk * strong.power) : e.amount === Math.round(heroStats(hero).atk * strong.power), cls);
     // The normal attacks go on in between, only a little later after a strong hit.
     const usual = ((strong.cd * 5) / CLASSES[cls].attackEvery) * (cls === 'chanter' ? 1 + CHANTS.wind.faster : 1); // the own chant
     const attacks = seen.filter((e) => e.type === 'attack').length;

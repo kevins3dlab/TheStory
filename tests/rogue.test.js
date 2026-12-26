@@ -54,8 +54,8 @@ test('1 in 4 normal attacks of the rogue is critical, for double damage', () => 
 test('skills can be critical too, each hit for itself, and an area only once for the whole group', () => {
   const flurry = [];
   for (let seed = 1; seed <= 300; seed++) flurry.push(...damages(run(alone(['flurry'], { random: seeded(seed) }).game, 0.1), 'flurry'));
-  assert.equal(flurry.length, 1500);
-  assert.ok(Math.abs(flurry.filter((e) => e.crit).length / 1500 - 0.25) < 0.05);
+  assert.ok(flurry.length > 1500 && flurry.length <= 3000, 'every critical cut adds one'); // about 1500 / (1 - 0.25)
+  assert.ok(Math.abs(flurry.filter((e) => e.crit).length / flurry.length - 0.25) < 0.05);
   let mixed = 0;
   for (let seed = 1; seed <= 60; seed++) {
     const spin = damages(run(alone(['bladeSpin'], { random: seeded(seed), monsters: 6 }).game, 0.1), 'bladeSpin');

@@ -19,6 +19,7 @@ import { paintAside, paintCounter, paintRings } from './hand/skills-monk.js';
 import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse, paintVoice } from './hand/skills-chanter.js';
 import { arrowBurst, FIELDS, paintOath, paintStuck } from './hand/skills-26.js';
 import { drawAmbush, drawStore, PAIRS } from './hand/pairs.js';
+import { paintBadLuck, paintBodyguard, paintCareful, paintDeepen, paintFlow, paintLastNote, paintSpree } from './hand/moments.js';
 import { drawKindLight, echoes, ULTS } from './hand/ultimates.js';
 import { CRIT, label as paintLabel, number as paintNumber } from './letters.js';
 import { drawEmber, drawEmberFront, forgetEmber } from './hand/ember.js';
@@ -58,7 +59,7 @@ const ULT_NAME = 1.3; // seconds that the name of an ultimate is shown
 const ULT_FLASH = 0.16;
 const TWIN_TIME = 0.3; // the shadow at the monster
 // The numbers of what works together, see hand/pairs.js.
-const PAIR_NUMBERS = { shockwave: ['#ffd765', 23], shieldburst: ['#c8ecff', 18], twin: ['#c9a8ff', 14] };
+const PAIR_NUMBERS = { shockwave: ['#ffd765', 23], shieldburst: ['#c8ecff', 18], twin: ['#c9a8ff', 14], lastnote: ['#ffe27a', 25] };
 const FLIGHT_TIME = 0.5; // the flying kick, there and back
 const DART_TIME = 0.34; // out of the second row to the monster, a cut, and back
 const TRADE_TIME = 0.5; // the rogue on the far side and back
@@ -98,6 +99,7 @@ export function createFightView(canvas) {
   let motion = {}; // per hero or monster: how far through a swing or flash they are
   let banner = null;
   let music = {}; // the chant that goes on and the seconds left of The Last Verse, as the rules say it. Nothing without a Chanter
+  let eyed = null; // the Steady Eye of the archer: { on, steps }, see rules/moments.js
   let wings = 0; // how far the wings of The Last Verse are open
   let ult = null; // the ultimate that goes on: what the view has to remember about it, see runOf
   let dark = null; // the night that falls over the world meanwhile: { color, strength, far }
@@ -359,6 +361,29 @@ export function createFightView(canvas) {
       case 'crack': add({ kind: 'crack', x: e.x, up: heartOf(monster), size: monster?.boss ? 1.6 : 1, life: 0.6 }); break;
       case 'mark': add({ kind: 'mark', x: e.x, up: heartOf(monster), life: 0.6 }); break;
       case 'shatter': add({ kind: 'shatter', x: e.x, up: heartOf(monster), radius: e.radius, life: 0.7 }); break;
+      case 'bodyguard': if (!effects.some((one) => one.kind === 'bodyguard' && one.age < 0.3)) add({ kind: 'bodyguard', x: e.toX, from: e.x - e.toX, life: 0.5 }); break;
+      case 'careful':
+        add({ kind: 'careful', x: e.at, dir: Math.sign(e.toX - e.at) || 1, back: Math.abs(e.at - e.x) * 0.6, far: Math.min(300, Math.abs(e.toX - e.at)), life: 0.55 });
+        if (!lessMotion.matches) shake = Math.max(shake, 0.35);
+        break;
+      case 'morecuts': text(`cuts ${e.monster}`, e.x, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 64 : 0, 126), `+${e.more} ${e.more > 1 ? 'cuts' : 'cut'}!`, '#ff9ade', 19, 0.9); break;
+      case 'spree':
+        add({ kind: 'spree', x: e.x, n: e.n, life: 0.8 });
+        text(`spree ${e.hero}`, e.x, GROUND - 104, 'Again!', '#d9b0ff', 21, 0.9);
+        break;
+      case 'badluck':
+        add({ kind: 'badluck', x: e.x, to: e.to - e.x, life: 0.75 });
+        text(`luck ${e.monster}`, e.x, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 30 : 0, 90), 'Missed!', '#c9f28a', 17, 0.8);
+        break;
+      case 'deepen':
+        add({ kind: 'deepen', x: e.x, life: 0.6 });
+        text(`deep ${e.monster}`, e.x, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 58 : 0, 116), 'Deeper!', BLOOD, 18, 0.9);
+        break;
+      case 'prey': text(`prey ${e.monster}`, e.x, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 58 : 0, 116), 'Easy prey!', SCENT, 17, 0.8); break;
+      case 'lastnote':
+        add({ kind: 'lastnote', x: e.x, reach: e.reach, choir: e.choir, life: 0.95 });
+        if (!lessMotion.matches) shake = Math.max(shake, 0.5);
+        break;
       case 'harvest': add({ kind: 'harvest', x: e.x, up: monster ? heartOf(monster) : 26, radius: e.radius, life: 0.7 }); break;
       case 'helperheal': if (e.amount) text(`heal ${e.helper}`, e.x, GROUND - 58, `+${e.amount}`, '#9bea94', 13); break;
       case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
@@ -518,6 +543,8 @@ export function createFightView(canvas) {
       its.stay = goal + ((its.stay ?? 0) - goal) * Math.exp(-dt * 16);
       if (!goal && Math.abs(its.stay) < 0.5) its.stay = 0;
     }
+    const archer = game.heroes.find((h) => h.cls === 'archer');
+    eyed = archer && !archer.fallen ? archer.eye : null;
     const run = runOf(game);
     if (flashing && (flashing.left -= dt) <= 0) flashing = null;
 
@@ -768,6 +795,7 @@ export function createFightView(canvas) {
     if (hero.standFor > 0) drawStand();
     if (hero.oathFor > 0) round(() => paintOath(ctx, lessMotion.matches ? 0 : time, hero.oathFor));
     if (hero.counterFor > 0) round(() => paintCounter(ctx, lessMotion.matches ? 0 : time, hero.counterFor / (hero.counterAll || 3)));
+    if (hero.flow?.steps) round(() => paintFlow(ctx, hero.flow.steps, lessMotion.matches ? 0.6 : time));
     if (hero.store) drawStore(ctx, hero.store.part, lessMotion.matches ? 0 : time);
     shadow(20);
     ctx.save();
@@ -1179,6 +1207,11 @@ export function createFightView(canvas) {
     }),
   };
 
+  const MOMENTS = {
+    bodyguard: (e, t) => paintBodyguard(ctx, t, e.from), careful: (e, t) => { ctx.scale(e.dir, 1); paintCareful(ctx, t, e.back, e.far); },
+    badluck: (e, t) => paintBadLuck(ctx, t, e.to), deepen: (e, t) => paintDeepen(ctx, t), spree: (e, t) => paintSpree(ctx, t, e.n), lastnote: (e, t) => paintLastNote(ctx, t, e.reach, e.choir),
+  };
+  for (const kind of Object.keys(MOMENTS)) HITS[kind] = (e, t) => at({ x: e.x, up: 0 }, t, () => MOMENTS[kind](e, lessMotion.matches ? 0.4 : t));
   for (const kind of Object.keys(PAIRS)) HITS[kind] = (e, t) => at({ x: e.x, up: 0 }, t, () => PAIRS[kind](ctx, e, lessMotion.matches ? 0.45 : t));
 
   HITS.ulthit = (e, t) => at({ x: e.x, up: 0 }, t, () => ULTS[e.id].hit(ctx, e, lessMotion.matches ? 0.4 : t));
@@ -1208,6 +1241,11 @@ export function createFightView(canvas) {
   AILMENTS.push({ // a paw: the next bolt of the hunter hits harder
     count: (monster) => (monster.scentFor > 0 ? 1 : 0), once: true, color: SCENT,
     draw: () => { ctx.ellipse(0, 3, 5, 3.8, 0, 0, 7); for (const [x, y] of [[-5.5, -1.5], [-2, -4.8], [2, -4.8], [5.5, -1.5]]) { ctx.moveTo(x + 1.9, y); ctx.arc(x, y, 1.9, 0, 7); } },
+  });
+  AILMENTS.push({ // the Steady Eye of the archer opens a little more with every arrow. Wide open and golden: now comes the careful shot
+    count: (monster) => (eyed?.on === monster.id && eyed.steps > 0 ? 1 : 0), once: true, get color() { return eyed?.steps >= 5 ? '#ffe07a' : '#b9f09a'; },
+    draw: () => { const open = 2 + eyed.steps * 1.7; ctx.moveTo(-8, 0); ctx.quadraticCurveTo(0, -open - 1, 8, 0); ctx.quadraticCurveTo(0, open, -8, 0); },
+    over: () => ctx.arc(0, 0, Math.min(2.6, 0.7 + eyed.steps * 0.4), 0, 7),
   });
   const suffers = (monster) => !!monster && AILMENTS.some((one) => one.count(monster));
   const AILMENT_WIDTH = { counted: 34, once: 18 };

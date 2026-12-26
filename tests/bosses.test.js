@@ -107,7 +107,8 @@ test('slam: it winds up, does nothing else, and then hits every hero and helper 
   assert.deepEqual([of(wound, 'bite').length, of(wound, 'slam').length], [0, 0], 'busy');
   const landed = run(game, 0.4, (g) => { quiet(g); if (!boss.slamming) boss.attackIn = 1e9; });
   assert.equal(of(landed, 'slam').length, 1);
-  assert.deepEqual(of(landed, 'damage').filter((e) => e.hero).map((e) => e.hero), ['fighter', 'witch', 'hunter', 'mage']);
+  // The fighter catches a part of one hit, see Bodyguard, so he is in there twice.
+  assert.deepEqual([...new Set(of(landed, 'damage').filter((e) => e.hero).map((e) => e.hero))], ['fighter', 'witch', 'hunter', 'mage']);
   assert.deepEqual(of(landed, 'helperhurt').map((e) => e.amount), [10 * power], 'the badger too');
   assert.equal(boss.slamming, null);
   assert.equal(of(run(game, every - 0.5, quiet), 'windup').length, 0);

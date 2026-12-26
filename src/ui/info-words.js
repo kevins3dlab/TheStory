@@ -51,6 +51,12 @@ export const PASSIVE_WORDS = {
   offBalance: (p) => `Normal attacks are punch, punch, kick. The kick puts a ring under a normal monster, and so does every daze by a friend. With ${TOPPLE.rings} rings it topples: it lies there for ${TOPPLE.time} seconds, and the monk gets ${exact(p.heal)} of max HP back, but never more than ${exact(p.healPerSecond)} in a second. After that it stands firm for ${TOPPLE.rest} seconds: no ring, daze, ice, net or pin takes hold. On a boss every ring fills ${exact(p.boss)} of its stagger bar instead, less after every knockdown, and gives ${exact(p.bossHeal)} of max HP back.`,
   rhythm: (p) => `One chant always sounds for the four heroes while the Chanter stands. Wind: attacks are ${exact(CHANTS.wind.faster)} faster. Ember: ${exact(CHANTS.ember.more)} more damage. Stone: ${exact(CHANTS.stone.less)} less damage taken. With every new wave the Chanter begins Stone if the squad has less than ${exact(CHOICE.hurt)} of its HP, Ember for a boss, otherwise Wind. Change of Tune changes it in between, and on Manual only a tap on it does. Every skill of the squad is a beat. After ${p.beats} beats the chant is ${p.times} times as strong for ${p.time} seconds, and the count starts again.`,
   bloodThirst(p, { drain, drainRage, healPerSecond }) { return `${exact(drain)} of all damage comes back as HP, and up to ${exact(drain + drainRage)} when badly hurt, but never more than ${exact(healPerSecond)} of max HP in a second. Hits on a monster that already bleeds give ${exact(p.feeds - 1)} more back, and then the limit is ${exact(healPerSecond * p.limit)}. It does not matter who made it bleed.`; },
+  bodyguard: (p) => `The fighter takes ${exact(p.share)} of every hit on the friend who is most hurt, as long as he has more than ${exact(p.least)} of his own HP. His shoes and his guard work on it. During Stand Firm all of it goes into the store, and comes out in the shock wave.`,
+  steadyEye: (p) => `Each arrow on the same monster hits ${exact(p.each)} harder than the one before, up to ${p.steps} times. An eye over the monster shows it. When it is wide open, the next arrow is a careful shot: always critical, with all of its damage for everybody behind too. Then the eye closes. Another monster starts again, but if a marked one falls, the eye goes along with the mark. Arrows that hit a whole group do not count.`,
+  flowingHands: (p) => `Each skill that is not the same as the last one is ${exact(p.each)} stronger, then ${exact(p.each * 2)} and ${exact(p.each * p.steps)}. The light around the fists shows it. The same skill twice in a row starts again. Healing gets stronger too.`,
+  badLuck: (p) => `A monster with ${p.from} poisons or more misses ${exact(p.chance)} of its attacks and stumbles for ${p.stumble}s. A boss misses ${exact(p.boss)}. Each miss throws a poison on the monster beside it, or back on itself if nobody is close.`,
+  easyPrey: (p) => `Whenever anybody stops a monster with ice, a net, a daze, a trap or by toppling it, Burr leaps on it and bites for ${exact(p.power)} of the hunter's attack. That leaves his scent, so the next bolt hits harder. On a boss a chill, a daze, a net or a knockdown does it. Once every ${p.wait}s, and not while Burr holds a monster.`,
+  lastNote: (p) => `When a full Rhythm ends, one great note rings out and hits everybody ahead for ${exact(p.power + p.each)} of the Chanter's attack, and ${exact(p.each)} more for each further hero whose skill added a beat. With all four it is ${exact(p.power + p.each * 4)}.`,
   redHarvest: (p) => `A bleeding monster that falls bursts. That does ${exact(p.power)} of the berserker's attack to everybody close by, more with rage, and leaves a wound on them, ${exact(p.spread)} as deep as the deepest one it had. So one can set off the next. A bleeding boss bursts each time it has lost another ${exact(p.tenth)} of its HP, for ${exact(p.boss)} of the attack. It works for wounds by anybody, while the berserker stands.`,
 };
 
@@ -59,7 +65,7 @@ export const PASSIVE_WORDS = {
 // An item also has gives: its main number, and lines: the list of its bonus lines. ----------
 
 // The damage of one use against no armor, with the lines on the gear, without luck and rage. A skill that is always critical counts as such.
-function hitRows(hero, { power, hits = 1, crit, kind, every, turns, ram, bounces, cuts }) {
+function hitRows(hero, { power, hits = 1, crit, kind, every, turns, ram, bounces, cuts, backs, rains, critsAdd }) {
   const { atk, critPower, skills } = heroStats(hero);
   const one = (times) => number(atk * times * (crit ? critPower : 1) * (kind ? 1 + skills : 1)); // a strong hit has no kind
   const rows = [];
@@ -68,7 +74,10 @@ function hitRows(hero, { power, hits = 1, crit, kind, every, turns, ram, bounces
     if (power) rows.push(['Damage', `${one(power)} ${every && every !== 1 ? `every ${every}s` : 'every second'}`]);
   } else if (power) rows.push([kind === 'counter' ? 'Answer' : 'Damage', hits > 1 ? `${hits} × ${one(power)}` : bounces ? `${1 + bounces.count} × ${one(power)}` : one(power)]);
   if (cuts) rows.push(['Bleeding', `${percent(cuts)} of it again in ${PASSIVES.openWounds.time}s`]);
-  if (turns) rows.push(['More turns', `up to ${turns.most} × ${one(turns.power)}`]);
+  if (turns) rows.push(['More turns', `${turns.always ? '' : 'up to '}${turns.most} × ${one(turns.power)}`]);
+  if (backs) rows.push(['On the way back', one(power * backs)]);
+  if (rains) rows.push(['Keeps falling', `${Math.round(rains.time / rains.every)} × ${one(rains.power)}`]);
+  if (critsAdd) rows.push(['More cuts', `up to ${critsAdd}, one for each critical cut`]);
   return rows;
 }
 
@@ -77,7 +86,7 @@ function skillCard(hero, id) {
   const skill = strong ? CLASSES[hero.cls].strong : SKILLS[id];
   const { maxHp, atk, healed, healing } = heroStats(hero);
   const rows = hitRows(hero, skill);
-  if (skill.kind === 'heal' && skill.self) rows.push(['Heals', `${number(maxHp * skill.amount * (1 + healing) * (1 + healed))} HP`]);
+  if (skill.kind === 'heal' && skill.self) rows.push(['Heals', `${number(maxHp * skill.amount * (1 + healing) * (1 + healed))} HP${skill.crowd ? `, up to ${number(maxHp * (skill.amount + skill.crowd.each * skill.crowd.most) * (1 + healing) * (1 + healed))}` : ''}`]);
   else if (['heal', 'healAll'].includes(skill.kind)) rows.push(['Heals', `${percent(skill.amount * (1 + healing))} of max HP`]);
   if (skill.cost) rows.push(['Costs', `${number(maxHp * skill.cost)} HP`]);
   if (skill.helper) {

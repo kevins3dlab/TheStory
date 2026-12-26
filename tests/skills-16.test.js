@@ -370,7 +370,7 @@ test('half an hour of fights with all of them on the bar: every one is used, and
       step(game, 1 / 20);
       for (const e of takeEvents(game)) if (e.type === 'skill') used.add(e.skill);
       assert.ok([...game.heroes, ...game.monsters].every((one) => Number.isFinite(one.x) && Number.isFinite(one.hp)));
-      assert.ok(game.fields.filter((f) => f.kind !== 'bell').length <= (lineup.includes('chanter') ? 2 : 1) && game.traps.length <= 1);
+      assert.ok(game.fields.filter((f) => !f.kind).length <= (lineup.includes('chanter') ? 2 : 1) && game.traps.length <= 1);
       assert.ok(game.heroes.every((h) => h.fallen || h.x - game.camera < 460), 'on the screen');
     }
   }

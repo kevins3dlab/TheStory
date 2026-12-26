@@ -380,7 +380,7 @@ test('a boss hits softer above its level and harder below it, up to a limit, and
 test('every kind of squad knocks a boss down, and it is not down for ever', () => {
   for (const lineup of [['fighter', 'berserker', 'rogue', 'archer'], ['fighter', 'rogue', 'mage', 'archer'], ['fighter', 'mage', 'witch', 'hunter']]) {
     const { won, downs, first, lying, time } = bossFight(30, 30, lineup, 1);
-    assert.ok(won && downs >= 2 && downs <= 5 && first <= 25, `${lineup}: ${downs}, first after ${first}`);
+    assert.ok(won && downs >= 2 && downs <= 6 && first <= 25, `${lineup}: ${downs}, first after ${first}`);
     assert.ok(lying / time < 0.35, `${lineup}: ${lying} of ${time}`);
   }
 });
