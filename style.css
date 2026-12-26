@@ -846,7 +846,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
   .worn .actions button { font-size: .85rem; }
 }
 @media (max-width: 21em) { .item { height: 13rem; } .item button { padding-inline: 2px; } .worn .slot { height: 8rem; } }
-@media (max-width: 560px) { #reroll-lines li { min-height: 78px; } } /* two lines of words fit, so the buttons below stay where they are */
-@media (max-width: 21em) { #reroll-lines li { min-height: 98px; } }
+@media (max-width: 560px) { #reroll-lines li { height: 92px; font-size: .9rem; } } /* three lines of words fit, so both lists line up and the buttons below stay where they are */
+@media (max-width: 21em) { #reroll-lines li { height: 112px; } }
 #reroll-go { grid-column: 1 / -1; order: 1; } /* first the choice under the two lists, each button under its own list, then the next reroll */
 #reroll-do p { order: 2; }
