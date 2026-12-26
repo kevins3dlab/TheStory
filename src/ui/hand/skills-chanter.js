@@ -98,6 +98,12 @@ export function paintChant(ctx, { id, old, beats = 0, full = 0 }, time) {
     blob(ctx, x, y, on ? 3.5 : 2.6, on ? 3.5 : 2.6, '#3a1420'); if (on) blob(ctx, x, y, 2.3, 2.3, i === beats - 1 || full > 0 ? '#ffffff' : SILK[2]); else blob(ctx, x, y, 1.2, 1.2, '#a07a5a');
   }
 }
+// Second Voice goes on: two small waves beside the sign of the chant, a strong one and a paler one. left: its seconds, it fades at the end.
+export function paintVoice(ctx, time, left) {
+  const s = Math.min(1, left * 2), beat = Math.sin(time * 6);
+  glow(ctx, 29, 2, 18, 0.5 * s, '255,150,190');
+  wave(ctx, 17, 3, 9 + beat, 4 * s, WINE); wave(ctx, 17, 3, 17 + beat * 1.5, 3 * s, PALE);
+}
 // The Last Verse: wings of golden cloth and the three signs. Behind the whole squad, so nobody is hidden. far: how far the wings are open, 0 to 1.
 export function paintVerse(ctx, time, far = 1) {
   if (far <= 0.02) return;

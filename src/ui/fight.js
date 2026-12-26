@@ -16,7 +16,7 @@ import { RAMPS } from './hand/skills.js';
 import { bubble, drop, MORE_RAMPS } from './hand/skills-more.js';
 import { hangLantern, netOver, paintFrog } from './hand/skills-new.js';
 import { paintAside, paintCounter, paintRings } from './hand/skills-monk.js';
-import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse } from './hand/skills-chanter.js';
+import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse, paintVoice } from './hand/skills-chanter.js';
 import { arrowBurst, FIELDS, paintOath, paintStuck } from './hand/skills-26.js';
 import { drawAmbush, drawStore, PAIRS } from './hand/pairs.js';
 import { drawKindLight, echoes, ULTS } from './hand/ultimates.js';
@@ -792,7 +792,7 @@ export function createFightView(canvas) {
     const singer = game.chant && game.heroes.find((h) => h.cls === 'chanter' && !h.fallen);
     if (!singer) return;
     const calm = lessMotion.matches;
-    round(() => { ctx.translate(singer.x, -108 + (calm ? 0 : Math.sin(time * 2.4) * 2)); paintChant(ctx, game.chant, calm ? 0 : time); });
+    round(() => { ctx.translate(singer.x, -108 + (calm ? 0 : Math.sin(time * 2.4) * 2)); paintChant(ctx, game.chant, calm ? 0 : time); if (game.voice > 0) paintVoice(ctx, calm ? 0 : time, game.voice); });
   }
   // Behind the whole squad, so nobody is hidden for as long as the verse lasts.
   function drawWings(game, run, busy) {

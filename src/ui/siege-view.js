@@ -13,7 +13,7 @@ import { blob, burst, flame, hoop, out, pick, puff } from './hand/brushes.js';
 import { DUST, FIRE, paintCracks, paintFlag, paintItem, paintRuin, SMOKE } from './hand/camp.js';
 import { drawBuilding, tallOf } from './hand/town.js';
 import { U } from './hand/town-kit.js';
-import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse } from './hand/skills-chanter.js';
+import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse, paintVoice } from './hand/skills-chanter.js';
 import { ULTS } from './hand/ultimates.js';
 import { paintLand, putLand } from './kingdom-paint.js';
 import { panned, toLand, toScreen, viewOf, zoomed } from './kingdom-view.js';
@@ -239,7 +239,7 @@ export function createSiegeView(canvas) {
     }
     if (flag) drawFlag(flagAt, dots);
     const singer = siege.chant && siege.units.find((unit) => unit.cls === 'chanter' && !unit.down);
-    if (singer) { const at = places.get(singer.id); put2(at.x, at.y, 0, view.half * HERO, () => { ctx.translate(0, -112); paintChant(ctx, siege.chant, calm() ? 0 : time); }); }
+    if (singer) { const at = places.get(singer.id); put2(at.x, at.y, 0, view.half * HERO, () => { ctx.translate(0, -112); paintChant(ctx, siege.chant, calm() ? 0 : time); if (siege.voice > 0) paintVoice(ctx, calm() ? 0 : time, siege.voice); }); }
     for (const { kind, one, at } of all) bar(one, kind === 'unit' ? at : null);
     for (const zone of siege.zones ?? []) drawItem(zone);
     if (siege.bell) { const { x, y, left, all } = siege.bell; put2(x, y, 2.6, view.half * 0.036, () => paintBell(ctx, calm() ? 0 : time, Math.max(0, Math.min(1, (all - left) * 4, left * 3)), calm() ? 0 : rung)); }

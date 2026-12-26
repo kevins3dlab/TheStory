@@ -11,7 +11,7 @@ import { createFightView } from '../src/ui/fight.js';
 import { GEAR_ICONS, paintGear } from '../src/ui/hand/gear.js';
 import { paintUltIcon } from '../src/ui/hand/icons.js';
 import { MOVES, poseAt, posesOf } from '../src/ui/hand/poses.js';
-import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse, TUNES } from '../src/ui/hand/skills-chanter.js';
+import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse, paintVoice, TUNES } from '../src/ui/hand/skills-chanter.js';
 import { ULTS } from '../src/ui/hand/ultimates.js';
 import { ICONS } from '../src/ui/skill-icons.js';
 import { createSiegeView } from '../src/ui/siege-view.js';
@@ -46,7 +46,7 @@ test('signs, beats, bell, echo and wings draw from start to end with few pieces'
       for (let beats = 0; beats <= 8; beats++) draws(`sign ${id}`, 40, (ctx) => paintChant(ctx, { id, old: beats % 2 ? { id: 'wind', left: t } : null, beats, full: t > 0.5 ? 3 : 0 }, t * 5));
     }
     draws('wings', 60, (ctx) => paintVerse(ctx, t * 5, t)); draws('bell', 30, (ctx) => paintBell(ctx, t * 5, t, 1 - t));
-    draws('rung', 60, (ctx) => paintRung(ctx, t, 100, 90)); draws('echo', 30, (ctx) => paintEcho(ctx, t)); draws('encore', 30, (ctx) => paintEncore(ctx, t));
+    draws('rung', 60, (ctx) => paintRung(ctx, t, 100, 90)); draws('echo', 30, (ctx) => paintEcho(ctx, t)); draws('voice', 10, (ctx) => paintVoice(ctx, t * 5, 6 * (1 - t))); draws('encore', 30, (ctx) => paintEncore(ctx, t));
   }
   draws('shot', 20, (ctx) => drawShot(ctx, { kind: 'fan' }, 1)); draws('fans in the bag', 200, (ctx) => paintGear(ctx, 'fans')); assert.ok(GEAR_ICONS.fans);
   assert.ok(draws('the icon of the verse', 200, (ctx) => paintUltIcon(ctx, 'lastVerse')) > 0);
