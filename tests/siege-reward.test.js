@@ -94,3 +94,31 @@ test('lanterns are saved, a save from before loses nothing, and odd ones are rep
   for (const odd of [null, 5, [], 'x', { best: 3 }, { best: null, wait: 'a', again: 4 }]) assert.deepEqual(clean(odd), freshKingdom().sieges);
   assert.deepEqual(clean({ best: { [one.id]: 9, [three.id]: 3, other: 1 }, again: 99, wait: 1e9 }), { best: { [one.id]: 3 }, again: SIEGE_AGAIN.times, wait: SIEGE_AGAIN.every }, 'the third camp was never open');
 });
+
+test('the team for the camps is a choice of its own, is saved, and leaves the squad of the stages alone', async () => {
+  const { setSiegeSquad, siegeSquad } = await import('../src/rules/siege-reward.js');
+  const { newGame, progressOf } = await import('../src/rules/combat.js');
+  const { freshHero } = await import('../src/rules/team.js');
+  const { sanitise } = await import('../src/save.js');
+  const game = newGame();
+  game.cleared = 10;
+  const stages = game.heroes.map((h) => h.cls);
+  assert.deepEqual(siegeSquad(game), stages, 'without a choice');
+  const team = ['witch', ...stages.slice(0, 3)];
+  assert.equal(setSiegeSquad(game, team), false, 'the witch has not joined');
+  game.bench.push({ ...freshHero('witch'), cls: 'witch', level: 9 });
+  assert.equal(setSiegeSquad(game, [stages[0], stages[0], stages[1], stages[2]]), false);
+  assert.equal(setSiegeSquad(game, team), true);
+  const siege = startSiege(game, 'woodcutters');
+  assert.deepEqual(siege.squad.map((one) => one.cls), team);
+  assert.equal(siege.squad[0].level, 9);
+  assert.deepEqual(game.heroes.map((h) => h.cls), stages);
+  const saved = JSON.parse(JSON.stringify(progressOf(game)));
+  assert.deepEqual(sanitise(saved).kingdom.sieges.squad, team);
+  for (const bad of ['witch', ['witch'], ['witch', 'witch', 'mage', 'rogue'], ['toString', 'witch', 'mage', 'rogue'], [1, 2, 3, 4], null]) {
+    saved.kingdom.sieges.squad = bad;
+    assert.equal(sanitise(saved).kingdom.sieges.squad, undefined);
+  }
+  game.bench = [];
+  assert.deepEqual(siegeSquad(game), stages, 'somebody chosen is not here');
+});

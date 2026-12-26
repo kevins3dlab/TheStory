@@ -3,7 +3,7 @@ import { newGame, changeLineup, enterStage, leaveRaid, progressOf, startRaid, ta
 import { callChest, chestPercent } from './rules/chest.js';
 import { everyone } from './rules/heroes.js';
 import { collect, startUpgrade } from './rules/kingdom.js';
-import { paySiege, startSiege } from './rules/siege-reward.js';
+import { paySiege, setSiegeSquad, startSiege } from './rules/siege-reward.js';
 import { stageName } from './rules/stages.js';
 import { equip, setManual, unequip } from './rules/team.js';
 import { createGearActions } from './gear-actions.js';
@@ -84,6 +84,7 @@ const kingdomPage = createKingdomPage({
   },
 });
 const siegePage = createSiegePage({
+  onSquad(squad) { if (game && setSiegeSquad(game, squad)) save(); },
   onStart: (camp, skills) => game && startSiege(game, camp, skills),
   onPay(siege) { const paid = game && paySiege(game, siege); save(); return paid; },
   onBack: () => pages.back(),

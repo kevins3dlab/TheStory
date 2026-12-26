@@ -1,15 +1,19 @@
 // The page of the raids on camps: first the choice of a camp and of one skill for each hero, then the fight from above, then what it brought.
 // The rules are in rules/siege.js and rules/siege-reward.js, the picture is in siege-view.js.
-import { CLASSES } from '../data/classes.js';
+import { CLASSES, SQUAD } from '../data/classes.js';
 import { LAND } from '../data/kingdom.js';
+import { lookAt } from '../data/looks.js';
 import { CAMPS, SIEGE_OPENS } from '../data/siege.js';
 import { SKILLS } from '../data/skills.js';
 import { ULTIMATES } from '../data/ultimates.js';
 import { deploy, leave, mayDeploy, setAuto, stepSiege, takeSiegeEvents, useSkill, useUltimate } from '../rules/siege.js';
 import { campOf, isCampOpen } from '../rules/siege-progress.js';
+import { everyone } from '../rules/everyone.js';
+import { siegeSquad } from '../rules/siege-reward.js';
 import { siegeSkillsOf } from '../rules/siege-skills.js';
 import { ultimateOf } from '../rules/ultimates.js';
 import { clockWords, endWords, giftWords, gotWords, groupWords, hurdleWords } from './siege-words.js';
+import { drawPortrait } from './fight.js';
 import { createSiegeView } from './siege-view.js';
 import { drawSkillIcon, drawUltIcon, keepDrawn } from './skill-icons.js';
 
@@ -21,8 +25,8 @@ const STEPS = { ArrowUp: [-1, -1], ArrowDown: [1, 1], ArrowLeft: [-1, 1], ArrowR
 const LANTERN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="top" d="M8 5h8l1 3H7z"/><path class="glass" d="M7 8h10l-1 11H8z"/><path class="top" d="M8 19h8v2H8zM10 5a2 2 0 0 1 4 0"/></svg>';
 const lanterns = (n) => `<span class="lanterns" role="img" aria-label="${n} of 3 lanterns">${[1, 2, 3].map((i) => LANTERN.replace('<svg', `<svg class="${i <= n ? 'lit' : ''}"`)).join('')}</span>`;
 
-// onStart(camp, skills) gives back a siege or null. onPay(siege) pays it once, saves, and gives back what came. onBack() goes to the kingdom.
-export function createSiegePage({ onStart, onPay, onBack }) {
+// onSquad(classes) keeps the four who go to the camps. onStart(camp, skills) gives back a siege or null. onPay(siege) pays it once, saves, and gives back what came. onBack() goes to the kingdom.
+export function createSiegePage({ onSquad = () => {}, onStart, onPay, onBack }) {
   const root = $('siege-page');
   const canvas = $('siege-view');
   const view = createSiegeView(canvas);
@@ -31,6 +35,7 @@ export function createSiegePage({ onStart, onPay, onBack }) {
   let paid = null;
   let told = false; // the end was shown and paid
   let camp = ''; // the camp that is chosen in the list
+  let team = []; // the classes that are chosen, fewer than four while the player is choosing
   const skills = {}; // the skill that was chosen for each hero
   let group = null; // what a tap puts down
   let cursor = null; // the place of the keyboard
@@ -42,7 +47,7 @@ export function createSiegePage({ onStart, onPay, onBack }) {
   function showList() {
     const best = game.kingdom.sieges.best;
     camp ||= (CAMPS.findLast(({ id }) => isCampOpen(game, id)) ?? CAMPS[0]).id;
-    const looks = JSON.stringify([camp, best, game.kingdom.sieges.again, Math.ceil(game.kingdom.sieges.wait / 60), game.cleared >= SIEGE_OPENS.stage, game.kingdom.levels.hall, skills, game.heroes.map((h) => [h.cls, h.level])]);
+    const looks = JSON.stringify([camp, best, game.kingdom.sieges.again, Math.ceil(game.kingdom.sieges.wait / 60), game.cleared >= SIEGE_OPENS.stage, game.kingdom.levels.hall, skills, team, everyone(game).map((h) => [h.cls, h.level])]);
     if (looks === list) return;
     list = looks;
     $('siege-camps').innerHTML = CAMPS.map(({ id, name, about, level }) => {
@@ -52,21 +57,34 @@ export function createSiegePage({ onStart, onPay, onBack }) {
     }).join('');
     const open = isCampOpen(game, camp);
     $('siege-gives').textContent = open ? giftWords(game, camp) : '';
-    $('siege-heroes').innerHTML = game.heroes.map((hero) => {
+    const all = everyone(game), going = all.filter(({ cls }) => team.includes(cls)), short = SQUAD - team.length;
+    $('siege-count').textContent = short ? `Choose ${short} more ${short === 1 ? 'hero' : 'heroes'}.` : 'Tap a hero to leave them at home and make room for another. The squad in your stages stays the same.';
+    $('siege-team').innerHTML = all.map(({ cls, level }) => `<li><button type="button" id="siege-pick-${cls}" data-pick="${cls}" aria-pressed="${team.includes(cls)}" ${short || team.includes(cls) ? '' : 'disabled'}><canvas id="siege-face-${cls}" aria-hidden="true"></canvas><strong>${CLASSES[cls].name}</strong><small>Level ${level}</small></button></li>`).join('');
+    for (const { cls } of all) drawPortrait($(`siege-face-${cls}`), cls, lookAt(game.cleared).id);
+    $('siege-heroes').innerHTML = going.map((hero) => {
       const fit = siegeSkillsOf(hero), mine = chosenSkill(hero);
       return `<li><div><strong>${CLASSES[hero.cls].name}</strong> <small>${mine ? SKILLS[mine].name : 'No skill yet'}</small></div>
         <div class="siege-choose" role="group" aria-label="Skill of the ${CLASSES[hero.cls].name}">${fit.map((id) => `<button type="button" id="siege-skill-${id}" data-hero="${hero.cls}" data-skill="${id}" aria-pressed="${id === mine}" aria-label="${SKILLS[id].name}" title="${SKILLS[id].name}"><canvas aria-hidden="true"></canvas></button>`).join('')}</div></li>`;
     }).join('');
-    for (const hero of game.heroes) for (const id of siegeSkillsOf(hero)) { const icon = $(`siege-skill-${id}`).querySelector('canvas'); if (icon) keepDrawn(icon, (c) => drawSkillIcon(c, id)); }
+    for (const hero of going) for (const id of siegeSkillsOf(hero)) { const icon = $(`siege-skill-${id}`).querySelector('canvas'); if (icon) keepDrawn(icon, (c) => drawSkillIcon(c, id)); }
     const { army } = campOf(camp);
-    $('siege-army').textContent = `Your army: ${army.militia} Militia, ${army.slinger} Slingers and your squad. A better Lantern Hall makes the warriors stronger.`;
-    $('siege-start').disabled = !open;
+    $('siege-army').textContent = `Your army: ${army.militia} Militia, ${army.slinger} Slingers and your four heroes. A better Lantern Hall makes the warriors stronger.`;
+    $('siege-start').disabled = !open || short > 0;
   }
   const chosenSkill = (hero) => { const fit = siegeSkillsOf(hero); return fit.includes(skills[hero.cls]) ? skills[hero.cls] : fit[0]; };
 
   $('siege-camps').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-camp]');
     if (button) pressed(button.id, () => { camp = button.dataset.camp; });
+  });
+  $('siege-team').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-pick]');
+    if (!button || button.disabled) return;
+    pressed(button.id, () => {
+      const { pick } = button.dataset;
+      team = team.includes(pick) ? team.filter((cls) => cls !== pick) : [...team, pick];
+      if (team.length === SQUAD) onSquad(team);
+    });
   });
   $('siege-heroes').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-skill]');
@@ -78,7 +96,7 @@ export function createSiegePage({ onStart, onPay, onBack }) {
   // ---------- the fight ----------
 
   function start() {
-    const next = onStart(camp, Object.fromEntries(game.heroes.map((hero) => [hero.cls, chosenSkill(hero)])));
+    const next = onStart(camp, Object.fromEntries(everyone(game).map((hero) => [hero.cls, chosenSkill(hero)])));
     if (!next) return;
     [siege, paid, group, cursor] = [next, null, 'militia', null];
     buildPlates();
@@ -263,7 +281,7 @@ export function createSiegePage({ onStart, onPay, onBack }) {
 
   return {
     update,
-    open(current) { game = current; fingers.clear(); drag = null; show(); },
+    open(current) { game = current; team = siegeSquad(game); fingers.clear(); drag = null; show(); },
     close: () => view.forget(), // the fight waits, only its pictures go
     // The stage waits while a siege goes on and can be seen.
     isFighting: () => !!siege && !siege.over && !root.hidden,

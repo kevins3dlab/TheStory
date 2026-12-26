@@ -1,18 +1,36 @@
 // From the game into a siege, and its reward back into the game. No drawing.
 // state: a running game. The fight itself is in rules/siege.js and never touches it.
 import { CAMPS, SIEGE_AGAIN } from '../data/siege.js';
+import { everyone } from './everyone.js';
 import { takeGoods } from './kingdom.js';
 import { siegeSkillsOf } from './siege-skills.js';
 import { campOf, isCampOpen } from './siege-progress.js';
 import { newSiege } from './siege.js';
+import { isValidLineup } from './team.js';
 
 // Who comes along to a camp. The strength of the warriors follows from the Lantern Hall.
 export const armyFor = ({ kingdom }, campId) => ({ ...campOf(campId).army, level: kingdom.levels.hall });
 
+const classesOf = (heroes) => heroes.map((hero) => hero.cls);
+
+// The classes that go to a camp: the four who were chosen for it, or the squad of the stages.
+export function siegeSquad(state) {
+  const { squad } = state.kingdom.sieges;
+  return isValidLineup(squad, classesOf(everyone(state))) ? [...squad] : classesOf(state.heroes);
+}
+// Chooses them. The squad of the stages stays as it is. Gives back whether it was allowed.
+export function setSiegeSquad(state, squad) {
+  if (!isValidLineup(squad, classesOf(everyone(state)))) return false;
+  state.kingdom.sieges.squad = [...squad];
+  return true;
+}
+
 // skills: { [cls]: id }, the skill the player chose for each hero. Without one it is the first on the bar that fits. Gives back a siege, or null if the camp is not open.
 export function startSiege(state, campId, skills = {}) {
   if (!isCampOpen(state, campId)) return null;
-  const heroes = state.heroes.map((hero) => {
+  const all = everyone(state);
+  const heroes = siegeSquad(state).map((cls) => {
+    const hero = all.find((one) => one.cls === cls);
     const fit = siegeSkillsOf(hero);
     return { cls: hero.cls, level: hero.level, gear: hero.gear, skill: fit.includes(skills[hero.cls]) ? skills[hero.cls] : fit[0] };
   });
