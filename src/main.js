@@ -35,6 +35,7 @@ const heroOf = (cls) => everyone(game).find((h) => h.cls === cls);
 
 const saves = createSaves({
   getStorage: () => window.localStorage,
+  packs: true,
   fetch: (...args) => window.fetch(...args),
   onNote(words) { if ($('save-note').textContent !== words) $('save-note').textContent = words; },
   pickBrowser({ name, server, browser }) {
@@ -47,7 +48,7 @@ const saves = createSaves({
     landing.forms(`Your log in has ended. Log in again to carry on where you were.${backedUp ? '' : ' Keep this page open until then: this browser could not keep a copy of your latest progress.'}`);
   },
 });
-const save = () => { if (game) saves.save(progressOf(game)); };
+const save = (how) => { if (game) saves.save(progressOf(game), how); }; // how: see save.js
 
 // ---------- the fight and the pages over it ----------
 
@@ -221,10 +222,10 @@ setUpForm($('change'), async () => {
   notice('Your password is changed. Other browsers have to log in again.');
 });
 
-setInterval(save, AUTOSAVE);
+setInterval(() => save({ calm: true }), AUTOSAVE);
 // Closing usually fires both of these. The second finds nothing new to save.
-addEventListener('pagehide', () => { if (game) siegePage.settle(); save(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+addEventListener('pagehide', () => { if (game) siegePage.settle(); save({ closing: true }); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) save({ closing: true }); });
 
 $('boot').remove();
 landing.start();

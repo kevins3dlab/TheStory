@@ -50,6 +50,7 @@ export const backupKey = (id) => `lantern-squad-backup-${id}`;
 export const asideKey = (id) => `lantern-squad-aside-${id}`; // copies that lost, newest first
 const MAX_ASIDE = 5;
 const TIMEOUT = 5000;
+const CALM = 10_000; // how often the server hears of a game in which nothing special happens
 const LOGIN_TIMEOUT = 20_000; // checking a password is slow on purpose
 
 export const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -269,9 +270,11 @@ export class SaveError extends Error {
 // clock: milliseconds that only ever go forward, so changing the clock of the device does nothing.
 // pickBrowser({ name, server, browser }): the server went back to an older copy. True means use the browser's progress.
 // onStopped(text): someone else is playing this player now. Stop the game, nothing more will be saved.
+// packs: send saves packed, if the browser can.
 // onExpired(backedUp): the log in has ended. Pause and ask to log in again. Until then only the browser backup is written.
-export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = () => {}, onExpired = () => {}, pickBrowser = () => true, clock = () => performance.now() }) {
+export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = () => {}, onExpired = () => {}, pickBrowser = () => true, clock = () => performance.now(), packs = false }) {
   let session = null;
+  let sentAt = -Infinity; // when the last save went out, on our own clock
   let ahead = NaN; // the clock of the server minus our own. Known from the first save that was loaded
 
   const readText = (key) => {
@@ -282,14 +285,20 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
     try { return JSON.parse(text); } catch { return text; }
   };
 
-  async function api(method, path, body, timeout = TIMEOUT) {
+  // Packed, because a save is mostly the same words again and again. Without the tool for it, or if the page is closing, as it is.
+  async function pack(text) {
+    if (!packs || typeof CompressionStream === 'undefined') return null;
+    try { return await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); } catch { return null; }
+  }
+
+  async function api(method, path, body, timeout = TIMEOUT, packed = null) {
     let response;
     let data;
     try {
       response = await fetch(path, {
         method,
-        headers: body ? { 'Content-Type': 'application/json' } : {},
-        body: body && JSON.stringify(body),
+        headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(packed ? { 'Content-Encoding': 'gzip' } : {}) },
+        body: packed ?? (body && JSON.stringify(body)),
         cache: 'no-store',
         keepalive: method === 'PUT', // lets a save finish while the page is closing
         signal: AbortSignal.timeout(timeout),
@@ -434,7 +443,9 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
   const ELSEWHERE = "This account's save was changed somewhere else, such as another tab or browser. This one stopped, so nothing newer is overwritten.";
 
   // Call as often as you like: it only writes when something changed or is still waiting to be sent.
-  function save(progress) {
+  // calm: nothing special happened, so it is enough if the server hears of it every few seconds. This browser keeps it at once.
+  // closing: the page may be gone in a moment, so there is no time to pack.
+  function save(progress, { calm = false, closing = false } = {}) {
     const s = session;
     if (!s || s.stopped) return Promise.resolve();
     const text = tidy(progress, now());
@@ -449,18 +460,25 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
     }
     if (changed) writeBackup(s);
     if (s.savedSeq === s.seq || s.expired || s.held) return Promise.resolve();
-    if (s.sendingSeq !== s.seq) {
+    if (calm && clock() - sentAt < CALM) return Promise.resolve();
+    if (s.sendingSeq !== s.seq || (closing && s.packing > 0)) {
+      sentAt = clock();
       s.sendingSeq = s.seq;
-      s.sending = send(s, s.seq);
+      s.sending = send(s, s.seq, closing);
     }
     return s.sending;
   }
 
-  async function send(s, seq) {
+  async function send(s, seq, closing) {
     try {
-      const { revision } = await api('PUT', '/api/save', {
-        player: s.id, version: SAVE_VERSION, tab: s.tab, seq, baseRevision: s.base, progress: JSON.parse(s.text),
-      });
+      const body = { player: s.id, version: SAVE_VERSION, tab: s.tab, seq, baseRevision: s.base, progress: JSON.parse(s.text) };
+      let packed = null;
+      if (packs && !closing) {
+        s.packing = (s.packing ?? 0) + 1;
+        packed = await pack(JSON.stringify(body));
+        s.packing--;
+      }
+      const { revision } = await api('PUT', '/api/save', body, TIMEOUT, packed);
       if (s.stopped) return;
       s.savedSeq = Math.max(s.savedSeq, seq);
       s.base = Math.max(s.base, revision);
@@ -472,6 +490,11 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
       if (s.stopped) return;
       if (error.code === 'conflict') return stop(s, ELSEWHERE);
       if (error.code === 'login') return expire(s);
+      if (error.code === 'impossible') { // put aside, here and by the server, and next time the save of the server counts
+        putAside(s.id, backupOf(s));
+        if (!takenOver(s)) store(getStorage, null, backupKey(s.id));
+        return stop(s, error.message);
+      }
       if (error.code === 'switched' || error.code === 'newer' || error.code === 'version') return stop(s, error.message);
       s.trouble = true;
       if (s !== session) return;
