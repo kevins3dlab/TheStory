@@ -1,6 +1,6 @@
 // The small monsters of the Lantern Road with fine detail. Same rules as in beasts.js: (p, m), looking left, feet at (0, 0).
-import { WATER, LEAF, PETAL, STONE, BAT, EMBER, SOOT, FUR, THORN, BONE, CLOTH, PIG, oval, press } from './beast-kit.js';
-import { dot, groove, grooves, pits, shine } from './fine.js';
+import { WATER, LEAF, PETAL, STONE, BAT, EMBER, FUR, THORN, BONE, CLOTH, PIG, oval, press } from './beast-kit.js';
+import { dot, grooves, pits, shine } from './fine.js';
 import { fang, fineWing, fur, spread, thorn } from './fine-parts.js';
 
 const DEEP = '#0c2450'; // the darkest water
