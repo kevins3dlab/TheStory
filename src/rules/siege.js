@@ -15,7 +15,7 @@ import { BUILDINGS, LAND } from '../data/kingdom.js';
 import { HALL_POWER, HEROES, LEVELS, RAID_ITEMS, SHOOTS, SIEGE, SIEGE_ULTIMATES, TOUGH, WARRIORS } from '../data/siege.js';
 import { heroStats } from './levels.js';
 import { canReach, farFrom, isClear, isOutside, keepIn, meetsWall, moveTo, nextStep, ownPlace } from './siege-path.js';
-import { bringPet, castSkill, castUltimate, siegeSkill, siegeSkillsOf, ultimateAt } from './siege-skills.js';
+import { bringPet, castSkill, castUltimate, siegeSkill, siegeSkillsFor, ultimateAt } from './siege-skills.js';
 
 const { step: STEP } = SIEGE;
 const NEARLY = 1e-9; // adding up many small steps is never exact
@@ -48,7 +48,7 @@ function random(siege) {
 
 // camp: one of CAMPS, or homeCamp in siege-reward.js. levels: a table to go before LEVELS. wallLevel: without it the walls are as good as the hall.
 // from: the id a building has in the kingdom.
-// heroes: [{ cls, level, gear, skill }]. A skill that does not fit is replaced. army: how many warriors of each kind, and the levels of the kingdom
+// heroes: [{ cls, level, gear, skills }]. skills: a list of ids. What does not fit is replaced, see siegeSkillsFor. army: how many warriors of each kind, and the levels of the kingdom
 // they follow from: { militia, slinger, ..., level, barracks, yard }, level: of the Lantern Hall. items: a list of what can be thrown, 'lantern' and 'horn'.
 export function newSiege({ camp, heroes, army, items = [], seed }) {
   const thing = (id, x, y, hp) => ({ id, x, y, hp, maxHp: hp, fallen: false, still: 0, more: null, less: null, slow: null });
@@ -64,21 +64,19 @@ export function newSiege({ camp, heroes, army, items = [], seed }) {
     })),
     walls: camp.walls.map(([x, y], i) => thing(`w${i}`, x, y, Math.round(toughness('wall', wallLevel, levels.wall) * (camp.stone ?? 1)))),
     waiting: { ...Object.fromEntries(Object.keys(WARRIORS).map((kind) => [kind, Math.ceil((army[kind] ?? 0) / groupSize(kind, army.barracks))])), heroes: heroes.length },
-    army: { ...army }, squad: heroes.map(({ cls, level, gear, skill }) => ({ cls, level, gear: structuredClone(gear), skill })),
+    army: { ...army }, squad: heroes.map(({ cls, level, gear, skills }) => ({ cls, level, gear: structuredClone(gear), skills: siegeSkillsFor({ cls, level }, skills) })),
   };
 }
 const levelOf = (id, level = 1) => BUILDINGS.find((b) => b.id === id).levels[level - 1];
 export const groupSize = (kind, barracks) => WARRIORS[kind].group + (WARRIORS[kind].grows ? levelOf('barracks', barracks).more : 0);
 const hallLevel = ({ buildings }) => buildings.find(({ kind }) => kind === 'hall')?.level ?? 1;
 
-function newHero({ cls, level, gear, skill }) {
+function newHero({ cls, level, gear, skills }) {
   const { maxHp, atk, attackEvery, block, critChance, critPower, critHeal, critHealMost, healPerSecond, rage, drain, drainRage } = heroStats({ cls, level, gear });
   const { range, shot } = CLASSES[cls];
-  const fit = siegeSkillsOf({ cls, level });
-  const id = fit.includes(skill) ? skill : fit[0];
   return {
     cls, level, hp: maxHp, maxHp, atk, every: attackEvery, block, critChance, critPower, critHeal, critHealMost, healPerSecond, rage, drain, drainRage,
-    range: shot ? range / SIEGE.place : SIEGE.reach, speed: HEROES.speed, skill: { id, left: 0, all: siegeSkill(id).cd }, ult: ultimateAt({ cls, level }),
+    range: shot ? range / SIEGE.place : SIEGE.reach, speed: HEROES.speed, skills: skills.map((id) => ({ id, left: 0, all: siegeSkill(id).cd })), pause: 0, ult: ultimateAt({ cls, level }),
     room: healPerSecond, hot: null, sure: false, standFor: 0, standIn: 0,
   };
 }
@@ -143,9 +141,10 @@ export function deploy(siege, what, x, y) {
   return did(siege, { do: 'deploy', what, x, y });
 }
 
-export function useSkill(siege, cls) {
+// n: which of the two
+export function useSkill(siege, cls, n = 0) {
   const hero = heroOf(siege, cls);
-  return !siege.over && !!hero && castSkill(siege, hero, (event) => emit(siege, event)) && did(siege, { do: 'skill', cls });
+  return !siege.over && !!hero && Number.isInteger(n) && castSkill(siege, hero, hero.skills[n], (event) => emit(siege, event)) && did(siege, { do: 'skill', cls, n });
 }
 export function useUltimate(siege, cls) {
   const hero = heroOf(siege, cls);
@@ -409,7 +408,8 @@ function runUnit(siege, unit) {
     unit.standFor = Math.max(0, unit.standFor - STEP);
     unit.standIn = Math.max(0, unit.standIn - STEP);
     unit.room = Math.min(unit.healPerSecond, unit.room + unit.healPerSecond * STEP);
-    unit.skill.left = Math.max(0, unit.skill.left - STEP);
+    for (const one of unit.skills) one.left = Math.max(0, one.left - STEP);
+    unit.pause = Math.max(0, unit.pause - STEP);
     if (unit.ult.open) unit.ult.charge = Math.min(1, unit.ult.charge + STEP / SIEGE_ULTIMATES.fill);
   }
   let target = unit.target && byId(siege.buildings, unit.target);
@@ -475,7 +475,8 @@ function tick(siege) {
   for (const unit of siege.units) if (!unit.down) runUnit(siege, unit);
   spread(siege);
   if (siege.auto) {
-    for (const unit of siege.units) if (unit.cls) castUltimate(siege, unit, (event) => emit(siege, event), true) || castSkill(siege, unit, (event) => emit(siege, event), true);
+    const tell = (event) => emit(siege, event);
+    for (const unit of siege.units) if (unit.cls) castUltimate(siege, unit, tell, true) || (unit.pause <= NEARLY && unit.skills.some((one) => castSkill(siege, unit, one, tell, true)));
   }
   if (siege.share === 1) end(siege, 'all');
   else if (!Object.values(siege.waiting).some(Boolean) && siege.units.every((unit) => unit.down || unit.owner)) end(siege, 'nobody'); // helpers alone do not go on
@@ -502,7 +503,7 @@ export function replay({ camp, heroes, army, items, seed, log }) {
     while (siege.tick < command.tick && !siege.over) tick(siege);
     siege.events = [];
     if (command.do === 'deploy') deploy(siege, command.what, command.x, command.y);
-    else if (command.do === 'skill') useSkill(siege, command.cls);
+    else if (command.do === 'skill') useSkill(siege, command.cls, command.n);
     else if (command.do === 'ultimate') useUltimate(siege, command.cls);
     else if (command.do === 'item') useItem(siege, command.item, command.x, command.y);
     else if (command.do === 'auto') setAuto(siege, command.on);

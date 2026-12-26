@@ -302,7 +302,7 @@ export function createSiegeView(canvas) {
       if (unit.down) { ctx.globalAlpha = 0.75; drawFallen(ctx, unit.cls, at.since, 0, look); ctx.globalAlpha = 1; return; }
       if (unit.cls) {
         drawHero(ctx, unit.cls, { ...d, look, cast: m.big > 0 ? 0.5 : m.cast, skill: m.skill, hits: m.hits, calm: calm() });
-        if (unit.guard) { ctx.scale(0.8, 0.8); if (partOf(unit.skill.id, 'aura')) drawPart(ctx, unit.skill.id, 'aura', { t: 0, time: calm() ? 0 : time }); else hoop(ctx, 0, -32, 34, 40, 4, ['#1a4c8a', '#4aa0e8', '#a8dcff', '#d8f2ff', '#ffffff']); }
+        if (unit.guard) { ctx.scale(0.8, 0.8); const { id } = unit.guard; if (id && partOf(id, 'aura')) drawPart(ctx, id, 'aura', { t: 0, time: calm() ? 0 : time }); else hoop(ctx, 0, -32, 34, 40, 4, ['#1a4c8a', '#4aa0e8', '#a8dcff', '#d8f2ff', '#ffffff']); }
       } else if (unit.owner) drawHelper(ctx, unit.kind, d);
       else drawWarrior(ctx, unit.kind, d);
     });

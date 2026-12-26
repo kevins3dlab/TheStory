@@ -1,16 +1,16 @@
-// The page of the raids on camps: first the choice of a camp and of one skill for each hero, then the fight from above, then what it brought.
+// The page of the raids on camps: first the choice of a camp and of two skills for each hero, then the fight from above, then what it brought.
 // The rules are in rules/siege.js and rules/siege-reward.js, the picture is in siege-view.js.
 import { CLASSES, SQUAD } from '../data/classes.js';
 import { LAND } from '../data/kingdom.js';
 import { lookAt } from '../data/looks.js';
-import { CAMPS, SIEGE_OPENS, WARRIORS } from '../data/siege.js';
+import { CAMPS, HERO_SKILLS, SIEGE_OPENS, WARRIORS } from '../data/siege.js';
 import { SKILLS } from '../data/skills.js';
 import { ULTIMATES } from '../data/ultimates.js';
 import { deploy, groupSize, isWaiting, leave, mayDeploy, setAuto, stepSiege, takeSiegeEvents, useItem, useSkill, useUltimate } from '../rules/siege.js';
 import { HOME, campOf, isCampOpen, raidsOpen } from '../rules/siege-progress.js';
 import { everyone } from '../rules/everyone.js';
 import { armyChoice, groupsAllowed, itemsOpen, kindsOpen, siegeSquad } from '../rules/siege-reward.js';
-import { siegeSkillsOf } from '../rules/siege-skills.js';
+import { siegeSkillsFor, siegeSkillsOf } from '../rules/siege-skills.js';
 import { ultimateOf } from '../rules/ultimates.js';
 import { ARMY_HURDLE, ITEMS, armyWords, clockWords, endWords, giftWords, gotWords, groupWords, hurdleWords, testWords, weakWords } from './siege-words.js';
 import { drawPortrait } from './fight.js';
@@ -49,7 +49,7 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
   let told = false; // the end was shown and paid
   let camp = ''; // the camp that is chosen in the list
   let team = []; // the classes that are chosen, fewer than four while the player is choosing
-  const skills = {}; // the skill that was chosen for each hero
+  const skills = {}; // the skills that were chosen for each hero, in this order
   let group = null; // what a tap puts down
   let cursor = null; // the place of the keyboard
   let row = []; // everything in the row of groups: kinds of warriors, 'heroes', and things to throw
@@ -83,9 +83,9 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
     $('siege-team').innerHTML = all.map(({ cls, level }) => `<li><button type="button" id="siege-pick-${cls}" data-pick="${cls}" aria-pressed="${team.includes(cls)}" ${short || team.includes(cls) ? '' : 'disabled'}><canvas id="siege-face-${cls}" aria-hidden="true"></canvas><strong>${CLASSES[cls].name}</strong><small>Level ${level}</small></button></li>`).join('');
     for (const { cls } of all) drawPortrait($(`siege-face-${cls}`), cls, lookAt(game.cleared).id);
     $('siege-heroes').innerHTML = going.map((hero) => {
-      const fit = siegeSkillsOf(hero), mine = chosenSkill(hero);
-      return `<li><div><strong>${CLASSES[hero.cls].name}</strong> <small>${mine ? SKILLS[mine].name : 'No skill yet'}</small></div>
-        <div class="siege-choose" role="group" aria-label="Skill of the ${CLASSES[hero.cls].name}">${fit.map((id) => `<button type="button" id="siege-skill-${id}" data-hero="${hero.cls}" data-skill="${id}" aria-pressed="${id === mine}" aria-label="${SKILLS[id].name}" data-info="skill ${hero.cls} ${id}"><canvas aria-hidden="true"></canvas></button>`).join('')}</div></li>`;
+      const fit = siegeSkillsOf(hero), mine = chosenSkills(hero);
+      return `<li><div><strong>${CLASSES[hero.cls].name}</strong> <small>${mine.map((id) => SKILLS[id].name).join(' + ') || 'No skill yet'}</small></div>
+        <div class="siege-choose" role="group" aria-label="Skills of the ${CLASSES[hero.cls].name}">${fit.map((id) => `<button type="button" id="siege-skill-${id}" data-hero="${hero.cls}" data-skill="${id}" aria-pressed="${mine.includes(id)}" aria-label="${SKILLS[id].name}" data-info="skill ${hero.cls} ${id}"><canvas aria-hidden="true"></canvas></button>`).join('')}</div></li>`;
     }).join('');
     for (const hero of going) for (const id of siegeSkillsOf(hero)) { const icon = $(`siege-skill-${id}`).querySelector('canvas'); if (icon) keepDrawn(icon, (c) => drawSkillIcon(c, id)); }
     showArmy();
@@ -113,7 +113,8 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
     const again = $(id); // the button may have nothing more to do now, then the other one of the pair
     (again.disabled ? $(`siege-${by > 0 ? 'less' : 'more'}-${kind}`) : again).focus({ preventScroll: true });
   });
-  const chosenSkill = (hero) => { const fit = siegeSkillsOf(hero); return fit.includes(skills[hero.cls]) ? skills[hero.cls] : fit[0]; };
+  // Exactly those that come along. What was chosen and does not fit any more is filled with the first ones that do.
+  const chosenSkills = (hero) => siegeSkillsFor(hero, skills[hero.cls]);
 
   $('siege-camps').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-camp]');
@@ -130,7 +131,10 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
   });
   $('siege-heroes').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-skill]');
-    if (button) pressed(button.id, () => { skills[button.dataset.hero] = button.dataset.skill; });
+    if (!button) return;
+    const { hero: cls, skill: id } = button.dataset, mine = chosenSkills(everyone(game).find((hero) => hero.cls === cls));
+    // The new one takes the place of the one that was tapped longer ago. A tap on a chosen one makes it the newer one.
+    pressed(button.id, () => { skills[cls] = [...mine.filter((one) => one !== id), id].slice(-HERO_SKILLS.most); });
   });
   // The list is made again, so the keyboard needs its button back.
   function pressed(id, change) { change(); showList(); $(id).focus({ preventScroll: true }); }
@@ -138,7 +142,7 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
   // ---------- the fight ----------
 
   function start() {
-    const next = onStart(camp, Object.fromEntries(everyone(game).map((hero) => [hero.cls, chosenSkill(hero)])));
+    const next = onStart(camp, Object.fromEntries(everyone(game).map((hero) => [hero.cls, chosenSkills(hero)])));
     if (!next) return;
     [siege, paid, group, cursor] = [next, null, null, null];
     buildRow();
@@ -159,24 +163,24 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
 
   function buildPlates() {
     plates = {};
-    $('siege-squad').replaceChildren(...[...siege.squad].reverse().map(({ cls, level, skill }) => {
+    $('siege-squad').replaceChildren(...[...siege.squad].reverse().map(({ cls, level, skills: own }) => {
       const el = document.createElement('li'), ult = ultimateOf({ cls, level });
       el.innerHTML = `<button type="button" class="siege-send" data-send="${cls}" aria-pressed="false">${CLASSES[cls].name}</button><strong>${CLASSES[cls].name}</strong><span class="meter"><i></i></span>
-        <button type="button" class="siege-skill" data-use="${cls}" aria-label="${skill ? SKILLS[skill].name : 'No skill'}"${skill ? ` data-info="skill ${cls} ${skill}"` : ''} ${skill ? '' : 'disabled'}><canvas aria-hidden="true"></canvas><i></i></button><button type="button" class="siege-ult" data-ult="${cls}" ${ult ? `aria-label="${ULTIMATES[ult].name}, ultimate" data-info="ultimate ${cls} ${ult}"` : 'disabled aria-label="No ultimate yet"'}><canvas aria-hidden="true"></canvas><i></i></button>`;
-      const [one, two] = [el.querySelector('.siege-skill'), el.querySelector('.siege-ult')];
-      if (skill) keepDrawn(one.querySelector('canvas'), (c) => drawSkillIcon(c, skill));
+        ${own.map((id, n) => `<button type="button" class="siege-skill" data-use="${cls}" data-n="${n}" aria-label="${SKILLS[id].name}" data-info="skill ${cls} ${id}"><canvas aria-hidden="true"></canvas><i></i></button>`).join('')}<button type="button" class="siege-ult" data-ult="${cls}" ${ult ? `aria-label="${ULTIMATES[ult].name}, ultimate" data-info="ultimate ${cls} ${ult}"` : 'disabled aria-label="No ultimate yet"'}><canvas aria-hidden="true"></canvas><i></i></button>`;
+      const all = [...el.querySelectorAll('.siege-skill')].slice(0, own.length), two = el.querySelector('.siege-ult');
+      all.forEach((one, n) => keepDrawn(one.querySelector('canvas'), (c) => drawSkillIcon(c, own[n])));
       if (ult) keepDrawn(two.querySelector('canvas'), (c) => drawUltIcon(c, ult));
-      plates[cls] = { el, fill: el.querySelector('.meter i'), meter: el.querySelector('.meter'), skill: one, ult: two, send: el.querySelector('.siege-send'), looks: '' };
+      plates[cls] = { el, fill: el.querySelector('.meter i'), meter: el.querySelector('.meter'), all, ult: two, send: el.querySelector('.siege-send'), looks: '' };
       return el;
     }));
   }
 
   function showPlates() {
     for (const cls of Object.keys(plates)) {
-      const { el, fill, meter, skill, ult, send } = plates[cls], unit = siege.units.find((one) => one.cls === cls);
+      const { el, fill, meter, all, ult, send } = plates[cls], unit = siege.units.find((one) => one.cls === cls);
       const hp = unit ? unit.hp / unit.maxHp : 1;
-      const left = unit ? unit.skill.left / unit.skill.all : 0, charge = unit?.ult.charge ?? 0;
-      const looks = `${hp.toFixed(3)} ${left.toFixed(2)} ${charge.toFixed(2)} ${unit?.down} ${!!unit} ${group === cls} ${!!siege.over}`;
+      const lefts = all.map((_, n) => (unit ? unit.skills[n].left / unit.skills[n].all : 0)), charge = unit?.ult.charge ?? 0;
+      const looks = `${hp.toFixed(3)} ${lefts.map((left) => left.toFixed(2))} ${charge.toFixed(2)} ${unit?.down} ${!!unit} ${group === cls} ${!!siege.over}`;
       if (looks === plates[cls].looks) continue;
       plates[cls].looks = looks;
       fill.style.transform = `scaleX(${hp})`;
@@ -185,8 +189,10 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
       el.classList.toggle('away', !unit);
       send.setAttribute('aria-pressed', String(group === cls));
       send.disabled = !!unit || !!siege.over;
-      skill.style.setProperty('--left', left.toFixed(2));
-      skill.classList.toggle('ready', !!unit && !unit.down && left <= 0);
+      all.forEach((one, n) => {
+        one.style.setProperty('--left', lefts[n].toFixed(2));
+        one.classList.toggle('ready', !!unit && !unit.down && lefts[n] <= 0);
+      });
       ult.style.setProperty('--full', charge.toFixed(2));
       ult.classList.toggle('ready', !!unit && !unit.down && charge >= 1);
     }
@@ -277,7 +283,7 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
     const button = event.target.closest('button');
     if (!button || !siege) return;
     if (button.dataset.send) { group = button.dataset.send; showGroups(); showPlates(); say(`${CLASSES[group].name}: tap where they go in.`); }
-    if (button.dataset.use) useSkill(siege, button.dataset.use);
+    if (button.dataset.use) useSkill(siege, button.dataset.use, Number(button.dataset.n));
     if (button.dataset.ult) useUltimate(siege, button.dataset.ult);
   });
 

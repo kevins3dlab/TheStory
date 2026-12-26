@@ -18,11 +18,11 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 3. Cooler skills with the shadow of the rogue (tasks/step14-cooler-skills.md), together with the practice mode (21)
    - Right after its part 1: **ultimates**, one for every hero, with a bar that fills by fighting (idea of a reviewer, OK of the owner 2026-12-25; plan: tasks/step23-ultimates.md). Every new hero gets one too
 4. ~~The monk~~ Done and live since 2026-12-25 (tasks/step15-monk.md)
-5. **The next piece of the kingdom** (tasks/step24-first-raids.md, OK of the owner 2026-12-25), because it is the main game. ~~Part 1, the first raids~~ is live since 2026-12-25. ~~Part 2, the bigger army, ten camps and the first two raid items (25)~~ is done. The info cards (26) came with it. Part 3, the own defence and Test my kingdom, is done. Next: **two skills for each hero in a raid** instead of one (owner, 2026-12-25), for combos. The camps and the towers get measured again with more HP, no skill gets weaker, and the buttons have to fit a small phone
+5. **The next piece of the kingdom** (tasks/step24-first-raids.md, OK of the owner 2026-12-25), because it is the main game. ~~Part 1, the first raids~~ is live since 2026-12-25. ~~Part 2, the bigger army, ten camps and the first two raid items (25)~~ is done. The info cards (26) came with it. Part 3, the own defence and Test my kingdom, is done. **Two skills for each hero in a raid** instead of one (owner, 2026-12-25), for combos, is done too (tasks/step27-two-raid-skills.md)
 6. **The Chanter** (moved ahead of the gear, owner, 2026-12-25). A hero who makes everybody stronger and gear bonuses multiply each other, so the Chanter has to be there first
 7. **A second passive for every hero**, not only for the rogue (owner, 2026-12-25), all in one step, so the bosses are measured once. The eight skills that get more out of them (24) come with it. Ideas below, not decided yet
 8. **Gear worth hunting for:** bonus lines (sub stats) and armor families (6), with the Hunt (21) in the same step, so drop rates are set once. Then gear levels (8), rerolls (9), themed dungeons for the materials (10), and boss dungeons with accessories: rings, earrings, face (11)
-9. The Stormguard, then the chain fighter, one at a time, with a piece of the kingdom in between, up to raiding friends, shields and revenge (18 and 21)
+9. **More heroes** after the Chanter: the paladin (new, see below), the Stormguard and the chain fighter, one at a time, with a piece of the kingdom in between, up to raiding friends, shields and revenge (18 and 21)
 10. In between where they fit: the practice mode (21) and the desert (step 13, part 2)
 
 **Ideas for the second passives** (level 14, like Shadow Twin). Each one changes how a hero plays, none is just "more damage":
@@ -61,6 +61,7 @@ Everything else keeps its place in the list below.
    - ~~Three wishes from testers~~ Done 2026-12-25: a short building list (all walls in one button), arrows over buildings that can be upgraded, and portraits to go from hero to hero.
    - ~~Hunter~~ Done 2026-12-25 (tasks/step12-hunter.md): crossbow, Burr the badger, freezing traps. The second hero with freeze.
    - **Monk** (plan: tasks/step15-monk.md): testers asked for one (2026-12-24). Close up, with fists or a staff. What makes this hero special is still open, best something for filling the stagger bar.
+   - **Paladin** (working title, idea of a tester, 2026-12-25): a holy hitter with a heavy two-handed weapon, not a tank. The healing comes from fighting: holy strikes heal the paladin and the squad as they land. That keeps it apart from the mage, who heals with spells, the fighter, who protects, and the Chanter, who makes others stronger. Ultimate (owner, 2026-12-25): big wings of holy light and a halo, in our own design. Needs a passive and skills by the rules in 24. The name is open.
    - **Chain fighter:** mid range, a curved blade on a long chain, bleeding like the rogue. The second hero with bleed. Passive still open. Ideas: every hit in a row makes the next one stronger, or pulling monsters together.
    - **Two more after those** (owner, 2026-12-25: more to choose from, so nobody plays the same four for ever; a buffer, and a type that is still missing). Proposed, names and order still open:
      - **Chanter**, the buffer (owner, 2026-12-25: a chanter, or a graceful desert dancer, with a staff or fans; our own look). Proposed: two big war fans, because mage and witch have staffs and the monk may get one. Flowing cloth, gold, small bells, glowing signs in the air. Always one chant going: Wind (the squad attacks faster), Ember (hits harder) or Stone (takes less damage). Skills: change the chant, a fan wave that hurts and pushes, a short dance that lets a friend use a skill again at once. Passive: every skill of the squad adds a beat, and a full rhythm makes the chant twice as strong for a moment. No healing. Must not become a hero every team needs: only one chant at a time, and it helps fast attackers and skill users most.
@@ -129,6 +130,14 @@ Everything else keeps its place in the list below.
    - Items: picture, name, rarity, stats, better or worse than what is worn. Ready for bonus lines later.
    - Then: effects on monsters (cracks, bleeding, poison), warriors, raid items and buildings.
    - Our own look, one card for the whole game.
+27. **Transformations** (owner, 2026-12-25): while an ultimate leaves something running on a hero, the hero looks different until it ends. So everybody sees at a glance that the power is on.
+   - Ideas: the paladin gets a halo and wings, the rogue wears the fox mask and the eyes glow. The berserker already rages for 8 s in Blood Moon, a good first one to draw. The hunter pulls the goggles down while riding Burr, and they go back up when the ride ends.
+   - Most ultimates are one big moment today and leave nothing running. Each hero needs a look at whether something should stay for a while, or whether the new look only lasts as long as the ultimate.
+   - The face stays clear to see, and it works with every armor, on the stages and in raids. A rule for every future ultimate too.
+28. **Chat** (owner, 2026-12-25): a world chat for everybody and private chats between two players, with simple emojis. Not decided yet when.
+   - Runs on our own server with the accounts that are there already. New messages show without loading the page, and a small number on the button counts the unread ones.
+   - From the start: only short plain text, a limit on how fast somebody can write, muting a player, and the host can delete messages. Children may play too.
+   - Private messages are kept on the PC of the host, so the page has to say that they are not secret.
 
 ## Why effects, gear and dungeons matter
 Leveling is the only way forward today, and that gets boring (owner, 2026-12-24). A player should always have several things to build on: hero level, passives, better gear, gear levels, the right bonus lines, and the materials for them.

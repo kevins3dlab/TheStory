@@ -19,7 +19,7 @@ export function checkCamps(camps) {
 
 // Each kind of warrior is the better choice for four groups in at least two camps.
 export function checkKinds(kinds) {
-  const best = { militia: ['woodcutters', 'tollBend'], slinger: ['powderRow', 'brambleMaze'], shieldbearer: ['crowhold', 'longLane'], wallbreaker: ['thornring', 'foxfireKeep'] };
+  const best = { militia: ['woodcutters', 'tollBend'], slinger: ['powderRow', 'foxfireKeep'], shieldbearer: ['crowhold', 'longLane'], wallbreaker: ['thornring', 'foxfireKeep'] };
   for (const kind of kinds) for (const id of best[kind]) {
     const camp = CAMPS.find((one) => one.id === id);
     const score = (one) => mean(SQUADS.flatMap((squad) => {

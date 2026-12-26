@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLASSES } from '../src/data/classes.js';
 import { BUILDINGS, LAND, WALLS } from '../src/data/kingdom.js';
-import { CAMPS, HALL_POWER, RAID_ITEMS, SIEGE, SIEGE_SKILLS, SHOOTS, WARRIORS } from '../src/data/siege.js';
+import { CAMPS, HALL_POWER, HERO_SKILLS, RAID_ITEMS, SIEGE, SIEGE_SKILLS, SHOOTS, WARRIORS } from '../src/data/siege.js';
 import { SKILLS } from '../src/data/skills.js';
 import { isBlocked } from '../src/rules/siege-path.js';
-import { siegeSkill, siegeSkillsOf } from '../src/rules/siege-skills.js';
+import { siegeSkill, siegeSkillsFor, siegeSkillsOf } from '../src/rules/siege-skills.js';
 import { deploy, groupSize, leave, mayDeploy, newSiege, replay, setAuto, stepSiege, takeSiegeEvents, useItem, useSkill, useUltimate } from '../src/rules/siege.js';
 import { seeded } from './simulate.js';
 import { EIGHT, SIDES, SQUADS, spotAt, squadOf, typical } from './siege-measure.js';
@@ -14,8 +14,8 @@ import { EIGHT, SIDES, SQUADS, spotAt, squadOf, typical } from './siege-measure.
 const [first, , ring] = CAMPS;
 const hut = { kind: 'store', x: 11, y: 11, level: 1 };
 const small = (more = {}) => ({ id: 'test', level: 7, buildings: [hut], walls: [], army: {}, reward: {}, ...more });
-const start = ({ camp = small(), squad = [], level = 20, skill = null, army = { militia: 20, slinger: 10, level: 1 }, items = [], seed = 1 } = {}) =>
-  newSiege({ camp, heroes: squadOf(squad, level, 11).map((hero) => ({ ...hero, skill })), army, items, seed });
+const start = ({ camp = small(), squad = [], level = 20, skills = null, army = { militia: 20, slinger: 10, level: 1 }, items = [], seed = 1 } = {}) =>
+  newSiege({ camp, heroes: squadOf(squad, level, 11).map((hero) => ({ ...hero, skills })), army, items, seed });
 const run = (siege, seconds) => { for (let i = 0; i < seconds * 20 && !siege.over; i++) stepSiege(siege, SIEGE.step); };
 const runOut = (siege) => { while (!siege.over) stepSiege(siege, 0.1); return siege; };
 const same = (a, b) => assert.equal(JSON.stringify({ ...a, events: [] }), JSON.stringify({ ...b, events: [] }));
@@ -166,17 +166,20 @@ test('every skill has a siege version or a reason why not, and every class has o
   assert.deepEqual(Object.keys(SIEGE_SKILLS).sort(), Object.keys(SKILLS).sort());
   for (const [id, { later, why }] of Object.entries(SIEGE_SKILLS)) assert.equal(!!later, !!why, id);
   for (const cls of Object.keys(CLASSES)) assert.ok(siegeSkillsOf({ cls, level: 1 }).length, cls);
-  assert.deepEqual(siegeSkillsOf({ cls: 'archer', level: 40, equipped: ['whistlingArrow', 'moonArrow', null, null] }), ['moonArrow']);
+  assert.deepEqual(siegeSkillsOf({ cls: 'archer', level: 40, equipped: ['moonArrow', 'whistlingArrow', 'longShot', null] }), ['moonArrow', 'longShot'], 'those on the bar');
+  const few = siegeSkillsOf({ cls: 'archer', level: 40, equipped: ['whistlingArrow', 'moonArrow', null, null] });
+  assert.ok(few[0] === 'moonArrow' && few.length > 2 && new Set(few).size === few.length, 'too few on the bar: the other learned ones too');
 });
 
 for (const [id, { cls, cd }] of Object.entries(SKILLS)) {
   const skill = siegeSkill(id);
   if (skill) test(`${id} does what its kind says`, () => {
-    const siege = start({ squad: [cls], level: 40, skill: id, camp: small({ buildings: [{ ...hut, kind: 'hall', level: 5 }] }) });
+    const siege = start({ squad: [cls], level: 40, skills: [id], camp: small({ buildings: [{ ...hut, kind: 'hall', level: 5 }] }) });
     setAuto(siege, false);
     deploy(siege, 'heroes', 5, 12);
     const hero = siege.units.find((unit) => unit.cls);
-    assert.deepEqual(hero.skill, { id, left: 0, all: cd });
+    assert.deepEqual(hero.skills[0], { id, left: 0, all: cd });
+    assert.notEqual(hero.skills[1]?.id, id);
     if (!['heal', 'guard'].includes(skill.kind)) assert.equal(useSkill(siege, cls), false, 'nothing is in reach yet');
     run(siege, 8);
     if (skill.kind === 'heal') assert.equal(useSkill(siege, cls), false, 'nobody is hurt');
@@ -193,7 +196,7 @@ for (const [id, { cls, cd }] of Object.entries(SKILLS)) {
     else if (skill.kind === 'guard') assert.equal(guarded, skill.amount);
     else if (skill.kind === 'helpers') assert.equal(siege.units.length, units + skill.count);
     else assert.ok(siege.buildings[0].hp < hp);
-    assert.ok(Math.abs(hero.skill.left - (cd - 1)) < 1e-6);
+    assert.ok(Math.abs(hero.skills[0].left - (cd - 1)) < 1e-6);
   });
 }
 
@@ -232,6 +235,20 @@ test('heroes attack with their real numbers', () => {
   assert.ok(total(20) > total(10));
 });
 
+test('two skills: which ones come along, and on Auto never both at once', () => {
+  const all = siegeSkillsOf({ cls: 'rogue', level: 40 }), hero = { cls: 'rogue', level: 40 };
+  assert.deepEqual(siegeSkillsFor(hero), all.slice(0, 2));
+  assert.deepEqual(siegeSkillsFor(hero, [all[2]]), [all[2], all[0]], 'the empty place is filled');
+  assert.deepEqual(siegeSkillsFor(hero, [all[3], all[3], 'nothing', all[1], all[0]]), [all[3], all[1]]);
+  assert.equal(siegeSkillsFor({ cls: 'rogue', level: 1 }, 'x').length, 1);
+  const siege = start({ squad: ['monk'], level: 40, camp: small({ buildings: [{ ...hut, kind: 'hall', level: 5 }] }) });
+  deploy(siege, 'heroes', 5, 12);
+  const times = [];
+  while (siege.time < 25) { run(siege, 0.05); for (const e of takeSiegeEvents(siege)) if (e.type === 'skill') times.push([siege.time, e.id]); }
+  assert.equal(new Set(times.map(([, id]) => id)).size, 2, 'both are used');
+  times.slice(1).forEach(([time], i) => assert.ok(time - times[i][0] >= HERO_SKILLS.pause - 1e-6));
+});
+
 // ---------- the same every time ----------
 
 // Every camp, with all four kinds and both items.
@@ -241,14 +258,14 @@ function playWild(camp, seed, watch = () => {}) {
   const luck = seeded(seed);
   const squad = Object.keys(CLASSES).sort(() => luck() - 0.5).slice(0, 4);
   const wish = typical(camp, squad, { groups: everyKind });
-  const heroes = wish.heroes.map((hero) => ({ ...hero, skill: siegeSkillsOf(hero)[Math.floor(luck() * siegeSkillsOf(hero).length)] }));
+  const heroes = wish.heroes.map((hero) => ({ ...hero, skills: siegeSkillsOf(hero).sort(() => luck() - 0.5).slice(0, 2) }));
   const setup = { camp, heroes, army: wish.army, items: Object.keys(RAID_ITEMS), seed };
   let siege = newSiege(setup);
   const what = Object.keys(siege.waiting);
   const any = (list) => list[Math.floor(luck() * list.length)];
   while (!siege.over) {
     if (luck() < 0.1) deploy(siege, any(what), luck() * 24, luck() * 24);
-    if (luck() < 0.05) useSkill(siege, any(squad));
+    if (luck() < 0.08) useSkill(siege, any(squad), any([0, 1, 2]));
     if (luck() < 0.05) useUltimate(siege, any(squad));
     if (luck() < 0.02) useItem(siege, any(['lantern', 'horn', 'toString']), luck() * 26 - 1, luck() * 26 - 1);
     if (luck() < 0.01) setAuto(siege, luck() < 0.5);
@@ -303,6 +320,8 @@ test('a log from outside can be anything', () => {
   const siege = replay({ ...setup, log: [{ tick: 0, do: 'deploy', what: '__proto__', x: 1, y: 1 }, { tick: 0, do: 'deploy', what: 'militia', x: 1, y: 1 }, { tick: 0, do: 'deploy', what: 'militia', x: 12, y: 12 }, { tick: 9, do: 'skill', cls: 'nobody' }, { tick: 5, do: 'leave' }] });
   assert.equal(siege.log.length, 1);
   assert.ok(siege.over);
+  const hero = { ...setup, heroes: squadOf(['monk'], 40, 11), log: [{ tick: 0, do: 'deploy', what: 'heroes', x: 1, y: 1 }, ...['length', '0', -1, 7, null, { toString: 1 }].map((n) => ({ tick: 160, do: 'skill', cls: 'monk', n }))] };
+  assert.equal(replay(hero).log.length, 1);
   const odd = [['heroes'], ['militia'], { toString: 1, valueOf: 1 }, 5, null].flatMap((what) => [{ tick: 0, do: 'deploy', what, x: 1, y: 1 }, { tick: 5, do: 'item', item: what, x: 1, y: 1 }]);
   const one = { tick: 0, do: 'deploy', what: 'militia', x: 1, y: 1 };
   assert.equal(replay({ ...setup, items: ['lantern'], log: [one, ...odd] }).log.length, 1);

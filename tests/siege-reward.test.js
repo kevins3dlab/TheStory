@@ -34,8 +34,8 @@ test('the first camp opens with stage 1-5, and each other one with a lantern at 
 test('a siege has the squad with its gear and the chosen skills, and playing it never changes the game', () => {
   const state = game();
   const before = JSON.stringify(progressOf(state));
-  const siege = startSiege(state, one.id, { mage: 'warmGlow', archer: 'moonArrow' });
-  assert.deepEqual(siege.squad.map(({ cls, skill }) => [cls, skill]), [['fighter', 'shieldBump'], ['rogue', 'weakSpot'], ['mage', 'warmGlow'], ['archer', 'longShot']]);
+  const siege = startSiege(state, one.id, { mage: ['warmGlow'], archer: ['moonArrow'] });
+  assert.deepEqual(siege.squad.map(({ cls, skills }) => [cls, ...skills]), [['fighter', 'shieldBump'], ['rogue', 'weakSpot'], ['mage', 'warmGlow'], ['archer', 'longShot']]);
   assert.equal(siege.army.level, 5);
   deploy(siege, 'heroes', 1, 1);
   assert.equal(JSON.stringify(progressOf(state)), before);

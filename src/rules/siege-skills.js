@@ -3,7 +3,7 @@
 import { CLASSES } from '../data/classes.js';
 import { CRACKS, FREEZE, HEX, MARK } from '../data/effects.js';
 import { HELPERS } from '../data/helpers.js';
-import { SIEGE, SIEGE_SKILLS, SIEGE_ULTIMATES } from '../data/siege.js';
+import { HERO_SKILLS, SIEGE, SIEGE_SKILLS, SIEGE_ULTIMATES } from '../data/siege.js';
 import { SKILLS } from '../data/skills.js';
 import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { farFrom } from './siege-path.js';
@@ -20,11 +20,17 @@ export function siegeSkill(id) {
   const here = Object.hasOwn(SIEGE_SKILLS, id) ? SIEGE_SKILLS[id] : null;
   return here && !here.later ? { ...SKILLS[id], ...here } : null;
 }
-// The skills a hero can choose from: those on the bar, or everything learned if none of those fits. hero may have no bar.
+// The skills a hero can choose from: those on the bar. If they do not fill the places, also everything else that was learned. hero may have no bar.
 export function siegeSkillsOf(hero) {
   const fits = (id) => id && canUse(hero, id) && siegeSkill(id);
   const bar = (hero.equipped ?? []).filter(fits);
-  return bar.length ? bar : skillsOf(hero.cls).filter(fits);
+  return bar.length >= HERO_SKILLS.most ? bar : [...new Set([...bar, ...skillsOf(hero.cls).filter(fits)])];
+}
+// The skills that come along: those of wish that fit, each once, and the first others that fit in the places left.
+export function siegeSkillsFor(hero, wish) {
+  const fit = siegeSkillsOf(hero);
+  const first = Array.isArray(wish) ? wish.filter((id) => fit.includes(id)) : [];
+  return [...new Set([...first, ...fit])].slice(0, HERO_SKILLS.most);
 }
 
 const standing = (siege) => siege.buildings.filter((one) => !one.fallen);
@@ -82,9 +88,10 @@ function isWorth(siege, hero, skill) {
   return hero.act === 'attack' && part > (skill.above ?? 0);
 }
 
-// Uses the skill of a hero. Returns false if it is not possible right now, and with auto also if it is not worth it.
-export function castSkill(siege, hero, emit, auto = false) {
-  const { id, left } = hero.skill;
+// Uses one skill of a hero, one of hero.skills. Returns false if it is not possible right now, and with auto also if it is not worth it.
+export function castSkill(siege, hero, one, emit, auto = false) {
+  if (!one) return false;
+  const { id, left } = one;
   const skill = siegeSkill(id);
   if (!skill || left > 0 || hero.down || (auto && !isWorth(siege, hero, skill))) return false;
   const radius = places(skill.radius ?? 0);
@@ -97,7 +104,7 @@ export function castSkill(siege, hero, emit, auto = false) {
     [toX, toY] = [who[0].x, who[0].y];
     siege.due.push({ in: 0, mend: skill.amount, who: skill.all ? null : who.map((h) => h.id) });
   } else if (skill.kind === 'guard') {
-    guard(hero, skill.amount, skill.time);
+    guard(hero, skill.amount, skill.time, id);
     hero.sure ||= !!skill.ambush;
     if (skill.power) addBlow(siege, hero, 0, { x: hero.x, y: hero.y, radius, power: skill.power }); // Counter Stance answers whatever is close
   } else {
@@ -114,14 +121,16 @@ export function castSkill(siege, hero, emit, auto = false) {
     if (pet && skill.lures) pet.lures = skill.lures;
   }
   if (skill.friends) for (const unit of siege.units) if (!unit.down && isNear(unit, hero, places(skill.friends))) guard(unit, skill.amount, skill.time);
-  hero.skill.left = hero.skill.all;
+  one.left = one.all;
+  hero.pause = HERO_SKILLS.pause;
   hero.ult.charge = hero.ult.open ? Math.min(1, hero.ult.charge + SIEGE_ULTIMATES.skill) : 0;
   emit({ type: 'skill', cls: hero.cls, id, x: hero.x, y: hero.y, toX, toY, radius });
   return true;
 }
 
 const isNear = (a, b, reach) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= reach * reach;
-const guard = (unit, amount, left) => { if (!unit.guard || unit.guard.amount <= amount) unit.guard = { amount, left }; };
+// id: the skill it came from. Without it: an ultimate or a friend.
+const guard = (unit, amount, left, id) => { if (!unit.guard || unit.guard.amount <= amount) unit.guard = { amount, left, id }; };
 
 function hit(siege, hero, skill, target, radius) {
   const [x, y] = middleOf(target);

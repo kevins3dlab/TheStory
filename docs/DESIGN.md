@@ -70,6 +70,7 @@
   - Camps work only while the game is played, one upgrade at a time goes on while away. Finish times use the clock of the server.
   - Measured: first upgrade after about 2 minutes, level 2 everywhere after 15, level 3 after 1 to 2 hours, everything at level 5 after 18 to 23 hours of play (up to 25 for somebody who looks once an hour).
   - Own defence (step 24, part 3): three Watchtowers, two Ember Cannons and the wall, five levels each, never above the Lantern Hall. The outer 2 places of the land stay free for attackers. Test my kingdom: your own army against your own kingdom, it costs, brings and breaks nothing. Numbers: OWN_LEVELS in src/data/siege.js, tested by tests/defence-balance.test.js.
+  - In a raid every hero has two skills and the ultimate (step 27). On Auto the two come one after the other, never at once.
 - Boss raid (step 11, part 2): the Drowned Bell, five levels, opened by the level of the Boss Gate. Numbers: src/data/raids.js, rules: src/rules/raid.js, the armor of the shell: src/rules/effects.js.
   - It rings after a warning of 3 seconds: a daze or ice stops it. The wave hits everybody and puts on a shell of armor. Three cracks break it, and poison and bleeding go through.
   - Auto uses skills as in the stages, so it stops some of the ringing by luck. Playing by hand, or keeping one daze on Manual, is the better way.

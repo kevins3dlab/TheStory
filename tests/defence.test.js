@@ -161,7 +161,7 @@ test('a test opens with the raids, brings the same army, and never changes the k
   const state = game({ levels: { hall: 2 } });
   state.kingdom.sieges.best = { woodcutters: 2, tollBend: 1 };
   const before = JSON.stringify(progressOf(state));
-  const [siege, raid] = [startTest(state, { mage: 'warmGlow' }), startSiege(state, CAMPS[0].id, { mage: 'warmGlow' })];
+  const [siege, raid] = [startTest(state, { mage: ['warmGlow'] }), startSiege(state, CAMPS[0].id, { mage: ['warmGlow'] })];
   for (const what of ['squad', 'army', 'items', 'waiting']) assert.deepEqual(siege[what], raid[what], what);
   for (const what of ['militia', 'heroes', 'militia', 'slinger']) assert.ok(deploy(siege, what, 1, 12));
   runOut(siege);
@@ -171,7 +171,7 @@ test('a test opens with the raids, brings the same army, and never changes the k
   homeCamp(state).walls[0][0] = 99;
   homeCamp(state).levels.hp[0] = 99;
   assert.equal(JSON.stringify(progressOf(state)), before);
-  assert.deepEqual(OWN_LEVELS.hp[0], 1);
+  assert.ok(OWN_LEVELS.hp[0] < 99);
 });
 
 test('played again from its commands a test gives the same result, also from a copy', () => {

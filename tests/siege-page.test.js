@@ -165,3 +165,31 @@ test('the words after a test', () => {
   assert.match(testWords(siege('all', 3, true)), /whole/);
   assert.match(weakWords(siege('nobody', 0, false)), /There is no wall/);
 });
+
+test('choosing two skills: a third one takes the place of the older one, what is shown comes along, and the fight has a button for each', async (t) => {
+  const { part } = fakePage(t);
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const { createSiegePage } = await import('../src/ui/siege-page.js');
+  const game = newGame();
+  game.cleared = SIEGE_OPENS.stage;
+  const archer = game.heroes.find(({ cls }) => cls === 'archer');
+  Object.assign(archer, { level: 40, equipped: ['longShot', 'pinningShot', 'moonArrow', null] });
+  let siege = null, sent = null;
+  const page = createSiegePage({ onStart: (camp, skills) => { sent = skills; return (siege = startSiege(game, camp, skills)); }, onPay() {}, onBack() {} });
+  part('siege-page').hidden = false;
+  page.open(game);
+  const press = (id) => {
+    const button = { id: `siege-skill-${id}`, dataset: { hero: 'archer', skill: id }, closest: () => button };
+    part('siege-heroes').dispatchEvent(Object.defineProperty(new Event('click'), 'target', { value: button }));
+  };
+  assert.match(part('siege-heroes').innerHTML, /Long Shot \+ Pinning Shot/);
+  press('moonArrow');
+  assert.match(part('siege-heroes').innerHTML, /Pinning Shot \+ Moon Arrow/);
+  press('pinningShot'); // stays, and is the newer one now
+  assert.match(part('siege-heroes').innerHTML, /Moon Arrow \+ Pinning Shot/);
+  press('longShot');
+  assert.match(part('siege-heroes').innerHTML, /Pinning Shot \+ Long Shot/);
+  part('siege-start').onclick();
+  assert.deepEqual(sent.archer, ['pinningShot', 'longShot']);
+  assert.deepEqual(siege.squad.find(({ cls }) => cls === 'archer').skills, sent.archer);
+});

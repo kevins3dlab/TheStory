@@ -25,7 +25,7 @@ export const SQUADS = [['fighter', 'rogue', 'mage', 'archer'], ['fighter', 'mage
 export function squadOf(classes, level, stage, rank = 'rare') {
   const tier = tierAt(stage);
   return classes.map((cls) => ({
-    cls, level, skill: null, // the first one it has learned
+    cls, level, // with the first two skills it has learned
     gear: Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot, i) => [slot, { id: i + 1, type: Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t })), tier, rank }])),
   }));
 }

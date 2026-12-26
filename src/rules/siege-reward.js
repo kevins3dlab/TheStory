@@ -4,7 +4,7 @@ import { BUILDINGS } from '../data/kingdom.js';
 import { CAMPS, OWN_LEVELS, RAID_ITEMS, SIEGE_AGAIN, START_ARMY, WARRIORS } from '../data/siege.js';
 import { everyone } from './everyone.js';
 import { buildingOf, takeGoods } from './kingdom.js';
-import { siegeSkillsOf } from './siege-skills.js';
+import { siegeSkillsFor } from './siege-skills.js';
 import { HOME, campOf, cleanArmy, isCampOpen, raidsOpen } from './siege-progress.js';
 import { groupSize, newSiege } from './siege.js';
 import { isValidLineup } from './team.js';
@@ -60,7 +60,7 @@ export function setSiegeSquad(state, squad) {
   return true;
 }
 
-// skills: { [cls]: id }, the skill the player chose for each hero. Without one it is the first on the bar that fits. Gives back a siege, or null if the camp is not open.
+// skills: { [cls]: [id, id] }, the skills the player chose for each hero. Empty places get the first ones on the bar that fit. Gives back a siege, or null if the camp is not open.
 export function startSiege(state, campId, skills = {}) {
   return isCampOpen(state, campId) ? against(state, campOf(campId), skills) : null;
 }
@@ -68,8 +68,7 @@ function against(state, camp, skills) {
   const all = everyone(state);
   const heroes = siegeSquad(state).map((cls) => {
     const hero = all.find((one) => one.cls === cls);
-    const fit = siegeSkillsOf(hero);
-    return { cls: hero.cls, level: hero.level, gear: hero.gear, skill: fit.includes(skills[hero.cls]) ? skills[hero.cls] : fit[0] };
+    return { cls: hero.cls, level: hero.level, gear: hero.gear, skills: siegeSkillsFor(hero, skills[hero.cls]) };
   });
   return newSiege({ camp, heroes, army: armyFor(state), items: itemsOpen(state), seed: Math.floor(state.random() * 2 ** 32) });
 }
