@@ -7,6 +7,7 @@
 //   hits: how many blows each monster has had, by id.
 // game.light: null, or { left, all, next, part, by } while the light of the mage heals.
 import { CHARGE, ULTIMATE, ULTIMATES } from '../data/ultimates.js';
+import { heroStats } from './levels.js';
 import { isDown } from './stagger.js';
 
 const NEARLY = 1e-9; // adding up many small steps is never exact
@@ -22,7 +23,7 @@ export function ultimateOf(hero) {
 // How a hero starts a stage: the charge stays, a tap is forgotten.
 export const restUlt = (ult) => ({ charge: ult?.charge ?? 0, wanted: 0, held: 0, room: CHARGE.most * CHARGE.saved, pause: 0 });
 
-const fill = (hero, amount) => { if (ultimateOf(hero)) hero.ult.charge = Math.min(1, hero.ult.charge + amount); };
+const fill = (hero, amount) => { if (ultimateOf(hero)) hero.ult.charge = Math.min(1, hero.ult.charge + amount * (1 + heroStats(hero).ult)); }; // ult: a line on gear
 // For every moment in the fight. anger: from 0 to 1, how badly a hero with rage is hurt.
 export function chargeUp(hero, dt, anger = 0) {
   fill(hero, dt / CHARGE.slow);

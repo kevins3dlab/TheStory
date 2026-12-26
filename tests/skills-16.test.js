@@ -379,7 +379,7 @@ test('half an hour of fights with all of them on the bar: every one is used, and
 // ---------- saves ----------
 
 test('a new skill only fills a free place: a full bar stays, and an old save above level 16 gets it once', () => {
-  assert.equal(SAVE_VERSION, 25, 'an older page would throw the new skills off the bar');
+  assert.equal(SAVE_VERSION, 26, 'an older page would throw the new skills off the bar');
   for (const cls of Object.keys(CLASSES)) {
     const mine = NEW.find((id) => SKILLS[id].cls === cls);
     const before = skillsOf(cls).filter((id) => id !== mine);

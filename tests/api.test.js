@@ -5,7 +5,7 @@ import { readdir, rm, writeFile } from 'node:fs/promises';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { MAX_BODY, addressOf, readPublicOrigin } from '../server/api.js';
-import { SAVE_VERSION } from '../src/save.js';
+import { SAVE_VERSION, packed, sanitise } from '../src/save.js';
 import { BAG_SIZE, GEAR_SLOTS } from '../src/data/gear.js';
 import { freshProgress } from '../src/rules/team.js';
 import { PASSWORD, newClient, startWorld } from './helpers.js';
@@ -450,8 +450,10 @@ test('a full bag and full gear fit in a save with plenty of room', async () => {
     for (const slot of Object.keys(GEAR_SLOTS)) hero.gear[slot] = item(slot === 'weapon' ? weapons[cls] : slot);
   }
   body.progress.nextItem = next;
+  const full = sanitise(body.progress); // with all bonus lines
+  body.progress = packed(full); // as the page sends it
   const size = JSON.stringify(body).length;
-  assert.ok(size < MAX_BODY / 3, String(size));
+  assert.ok(size < MAX_BODY / 2, String(size));
   assert.equal((await zoe.call('PUT', '/api/save', body)).status, 200);
-  assert.deepEqual((await zoe.call('GET', '/api/save')).data.progress, body.progress);
+  assert.deepEqual((await zoe.call('GET', '/api/save')).data.progress, full);
 });

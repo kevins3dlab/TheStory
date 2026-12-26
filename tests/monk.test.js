@@ -15,6 +15,7 @@ import { noStagger } from '../src/rules/stagger.js';
 import { SLOTS, freshHero, skillsOf, unlockSkills } from '../src/rules/team.js';
 import { noTricks } from '../src/rules/tricks.js';
 import { SAVE_VERSION, sanitise } from '../src/save.js';
+import { plain } from './plain.js';
 import { TABS } from '../src/ui/hero-page.js';
 import { seeded } from './simulate.js';
 
@@ -325,14 +326,14 @@ test('clearing 2-5 brings the monk once, one level under the weakest, with knuck
 });
 
 test('a save from before the monk keeps everything and gets the monk once if it is past 2-5. Before that the monk is taken out', () => {
-  assert.equal(SAVE_VERSION, 25, 'an older page would throw the monk away');
+  assert.equal(SAVE_VERSION, 26, 'an older page would throw the monk away');
   const { monk, ...others } = everybody(30);
   const raw = { stage: 28, cleared: 27, gold: 5, lineup: ['berserker', 'witch', 'hunter', 'mage'], heroes: others, bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 40 };
   const clean = sanitise(copy(raw), NaN, 20);
   const game = newGame(clean);
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'monk' }]);
   const after = progressOf(game);
-  assert.deepEqual([after.lineup, after.bag, after.gold, after.heroes.monk.level], [raw.lineup, raw.bag, 5, 29]);
+  assert.deepEqual([after.lineup, plain(after.bag), after.gold, after.heroes.monk.level], [raw.lineup, raw.bag, 5, 29]);
   for (const cls of Object.keys(others)) assert.deepEqual([after.heroes[cls].level, after.heroes[cls].equipped], [30, others[cls].equipped]);
   assert.deepEqual(copy(progressOf(newGame(sanitise(copy(after))))), copy(after), 'and reads back the same');
   assert.deepEqual(takeEvents(newGame(sanitise(copy(after)))), []);

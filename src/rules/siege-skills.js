@@ -2,10 +2,12 @@
 // Nothing hits at once: a skill puts its blows in siege.due, and rules/siege.js lets them land in their step.
 import { CLASSES } from '../data/classes.js';
 import { CRACKS, FREEZE, HEX, MARK } from '../data/effects.js';
+import { SPECIALS } from '../data/gear-lines.js';
 import { HELPERS } from '../data/helpers.js';
 import { HERO_SKILLS, SIEGE, SIEGE_SKILLS, SIEGE_ULTIMATES } from '../data/siege.js';
 import { SKILLS } from '../data/skills.js';
 import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
+import { random } from './siege.js';
 import { farFrom } from './siege-path.js';
 import { canUse, skillsOf } from './team.js';
 import { ultimateOf } from './ultimates.js';
@@ -55,7 +57,7 @@ const marksOf = (skill) => ({
 });
 
 function addBlow(siege, hero, after, blow) {
-  siege.due.push({ in: after, by: hero.id, from: { x: hero.x, y: hero.y }, ...blow });
+  siege.due.push({ in: after, by: hero.id, learned: true, from: { x: hero.x, y: hero.y }, ...blow });
 }
 function addPoison(siege, hero, after, count, blow) {
   for (let i = 1; count && i <= POISON.count; i++) addBlow(siege, hero, after + i * POISON.every, { to: blow.to, x: blow.x, y: blow.y, radius: blow.radius, power: count * POISON.power });
@@ -95,6 +97,7 @@ export function castSkill(siege, hero, one, emit, auto = false) {
   const skill = siegeSkill(id);
   if (!skill || left > 0 || hero.down || (auto && !isWorth(siege, hero, skill))) return false;
   const radius = places(skill.radius ?? 0);
+  const before = siege.due.length;
   let [toX, toY] = [hero.x, hero.y];
   if (skill.kind === 'heal') {
     const hurt = heroesOf(siege).filter((h) => h.hp < h.maxHp).sort(byNeed);
@@ -102,9 +105,9 @@ export function castSkill(siege, hero, one, emit, auto = false) {
     const others = hurt.filter((h) => h !== hero);
     const who = skill.self ? [hero] : skill.both ? [hero, ...others.slice(0, 1)] : hurt.slice(0, 1);
     [toX, toY] = [who[0].x, who[0].y];
-    siege.due.push({ in: 0, mend: skill.amount, who: skill.all ? null : who.map((h) => h.id) });
+    siege.due.push({ in: 0, mend: skill.amount * (1 + hero.healing), who: skill.all ? null : who.map((h) => h.id) });
   } else if (skill.kind === 'guard') {
-    guard(hero, skill.amount, skill.time, id);
+    guard(hero, shieldOf(hero, skill), skill.time, id);
     hero.sure ||= !!skill.ambush;
     if (skill.power) addBlow(siege, hero, 0, { x: hero.x, y: hero.y, radius, power: skill.power }); // Counter Stance answers whatever is close
   } else {
@@ -114,18 +117,33 @@ export function castSkill(siege, hero, one, emit, auto = false) {
     hit(siege, hero, skill, target, radius);
   }
   if (skill.cost) hero.hp -= hero.maxHp * skill.cost;
-  if (skill.feast) siege.due.push({ in: 0, mend: skill.feast, who: [hero.id] });
+  if (skill.feast) siege.due.push({ in: 0, mend: skill.feast * (1 + hero.healing), who: [hero.id] });
   if (skill.oath) hero.hot = { left: skill.oath.time, faster: skill.oath.faster, rage: 0, noFall: false };
   if (skill.pet) {
     const pet = bringPet(siege, hero);
     if (pet && skill.lures) pet.lures = skill.lures;
   }
-  if (skill.friends) for (const unit of siege.units) if (!unit.down && isNear(unit, hero, places(skill.friends))) guard(unit, skill.amount, skill.time);
+  if (skill.friends) for (const unit of siege.units) if (!unit.down && isNear(unit, hero, places(skill.friends))) guard(unit, shieldOf(hero, skill), skill.time);
+  specials(siege, hero, id, siege.due.slice(before));
   one.left = one.all;
   hero.pause = HERO_SKILLS.pause;
-  hero.ult.charge = hero.ult.open ? Math.min(1, hero.ult.charge + SIEGE_ULTIMATES.skill) : 0;
+  hero.ult.charge = hero.ult.open ? Math.min(1, hero.ult.charge + SIEGE_ULTIMATES.skill * (1 + hero.fills)) : 0;
   emit({ type: 'skill', cls: hero.cls, id, x: hero.x, y: hero.y, toX, toY, radius });
   return true;
+}
+
+// A shield takes a part of every hit here. Healing lines make that part bigger, but never everything.
+const shieldOf = (hero, { amount }) => Math.max(amount, Math.min(0.9, amount * (1 + hero.healing)));
+
+// The special lines that work with skills. blows: what the skill has just put on its way.
+function specials(siege, hero, id, blows) {
+  const first = blows.find((blow) => !blow.mend);
+  if (hero.breaker > 0 && first) { // there are no strong hits here
+    const cracks = Math.floor(hero.breaker) + (random(siege) < hero.breaker % 1 ? 1 : 0);
+    if (cracks) first.more = { part: (first.more?.part ?? 0) + cracks * CRACKS.each, left: CRACKS.time };
+  }
+  const { kinds, after } = SPECIALS.echo;
+  if (hero.echo > 0 && kinds.includes(SKILLS[id].kind) && random(siege) < hero.echo) siege.due.push(...blows.map((blow) => ({ ...blow, in: blow.in + after })));
 }
 
 const isNear = (a, b, reach) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= reach * reach;
@@ -188,7 +206,7 @@ export function castUltimate(siege, hero, emit, auto = false) {
   if (ult.last?.each) { // every cut lights up again
     for (let n = 0; n < ult.count; n++) addBlow(siege, hero, ult.last.at, blowOf(ult.last, n, n === ult.count - 1));
   } else if (ult.last) addBlow(siege, hero, ult.last.at, blowOf(ult.last, ult.count, true));
-  if (ult.light) for (let i = 1; i <= ult.light.time; i++) siege.due.push({ in: ult.time + i, mend: ult.light.part, who: null });
+  if (ult.light) for (let i = 1; i <= ult.light.time; i++) siege.due.push({ in: ult.time + i, mend: ult.light.part * (1 + hero.healing), who: null });
   if (ult.calls) callHelpers(siege, hero, ult.calls.helper, ult.calls.count);
   if (ult.fury) hero.hot = { left: ult.time, ...ult.fury, noFall: true };
   else guard(hero, 1, ult.time);

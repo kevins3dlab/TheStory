@@ -6,6 +6,7 @@ import { changeLineup, newGame, progressOf, spawnFight, startRaid, step, takeEve
 import { everyone } from '../src/rules/heroes.js';
 import { freshHero, freshProgress, isValidLineup, unlockSkills } from '../src/rules/team.js';
 import { sanitise } from '../src/save.js';
+import { plain } from './plain.js';
 import { LINEUPS, seeded } from './simulate.js';
 
 const DT = 1 / 30;
@@ -51,7 +52,7 @@ test('nothing else in an old save changes, and reading it twice is the same', ()
   const before = old(['fighter', 'mage', 'archer'], { ...EVEN, witch: 25 }, { fight: 4, began: 33.5, gold: 777, best: { 3: 60.5 }, bag: [item(1, 'hat')], nextItem: 9, chest: { count: 40, exp: 50, stage: null } });
   before.heroes.witch.gear.weapon = item(2, 'branch');
   const clean = sanitise(copy(before));
-  assert.deepEqual(clean, { ...before, lineup: ['fighter', 'mage', 'archer', 'witch'] });
+  assert.deepEqual(plain(clean), { ...before, lineup: ['fighter', 'mage', 'archer', 'witch'] });
   assert.deepEqual(sanitise(copy(clean)), clean);
   assert.deepEqual(progressOf(newGame(clean)).lineup, clean.lineup);
 });

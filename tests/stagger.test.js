@@ -10,7 +10,8 @@ import { SKILLS } from '../src/data/skills.js';
 import { STAGGER } from '../src/data/stagger.js';
 import { changeLineup, enterStage, newGame, progressOf, startRaid, step, takeEvents, tapSkill, WIPE_PAUSE } from '../src/rules/combat.js';
 import { crack, getsThrough } from '../src/rules/effects.js';
-import { canWear, tierAt } from '../src/rules/gear.js';
+import { canWear, tierAt, worthOf } from '../src/rules/gear.js';
+import { familyOf, withLines } from '../src/rules/gear-lines.js';
 import { openWound } from '../src/rules/passives.js';
 import { addPoison } from '../src/rules/poison.js';
 import { noStagger } from '../src/rules/stagger.js';
@@ -286,12 +287,18 @@ test('a chest has no bar and does not mind', () => {
 
 // ---------- the goals ----------
 
+// The better one of two finds, because nobody wears the first one that drops.
+const geared = (cls, item, nextId) => {
+  const [a, b] = [nextId(), nextId()].map((id) => withLines({ id, ...item }, familyOf(cls) ?? undefined));
+  return worthOf(b, cls) > worthOf(a, cls) ? b : a;
+};
+
 // The last fight of a stage, with gear of that stage, or of another one. Gives back { won, falls, downs, first, lying, time }.
 function bossFight(stage, level, lineup, seed, rank = 'epic', gearOf = stage) {
   const progress = Object.assign(freshProgress(), { stage, cleared: MAX_STAGE, repeat: true, lineup, heroes: everybody(level) });
   for (const [cls, hero] of Object.entries(progress.heroes)) for (const slot of Object.keys(GEAR_SLOTS)) {
     const type = Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t }));
-    hero.gear[slot] = { id: progress.nextItem++, type, tier: tierAt(gearOf), rank };
+    hero.gear[slot] = geared(cls, { type, tier: tierAt(gearOf), rank }, () => progress.nextItem++);
   }
   const game = newGame(progress, seeded(seed));
   game.fight = 9;

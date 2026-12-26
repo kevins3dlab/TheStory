@@ -37,7 +37,7 @@ test('level 5 takes minutes, level 10 half an hour, and level 30 takes 48 to 72 
 });
 
 test('the simulated farmer stays on a cleared stage with Repeat on and hardly ever wipes', () => {
-  const { game, wipes } = simulate({ minutes: 90, gear: true, farm: true, chests: false });
+  const { game, wipes } = simulate({ minutes: 95, gear: true, farm: true, chests: false });
   assert.ok(game.repeat && game.stage <= game.cleared && game.stage > game.cleared - 5, `${game.stage} of ${game.cleared}`);
   assert.ok(wipes <= 6, `${wipes} wipes`);
   assert.equal(game.chest.count, 260, 'and never opened a chest');

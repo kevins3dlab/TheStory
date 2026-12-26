@@ -4,6 +4,7 @@ import { CLASSES } from '../data/classes.js';
 import { GEAR, GEAR_SLOTS } from '../data/gear.js';
 import { everyone } from './everyone.js';
 import { canWear, tierAt } from './gear.js';
+import { familyOf, withLines } from './gear-lines.js';
 import { expNeeded, gainExp } from './levels.js';
 import { learnedPassives } from './passives.js';
 import { freshHero, unlockSkills } from './team.js';
@@ -26,7 +27,7 @@ export function joinHeroes(game) {
     unlockSkills(hero, 1);
     for (const slot of CLASSES[cls].unlock ? Object.keys(GEAR_SLOTS) : []) {
       const type = Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t }));
-      hero.gear[slot] = { id: game.nextItem++, type, tier: tierAt(CLASSES[cls].unlock), rank: 'rare' };
+      hero.gear[slot] = withLines({ id: game.nextItem++, type, tier: tierAt(CLASSES[cls].unlock), rank: 'rare' }, familyOf(cls) ?? undefined);
     }
     return hero;
   });

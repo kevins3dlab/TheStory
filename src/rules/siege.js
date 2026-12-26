@@ -13,6 +13,8 @@
 import { CLASSES } from '../data/classes.js';
 import { BUILDINGS, LAND } from '../data/kingdom.js';
 import { HALL_POWER, HEROES, LEVELS, RAID_ITEMS, SHOOTS, SIEGE, SIEGE_ULTIMATES, TOUGH, WARRIORS } from '../data/siege.js';
+import { CHILL } from '../data/effects.js';
+import { SPECIALS } from '../data/gear-lines.js';
 import { heroStats } from './levels.js';
 import { canReach, farFrom, isClear, isOutside, keepIn, meetsWall, moveTo, nextStep, ownPlace } from './siege-path.js';
 import { bringPet, castSkill, castUltimate, siegeSkill, siegeSkillsFor, ultimateAt } from './siege-skills.js';
@@ -37,7 +39,7 @@ export function takeSiegeEvents(siege) {
 }
 
 // Luck that is the same every time. The state of it is one whole number in the siege.
-function random(siege) {
+export function random(siege) {
   siege.luck = (siege.luck + 0x6D2B79F5) | 0;
   let t = Math.imul(siege.luck ^ (siege.luck >>> 15), 1 | siege.luck);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -72,11 +74,13 @@ export const groupSize = (kind, barracks) => WARRIORS[kind].group + (WARRIORS[ki
 const hallLevel = ({ buildings }) => buildings.find(({ kind }) => kind === 'hall')?.level ?? 1;
 
 function newHero({ cls, level, gear, skills }) {
-  const { maxHp, atk, attackEvery, block, critChance, critPower, critHeal, critHealMost, healPerSecond, rage, drain, drainRage } = heroStats({ cls, level, gear });
+  const { maxHp, atk, attackEvery, block, critChance, critPower, critHeal, critHealMost, healPerSecond, rage, drain, drainRage, ...more } = heroStats({ cls, level, gear });
+  const { skills: stronger, boss, healed, healing, sooner, ult: fills, bleed, frost, breaker, echo } = more; // bonus lines on the gear, see gear-lines.js
   const { range, shot } = CLASSES[cls];
   return {
     cls, level, hp: maxHp, maxHp, atk, every: attackEvery, block, critChance, critPower, critHeal, critHealMost, healPerSecond, rage, drain, drainRage,
-    range: shot ? range / SIEGE.place : SIEGE.reach, speed: HEROES.speed, skills: skills.map((id) => ({ id, left: 0, all: siegeSkill(id).cd })), pause: 0, ult: ultimateAt({ cls, level }),
+    range: shot ? range / SIEGE.place : SIEGE.reach, speed: HEROES.speed, skills: skills.map((id) => ({ id, left: 0, all: siegeSkill(id).cd * (1 - sooner) })), pause: 0, ult: ultimateAt({ cls, level }),
+    stronger, boss, healed, healing, fills, bleed, frost, breaker, echo,
     room: healPerSecond, hot: null, sure: false, standFor: 0, standIn: 0,
   };
 }
@@ -218,24 +222,34 @@ function falling(siege, unit, leaves = false) {
   emit(siege, { type: 'fall', id: unit.id, x: unit.x, y: unit.y, leaves });
 }
 function heal(siege, unit, part) {
-  const amount = Math.min(unit.maxHp - unit.hp, unit.maxHp * part);
+  const amount = Math.min(unit.maxHp - unit.hp, unit.maxHp * part * (1 + (unit.healed ?? 0)));
   if (unit.down || amount <= 0) return;
   unit.hp += amount;
   emit(siege, { type: 'heal', id: unit.id, amount: Math.round(amount), x: unit.x, y: unit.y });
 }
 
 // The damage of one hit. Rage, critical hits and healing by damage work as in the stages.
-function strikeWith(siege, unit, power, sure = false) {
+// learned: it comes from a skill or an ultimate. A wound of a Bleed line hurts at once here.
+function strikeWith(siege, unit, power, { sure = false, learned = false } = {}) {
   if (!unit.cls) return { damage: unit.atk * power, crit: false };
   const missing = 1 - unit.hp / unit.maxHp;
   const crit = random(siege) < unit.critChance || sure || unit.sure;
   unit.sure = false;
-  const damage = unit.atk * power * (1 + (unit.rage + (unit.hot?.rage ?? 0)) * missing) * (crit ? unit.critPower : 1);
+  const damage = unit.atk * power * (learned ? 1 + unit.stronger : 1) * (1 + (unit.rage + (unit.hot?.rage ?? 0)) * missing) * (crit ? unit.critPower : 1);
   const back = damage * (unit.drain + unit.drainRage * missing) + (crit ? Math.min(damage * unit.critHeal, unit.maxHp * unit.critHealMost) : 0);
-  const healed = unit.down ? 0 : Math.max(0, Math.min(back, unit.room * unit.maxHp, unit.maxHp - unit.hp));
+  const healed = unit.down ? 0 : Math.max(0, Math.min(back * (1 + unit.healed) * (1 + unit.healing), unit.room * unit.maxHp, unit.maxHp - unit.hp));
   unit.hp += healed;
   unit.room -= healed / unit.maxHp;
-  return { damage, crit };
+  return { damage: damage * (crit ? 1 + unit.bleed : 1), crit };
+}
+// What the lines of a hero do to a building on top: more damage to the Lantern Hall, and Frost makes it slower for a while.
+function hitBuilding(siege, unit, one, damage, how) {
+  if (unit.frost > 0 && !(one.chillRest > 0) && random(siege) < unit.frost) {
+    const { time, rest } = SPECIALS.frost;
+    if (!(one.slow?.part > CHILL.slower)) one.slow = { part: CHILL.slower, left: time };
+    one.chillRest = time + rest;
+  }
+  hurtBuilding(siege, one, damage * (one.kind === 'hall' ? 1 + (unit.boss ?? 0) : 1), how);
 }
 
 // ---------- what is on its way ----------
@@ -279,10 +293,10 @@ function land(siege, blow) {
     emit(siege, { type: 'ulthit', cls: unit.cls, id: blow.ult, x, y, radius: blow.radius, n: blow.n, last: blow.last });
   }
   for (const one of targets) {
-    const { damage, crit } = strikeWith(siege, unit, blow.power, blow.crit);
+    const { damage, crit } = strikeWith(siege, unit, blow.power, { sure: blow.crit, learned: blow.learned });
     if (blow.still) one.still = Math.max(one.still, blow.still);
     for (const what of ['more', 'less', 'slow']) if (blow[what] && !(one[what]?.part > blow[what].part)) one[what] = { ...blow[what] };
-    hurtBuilding(siege, one, damage, { crit, radius: blow.radius });
+    hitBuilding(siege, unit, one, damage, { crit, radius: blow.radius });
   }
 }
 
@@ -345,6 +359,7 @@ function aimOf(siege, tower, { range, splash }) {
 function runBuilding(siege, one) {
   for (const what of ['more', 'less', 'slow']) fade(one, what);
   one.still = Math.max(0, one.still - STEP);
+  if (one.chillRest > 0) one.chillRest -= STEP;
   const shoots = SHOOTS[one.kind];
   if (!shoots || one.fallen || one.still > 0) return;
   one.cd = Math.max(0, one.cd - STEP * (1 - (one.slow?.part ?? 0)));
@@ -390,7 +405,7 @@ function attack(siege, unit, one) {
   const by = unit.cls ?? unit.kind;
   if (unit.range <= SIEGE.reach) {
     const { damage, crit } = strikeWith(siege, unit, 1);
-    return hurtBuilding(siege, one, damage, { crit });
+    return hitBuilding(siege, unit, one, damage, { crit });
   }
   const [toX, toY] = [one.x + size / 2, one.y + size / 2];
   siege.due.push({ in: 0.25, by: unit.id, from: { x: unit.x, y: unit.y }, to: one.id, x: toX, y: toY, radius: 0, power: 1 });
@@ -410,7 +425,7 @@ function runUnit(siege, unit) {
     unit.room = Math.min(unit.healPerSecond, unit.room + unit.healPerSecond * STEP);
     for (const one of unit.skills) one.left = Math.max(0, one.left - STEP);
     unit.pause = Math.max(0, unit.pause - STEP);
-    if (unit.ult.open) unit.ult.charge = Math.min(1, unit.ult.charge + STEP / SIEGE_ULTIMATES.fill);
+    if (unit.ult.open) unit.ult.charge = Math.min(1, unit.ult.charge + (STEP / SIEGE_ULTIMATES.fill) * (1 + unit.fills));
   }
   let target = unit.target && byId(siege.buildings, unit.target);
   const { breaks } = WARRIORS[unit.kind] ?? {};

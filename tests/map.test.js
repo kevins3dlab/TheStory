@@ -7,6 +7,7 @@ import { WIPE_PAUSE, changeLineup, enterStage, maxHp, newGame, progressOf, spawn
 import { MAX_TIME, areaName, areaOf, isOpen, placeOf, stageAt, stageName, timeText } from '../src/rules/stages.js';
 import { freshProgress } from '../src/rules/team.js';
 import { sanitise } from '../src/save.js';
+import { plain } from './plain.js';
 import { simulate } from './simulate.js';
 
 const DT = 0.05;
@@ -193,7 +194,7 @@ test('version 1 to 3 saves: every stage before the current one is cleared, witho
     const { cleared, best, began: gone, ...v2 } = v3;
     const now = sanitise(v2);
     const heroes = Object.fromEntries(Object.entries(v2.heroes).map(([cls, hero]) => [cls, { ...hero, manual: [] }]));
-    assert.deepEqual(now, { ...v2, heroes, auto: true, cleared: stage - 1, best: {}, began });
+    assert.deepEqual(plain(now), { ...v2, heroes, auto: true, cleared: stage - 1, best: {}, began });
     assert.deepEqual(sanitise({ ...v3, cleared: 30, best: { 2: 50 } }), { ...now, cleared: 30, best: { 2: 50 } });
     const { bag, nextItem, ...v1 } = v2;
     v1.heroes = Object.fromEntries(Object.entries(v2.heroes).map(([cls, { gear, ...rest }]) => [cls, rest]));

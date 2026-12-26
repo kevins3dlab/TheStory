@@ -5,7 +5,9 @@ import { SKILLS } from '../src/data/skills.js';
 import { changeLineup, enterStage, maxHp, newGame, progressOf, spawnFight, step, takeEvents, tapSkill } from '../src/rules/combat.js';
 import { startLayout } from '../src/rules/kingdom.js';
 import { equip, freshProgress, setManual, skillsOf, unequip } from '../src/rules/team.js';
+import { CLASSES } from '../src/data/classes.js';
 import { sanitise } from '../src/save.js';
+import { withLines } from '../src/rules/gear-lines.js';
 
 const DT = 1 / 60;
 const reload = (game) => newGame(sanitise(JSON.parse(JSON.stringify(progressOf(game)))));
@@ -175,10 +177,10 @@ test('a tap or a running fight is not something new to save', () => {
 
 // Every value here differs from a new game. If a field is added to a save, this fails until it is added here and in progressOf.
 test('no saved field gets lost between the game and the save', () => {
-  const item = (id, type) => ({ id, type, tier: 2, rank: 'epic' });
+  const item = (id, type, cls = 'witch') => withLines({ id, type, tier: 2, rank: 'epic' }, CLASSES[cls].family);
   const hero = (cls, weapon, id) => ({
     cls, level: 40, exp: 1234 + id, equipped: skillsOf(cls).slice(1, 5), manual: skillsOf(cls).slice(1, 3),
-    gear: { weapon: item(id, weapon), gloves: item(id + 1, 'gloves'), hat: item(id + 2, 'hat'), shoes: item(id + 3, 'shoes') },
+    gear: { weapon: item(id, weapon), gloves: item(id + 1, 'gloves', cls), hat: item(id + 2, 'hat', cls), shoes: item(id + 3, 'shoes', cls) },
   });
   const full = {
     stage: 7, fight: 3, gold: 99, repeat: true, bag: [item(50, 'hat')], nextItem: 60, cleared: 20, best: { 3: 61.5 }, began: 42.5, auto: false, chest: { count: 260, exp: 900, stage: 5 },

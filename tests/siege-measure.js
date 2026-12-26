@@ -8,6 +8,7 @@ import { GEAR, GEAR_SLOTS } from '../src/data/gear.js';
 import { BUILDINGS } from '../src/data/kingdom.js';
 import { CAMPS, RAID_ITEMS, START_ARMY, WARRIORS } from '../src/data/siege.js';
 import { canWear, tierAt } from '../src/rules/gear.js';
+import { familyOf, withLines } from '../src/rules/gear-lines.js';
 import { WORKING, startLayout } from '../src/rules/kingdom.js';
 import { homeCamp } from '../src/rules/siege-reward.js';
 import { deploy, groupSize, mayDeploy, newSiege, setAuto, stepSiege, takeSiegeEvents, useItem } from '../src/rules/siege.js';
@@ -24,9 +25,9 @@ export const SQUADS = [['fighter', 'rogue', 'mage', 'archer'], ['fighter', 'mage
 
 export function squadOf(classes, level, stage, rank = 'rare') {
   const tier = tierAt(stage);
-  return classes.map((cls) => ({
-    cls, level, // with the first two skills it has learned
-    gear: Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot, i) => [slot, { id: i + 1, type: Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t })), tier, rank }])),
+  return classes.map((cls, n) => ({
+    cls, level, // with the first two skills it has learned. Every item has its bonus lines
+    gear: Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot, i) => [slot, withLines({ id: n * 4 + i + 1, type: Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t })), tier, rank }, familyOf(cls) ?? undefined)])),
   }));
 }
 

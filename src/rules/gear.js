@@ -1,14 +1,19 @@
 // Gear rules: what drops, who may wear it, and what happens in the bag.
-// An item is { id, type, tier, rank }. A "state" here only needs heroes, bench, bag, nextItem, gold and kingdom, so a running game fits.
+// An item is { id, type, tier, rank, lines }, and armor also has a family, see gear-lines.js. A "state" here only needs heroes, bench, bag, nextItem, gold and kingdom, so a running game fits.
 import { BENCH_WEAPON, DROP_CHANCE, GEAR, GEAR_SLOTS, RANKS, STAGES_PER_TIER, TIERS } from '../data/gear.js';
 import { STARTING_LINEUP } from '../data/classes.js';
 import { everyone } from './everyone.js';
+import { familyOf, gain, goalOf, linesWorth, newItem, specialOf } from './gear-lines.js';
 import { bagSize } from './kingdom.js';
 
 export const noGear = () => Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot) => [slot, null]));
 
 export const slotOf = (item) => GEAR[item.type].slot;
-export const canWear = (cls, item) => !GEAR[item.type].cls || GEAR[item.type].cls === cls;
+// A weapon belongs to one class, armor to one family.
+export function canWear(cls, { type, family }) {
+  const owner = GEAR[type].cls;
+  return owner ? owner === cls : !family || !familyOf(cls) || family === familyOf(cls);
+}
 export const strengthOf = (item) => (item ? TIERS[item.tier - 1].power * RANKS[item.rank].power : 0);
 export const goldFor = (items) => items.reduce((sum, item) => sum + TIERS[item.tier - 1].gold, 0);
 
@@ -21,6 +26,14 @@ export function bonusOf(item) {
 // Everything the worn gear adds: { atk, speed, hp, block }.
 export const gearBonus = (gear) =>
   Object.fromEntries(Object.entries(GEAR_SLOTS).map(([slot, { stat }]) => [stat, bonusOf(gear?.[slot])]));
+
+// How much an item helps this class, all in one number: what the slot gives and every line, each as important as its goal says.
+// It only says which one is better. For somebody who looks closer there is the info card.
+export function worthOf(item, cls) {
+  if (!item) return 0;
+  const { stat } = GEAR_SLOTS[slotOf(item)];
+  return goalOf(cls)[stat] * gain(bonusOf(item), stat === 'block') + linesWorth(item, cls);
+}
 
 // ---------- drops. random is a function like Math.random ----------
 
@@ -38,16 +51,16 @@ function pickType(random, joined, squad) {
   return pick(Object.fromEntries(types.map(([type, { cls, weight }]) => [type, { weight: !cls || squad.includes(cls) ? weight : weight * BENCH_WEAPON }])), 'weight', random);
 }
 
-// What a beaten monster leaves behind, or null. joined and squad: see pickType.
-export function rollDrop(stage, boss, random, joined = STARTING_LINEUP, squad = joined) {
-  if (!boss && random() >= DROP_CHANCE) return null;
-  return { type: pickType(random, joined, squad), tier: tierAt(stage), rank: pick(RANKS, boss ? 'bossOdds' : 'odds', random) };
+// What a beaten monster leaves behind, or null. joined and squad: see pickType. more: how much more often, from the lines of the squad.
+export function rollDrop(stage, boss, random, joined = STARTING_LINEUP, squad = joined, more = 0) {
+  if (!boss && random() >= DROP_CHANCE * (1 + more)) return null;
+  return newItem({ type: pickType(random, joined, squad), tier: tierAt(stage), rank: pick(RANKS, boss ? 'bossOdds' : 'odds', random) }, random, joined, squad);
 }
 
 // The item of a boss raid. odds: a weight for each rank that is possible.
 export function rollPrize(tier, odds, random, joined, squad = joined) {
   const ranks = Object.fromEntries(Object.entries(odds).map(([rank, weight]) => [rank, { weight }]));
-  return { type: pickType(random, joined, squad), tier, rank: pick(ranks, 'weight', random) };
+  return newItem({ type: pickType(random, joined, squad), tier, rank: pick(ranks, 'weight', random) }, random, joined, squad);
 }
 
 // ---------- the bag. Worn items are not in it ----------
@@ -86,8 +99,8 @@ export function takeOff(state, cls, slot) {
   return true;
 }
 
-// Above 0: gives more than what the hero wears now. 0: just as good. Counts what items really give, so also the limit on shoes.
-export const compare = (hero, item) => bonusOf(item) - bonusOf(hero.gear[slotOf(item)]);
+// Above 0: helps this hero more than what they wear now. 0: just as much. Counts what items really give, so also the limit on shoes.
+export const compare = (hero, item) => worthOf(item, hero.cls) - worthOf(hero.gear[slotOf(item)], hero.cls);
 
 export const byBest = (a, b) => strengthOf(b) - strengthOf(a) || a.type.localeCompare(b.type) || a.id - b.id;
 
@@ -95,7 +108,7 @@ export const byBest = (a, b) => strengthOf(b) - strengthOf(a) || a.type.localeCo
 export function betterFor(state, cls) {
   const hero = heroOf(state, cls);
   if (!hero) return [];
-  const better = state.bag.filter((item) => canWear(cls, item) && compare(hero, item) > 0).sort(byBest);
+  const better = state.bag.filter((item) => canWear(cls, item) && compare(hero, item) > 0).sort((a, b) => worthOf(b, cls) - worthOf(a, cls) || byBest(a, b));
   return Object.keys(GEAR_SLOTS).map((slot) => better.find((item) => slotOf(item) === slot)).filter(Boolean);
 }
 
@@ -108,7 +121,9 @@ export const wearBest = (state, cls) => betterFor(state, cls).filter((item) => w
 // With an empty slot, or a weaker item on anybody, it is kept.
 export const isWeaker = (state, item) =>
   everyone(state).every((hero) => !canWear(hero.cls, item) || compare(hero, item) <= 0);
-export const weakerItems = (state) => state.bag.filter((item) => isWeaker(state, item));
+// Without those with a special line: they are apart, so nobody loses one without being asked.
+export const weakerItems = (state) => state.bag.filter((item) => !specialOf(item) && isWeaker(state, item));
+export const weakerSpecials = (state) => state.bag.filter((item) => specialOf(item) && isWeaker(state, item));
 
 // Only takes items that are in the bag right now, so nothing worn is touched and nothing pays twice.
 export function dismantle(state, ids) {

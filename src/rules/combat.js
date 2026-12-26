@@ -26,15 +26,17 @@ import { TRICKS } from '../data/bosses.js';
 import { CLASSES } from '../data/classes.js';
 import { HELPERS, HELPER_PLACE } from '../data/helpers.js';
 import { FROG, GROUND, HEX, MARK, SHATTER, TOPPLE } from '../data/effects.js';
+import { SPECIALS } from '../data/gear-lines.js';
 import { PASSIVES } from '../data/passives.js';
 import { RAIDS, RING } from '../data/raids.js';
 import { SKILLS } from '../data/skills.js';
 import { STAGGER } from '../data/stagger.js';
 import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
-import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, MORE_HP, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
+import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, MORE_HP, LINES_PAY, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
-import { addRings, breaksShell, cannotWalk, crack, daze, fadeEffects, follow, forceOf, freeze, getsThrough, hex, hold, iceTakes, isPinned, isToppled, makeFrog, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter, slowDown, standsFirm, topple } from './effects.js';
+import { addRings, breaksShell, cannotWalk, crack, daze, fadeEffects, follow, forceOf, freeze, gearChill, getsThrough, hex, hold, iceTakes, isPinned, isToppled, makeFrog, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter, slowDown, standsFirm, topple } from './effects.js';
 import { joinedOf, putInBag, rollDrop, squadOf } from './gear.js';
+import { squadSums } from './gear-lines.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { helperActs, makeRoom, newHelper, refit } from './helpers.js';
 import { copyKingdom, takeBundle } from './kingdom.js';
@@ -133,6 +135,7 @@ const rested = () => ({
   walled: [], // the same for the hits on the shield, see Shield Wall
   shield: null, // the shield of light: { amount, left }, see Overflow
   wanted: [], // skills the player tapped, first tap first
+  again: null, // a skill that goes off once more because of an Echo line: { id, in }
   combo: 0, flyFor: 0, counterFor: 0, counterAll: 0, // the monk: the next normal attack, and seconds of Flying Kick and Counter Stance
   ...noPairs(),
 });
@@ -440,6 +443,7 @@ export function spawnFight(game) {
 const late = (growth, key, stage) => growth[key] ** Math.max(0, stage - growth.from);
 
 const moreHp = (m, { stage, fight }) => MORE_HP.findLast(({ after }) => stage > after)?.[m.boss ? 'boss' : fight === 9 ? 'beside' : 'small'] ?? 1;
+const linesPay = (stage) => LINES_PAY.findLast(({ after }) => stage > after) ?? { hp: 1, bossAtk: 1 };
 
 // These kinds come from the right, with the numbers of the stage.
 function bring(game, kinds, more) {
@@ -448,8 +452,8 @@ function bring(game, kinds, more) {
   for (const kind of kinds) {
     const m = MONSTERS[kind];
     const grow = (key) => FOUR * (1 + (stage - 1) * STAGE_GROWTH[key]) * late(LATE_GROWTH, key, stage) * late(LAST_GROWTH, key, stage);
-    const hp = m.hp * grow('hp') * (m.boss ? BOSS_HP[stage] ?? 1 : 1) * moreHp(m, game);
-    const atk = m.atk * (m.boss ? BOSS_ATK[stage - 1] : grow('atk')); // every boss stage has its own number
+    const hp = m.hp * grow('hp') * (m.boss ? BOSS_HP[stage] ?? 1 : 1) * moreHp(m, game) * linesPay(stage).hp;
+    const atk = m.atk * (m.boss ? BOSS_ATK[stage - 1] * linesPay(stage).bossAtk : grow('atk')); // every boss stage has its own number
     addMonster(game, kind, x, Math.round(hp), atk, { ...more, level: m.boss ? BOSS_LEVELS[stage - 1] : null });
     x += m.room;
     if (m.boss) emit(game, { type: 'boss', kind });
@@ -566,6 +570,7 @@ function heroActs(game, hero, dt) {
   if (isUntouchable(game, hero)) return; // busy with the ultimate
 
   const target = targetOf(game, hero);
+  if (hero.again) castsAgain(game, hero, target, dt);
   if (target && target.x !== hero.x) hero.dir = Math.sign(target.x - hero.x);
 
   const atChest = !!game.chest.here;
@@ -576,7 +581,8 @@ function heroActs(game, hero, dt) {
     const id = hero.wanted.find(cast(true)) ?? byItself(game, hero).find(cast(false));
     if (id) {
       hero.wanted = hero.wanted.filter((s) => s !== id);
-      hero.cooldowns[id] = SKILLS[id].cd;
+      hero.cooldowns[id] = cooldownOf(hero, id);
+      if (echoes(game, hero, id)) hero.again = { id, in: SPECIALS.echo.after };
       hero.castIn = Math.max(0.6, hero.storm?.left ?? 0); // whoever spins does nothing else
       hero.attackIn = Math.max(hero.attackIn, AFTER_SKILL, hero.storm?.left ?? 0);
     }
@@ -595,6 +601,22 @@ function heroActs(game, hero, dt) {
   }
 }
 
+// Seconds until a skill is ready again, with the lines on the gear.
+export const cooldownOf = (hero, id) => SKILLS[id].cd * (1 - heroStats(hero).sooner);
+
+// Echo: the second time is free, comes a moment later and never echoes again. Without the line no luck is used up.
+const echoes = (game, hero, id) => { const { echo } = heroStats(hero); return echo > 0 && SPECIALS.echo.kinds.includes(SKILLS[id].kind) && game.random() < echo; };
+const ECHO_WAITS = 2; // seconds for a target to come, then it is lost
+function castsAgain(game, hero, target, dt) {
+  const { again } = hero;
+  again.in -= dt;
+  if (again.in > 0 || hero.storm) return;
+  if (castSkill(game, hero, again.id, game.chest.here ? null : target, true, true)) {
+    emit(game, { type: 'again', hero: hero.cls, skill: again.id, x: hero.x });
+    hero.again = null;
+  } else if (again.in < -ECHO_WAITS) hero.again = null;
+}
+
 // The skills that go off without a tap, in the order of the bar. Only ice comes first, so the mage's own Spark Ring can burst it.
 function byItself(game, hero) {
   const auto = hero.equipped.filter((id) => id && goesByItself(game, hero, id));
@@ -607,22 +629,29 @@ function strongHit(game, hero, target) {
   emit(game, { type: 'strong', hero: hero.cls, skill: strong.id, x: hero.x, toX: target.x });
   hero.attackIn = Math.max(hero.attackIn, AFTER_SKILL);
   hero.castIn = AFTER_SKILL;
-  strike(game, hero, target, strong, strong.id);
+  strike(game, hero, target, strong, strong.id, breaks(game, hero));
 }
 
-// One blow, or several shortly after each other.
-function strike(game, hero, target, skill, id) {
-  for (let i = 0; i < (skill.hits ?? 1); i++) launch(game, hero, target, skill, i * 0.12, id);
+// Breaker: how many cracks this strong hit makes on top.
+function breaks(game, hero) {
+  const { breaker } = heroStats(hero);
+  return breaker > 0 ? Math.floor(breaker) + (game.random() < breaker % 1 ? 1 : 0) : 0;
+}
+
+// One blow, or several shortly after each other. cracks: only by the first one, on top of its own.
+function strike(game, hero, target, skill, id, cracks = 0) {
+  for (let i = 0; i < (skill.hits ?? 1); i++) launch(game, hero, target, cracks && !i ? { ...skill, cracks: (skill.cracks ?? 0) + cracks } : skill, i * 0.12, id);
 }
 
 // Returns true if the skill was used. The event says who was aimed at, so the screen can show it.
 // A tapped heal does not wait until somebody is badly hurt. One missing HP is enough, as shown on the screen.
 // With Overflow a tap also works at full HP, because it gives a shield.
-function castSkill(game, hero, id, target, tapped) {
+// echo: the second time of an Echo. It costs nothing and does not fill the ultimate.
+function castSkill(game, hero, id, target, tapped, echo = false) {
   const skill = SKILLS[id];
   const used = (at) => {
     emit(game, { type: 'skill', hero: hero.cls, skill: id, x: hero.x, ...at });
-    earns(game, hero.cls, 'skill');
+    if (!echo) earns(game, hero.cls, 'skill');
   };
   const hurt = (h) => (tapped ? !!passive(hero, 'overflow') || h.hp <= maxHp(h) - 1 : h.hp / maxHp(h) < skill.below);
   if (skill.both) {
@@ -689,7 +718,7 @@ function castSkill(game, hero, id, target, tapped) {
   if (skill.kind === 'boil' && !(target.hp > 0 && target.poison?.stacks >= (tapped ? 1 : skill.from))) return false;
   if (skill.wave && !tapped && hero.guardFor > 0) return false;
   if (skill.feast && !tapped && hero.hp / maxHp(hero) >= skill.below) return false;
-  const cost = maxHp(hero) * (skill.cost ?? 0);
+  const cost = echo ? 0 : maxHp(hero) * (skill.cost ?? 0);
   if (cost && hero.hp - cost < 1) return false;
   if (skill.above && !tapped && hero.hp / maxHp(hero) <= skill.above) return false;
   if (skill.kind === 'guard') {
@@ -740,7 +769,8 @@ function castSkill(game, hero, id, target, tapped) {
     return true;
   }
   if (skill.kind === 'boil') {
-    const { stacks, amount } = boil(target, skill);
+    const { stacks, amount: boiled } = boil(target, skill);
+    const amount = boiled * (1 + heroStats(hero).skills);
     loses(target, amount);
     emit(game, { type: 'boil', monster: target.id, x: target.x, stacks, amount: Math.round(amount) });
     return true;
@@ -753,7 +783,7 @@ function castSkill(game, hero, id, target, tapped) {
   if (skill.pull) pullIn(game, hero, game.monsters.filter((m) => m.hp > 0 && !m.boss && Math.abs(m.x - target.x) <= skill.radius), skill.pull);
   if (turns) hero.storm = { skill: id, turns, next: skill.turns.every, left: turns * skill.turns.every, all: turns * skill.turns.every, x: target.x };
   // Also after the hit, so the hit still has the rage of the missing HP. The limit for healing by damage does not count it.
-  if (skill.feast) heal(game, hero, maxHp(hero) * skill.feast);
+  if (skill.feast) heal(game, hero, maxHp(hero) * skill.feast * mends(hero));
   // Paid after the hit, so the price adds no rage to the hit it pays for.
   if (cost) {
     hero.hp -= cost;
@@ -819,15 +849,18 @@ function landingOf(game, hero, target, { radius }) {
   return Math.max(hero.x, Math.min(middleOf(alive(game, target.x, radius)), game.camera + IN_VIEW, ...bosses));
 }
 
+// How many times as much a heal or a shield is with the lines on the gear: of whoever gives it, and of whoever gets it.
+const mends = (to, by = to) => (1 + heroStats(to).healed) * (1 + heroStats(by).healing);
+
 // With Overflow, a part of every heal and all that is above full HP becomes a shield of light.
 function healBySkill(game, healer, hero, skill) {
-  const amount = maxHp(hero) * skill.amount;
+  const amount = maxHp(hero) * skill.amount * mends(hero, healer);
   const above = Math.max(0, amount - (maxHp(hero) - hero.hp));
   if (canBeHealed(hero)) heal(game, hero, amount);
   earns(game, healer.cls, 'mend');
   const overflow = passive(healer, 'overflow');
   if (!overflow) return;
-  const gained = addShield(hero, above + amount * overflow.gift, maxHp(hero), heroStats(healer).atk * overflow.burst);
+  const gained = addShield(hero, above + amount * overflow.gift, maxHp(hero) * (1 + heroStats(healer).healing), heroStats(healer).atk * overflow.burst);
   if (gained > 0) emit(game, { type: 'shield', hero: hero.cls, amount: Math.round(gained), x: hero.x });
 }
 
@@ -845,7 +878,7 @@ function heal(game, hero, amount) {
 // done: what this kind of healing gave in the last second. perSecond: the limit, as a part of max HP.
 function healWithin(game, hero, amount, done, perSecond) {
   if (hero.fallen || hero.hp <= 0) return;
-  const part = Math.min(amount, maxHp(hero) - hero.hp, maxHp(hero) * perSecond - done.reduce((sum, one) => sum + one.amount, 0));
+  const part = Math.min(amount * mends(hero), maxHp(hero) - hero.hp, maxHp(hero) * perSecond - done.reduce((sum, one) => sum + one.amount, 0));
   if (part <= 0) return;
   done.push({ left: 1, amount: part });
   heal(game, hero, part);
@@ -867,7 +900,7 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
   hit.follows = !!kind && !hit.radius && !hit.scents && !wait && !!passive(hero, 'huntingTogether');
   if (!kind || skill.helper || skill.kind === 'pet') {
     const twin = atChest ? null : passive(hero, 'shadowTwin');
-    if (twin) hero.echoes.push({ in: twin.after, targetId: target.id, x: target.x, damage: hit.damage, radius: hit.radius, own: skill.twin ?? 0 });
+    if (twin) hero.echoes.push({ in: twin.after, targetId: target.id, x: target.x, damage: hit.damage, boss: hit.boss, radius: hit.radius, own: skill.twin ?? 0 });
     return land(game, target.id, target.x, hit);
   }
   game.shots.push({
@@ -878,12 +911,13 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
 // Everything that one blow does where it lands. Its luck is decided here.
 // ambush: critical for sure, and with this many wounds.
 function hitOf(game, hero, skill, id, ambush = 0) {
-  const { atk, critChance, critPower, critHeal } = heroStats(hero);
+  const { atk, critChance, critPower, critHeal, skills, boss, bleed: deeper, frost } = heroStats(hero);
   // Once for each hit, so also once for a whole group. Without any chance no luck is used up, and the same drops follow.
   const crit = !!skill.crit || ambush > 0 || (critChance > 0 && game.random() < critChance);
   const { anger, power, drain } = rageOf(hero);
   const fury = 1 + (furyOf(game, hero)?.rage ?? 0) * anger;
-  const damage = atk * skill.power * power * fury * (crit ? critPower : 1);
+  const learned = skill.ult || Object.hasOwn(SKILLS, id ?? '') ? 1 + skills : 1; // not the strong hit and normal attacks
+  const damage = atk * skill.power * power * fury * (crit ? critPower : 1) * learned;
   const hit = {
     skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
     cracks: skill.cracks ?? 0, marks: !!skill.mark, freezes: !!skill.freeze, shatters: !!skill.shatters, critHeal: crit ? critHeal : 0,
@@ -891,7 +925,11 @@ function hitOf(game, hero, skill, id, ambush = 0) {
   hit.venom = venomOf(hero, atk);
   hit.poison = hit.venom ? skill.poison ?? 1 : 0;
   hit.hexes = !!skill.hex;
-  hit.wounds = passive(hero, 'openWounds') ? Math.max(skill.wounds ?? 0, crit ? Math.max(1, ambush) : 0) : 0; // how many
+  const opens = passive(hero, 'openWounds');
+  hit.wounds = opens ? Math.max(skill.wounds ?? 0, crit ? Math.max(1, ambush) : 0) : crit && deeper ? 1 : 0; // how many
+  hit.deep = (opens ? 1 : 0) + deeper / (PASSIVES.openWounds.perSecond * PASSIVES.openWounds.time); // Bleed: a wound of its own, or a deeper one
+  hit.chills = frost > 0 && game.random() < frost;
+  hit.boss = boss;
   hit.seeks = !!skill.seeks;
   hit.pierce = CLASSES[hero.cls].shot && !hit.radius ? passive(hero, 'piercing') : null;
   hit.push = skill.push ?? 0;
@@ -945,7 +983,7 @@ function pierced(game, shot) {
   const way = Math.sign(x - shot.fromX) || 1;
   const next = nearest(game.monsters.filter((m) => m.id !== shot.targetId && m.hp > 0 && (m.x - x) * way >= 0 && Math.abs(m.x - x) <= reach), x);
   if (!next) return null;
-  const hit = { ...shot.hit, damage: shot.hit.damage * share, stun: 0, cracks: 0, marks: false, freezes: false, shatters: false, critHeal: 0, pierce: null, seeks: false, stagger: 0, sticks: null };
+  const hit = { ...shot.hit, damage: shot.hit.damage * share, stun: 0, cracks: 0, marks: false, freezes: false, chills: false, shatters: false, critHeal: 0, pierce: null, seeks: false, stagger: 0, sticks: null };
   return { ...shot, id: game.nextId++, x, fromX: x, aimX: next.x, targetId: next.id, hit, pierced: true };
 }
 
@@ -971,6 +1009,9 @@ function nextTarget(game, shot) {
   return nearest(ahead, shot.aimX);
 }
 
+// boss: a line on the gear.
+const onBoss = (monster, { boss = 0 }) => (monster.boss ? 1 + boss : 1);
+
 // Gives back whether a monster was hit. damage: before armor and mark, which can differ for every monster it hits.
 function land(game, targetId, x, hit) {
   const { skill, damage, radius, stun, crit, critHeal, drain, by, wounds } = hit;
@@ -986,21 +1027,22 @@ function land(game, targetId, x, hit) {
   const reached = game.monsters.filter((m) => m.hp > 0 && (radius ? Math.abs(m.x - x) <= radius : m.id === targetId));
   if (hit.sticks) for (const m of reached) stickIn(game, m, hit);
   for (const m of reached) {
+    const own = damage * onBoss(m, hit);
     const found = hit.follows && m.scentFor > 0;
-    const through = getsThrough(m, damage * (found ? follow(m) : 1) * (hit.onIce && onIce(m) ? 1 + hit.onIce : 1));
+    const through = getsThrough(m, own * (found ? follow(m) : 1) * (hit.onIce && onIce(m) ? 1 + hit.onIce : 1));
     followed ||= found;
     hardest = Math.max(hardest, through);
     dealt += Math.min(m.hp, through);
     loses(m, through, !hit.sticks);
     daze(m, stun);
-    for (let i = 0; i < wounds; i++) openWound(m, getsThrough(m, damage, true));
+    for (let i = 0; i < wounds; i++) openWound(m, getsThrough(m, own, true), hit.deep);
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }), ...(hit.pair && { pair: hit.pair }), ...(hit.ult && { ult: hit.ult }) });
   }
   if (by && !hit.ult && reached.length) {
     if (crit) earns(game, by, 'crit');
     if (reached.some((m) => m.markedFor > 0)) earns(game, by, 'marked');
   }
-  if (hit.shatters) burstIce(game, reached, damage, hit.ult);
+  if (hit.shatters) burstIce(game, reached, damage, hit);
   for (const m of reached) if (m.hp > 0 && windsUp(m) && (stun || hit.freezes)) silence(game, m);
   for (const m of reached) if (m.hp > 0) leaveBehind(game, m, hit);
   if (hit.gathers) gather(game, reached, x, hit);
@@ -1017,23 +1059,24 @@ function land(game, targetId, x, hit) {
 function feedsBoth(game, cls) {
   const hero = game.heroes.find((h) => h.cls === cls);
   const { heal: part, petHeal } = PASSIVES.huntingTogether;
-  if (!hero.fallen) heal(game, hero, maxHp(hero) * part);
+  if (!hero.fallen) heal(game, hero, maxHp(hero) * part * mends(hero));
   const pet = petOf(game, hero);
   if (!pet || pet.hp <= 0) return;
-  const gained = Math.min(pet.maxHp - pet.hp, pet.maxHp * petHeal);
+  const gained = Math.min(pet.maxHp - pet.hp, pet.maxHp * petHeal * (1 + heroStats(hero).healing));
   if (gained <= 0) return;
   pet.hp += gained;
   emit(game, { type: 'helperheal', helper: pet.id, x: pet.x, amount: Math.round(gained) });
 }
 
 // damage: of the hit that broke the ice, before armor and mark. A burst only hurts: it leaves nothing behind and heals nobody.
-function burstIce(game, reached, damage, ult) {
+function burstIce(game, reached, damage, hit) {
+  const { ult } = hit;
   const { burst, hurt } = shatter(reached, game.monsters);
   if (burst.length && !ult) earns(game, 'mage', 'burst');
   for (const { id, x } of burst) emit(game, { type: 'shatter', monster: id, x, radius: SHATTER.reach });
   for (const [m, share] of hurt) {
     if (m.hp <= 0) continue;
-    const through = getsThrough(m, damage * share);
+    const through = getsThrough(m, damage * share * onBoss(m, hit));
     loses(m, through);
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, burst: true, ...(ult && { ult }) });
   }
@@ -1046,6 +1089,7 @@ function leaveBehind(game, monster, hit) {
   if (crack(monster, cracks)) emit(game, { type: 'crack', monster: id, x, count: monster.cracks });
   if (breaksShell(monster)) shellBreaks(game, monster);
   if (freezes) freeze(monster, chill);
+  else if (hit.chills && gearChill(monster)) emit(game, { type: 'chill', monster: id, x });
   const iced = !!freezes && onIce(monster);
   fillByHit(monster, ult ? { more: stagger, cracks: 0 } : { dazed: stun > 0, iced, cracks: monster.cracks - before, more: stagger });
   if (push) pushBack(game, monster, push * way);
@@ -1054,7 +1098,7 @@ function leaveBehind(game, monster, hit) {
     emit(game, { type: 'scent', monster: id, x });
     earns(game, 'hunter', 'bite');
   }
-  if (poison) givePoison(game, monster, Array(poison).fill(venom));
+  if (poison) givePoison(game, monster, Array(poison).fill(venom * onBoss(monster, hit)));
   if (hexes) {
     hex(monster);
     emit(game, { type: 'hex', monster: id, x });
@@ -1229,7 +1273,7 @@ function shadowRepeats(game, hero, dt) {
   if (!due.length) return;
   const { share, solidShare } = PASSIVES.shadowTwin;
   const solid = hero.twinFor > 0;
-  const found = due.filter(({ targetId, x, damage, radius, own }) => land(game, targetId, x, { ...PLAIN_HIT, damage: damage * Math.max(own, solid ? solidShare : share), radius, by: hero.cls, pair: 'twin' }));
+  const found = due.filter(({ targetId, x, damage, boss, radius, own }) => land(game, targetId, x, { ...PLAIN_HIT, boss, damage: damage * Math.max(own, solid ? solidShare : share), radius, by: hero.cls, pair: 'twin' }));
   if (found.length) emit(game, { type: 'twin', hero: hero.cls, x: hero.x, toX: found[0].x, radius: found[0].radius, hits: found.length, solid, ...(found[0].own && { trade: true }) });
 }
 
@@ -1306,7 +1350,7 @@ function ultimateGoes(game, dt) {
     const near = inReach(game, hero); // again for every blow, because the one before may have beaten somebody
     if (near.length) for (const blow of blowsOf(run, due, near)) ultimateHits(game, hero, run, blow, due);
     if (!due.last) continue;
-    if (u.light) game.light = { left: u.light.time, all: u.light.time, next: 1, part: u.light.part, by: hero.cls };
+    if (u.light) game.light = { left: u.light.time, all: u.light.time, next: 1, part: u.light.part * (1 + heroStats(hero).healing), by: hero.cls };
     if (u.calls) callHelpers(game, hero, near[0], u.calls, null);
   }
   const alive = game.monsters.some((m) => m.hp > 0);
@@ -1319,7 +1363,7 @@ function ultimateHits(game, hero, run, blow, { n, last }) {
   emit(game, { type: 'ulthit', hero: hero.cls, id: run.id, x: run.x, toX, monster: target.id, radius, n, last });
   run.x = toX;
   counts(run, target);
-  land(game, target.id, target.x, { ...hitOf(game, hero, { ...blow, radius }, null), ult: run.id });
+  land(game, target.id, target.x, { ...hitOf(game, hero, { ...blow, radius, ult: true }, null), ult: run.id });
   if (letsOut) shockWave(game, hero, letsOut, target.x, run.id);
 }
 
@@ -1336,7 +1380,7 @@ function lightHeals(game, dt) {
   light.next -= dt;
   if (light.next <= 1e-9) {
     light.next += 1;
-    for (const hero of standing(game).filter(canBeHealed)) heal(game, hero, maxHp(hero) * light.part);
+    for (const hero of standing(game).filter(canBeHealed)) heal(game, hero, maxHp(hero) * light.part * (1 + heroStats(hero).healed));
   }
   if (light.left <= 1e-9) game.light = null;
 }
@@ -1366,10 +1410,10 @@ function helpersAct(game, dt) {
     const target = heldBy(game, helper) ?? nearest(game.monsters.filter((m) => m.hp > 0), helper.x);
     if (!helperActs(helper, target, front, place, dt)) return;
     emit(game, { type: 'helperattack', helper: helper.id, kind: helper.kind, x: helper.x, monster: target.id });
-    const bitten = land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk, by: helper.owner, venom: helper.venom, poison: helper.venom ? 1 : 0, scents: !!HELPERS[helper.kind].scents });
     const owner = game.heroes.find((h) => h.cls === helper.owner);
+    const bitten = land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk, boss: heroStats(owner).boss, by: helper.owner, venom: helper.venom, poison: helper.venom ? 1 : 0, scents: !!HELPERS[helper.kind].scents });
     const sip = passive(owner, 'slowVenom')?.sip;
-    if (bitten && sip && !owner.fallen) heal(game, owner, maxHp(owner) * sip);
+    if (bitten && sip && !owner.fallen) heal(game, owner, maxHp(owner) * sip * mends(owner));
   });
 }
 
@@ -1648,6 +1692,7 @@ function clearDefeated(game) {
   if (!beaten.length) return;
   game.monsters = game.monsters.filter((m) => m.hp > 0);
   const raidWon = !!game.raid && beaten.some((m) => m.boss);
+  const more = squadSums(game.heroes); // the farming lines of everybody together
 
   for (const m of beaten) {
     emit(game, { type: 'defeat', monster: m.id, kind: m.kind, x: m.x, dir: m.dir });
@@ -1655,11 +1700,11 @@ function clearDefeated(game) {
     poisonJumps(game, m);
     if (!raidWon) jumpsOn(game, m); // or everybody left goes with the boss
     if (game.raid || m.calledBy) continue; // no gold, EXP or finds, and nothing for the chest
-    game.gold += Math.round(MONSTERS[m.kind].gold * (1 + (game.stage - 1) * STAGE_GROWTH.reward));
+    game.gold += Math.round(MONSTERS[m.kind].gold * (1 + (game.stage - 1) * STAGE_GROWTH.reward) * (1 + more.gold));
     const exp = monsterExp(m.kind, game.stage);
-    dropFrom(game, m);
-    fillChest(game, Math.round(exp));
-    reward(game, exp, 0.5); // fallen heroes still learn a little: half EXP
+    dropFrom(game, m, more.drop);
+    fillChest(game, Math.round(exp)); // without the lines: they count when it is opened
+    reward(game, exp * (1 + more.exp), 0.5); // fallen heroes still learn a little: half EXP
   }
   if (game.raid) {
     if (raidWon) winRaid(game);
@@ -1667,8 +1712,8 @@ function clearDefeated(game) {
 }
 
 // The item goes in the bag. Nobody puts it on by themselves. With a full bag it stays on the road.
-function dropFrom(game, monster) {
-  const drop = rollDrop(game.stage, monster.boss, game.random, joinedOf(game), squadOf(game));
+function dropFrom(game, monster, more) {
+  const drop = rollDrop(game.stage, monster.boss, game.random, joinedOf(game), squadOf(game), more);
   if (drop) emit(game, { type: 'drop', item: drop, left: !putInBag(game, drop), x: monster.x });
 }
 
@@ -1703,6 +1748,7 @@ function hitChest(game) {
   if (here.hits < CHEST.hits) return;
   const inside = openChest(game);
   if (!inside) return emit(game, { type: 'chestaway', x: here.x });
+  inside.exp = Math.round(inside.exp * (1 + squadSums(game.heroes).exp));
   reward(game, inside.exp, 1);
   emit(game, { type: 'chestopen', x: here.x, ...inside });
 }
@@ -1713,7 +1759,7 @@ function winFight(game) {
   game.fields = [];
   petsRest(game);
   if (game.fight < 9) {
-    for (const hero of standing(game)) heal(game, hero, maxHp(hero) * REST_HEAL);
+    for (const hero of standing(game)) heal(game, hero, maxHp(hero) * REST_HEAL * (1 + heroStats(hero).healed));
     game.fight++;
     game.began = roundTime(game.clock);
   } else winStage(game);
@@ -1766,7 +1812,7 @@ function checkFalls(game) {
     if (hero.hp <= 0 && inUltimate(game, hero)) hero.hp = 1;
     if (hero.hp > 0 || refusesToFall(game, hero)) continue;
     hero.ult.wanted = 0;
-    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, yields: false, moving: false, guardFor: 0, counterFor: 0, flyFor: 0, shield: null, wanted: [], ...noPairs() });
+    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, yields: false, moving: false, guardFor: 0, counterFor: 0, flyFor: 0, shield: null, wanted: [], again: null, ...noPairs() });
     // Arrows already flying still land, but a fallen hero cannot let go of any more.
     game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0 || shot.had);
     emit(game, { type: 'fall', hero: hero.cls, x: hero.x });

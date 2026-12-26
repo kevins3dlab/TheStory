@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { CLASSES } from '../src/data/classes.js';
 import { changeGear, changeLineup, enterStage, newGame, progressOf, step, takeEvents, maxHp } from '../src/rules/combat.js';
 import { callChest } from '../src/rules/chest.js';
-import { dismantle, weakerItems, wearBest } from '../src/rules/gear.js';
+import { dismantle, isWeaker, wearBest } from '../src/rules/gear.js';
 import { everyone } from '../src/rules/heroes.js';
 import { MAX_LEVEL, expNeeded } from '../src/rules/levels.js';
 import { MAX_STAGE } from '../src/data/monsters.js';
@@ -34,7 +34,7 @@ export function seeded(seed) {
 // A player who gives everybody the best item found, the squad first, and clears the bag when it is full.
 function useGear(game) {
   for (const { cls } of everyone(game)) changeGear(game, (g) => wearBest(g, cls));
-  if (game.bag.length > 35) dismantle(game, weakerItems(game).map((item) => item.id));
+  if (game.bag.length > 35) dismantle(game, game.bag.filter((item) => isWeaker(game, item)).map((item) => item.id)); // also with a special line, as if asked
 }
 
 // EXP an hour for the squad on one stage with Repeat on: a trial copy of the game plays it for some minutes.

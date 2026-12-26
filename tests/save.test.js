@@ -6,6 +6,7 @@ import { noGear, putInBag } from '../src/rules/gear.js';
 import { freshProgress } from '../src/rules/team.js';
 import { newGame, progressOf, step } from '../src/rules/combat.js';
 import { sanitise } from '../src/save.js';
+import { withLines } from '../src/rules/gear-lines.js';
 
 test('missing or broken saves start fresh', () => {
   for (const raw of [null, undefined, [], 42, 'hi', {}]) assert.deepEqual(sanitise(raw), freshProgress());
@@ -14,8 +15,8 @@ test('missing or broken saves start fresh', () => {
 test('a good save comes back unchanged', () => {
   const progress = freshProgress();
   Object.assign(progress, { stage: 4, fight: 7, gold: 123, repeat: true, lineup: ['archer', 'mage', 'fighter', 'rogue'] });
-  progress.heroes.fighter = { cls: 'fighter', level: 6, exp: 10, equipped: [null, 'standFirm', 'shieldBump', null], manual: ['shieldBump', 'standFirm'], gear: { ...noGear(), hat: { id: 3, type: 'hat', tier: 2, rank: 'epic' } } };
-  progress.bag = [{ id: 1, type: 'bow', tier: 8, rank: 'legendary' }];
+  progress.heroes.fighter = { cls: 'fighter', level: 6, exp: 10, equipped: [null, 'standFirm', 'shieldBump', null], manual: ['shieldBump', 'standFirm'], gear: { ...noGear(), hat: withLines({ id: 3, type: 'hat', tier: 2, rank: 'epic' }, 'heavy') } };
+  progress.bag = [withLines({ id: 1, type: 'bow', tier: 8, rank: 'legendary' })];
   progress.nextItem = 9;
   Object.assign(progress, { auto: false, cleared: 12, best: { 1: 71.3, 12: 88 }, began: 63.5, chest: { count: 140, exp: 700, stage: null } });
   assert.deepEqual(sanitise(JSON.parse(JSON.stringify(progress))), progress);
@@ -83,7 +84,7 @@ test('bad items are dropped, misplaced ones go to the bag, and cleaning twice ch
   };
   const clean = sanitise(raw);
   assert.deepEqual(clean.bag.map((i) => i.id), [1, 9, 21, 23]);
-  assert.deepEqual(Object.keys(clean.bag[1]), ['id', 'type', 'tier', 'rank'], 'nothing extra comes along');
+  assert.deepEqual(Object.keys(clean.bag[1]), ['id', 'type', 'tier', 'rank', 'family', 'lines'], 'nothing extra comes along');
   assert.deepEqual([clean.heroes.fighter.gear.weapon.id, clean.heroes.fighter.gear.hat, clean.heroes.mage.gear.weapon], [20, null, null]);
   assert.equal(clean.nextItem, 24, 'above every number in use');
   assert.deepEqual(sanitise(clean), clean);

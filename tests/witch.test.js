@@ -81,7 +81,7 @@ test('clearing 1-5 brings the witch once: one level under the weakest, in Rare g
 });
 
 test('an old save that has cleared 1-5 gets her at the next start, and nobody loses anything', () => {
-  assert.equal(SAVE_VERSION, 25);
+  assert.equal(SAVE_VERSION, 26);
   const old = { stage: 9, cleared: 8, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'witch' }]);
@@ -409,6 +409,7 @@ test('with the best gear at level 60 her helpers alone do not carry her through 
   all.witch.gear = Object.fromEntries([['weapon', 'branch'], ['gloves', 'gloves'], ['hat', 'hat'], ['shoes', 'shoes']].map(([slot, type], i) => [slot, { id: i + 1, type, tier: 8, rank: 'legendary' }]));
   all.witch.equipped = ['callToadlings', 'oldCroaker', 'heavyHex', 'bubblingBrew'];
   const game = newGame(sanitise({ stage: 30, cleared: 30, repeat: true, lineup: ['witch', 'mage', 'archer', 'fighter'], heroes: all }), seeded(3));
+  for (const [slot, one] of Object.entries(game.heroes[0].gear)) game.heroes[0].gear[slot] = { ...one, lines: [] }; // only the skills are looked at here, not how lucky the bonus lines are
   let falls = 0;
   for (let t = 0; t < 1200; t += 1 / 20) {
     for (const h of game.heroes.slice(1)) Object.assign(h, { fallen: true, hp: 0, reviveIn: 99 });
@@ -455,9 +456,10 @@ test('the words have the real numbers and fit a phone', (t) => {
 // And when their bar began to fill by fighting instead of in 50 seconds.
 // And for the skills of level 16 (step 14, part 2), which are on the bar of everybody here. With the bars from before, the old ones still came out.
 // Three with the berserker once more, when the camera learned to keep whoever stands furthest back in view after a leap. Without Leap nothing changed.
+// All of them once more when a find got bonus lines: it takes one more number from the luck. Without that number the old ones still came out.
 const BEFORE = {
-  'fighter,rogue,mage,archer': 'deabd3f16ad0c07e', 'fighter,berserker,rogue,mage': 'fa19377ce92c6fc1', 'berserker,rogue,mage,archer': '725a56fc208c5cc4',
-  'fighter,archer,rogue,berserker': '1f6662ee79285d84', 'mage,archer,fighter,berserker': 'f69f5298a446e53d',
+  'fighter,rogue,mage,archer': '8e6502d0fe277bce', 'fighter,berserker,rogue,mage': '3e10d6db4a1488a7', 'berserker,rogue,mage,archer': 'b0ca1cb182126652',
+  'fighter,archer,rogue,berserker': 'c50014a8958e3614', 'mage,archer,fighter,berserker': '7f321ba4159bda2b',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {

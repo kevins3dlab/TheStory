@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLASSES } from '../src/data/classes.js';
 import { BAG_SIZE, GEAR, GEAR_SLOTS, RANKS, TIERS } from '../src/data/gear.js';
-import { FOUR, MORE_HP, MAX_STAGE, MONSTERS } from '../src/data/monsters.js';
+import { FOUR, LINES_PAY, MORE_HP, MAX_STAGE, MONSTERS } from '../src/data/monsters.js';
 import { changeGear, maxHp, newGame, progressOf, spawnFight, step, takeEvents } from '../src/rules/combat.js';
 import {
   betterFor, bonusOf, canWear, compare, dismantle, goldFor, isWeaker, noGear, putInBag, rollDrop, strengthOf, takeOff, tierAt, weakerItems, wear, wearBest,
@@ -13,10 +13,12 @@ import { GEAR_ICONS } from '../src/ui/hand/gear.js';
 import { drawGearIcon } from '../src/ui/skill-icons.js';
 import { swingTime } from '../src/ui/fight.js';
 import { found } from '../src/ui/gear-parts.js';
+import { plain } from './plain.js';
 import { fakeCanvas } from './fake-canvas.js';
 import { LINEUPS, seeded, simulate } from './simulate.js';
 
 const DT = 1 / 60;
+const linesPay = (stage) => LINES_PAY.findLast(({ after }) => stage > after) ?? { hp: 1, bossAtk: 1 };
 const hero = (game, cls) => game.heroes.find((h) => h.cls === cls);
 const gear = (type, tier = 1, rank = 'rare') => ({ type, tier, rank });
 // A game with these items in the bag. Their ids are 1, 2, 3 and so on.
@@ -61,7 +63,7 @@ test('the same luck gives the same drops, a boss always drops, and bosses give b
   const good = (list) => list.filter((d) => d.rank !== 'rare').length / list.length;
   assert.ok(good(boss) > good(normal));
   assert.equal(new Set(boss.map((d) => d.type)).size, 7);
-  assert.deepEqual(rollDrop(1, true, () => 1), { type: 'sword', tier: 1, rank: 'rare' }, 'odd luck is still a real item');
+  assert.deepEqual(plain(rollDrop(1, true, () => 1)), { type: 'sword', tier: 1, rank: 'rare' }, 'odd luck is still a real item');
 });
 
 test('about 3 items per cleared stage', () => {
@@ -277,13 +279,13 @@ test('monsters grow as planned, and some bosses are stronger', () => {
   };
   assert.deepEqual([first(1, 0).all, first(1, 9).all], [Math.round(30 * FOUR), Math.round(405 * FOUR)], 'four heroes: everybody has more. The rest is without that');
   // The small one, stages 1, 3, 5 and 29.
-  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0).now), [[30, 2.4], [75, 5.8], [133, 9.4], [13209, 193.8]]);
-  // The HP of every boss grow as Old Stump's did when it stood at the end of every stage: these were its HP on 1, 5, 10, 20 and 30, before MORE_HP. The last number is how many times its own attack a boss has there.
+  assert.deepEqual([1, 3, 5, 29].map((stage) => first(stage, 0).now), [[30, 2.4], [75, 5.8], [133, 9.4], [Math.round(13209 * linesPay(29).hp), 193.8]]);
+  // The HP of every boss grow as Old Stump's did when it stood at the end of every stage: these were its HP on 1, 5, 10, 20 and 30, before MORE_HP and LINES_PAY. The last number is how many times its own attack a boss has there.
   const { hp } = MONSTERS.oldStump;
-  for (const [stage, wasHp, times] of [[1, 405, 1], [5, 2059, 7.5], [10, 8571, 15.4], [20, 33567, 41], [30, 165672, 125]]) {
+  for (const [stage, wasHp, times] of [[1, 405, 1], [5, 2059, 7.5], [10, 8571, 15.4], [20, 33567, 44.5], [30, 165672, 125]]) {
     const boss = first(stage, 9);
     const own = MONSTERS[boss.kind];
-    assert.ok(Math.abs(boss.maxHp - (wasHp * own.hp * (MORE_HP.findLast(({ after }) => stage > after)?.boss ?? 1)) / hp) <= 1 && Math.abs(boss.atk - times * own.atk) <= 0.1, `${stage}: ${boss.now}`);
+    assert.ok(Math.abs(boss.maxHp - (wasHp * own.hp * (MORE_HP.findLast(({ after }) => stage > after)?.boss ?? 1) * linesPay(stage).hp) / hp) <= 1 && Math.abs(boss.atk - times * own.atk * linesPay(stage).bossAtk) <= 0.1, `${stage}: ${boss.now}`);
   }
   assert.deepEqual(first(10, 9).now, [8571, 323.4], 'Old Stump itself');
 });

@@ -66,7 +66,7 @@ export const STAGE_GROWTH = { hp: 0.75, atk: 0.7, reward: 0.25 }; // added per s
 export const FOUR = 1.4;
 // Every stage after this one is also this many times harder. HP grows faster than attack, so later fights get longer, not deadlier at once.
 export const LATE_GROWTH = { from: 4, hp: 1.105, atk: 1.036 };
-export const LAST_GROWTH = { from: 20, hp: 1.02, atk: 1.055, exp: 1.03 }; // and on top of that in the last area, which also teaches more
+export const LAST_GROWTH = { from: 20, hp: 1.02, atk: 1.055, exp: 1.01 }; // and on top of that in the last area, which also teaches more. EXP lines on gear give the rest
 // The bosses. HP grow as above, and these stages have this many times as much on top: a first test on stage 5, and the last boss of each area.
 export const BOSS_HP = { 5: 1.15, 10: 1.5, 20: 1.1, 30: 1.1 };
 // The skills hit hard, and HP pay for it. Stages after this one have this many times as much on top, and the last line that fits counts.
@@ -74,12 +74,15 @@ export const BOSS_HP = { 5: 1.15, 10: 1.5, 20: 1.1, 30: 1.1 };
 // for the skills of level 16. Found by playing whole stages, because the squad comes to the boss with its bars about half full: at the level of the boss a third to four fifths of the tries are won, 3 levels later nearly all.
 // small: normal monsters. beside: those in the fight with the boss. They get no more, or the hits of all together would fell a squad that has farmed.
 export const MORE_HP = [{ after: 10, boss: 1.03, small: 1.03, beside: 1.03 }, { after: 16, boss: 1.55, small: 1.2, beside: 1.03 }, { after: 18, boss: 1.95, small: 1.43, beside: 1.03 }, { after: 20, boss: 1.75, small: 1.4, beside: 1.03 }, { after: 22, boss: 1.56, small: 1.36, beside: 1.03 }, { after: 23, boss: 1.5, small: 1.38, beside: 1.03 }];
+// And they pay for the bonus lines on gear, see gear-lines.js, again on top. hp: of everything. bossAtk: only the boss, because lines also keep a squad alive.
+// The first area stays as it is: nobody has much gear there, and the lines make it a bit gentler. Found like the numbers above, with the better one of two items in every place.
+export const LINES_PAY = [{ after: 10, hp: 1.04, bossAtk: 1.02 }, { after: 20, hp: 1.12, bossAtk: 1.14 }];
 // How many times its attack in bosses.js the boss of each stage has. A script found these with all 35 squads: at the level of the boss (below), in gear
 // of the stage before, about half of the tries are won. The first four are easier on purpose. So the numbers go up and down with the tricks, but how hard the bosses are only goes up.
 export const BOSS_ATK = [
   1, 1.7, 2.4, 3.1, 7.5, 15, 11.4, 12, 22, 15.4,
-  33, 22.5, 24, 24, 26.5, 29, 28, 45, 37, 41,
-  45.5, 64, 59, 82, 58, 90, 82, 88, 78, 125,
+  33, 22.5, 24, 24, 26.5, 29, 27, 45, 37, 44.5,
+  45.5, 64, 59, 82, 58, 90, 85, 88, 78, 125,
 ];
 export const BOSS_LEVELS = [
   2, 2, 3, 3, 4, 5, 6, 7, 8, 9,

@@ -20,7 +20,7 @@
 // fury:   the hero goes on fighting meanwhile, can be hurt, but never falls. faster: attacks. rage: extra damage with all HP missing, evenly less with more HP.
 export const ULTIMATE = { reach: 320, group: 3, worth: 8, almost: 0.8, hold: 4 };
 
-// The bar of the ultimate fills by fighting. 1 is a full bar. It counts what a hero does and never how much damage it was, so better gear does not fill it faster.
+// The bar of the ultimate fills by fighting. 1 is a full bar. It counts what a hero does and never how much damage it was, so better gear does not fill it faster, only a line that says so.
 // slow: seconds that it takes without doing anything but standing in the fight. skill: for each skill used. kill: for each beaten monster, for everybody.
 // big: for everybody who stands, when a boss is knocked down or its big moment is stopped, see isBig in rules/ultimates.js.
 // most: what a hero can earn in a second with everything but the big moments, and saved: for how many seconds of that there is room at once.

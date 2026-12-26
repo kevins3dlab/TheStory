@@ -10,14 +10,16 @@ import { newGame, progressOf, step, takeEvents } from '../src/rules/combat.js';
 import { bagFull, putInBag } from '../src/rules/gear.js';
 import { WORKING, bagSize, buildingOf, campHolds, collect, freshKingdom, hurdle, mendLayout, move, nextOf, readyToUpgrade, runKingdom, startLayout, startUpgrade, storeHolds, takeBundle, workOf } from '../src/rules/kingdom.js';
 import { freshProgress } from '../src/rules/team.js';
+import { withLines } from '../src/rules/gear-lines.js';
 import { SAVE_VERSION, createSaves, sanitise } from '../src/save.js';
+import { plain } from './plain.js';
 import { bundleWords, timeWords } from '../src/ui/kingdom-words.js';
 
 const NOW = 1.8e12;
 const at = (levels, more = {}) => ({ ...freshKingdom(), levels: { ...freshKingdom().levels, ...levels }, ...more });
 const rich = (levels) => { const kingdom = at(levels); return { gold: 1e9, kingdom: { ...kingdom, stock: { wood: storeHolds(kingdom), stone: storeHolds(kingdom) } } }; };
 const copy = (value) => JSON.parse(JSON.stringify(value));
-const hats = (count) => Array.from({ length: count }, (_, i) => ({ id: i + 1, type: 'hat', tier: 1, rank: 'rare' }));
+const hats = (count) => Array.from({ length: count }, (_, i) => withLines({ id: i + 1, type: 'hat', tier: 1, rank: 'rare' }, 'cloth'));
 
 test('camps fill with the time that is played, stop when full, and collecting takes whole pieces', () => {
   const kingdom = freshKingdom();
@@ -154,9 +156,9 @@ test('a kingdom survives saving, with 80 items in the bag', () => {
 });
 
 test('an old save gets a new kingdom and keeps everything', () => {
-  const { kingdom, ...old } = { ...freshProgress(), stage: 7, cleared: 6, gold: 5000, bag: hats(40), nextItem: 41 };
+  const { kingdom, ...old } = { ...freshProgress(), stage: 7, cleared: 6, gold: 5000, bag: plain(hats(40)), nextItem: 41 };
   const now = sanitise(copy(old), NOW);
-  assert.deepEqual(now, { ...old, kingdom: freshKingdom() });
+  assert.deepEqual(plain(now), { ...old, kingdom: freshKingdom() });
   assert.deepEqual([now.kingdom.levels.bossGate, now.raids], [0, freshProgress().raids], 'the Boss Gate has to be built first');
 });
 

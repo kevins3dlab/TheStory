@@ -149,6 +149,7 @@ test('with the best gear at level 60, the berserker still falls on the last stag
   Object.entries(start).forEach(([cls, hero], i) => { hero.level = 60; unlockSkills(hero, 1); hero.gear = best({ berserker: 'axe', mage: 'staff', archer: 'bow' }[cls], i * 4 + 1); });
   start.berserker.equipped = ['wildSwing', 'bloodFeast', 'roar', 'recklessBlow']; // the bar it was measured with
   const game = newGame(sanitise({ stage: 30, cleared: 30, repeat: true, lineup: ['berserker', 'mage', 'archer'], heroes: start }), seeded(1));
+  for (const h of game.heroes) for (const [slot, one] of Object.entries(h.gear)) if (one) h.gear[slot] = { ...one, lines: [] }; // healing by damage as it is, without the lines for HP and block
   let falls = 0;
   const wobble = seeded(2); // steps differ a little, as on a real screen. Without it one lucky rhythm can repeat for the whole hour
   // 3 hours: 10 runs of one hour had 0 to 4 falls, 1.4 on average, before and after the skills got their big numbers back.

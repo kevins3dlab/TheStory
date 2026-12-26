@@ -7,6 +7,7 @@ import { CLASSES, SQUAD, STARTING_LINEUP } from './data/classes.js';
 import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
 import { canWear, noGear, slotOf } from './rules/gear.js';
+import { cleanLines, familyOf, isArmor, isFamily, ownFamily, packItem, unpackItem } from './rules/gear-lines.js';
 import { RAIDS, REWARD } from './data/raids.js';
 import { SKILLS } from './data/skills.js';
 import { GOODS, WORKING, bagSize, buildingOf, campHolds, freshKingdom, mendLayout, nextOf, startLevel, storeHolds, wallsAllowed } from './rules/kingdom.js';
@@ -40,8 +41,9 @@ import { SLOTS, canUse, equip, freshHero, freshProgress, growLineup, isValidLine
 // 23: also the sieges of the kingdom. An older page would throw the lanterns away.
 // 24: also levels for the Barracks, the Camp and the Training Yard, and the army that was chosen. An older page would throw them away.
 // 25: also levels for the towers, the cannon and the walls, two more towers and a second cannon, and a free edge. An older page would throw them away.
+// 26: also bonus lines on gear and families of armor. An older page would throw the lines away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 const CAME = { 16: 19, 26: 20 }; // the skills of this level came with this version
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
@@ -168,16 +170,24 @@ function cleanTimes(raw, out) {
 
 // Anything that is not a real item is dropped, and so is a second item with the same id.
 // An item worn by the wrong hero, in the wrong slot or by somebody who has not joined goes to the bag, if there is room.
+// Gear from before version 26 gets its lines here. Its own number decides which, so loading twice gives the same. Worn armor takes the family of
+// whoever wears it, armor in the bag one of those who have joined. An item can also be a short text, see packed.
 function cleanGear(raw, out) {
   const seen = new Set();
-  const cleanItem = (item) => {
+  const lines = new Map(); // as they came. Only what is kept is worked out, see below
+  const joined = Object.keys(out.heroes);
+  const cleanItem = (from, wearer) => {
+    const item = typeof from === 'string' ? unpackItem(from) : from;
     if (!isObject(item)) return null;
     const { id, type, tier, rank } = item;
     const known = typeof type === 'string' && Object.hasOwn(GEAR, type) && typeof rank === 'string' && Object.hasOwn(RANKS, rank)
       && Number.isInteger(tier) && tier >= 1 && tier <= TIERS.length && Number.isSafeInteger(id) && id >= 1;
     if (!known || seen.has(id)) return null;
     seen.add(id);
-    return { id, type, tier, rank };
+    lines.set(id, item.lines);
+    const clean = { id, type, tier, rank };
+    if (isArmor(type)) clean.family = isFamily(item.family) ? item.family : familyOf(wearer) ?? ownFamily(clean, joined);
+    return clean;
   };
   const misplaced = [];
   for (const cls of Object.keys(CLASSES)) {
@@ -185,14 +195,15 @@ function cleanGear(raw, out) {
     if (hero) hero.gear = noGear();
     const worn = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls]?.gear : null;
     for (const slot of Object.keys(GEAR_SLOTS)) {
-      const item = isObject(worn) ? cleanItem(worn[slot]) : null;
+      const item = isObject(worn) ? cleanItem(worn[slot], cls) : null;
       if (item && hero && slotOf(item) === slot && canWear(cls, item)) hero.gear[slot] = item;
       else if (item) misplaced.push(item);
     }
   }
-  const bag = (Array.isArray(raw.bag) ? raw.bag : []).map(cleanItem).filter(Boolean);
+  const bag = (Array.isArray(raw.bag) ? raw.bag : []).map((item) => cleanItem(item)).filter(Boolean);
   out.bag = [...bag, ...misplaced].slice(0, bagSize(out));
   const kept = [...out.bag, ...Object.values(out.heroes).flatMap((hero) => Object.values(hero.gear))].filter(Boolean);
+  for (const item of kept) item.lines = cleanLines(item, lines.get(item.id));
   let next = kept.reduce((top, item) => Math.max(top, item.id), 0) + 1;
   if (next > RENUMBER) {
     kept.forEach((item, i) => { item.id = i + 1; });
@@ -223,6 +234,12 @@ function cleanHero(cls, saved, version) {
     hero.manual = skillsOf(cls).filter((id) => canUse(hero, id) && manual.includes(id));
   }
   return hero;
+}
+
+// The same progress with every item as a short text. A full bag with all its lines would come close to what the server takes in one save.
+export function packed(progress) {
+  const heroes = Object.entries(progress.heroes).map(([cls, hero]) => [cls, { ...hero, gear: Object.fromEntries(Object.entries(hero.gear).map(([slot, item]) => [slot, item && packItem(item)])) }]);
+  return { ...progress, bag: progress.bag.map(packItem), heroes: Object.fromEntries(heroes) };
 }
 
 // getStorage is a function because just touching localStorage can throw when it is blocked.
@@ -458,7 +475,7 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
   async function send(s, seq) {
     try {
       const { revision } = await api('PUT', '/api/save', {
-        player: s.id, version: SAVE_VERSION, tab: s.tab, seq, baseRevision: s.base, progress: JSON.parse(s.text),
+        player: s.id, version: SAVE_VERSION, tab: s.tab, seq, baseRevision: s.base, progress: packed(JSON.parse(s.text)),
       });
       if (s.stopped) return;
       s.savedSeq = Math.max(s.savedSeq, seq);

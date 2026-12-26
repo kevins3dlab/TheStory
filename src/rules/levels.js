@@ -2,7 +2,9 @@
 import { CLASSES, LUCK } from '../data/classes.js';
 import { EXP_CURVE, MAX_LEVEL } from '../data/levels.js';
 import { LAST_GROWTH, MONSTERS, STAGE_GROWTH } from '../data/monsters.js';
+import { LINES } from '../data/gear-lines.js';
 import { gearBonus } from './gear.js';
+import { lineSums } from './gear-lines.js';
 
 export { MAX_LEVEL };
 
@@ -14,17 +16,23 @@ export const expNeeded = (level) =>
 export const monsterExp = (kind, stage) =>
   MONSTERS[kind].exp * (1 + (stage - 1) * STAGE_GROWTH.reward) * LAST_GROWTH.exp ** Math.max(0, stage - LAST_GROWTH.from);
 
-// The only place where hero numbers are worked out: level first, then gear.
-// block: the part of each hit that the shoes take away. For the rest see LUCK in data/classes.js.
+// The only place where hero numbers are worked out: level first, then the main numbers of the gear, then its lines on top of that.
+// skills, boss, healed, healing, sooner, ult: the sums of these lines. bleed, frost, breaker, echo: of the special ones. See data/gear-lines.js.
+// block: the part of each hit that the shoes and lines take away. For the rest see LUCK in data/classes.js.
 export function heroStats({ cls, level, gear }) {
   const c = CLASSES[cls];
   const more = gearBonus(gear);
+  const luck = { ...LUCK, ...c.luck };
+  const { hp, atk, speed, block, crit, critPower, skills, boss, healed, healing, sooner, ult, bleed, frost, breaker, echo } = lineSums(gear);
   return {
-    maxHp: Math.round((c.hp + (level - 1) * c.hpUp) * (1 + more.hp)),
-    atk: (c.atk + (level - 1) * c.atkUp) * (1 + more.atk),
-    attackEvery: c.attackEvery / (1 + more.speed),
-    block: more.block,
-    ...LUCK, ...c.luck,
+    ...luck,
+    maxHp: Math.round((c.hp + (level - 1) * c.hpUp) * (1 + more.hp) * (1 + hp)),
+    atk: (c.atk + (level - 1) * c.atkUp) * (1 + more.atk) * (1 + atk),
+    attackEvery: c.attackEvery / ((1 + more.speed) * (1 + speed)),
+    block: more.block + (1 - more.block) * block,
+    critChance: Math.max(luck.critChance, Math.min(LINES.crit.most, luck.critChance + crit)),
+    critPower: luck.critPower + critPower,
+    skills, boss, healed, healing, sooner, ult, bleed, frost, breaker, echo,
   };
 }
 

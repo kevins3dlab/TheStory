@@ -12,6 +12,7 @@ import { everyone, shareExp } from '../src/rules/heroes.js';
 import { MAX_LEVEL, expNeeded, monsterExp } from '../src/rules/levels.js';
 import { equip, freshHero, freshProgress, setManual, unequip, unlockSkills } from '../src/rules/team.js';
 import { sanitise } from '../src/save.js';
+import { plain } from './plain.js';
 import { seeded, simulate } from './simulate.js';
 
 const DT = 1 / 30;
@@ -71,8 +72,8 @@ test('a save from before the rogue: comes into the squad on loading, one level u
   assert.deepEqual([rogue.level, rogue.exp, rogue.equipped, rogue.gear], [5, 0, ['weakSpot', null, null, null], noGear()]);
   const { heroes, ...same } = sanitise(copy(old));
   assert.deepEqual(now, same);
-  assert.deepEqual([now.stage, now.cleared, now.gold, now.bag, now.nextItem], [4, 4, 77, old.bag, 9]);
-  for (const cls of ['fighter', 'mage', 'archer']) assert.deepEqual([{ cls, ...rest[cls] }, heroes[cls]], [heroes[cls], old.heroes[cls]]);
+  assert.deepEqual([now.stage, now.cleared, now.gold, plain(now.bag), now.nextItem], [4, 4, 77, old.bag, 9]);
+  for (const cls of ['fighter', 'mage', 'archer']) assert.deepEqual([{ cls, ...rest[cls] }, plain(heroes[cls])], [heroes[cls], old.heroes[cls]]);
   assert.equal(takeEvents(reload(game)).length, 0);
 });
 
@@ -84,7 +85,7 @@ test('whoever has the rogue already keeps everything: level, EXP, skills, gear a
     const game = newGame(clean);
     assert.deepEqual([takeEvents(game), progressOf(game).lineup], [[], lineup]);
     const { cls, level, exp, equipped, manual, gear } = find(game, 'rogue');
-    assert.deepEqual({ cls, level, exp, equipped, manual, gear }, { cls: 'rogue', ...old.heroes.rogue });
+    assert.deepEqual(plain({ cls, level, exp, equipped, manual, gear }), { cls: 'rogue', ...old.heroes.rogue });
   }
 });
 
@@ -128,7 +129,7 @@ test('an old save that has cleared 2-3 gets the berserker on loading, once, and 
   const game = newGame(sanitise(copy(old)));
   assert.equal(takeEvents(game).filter((e) => e.type === 'join').length, 1);
   const { heroes: { berserker, ...rest }, nextItem, ...now } = progressOf(game);
-  assert.deepEqual([berserker.level, berserker.gear.weapon, nextItem], [17, { id: 9, type: 'axe', tier: 4, rank: 'rare' }, 13]);
+  assert.deepEqual([berserker.level, plain(berserker.gear.weapon), nextItem], [17, { id: 9, type: 'axe', tier: 4, rank: 'rare' }, 13]);
   const { heroes, nextItem: before, ...same } = sanitise(copy(old));
   assert.deepEqual(now, same);
   for (const cls of [...START, 'witch', 'hunter']) assert.deepEqual({ cls, ...rest[cls] }, heroes[cls]);
@@ -152,8 +153,8 @@ test('a save from when heroes joined later: everybody it is entitled to comes at
     for (const cls of missing) assert.deepEqual([now.heroes[cls].level, Object.values(now.heroes[cls].gear).every(Boolean)], [weakest - 1, true], `${cls} after ${cleared}`);
     const { heroes, nextItem, ...rest } = now;
     const { heroes: before, nextItem: was, ...same } = old;
-    assert.deepEqual([rest, nextItem], [same, was + 4 * missing.length]);
-    for (const cls of there) assert.deepEqual({ cls, ...heroes[cls] }, before[cls]);
+    assert.deepEqual([plain(rest), nextItem], [same, was + 4 * missing.length]);
+    for (const cls of there) assert.deepEqual(plain({ cls, ...heroes[cls] }), before[cls]);
     const again = reload(game);
     assert.deepEqual([takeEvents(again), progressOf(again)], [[], now]);
   }
@@ -306,7 +307,7 @@ test('a witch brought in late catches up, and the simulated player dresses the b
 // ---------- gear ----------
 
 test('heroes on the bench wear, take off and find better gear, like everybody', () => {
-  const game = five({}, { bag: [item(1, 'branch', 5), item(2, 'hat', 4)], nextItem: 3 });
+  const game = five({}, { bag: [item(1, 'branch', 5), { ...item(2, 'hat', 4), family: 'cloth' }], nextItem: 3 });
   assert.deepEqual(betterFor(game, 'witch').map((i) => i.id), [1, 2]);
   assert.equal(changeGear(game, (g) => wear(g, 'witch', 1)), true);
   assert.equal(changeGear(game, (g) => wearBest(g, 'witch')), 1);
@@ -315,7 +316,8 @@ test('heroes on the bench wear, take off and find better gear, like everybody', 
 });
 
 test('gear that somebody on the bench could use is not weaker', () => {
-  const game = five({}, { bag: [item(50, 'hat', 2)], nextItem: 51 });
+  const game = five({}, { bag: [{ ...item(50, 'hat', 2), family: 'cloth' }], nextItem: 51 });
+  game.bag[0].lines = [];
   for (const h of game.heroes) h.gear.hat = item(90, 'hat', 5);
   assert.equal(isWeaker(game, game.bag[0]), false);
   find(game, 'witch').gear.hat = item(91, 'hat', 2);
