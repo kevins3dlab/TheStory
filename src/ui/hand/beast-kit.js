@@ -75,7 +75,6 @@ export const link = (p, x1, y1, x2, y2, w, cols, reaches) => {
 };
 export const claws = (p, x, y, s, turn, cols, n = 3) => p.at(x, y, turn, () => { for (let i = 0; i < n; i++) p.cel(`M${-6 + i * 4} 1 L${-8.500 + i * 4} 8 L${-2.500 + i * 4} 2 Z`, BONE, { w: 0.900 }); ball(p, 0, 0, 6.500, cols); }, s);
 export const leaf = (p, x, y, s, turn, cols = LEAF) => p.at(x, y, turn, () => p.cel('M0 0 C-7 -5 -7 -14 0 -21 C7 -14 7 -5 0 0 Z', cols, { sh: 'M0 0 V-22 H9 V1 Z', inside: () => p.line('M0 0 V-16', cols[1], 1) }), s);
-export const spines = (p, list, cols) => { for (const [x, y, l, w, a] of list) p.at(x, y, a, () => p.cel(`M${-w} 2 L0 ${-l} L${w} 2 Z`, cols, { sh: `M.6 3 V${-l - 1} L${w + 2} 3 Z`, hi: `M${-w * 0.5} -1 L-.5 ${-l * 0.7} L-.2 -1 Z` })); };
 export const press = (p, m, draw, x = 0) => p.at(x, 0, m.lean, draw, 1 + m.sq * 0.012, 1 - m.sq * 0.022);
 // The wing of a bat. up: how far it is raised, flip: -1 for the other side.
 export const wing = (p, x, y, up, flip, cols, inner, s = 1) => p.at(x, y, 0, () => {
