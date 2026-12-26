@@ -35,6 +35,7 @@ const heroOf = (cls) => everyone(game).find((h) => h.cls === cls);
 
 const saves = createSaves({
   getStorage: () => window.localStorage,
+  packs: true,
   fetch: (...args) => window.fetch(...args),
   onNote(words) { if ($('save-note').textContent !== words) $('save-note').textContent = words; },
   pickBrowser({ name, server, browser }) {

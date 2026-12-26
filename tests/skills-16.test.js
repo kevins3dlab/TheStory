@@ -363,13 +363,14 @@ test('when a frog falls, the next one is no frog. The lantern works on when the 
 
 test('half an hour of fights with all of them on the bar: every one is used, and no number goes wrong', () => {
   const used = new Set();
-  for (const lineup of [['fighter', 'berserker', 'mage', 'archer'], ['rogue', 'mage', 'witch', 'hunter'], ['fighter', 'monk', 'mage', 'archer']]) {
+  for (const lineup of [['fighter', 'berserker', 'mage', 'archer'], ['rogue', 'mage', 'witch', 'hunter'], ['fighter', 'monk', 'mage', 'archer'], ['fighter', 'rogue', 'chanter', 'mage']]) {
     const game = newGame(sanitise({ stage: 19, cleared: 25, repeat: true, lineup, heroes: everybody(19) }), seeded(5));
+    // Encore gives the mage a second Ice Lantern while the first one still stands.
     for (let t = 0; t < 900; t += 1 / 20) {
       step(game, 1 / 20);
       for (const e of takeEvents(game)) if (e.type === 'skill') used.add(e.skill);
       assert.ok([...game.heroes, ...game.monsters].every((one) => Number.isFinite(one.x) && Number.isFinite(one.hp)));
-      assert.ok(game.fields.length <= 1 && game.traps.length <= 1);
+      assert.ok(game.fields.filter((f) => f.kind !== 'bell').length <= (lineup.includes('chanter') ? 2 : 1) && game.traps.length <= 1);
       assert.ok(game.heroes.every((h) => h.fallen || h.x - game.camera < 460), 'on the screen');
     }
   }
@@ -379,7 +380,7 @@ test('half an hour of fights with all of them on the bar: every one is used, and
 // ---------- saves ----------
 
 test('a new skill only fills a free place: a full bar stays, and an old save above level 16 gets it once', () => {
-  assert.equal(SAVE_VERSION, 25, 'an older page would throw the new skills off the bar');
+  assert.equal(SAVE_VERSION, 26, 'an older page would throw the new skills off the bar');
   for (const cls of Object.keys(CLASSES)) {
     const mine = NEW.find((id) => SKILLS[id].cls === cls);
     const before = skillsOf(cls).filter((id) => id !== mine);

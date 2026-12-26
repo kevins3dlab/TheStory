@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLASSES } from '../src/data/classes.js';
+import { CHANTS } from '../src/data/passives.js';
 import { SKILLS } from '../src/data/skills.js';
 import { heroStats } from '../src/rules/levels.js';
 import { newGame, progressOf, spawnFight, step, takeEvents, tapSkill } from '../src/rules/combat.js';
@@ -42,15 +43,15 @@ test('every class has one: by itself, on its own timer, with its own numbers, on
     assert.equal(hits.length, 5 * (strong.hits ?? 1), cls);
     for (const e of hits) assert.equal(e.amount, Math.round(heroStats(hero).atk * strong.power), cls);
     // The normal attacks go on in between, only a little later after a strong hit.
-    const usual = (strong.cd * 5) / CLASSES[cls].attackEvery;
+    const usual = ((strong.cd * 5) / CLASSES[cls].attackEvery) * (cls === 'chanter' ? 1 + CHANTS.wind.faster : 1); // the own chant
     const attacks = seen.filter((e) => e.type === 'attack').length;
     assert.ok(attacks > usual * 0.7 && attacks <= usual + 1, `${cls}: ${attacks} of ${usual}`);
   }
 });
 
-test('the numbers are the ones these hits had as skills, so nobody got weaker or stronger by the change. The monk came later', () => {
+test('the numbers are the ones these hits had as skills, so nobody got weaker or stronger by the change. The monk and the Chanter came later', () => {
   const numbers = Object.values(CLASSES).map(({ strong: { id, cd, power, hits = 1 } }) => [id, cd, power, hits]);
-  assert.deepEqual(numbers, [['heavySwing', 4, 2, 1], ['emberToss', 5, 2.2, 1], ['twinArrows', 4, 1.1, 2], ['quickCuts', 4, 0.9, 2], ['thornSpit', 5, 2, 1], ['heavyBolt', 5, 2, 1], ['bigChop', 5, 2.4, 1], ['beadStrike', 4, 1.8, 1]]);
+  assert.deepEqual(numbers, [['heavySwing', 4, 2, 1], ['emberToss', 5, 2.2, 1], ['twinArrows', 4, 1.1, 2], ['quickCuts', 4, 0.9, 2], ['thornSpit', 5, 2, 1], ['heavyBolt', 5, 2, 1], ['bigChop', 5, 2.4, 1], ['beadStrike', 4, 1.8, 1], ['fanSnap', 4, 0.9, 2]]);
 });
 
 test('it cannot be tapped or put on Manual, and is on nobody\'s bar', () => {

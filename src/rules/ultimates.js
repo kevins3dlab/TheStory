@@ -23,6 +23,8 @@ export function ultimateOf(hero) {
 export const restUlt = () => ({ charge: 0, wanted: 0, held: 0, room: CHARGE.most * CHARGE.saved, pause: 0 });
 
 const fill = (hero, amount) => { if (ultimateOf(hero)) hero.ult.charge = Math.min(1, hero.ult.charge + amount); };
+// The Last Verse of the Chanter, for everybody else.
+export const swell = fill;
 // For every moment in the fight. anger: from 0 to 1, how badly a hero with rage is hurt.
 export function chargeUp(hero, dt, anger = 0) {
   fill(hero, dt / CHARGE.slow);

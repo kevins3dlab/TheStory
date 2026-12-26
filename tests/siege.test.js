@@ -172,8 +172,8 @@ test('every skill has a siege version or a reason why not, and every class has o
 });
 
 for (const [id, { cls, cd }] of Object.entries(SKILLS)) {
-  const skill = siegeSkill(id);
-  if (skill) test(`${id} does what its kind says`, () => {
+  const skill = siegeSkill(id); // those that hit nothing themselves are in chanter.test.js
+  if (skill && !['tune', 'encore', 'bell', 'voice'].includes(skill.kind)) test(`${id} does what its kind says`, () => {
     const siege = start({ squad: [cls], level: 40, skills: [id], camp: small({ buildings: [{ ...hut, kind: 'hall', level: 5 }] }) });
     setAuto(siege, false);
     deploy(siege, 'heroes', 5, 12);

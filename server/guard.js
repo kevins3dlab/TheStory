@@ -16,6 +16,7 @@ export const RATES = { exp: 0.15, gold: 0.13, stages: 1 / 22, finds: 0.2, legend
 export const START = { exp: 60, gold: 60, stages: 4, finds: 40, legends: 8, wins: 5, lanterns: 9, goods: 900 };
 const LONGEST = 24 * 3600; // seconds that count at most, however long nobody was here
 const SLACK = 30; // seconds: clocks and slow connections
+const CLOCK = 300; // for buildings: the clock of the server may be set back a little
 const lowest = (stage) => Math.floor(BOSS_LEVELS[stage - 1] * 0.55) - 2; // nobody beats that boss below this level
 
 const sum = (list) => list.reduce((all, n) => all + n, 0);
@@ -54,25 +55,35 @@ function building(before, after, seconds, now) {
     pay(next);
     needed += Math.max(0, next.seconds - Math.max(0, work.until - now) / 1000);
   }
-  return { cost, problem: needed > seconds + SLACK ? 'built too fast' : null };
+  return { cost, problem: needed > seconds + CLOCK ? 'built too fast' : null };
 }
 
-// What raids and camps gave: at most this much gold, wood and stone. Gives back { gold, goods, wins, lanterns, problem }.
+// How many times an hour of waiting can have started again, if this much of the last one was left.
+const rounds = (wait, seconds) => (wait > seconds + SLACK ? 0 : 1 + Math.floor((seconds + SLACK - wait) / 3600));
+
+// What raids and camps gave: at most this much gold, wood and stone, and so many items (prizes) up to that tier.
+// Gives back { gold, goods, wins, lanterns, prizes, tier, problem }.
 function raiding(before, after, seconds) {
-  const out = { gold: 0, goods: 0, wins: 0, lanterns: 0, problem: null };
+  const out = { gold: 0, goods: 0, wins: 0, lanterns: 0, prizes: 0, tier: 0, problem: null };
   const take = (reward, times) => { out.gold += reward.gold * times; out.goods += Math.max(reward.wood, reward.stone) * times; };
   for (const [id, { levels }] of Object.entries(RAIDS)) {
     const [was, is] = [before.raids[id], after.raids[id]];
     let won = 0;
+    let times = 0;
     levels.forEach((level, i) => {
       const wins = (is.wins[i + 1] ?? 0) - (was.wins[i + 1] ?? 0);
       if (wins <= 0) return;
       won = i + 1;
+      times += wins;
       out.wins += wins;
       take(level, wins * REWARD.small);
       if (topLevel(after) < level.heroes * 0.55) out.problem = 'a raid far too early';
     });
-    if (won && is.wait > was.wait) take(levels[won - 1], 1); // the full reward, and the hour starts again
+    const full = Math.min(times, rounds(was.wait, seconds)); // so often the full reward, with an item
+    if (full) take(levels[won - 1], full);
+    out.prizes += full + (was.owed ? 1 : 0);
+    for (const level of [full ? won : 0, was.owed]) if (level) out.tier = Math.max(out.tier, levels[level - 1].tier);
+    if (is.owed && is.owed !== was.owed && !full) out.problem = 'an item nobody won';
     if (is.wait < was.wait - seconds - SLACK) out.problem = 'the hour of a raid went too fast';
   }
   const [was, is] = [before.kingdom.sieges, after.kingdom.sieges];
@@ -83,8 +94,8 @@ function raiding(before, after, seconds) {
     take(reward, fresh);
     if (topLevel(after) < level * 0.4) out.problem = 'a camp far too early';
   }
-  const anew = was.wait <= seconds + SLACK; // the small rewards may have started again
-  const again = Math.max(0, anew ? is.again : is.again - was.again);
+  const anew = rounds(was.wait, seconds); // so often the small rewards may have started again
+  const again = Math.max(0, anew ? SIEGE_AGAIN.times * anew - was.again + is.again : is.again - was.again);
   const open = CAMPS.filter(({ id }) => is.best[id]);
   if (again && open.length) take(open.at(-1).reward, again * 3 * SIEGE_AGAIN.small);
   if (!anew && is.wait < was.wait - seconds - SLACK) out.problem = 'the hour of the camps went too fast';
@@ -95,12 +106,15 @@ function raiding(before, after, seconds) {
 // Gives back { budget, problem }. problem: null, or a few words for the owner about what cannot be true.
 export function judge(was, after, budget, since, now) {
   // Somebody who started fresh has less than before. Then everything counts from the beginning.
-  const less = after.cleared < was.cleared || after.nextItem < was.nextItem || WORKING.some((id) => after.kingdom.levels[id] < was.kingdom.levels[id]);
+  // Then their items have the same numbers as other ones before.
+  const known = new Map(itemsOf(was).map((item) => [item.id, JSON.stringify(item)]));
+  const less = after.cleared < was.cleared || after.nextItem < was.nextItem || WORKING.some((id) => after.kingdom.levels[id] < was.kingdom.levels[id])
+    || itemsOf(after).some((item) => known.has(item.id) && known.get(item.id) !== JSON.stringify(item));
   const before = less ? sanitise(undefined) : was;
   const from = budget?.at ?? since;
-  const seconds = Math.min(LONGEST, Math.max(0, (now - (Number.isFinite(from) ? from : now)) / 1000));
+  const seconds = Math.max(0, (now - (Number.isFinite(from) ? from : now)) / 1000);
   const left = { at: now };
-  for (const kind of Object.keys(RATES)) left[kind] = Math.min((budget?.[kind] ?? START[kind]) + seconds * RATES[kind], START[kind] + LONGEST * RATES[kind]);
+  for (const kind of Object.keys(RATES)) left[kind] = Math.min((budget?.[kind] ?? START[kind]) + Math.min(LONGEST, seconds) * RATES[kind], START[kind] + LONGEST * RATES[kind]);
   const problems = [];
   const spend = (kind, amount) => {
     left[kind] -= Math.max(0, amount);
@@ -111,32 +125,33 @@ export function judge(was, after, budget, since, now) {
   spend('stages', after.cleared - before.cleared);
   if (after.cleared > before.cleared && topLevel(after) < lowest(after.cleared)) problems.push('a boss far too early');
 
-  const known = Object.entries(before.heroes);
-  spend('exp', Math.max(0, ...known.map(([cls, hero]) => (after.heroes[cls] ? totalExp(after.heroes[cls]) - totalExp(hero) : 0))) / mostExp(1, open));
-  const top = Math.max(...known.map(([cls]) => after.heroes[cls]?.level ?? 1));
+  const heroes = Object.entries(before.heroes);
+  spend('exp', Math.max(0, ...heroes.map(([cls, hero]) => (after.heroes[cls] ? totalExp(after.heroes[cls]) - totalExp(hero) : 0))) / mostExp(1, open));
+  const top = Math.max(...heroes.map(([cls]) => after.heroes[cls]?.level ?? 1));
   if (Object.entries(after.heroes).some(([cls, hero]) => !before.heroes[cls] && hero.level > top)) problems.push('a new hero is too strong');
 
-  // Gear. What was there is the same or gone, and what is new has a new number.
-  const old = new Map(itemsOf(before).map((item) => [item.id, item]));
-  const bestTier = Math.max(tierAt(open), ...Object.values(RAIDS).flatMap(({ building: id, levels }) => levels.slice(0, after.kingdom.levels[id]).map(({ tier }) => tier)));
-  const have = itemsOf(after);
-  const fresh = have.filter((item) => !old.has(item.id));
-  if (have.some((item) => old.has(item.id) && JSON.stringify(old.get(item.id)) !== JSON.stringify(item))) problems.push('an item changed');
-  if (fresh.some((item) => item.id < before.nextItem)) problems.push('an item came back');
-  if (fresh.some((item) => item.tier > bestTier)) problems.push('an item is too good');
-  const finds = after.nextItem - before.nextItem;
-  spend('finds', finds);
-  spend('legends', fresh.filter(({ rank }) => rank === 'legendary').length);
-
-  // Gold, wood and stone: what is more now, and what was paid.
   const built = building(before, after, seconds, now);
   if (built.problem) problems.push(built.problem);
   const raids = raiding(before, after, seconds);
   if (raids.problem) problems.push(raids.problem);
   spend('wins', raids.wins);
   spend('lanterns', raids.lanterns);
+
+  // Gear. What is new has a new number, and is not better than what drops there or was won in a raid.
+  const old = new Map(itemsOf(before).map((item) => [item.id, item]));
+  const have = itemsOf(after);
+  const fresh = have.filter((item) => !old.has(item.id));
+  if (fresh.some((item) => item.id < before.nextItem)) problems.push('an item came back');
+  const prizes = fresh.filter(({ tier }) => tier > tierAt(open));
+  if (prizes.length > raids.prizes || prizes.some(({ tier }) => tier > raids.tier)) problems.push('an item is too good');
+  const finds = after.nextItem - before.nextItem;
+  spend('finds', finds);
+  spend('legends', fresh.filter(({ rank }) => rank === 'legendary').length);
+
+  // Gold, wood and stone: what is more now, and what was paid.
   const kept = new Set(have.map(({ id }) => id));
-  const sold = goldFor([...old.values()].filter(({ id }) => !kept.has(id))) + Math.max(0, finds - fresh.length) * goldFor([{ tier: bestTier }]);
+  const sold = goldFor([...old.values()].filter(({ id }) => !kept.has(id))) + Math.max(0, finds - fresh.length) * goldFor([{ tier: tierAt(open) }])
+    + (raids.tier ? Math.max(0, raids.prizes - prizes.length) * goldFor([{ tier: raids.tier }]) : 0); // also what was found and sold since
   spend('gold', (after.gold - before.gold + built.cost.gold - sold - raids.gold) / mostGold(open));
   const goods = (kingdom, good) => kingdom.stock[good] + kingdom.camps[good];
   spend('goods', Math.max(...Object.keys(GOODS).map((good) => {

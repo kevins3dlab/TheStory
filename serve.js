@@ -46,15 +46,19 @@ const PACKERS = {
   br: (body) => promisify(brotliCompress)(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }),
   gzip: (body) => promisify(gzip)(body, { level: 9 }),
 };
+const SETTLED = 3000;
 const kept = new Map(); // by file: { when, tag, body, br, gzip }
 async function readKept(file) {
-  const { mtimeMs, size } = await stat(file);
-  const when = `${mtimeMs} ${size}`;
-  if (kept.get(file)?.when !== when) {
-    const body = await readFile(file);
-    kept.set(file, { when, body, tag: `W/"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"` });
-  }
-  return kept.get(file);
+  const { mtimeMs, ctimeMs, size } = await stat(file);
+  const when = `${mtimeMs} ${ctimeMs} ${size}`;
+  const old = kept.get(file);
+  if (old?.when === when) return old;
+  const body = await readFile(file);
+  const tag = `W/"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`;
+  const found = old?.tag === tag ? old : { body, tag };
+  found.when = Date.now() - Math.max(mtimeMs, ctimeMs) < SETTLED ? '' : when; // just written: it may change again in the same moment, so look again next time
+  kept.set(file, found);
+  return found;
 }
 // How the browser wants it: 'br', 'gzip' or null.
 const packerFor = (accepts = '') => Object.keys(PACKERS).find((name) => accepts.split(',').some((one) => one.trim() === name || (one.trim().startsWith(`${name};`) && !/q=0(\.0*)?$/.test(one.trim())))) ?? null;
@@ -140,7 +144,9 @@ async function answer(req, res, site, answerApi) {
   const how = type === TYPES['.png'] ? null : packerFor(req.headers['accept-encoding']);
   if (!how) return send(200, type, found.body, about);
   found[how] ??= PACKERS[how](found.body); // a promise, so many visitors at once pack it only once
-  return send(200, type, await found[how], { ...about, 'Content-Encoding': how });
+  let small = null;
+  try { small = await found[how]; } catch { found[how] = undefined; } // next time again
+  return small ? send(200, type, small, { ...about, 'Content-Encoding': how }) : send(200, type, found.body, about);
 }
 
 async function main() {
