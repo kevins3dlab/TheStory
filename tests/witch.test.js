@@ -81,7 +81,7 @@ test('clearing 1-10 brings the witch once: one level under the weakest, in Rare 
 });
 
 test('an old save that has cleared 1-10 gets her at the next start, and nobody loses anything', () => {
-  assert.equal(SAVE_VERSION, 19);
+  assert.equal(SAVE_VERSION, 20);
   const old = { stage: 14, cleared: 13, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'witch' }]);
@@ -422,7 +422,7 @@ test('with the best gear at level 60 her helpers alone do not carry her through 
 // ---------- the texts ----------
 
 test('the words have the real numbers and fit a phone', (t) => {
-  assert.deepEqual(skillsOf('witch').map((id) => SKILLS[id].level), [1, 6, 12, 16, 20, 30]);
+  assert.deepEqual(skillsOf('witch').map((id) => SKILLS[id].level), [1, 6, 12, 16, 20, 26, 30]);
   const says = (id, ...parts) => { for (const part of parts) assert.ok(SKILLS[id].about.includes(part), `${id}: ${part}`); assert.ok(SKILLS[id].about.length <= 130, id); };
   const part = (n) => `${Math.round(n * 100)}%`;
   says('callToadlings', `${HELPERS.toadling.time}s`, `${part(HELPERS.toadling.hp)} of her HP`, `${part(HELPERS.toadling.atk)} of her attack`);

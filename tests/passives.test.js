@@ -376,12 +376,13 @@ test('a boss that bleeds to death ends the stage as always, and a new start has 
 
 // ---------- the page ----------
 
-test('the Powers tab: real numbers, and when it is learned', () => {
-  const words = (cls, level) => TABS.passives.html(null, { cls, level, gear: {} }).replace(/<[^>]*>/g, ' ');
+test('the tabs for ultimates and passives: real numbers, and when they are learned', () => {
+  const words = (cls, level, tab = 'passives') => TABS[tab].html(null, { cls, level, gear: {} }).replace(/<[^>]*>/g, ' ');
   assert.match(words('fighter', 9), /Shield Wall.*Learned at level 10\./s);
-  assert.match(words('fighter', 14), /Skyfall Slam.*Learned at level 15\./s);
-  assert.match(words('fighter', 15), /Fills up while you fight.*Faster for the fighter: taking hits/s);
-  assert.doesNotMatch(words('fighter', 15), /Learned at/);
+  assert.match(words('fighter', 14, 'ultimates'), /Skyfall Slam.*Learned at level 15\./s);
+  assert.match(words('fighter', 15, 'ultimates'), /Fills up while you fight.*Faster for the fighter: taking hits/s);
+  for (const tab of ['ultimates', 'passives']) assert.doesNotMatch(words('fighter', 15, tab), /Learned at/);
+  assert.doesNotMatch(words('fighter', 15), /Skyfall Slam/, 'each in its own tab');
   assert.match(words('fighter', 10), new RegExp(`${shieldWall.chance * 100}% of all hits land on the shield.*${shieldWall.heal * 100}% of the missing HP back`, 's'));
   assert.match(words('mage', 10), new RegExp(`up to ${overflow.most * 100}% of max HP and fades after ${overflow.time} seconds`));
   assert.match(words('archer', 10), new RegExp(`${piercing.share * 100}% of the damage`));
@@ -389,16 +390,16 @@ test('the Powers tab: real numbers, and when it is learned', () => {
   assert.match(words('berserker', 1), /5% of all damage comes back as HP, and up to 25% when badly hurt, but never more than 3\.5% of max HP in a second\..*Always on/s);
 });
 
-test('the three tabs work with the arrow keys, Home and End', (t) => {
+test('the four tabs work with the arrow keys, Home and End', (t) => {
   const { part } = fakePage(t);
   const page = createHeroPage({});
   const game = newGame();
   page.open('mage', game);
   const key = (name) => part('hero-tabs').dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: name }));
-  const now = () => ['gear', 'skills', 'passives'].filter((id) => part(`tab-${id}`).attributes['aria-selected'] === 'true').join();
+  const now = () => ['gear', 'skills', 'ultimates', 'passives'].filter((id) => part(`tab-${id}`).attributes['aria-selected'] === 'true').join();
   const seen = [now()];
   for (const name of ['End', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'Home']) { key(name); seen.push(now(), document.activeElement.id); }
-  assert.deepEqual(seen, ['gear', 'passives', 'tab-passives', 'gear', 'tab-gear', 'passives', 'tab-passives', 'skills', 'tab-skills', 'gear', 'tab-gear']);
+  assert.deepEqual(seen, ['gear', 'passives', 'tab-passives', 'gear', 'tab-gear', 'passives', 'tab-passives', 'ultimates', 'tab-ultimates', 'gear', 'tab-gear']);
 });
 
 test('the news: everybody who learns a passive in the same moment is in one line', (t) => {

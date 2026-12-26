@@ -1,5 +1,5 @@
 // Armor, cracks in it, the mark of the archer, the scent of a pet, and ice. rules/combat.js decides when they happen.
-import { CHILL, CRACKS, FREEZE, FROG, HEX, HOLD, MARK, SHATTER } from '../data/effects.js';
+import { CHILL, CRACKS, FREEZE, FROG, HEX, HOLD, MARK, PIN, SHATTER } from '../data/effects.js';
 import { TRICKS } from '../data/bosses.js';
 import { PASSIVES } from '../data/passives.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -8,8 +8,9 @@ import { STAGGER } from '../data/stagger.js';
 import { isDown } from './stagger.js';
 
 // How a monster starts a fight. For the screen, all in seconds: heldFor: in a net, a boss too, which is only slower. frogFor: a frog, never a boss.
-// weakFor: a boss that does less damage instead. slowFor: close to an Ice Lantern, slowBy: how much slower that makes it.
-export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false, hexFor: 0, freezeRest: 0, scentFor: 0, poison: null, shell: null, openFor: 0, heldFor: 0, frogFor: 0, weakFor: 0, slowFor: 0, slowBy: 0 });
+// weakFor: a boss that does less damage instead. slowFor: close to an Ice Lantern or in a swamp, slowBy: how much slower that makes it.
+// pinnedFor: held down by the pet, a boss too, which is only slower. arrow: the Whistling Arrow in it, or null, see rules/combat.js.
+export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false, hexFor: 0, freezeRest: 0, scentFor: 0, poison: null, shell: null, openFor: 0, heldFor: 0, frogFor: 0, weakFor: 0, slowFor: 0, slowBy: 0, pinnedFor: 0, arrow: null });
 
 const fullArmor = (monster) => MONSTERS[monster.kind].armor ?? 0;
 // The part of every hit that the armor takes away right now, with the shell of a raid boss if it wears one.
@@ -61,6 +62,7 @@ export const forceOf = (monster) => 1 - Math.max(monster.hexFor > 0 ? HEX.less :
 
 export const hold = (monster, time) => { monster.heldFor = Math.max(monster.heldFor, time); };
 export const cannotWalk = (monster) => monster.heldFor > 0 && !monster.boss;
+export const isPinned = (monster) => monster.pinnedFor > 0 && !monster.boss;
 export function makeFrog(monster, time) {
   const what = monster.boss ? 'weakFor' : 'frogFor';
   monster[what] = Math.max(monster[what], time);
@@ -98,7 +100,7 @@ export function freeze(monster, chill = CHILL.time) {
 }
 
 // How fast it walks and attacks. Slows do not add up.
-export const paceOf = (monster) => 1 - Math.max(monster.chilledFor > 0 ? CHILL.slower : 0, monster.slowFor > 0 ? monster.slowBy : 0, monster.boss && monster.heldFor > 0 ? HOLD.slower : 0);
+export const paceOf = (monster) => 1 - Math.max(monster.chilledFor > 0 ? CHILL.slower : 0, monster.slowFor > 0 ? monster.slowBy : 0, monster.boss && monster.heldFor > 0 ? HOLD.slower : 0, monster.boss && monster.pinnedFor > 0 ? PIN.slower : 0);
 
 // Breaks the ice of the monsters that one hit reached. The daze stays. Gives back whose ice burst, and who is hurt by it:
 // a Map from monster to the part of the hit. Nobody is in it twice, so many blocks of ice together do not hurt more than one.
@@ -124,7 +126,7 @@ export function fadeEffects(monster, dt) {
   monster.scentFor = Math.max(0, monster.scentFor - dt);
   monster.cracksFor = Math.max(0, monster.cracksFor - dt);
   monster.openFor = Math.max(0, monster.openFor - dt);
-  for (const time of ['heldFor', 'frogFor', 'weakFor', 'slowFor']) monster[time] = Math.max(0, monster[time] - dt);
+  for (const time of ['heldFor', 'frogFor', 'weakFor', 'slowFor', 'pinnedFor']) monster[time] = Math.max(0, monster[time] - dt);
   if (monster.shell && (monster.shell.left -= dt) <= 0) monster.shell = null;
   if (!monster.cracksFor) monster.cracks = 0;
 }
