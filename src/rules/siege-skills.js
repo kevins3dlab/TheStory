@@ -1,0 +1,189 @@
+// Skills and ultimates in a siege. No drawing. What each one does here is in data/siege.js, its numbers are in skills.js and ultimates.js.
+// Nothing hits at once: a skill puts its blows in siege.due, and rules/siege.js lets them land in their step.
+import { CLASSES } from '../data/classes.js';
+import { CRACKS, FREEZE, HEX, MARK } from '../data/effects.js';
+import { HELPERS } from '../data/helpers.js';
+import { SIEGE, SIEGE_SKILLS, SIEGE_ULTIMATES } from '../data/siege.js';
+import { SKILLS } from '../data/skills.js';
+import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
+import { farFrom } from './siege-path.js';
+import { canUse, skillsOf } from './team.js';
+import { ultimateOf } from './ultimates.js';
+
+const places = (units) => units / SIEGE.place;
+const BETWEEN = 0.15; // seconds between the hits of one skill
+const POISON = { count: 5, every: 2, power: 0.2 }; // one poison: as much as Slow Venom does in 10 seconds
+const LONG = 1.5; // everybody can use a skill this far away
+
+// What a skill does in a siege, or null if it does not fit yet.
+export function siegeSkill(id) {
+  const here = Object.hasOwn(SIEGE_SKILLS, id) ? SIEGE_SKILLS[id] : null;
+  return here && !here.later ? { ...SKILLS[id], ...here } : null;
+}
+// The skills a hero can choose from: those on the bar, or everything learned if none of those fits. hero may have no bar.
+export function siegeSkillsOf(hero) {
+  const fits = (id) => id && canUse(hero, id) && siegeSkill(id);
+  const bar = (hero.equipped ?? []).filter(fits);
+  return bar.length ? bar : skillsOf(hero.cls).filter(fits);
+}
+
+const standing = (siege) => siege.buildings.filter((one) => !one.fallen);
+const heroesOf = (siege) => siege.units.filter((unit) => unit.cls && !unit.down);
+const byNeed = (a, b) => a.hp / a.maxHp - b.hp / b.maxHp;
+const middleOf = ({ x, y, size = 1 }) => [x + size / 2, y + size / 2];
+
+// What the hero is at right now if it is close enough, otherwise the closest building.
+function aimAt(siege, hero, reach) {
+  const now = [...siege.buildings, ...siege.walls].find((one) => one.id === hero.hits && !one.fallen);
+  if (now && farFrom(now, hero.x, hero.y) <= reach) return now;
+  const near = standing(siege).map((one) => ({ one, far: farFrom(one, hero.x, hero.y) })).filter(({ far }) => far <= reach);
+  return near.length ? near.reduce((a, b) => (b.far < a.far ? b : a)).one : null;
+}
+
+// What a hit leaves behind on a building.
+const marksOf = (skill) => ({
+  still: skill.stun ?? skill.holds ?? skill.frog ?? skill.pins?.time ?? (skill.freeze ? FREEZE.time : 0),
+  more: skill.mark ? { part: MARK.more, left: MARK.time } : skill.cracks ? { part: skill.cracks * CRACKS.each, left: CRACKS.time } : null,
+  less: skill.hex ? { part: HEX.less, left: HEX.time } : null,
+  slow: skill.slow ? { part: skill.slow, left: 1.5 } : null, // the next hit of the field starts it again
+});
+
+function addBlow(siege, hero, after, blow) {
+  siege.due.push({ in: after, by: hero.id, from: { x: hero.x, y: hero.y }, ...blow });
+}
+function addPoison(siege, hero, after, count, blow) {
+  for (let i = 1; count && i <= POISON.count; i++) addBlow(siege, hero, after + i * POISON.every, { to: blow.to, x: blow.x, y: blow.y, radius: blow.radius, power: count * POISON.power });
+}
+
+function callHelpers(siege, hero, helper, count) {
+  const { hp, atk, attackEvery, time, stays } = HELPERS[helper];
+  for (let i = 0; i < count; i++) {
+    siege.units.push({
+      id: `u${siege.units.length}`, kind: helper, owner: hero.id, x: hero.x, y: hero.y, hp: hero.maxHp * hp, maxHp: hero.maxHp * hp, atk: hero.atk * atk,
+      every: attackEvery, range: SIEGE.reach, speed: 2, face: hero.face, act: 'idle', cd: 0, down: false, target: null, hits: null, ...(stays ? {} : { leaves: time }),
+    });
+  }
+}
+export function bringPet(siege, hero) {
+  const { pet } = CLASSES[hero.cls];
+  if (!pet) return null;
+  const old = siege.units.find((unit) => unit.owner === hero.id && unit.kind === pet);
+  if (!old) callHelpers(siege, hero, pet, 1);
+  else if (old.down) Object.assign(old, { x: hero.x, y: hero.y, hp: old.maxHp, down: false, target: null, hits: null });
+  return old;
+}
+
+// Why Auto would wait: nobody needs it, or nothing is being attacked.
+function isWorth(siege, hero, skill) {
+  const part = hero.hp / hero.maxHp;
+  if (skill.kind === 'heal') return (skill.self ? part : Math.min(...heroesOf(siege).map((h) => h.hp / h.maxHp))) < skill.below;
+  if (skill.kind === 'guard') return part < 0.75;
+  if (skill.feast && part >= skill.below) return false;
+  return hero.act === 'attack' && part > (skill.above ?? 0);
+}
+
+// Uses the skill of a hero. Returns false if it is not possible right now, and with auto also if it is not worth it.
+export function castSkill(siege, hero, emit, auto = false) {
+  const { id, left } = hero.skill;
+  const skill = siegeSkill(id);
+  if (!skill || left > 0 || hero.down || (auto && !isWorth(siege, hero, skill))) return false;
+  const radius = places(skill.radius ?? 0);
+  let [toX, toY] = [hero.x, hero.y];
+  if (skill.kind === 'heal') {
+    const hurt = heroesOf(siege).filter((h) => h.hp < h.maxHp).sort(byNeed);
+    if (skill.self ? hero.hp >= hero.maxHp : !hurt.length) return false;
+    const others = hurt.filter((h) => h !== hero);
+    const who = skill.self ? [hero] : skill.both ? [hero, ...others.slice(0, 1)] : hurt.slice(0, 1);
+    [toX, toY] = [who[0].x, who[0].y];
+    siege.due.push({ in: 0, mend: skill.amount, who: skill.all ? null : who.map((h) => h.id) });
+  } else if (skill.kind === 'guard') {
+    guard(hero, skill.amount, skill.time);
+    hero.sure ||= !!skill.ambush;
+    if (skill.power) addBlow(siege, hero, 0, { x: hero.x, y: hero.y, radius, power: skill.power }); // Counter Stance answers whatever is close
+  } else {
+    const target = aimAt(siege, hero, Math.max(hero.range, places(skill.far ?? 0), LONG));
+    if (!target || (skill.cost && hero.hp <= hero.maxHp * skill.cost)) return false;
+    [toX, toY] = middleOf(target);
+    hit(siege, hero, skill, target, radius);
+  }
+  if (skill.cost) hero.hp -= hero.maxHp * skill.cost;
+  if (skill.feast) siege.due.push({ in: 0, mend: skill.feast, who: [hero.id] });
+  if (skill.oath) hero.hot = { left: skill.oath.time, faster: skill.oath.faster, rage: 0, noFall: false };
+  if (skill.pet) {
+    const pet = bringPet(siege, hero);
+    if (pet && skill.lures) pet.lures = skill.lures;
+  }
+  if (skill.friends) for (const unit of siege.units) if (!unit.down && isNear(unit, hero, places(skill.friends))) guard(unit, skill.amount, skill.time);
+  hero.skill.left = hero.skill.all;
+  hero.ult.charge = hero.ult.open ? Math.min(1, hero.ult.charge + SIEGE_ULTIMATES.skill) : 0;
+  emit({ type: 'skill', cls: hero.cls, id, x: hero.x, y: hero.y, toX, toY, radius });
+  return true;
+}
+
+const isNear = (a, b, reach) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= reach * reach;
+const guard = (unit, amount, left) => { if (!unit.guard || unit.guard.amount <= amount) unit.guard = { amount, left }; };
+
+function hit(siege, hero, skill, target, radius) {
+  const [x, y] = middleOf(target);
+  const blow = { to: target.id, x, y, radius: 0, power: skill.power, crit: !!skill.crit, ...marksOf(skill) };
+  if (skill.kind === 'helpers') {
+    callHelpers(siege, hero, skill.helper, skill.count);
+    if (skill.power) addBlow(siege, hero, 0.3, { ...blow, radius });
+    return;
+  }
+  if (skill.kind === 'line') { // on past the target, as far as the skill goes
+    const [dx, dy] = [x - hero.x, y - hero.y];
+    const long = Math.sqrt(dx * dx + dy * dy) || 1;
+    const far = Math.max(long, places(skill.far ?? skill.reach ?? skill.radius));
+    for (let i = 0; i < (skill.hits ?? 1); i++) addBlow(siege, hero, 0.2 + i * BETWEEN, { ...blow, line: { x: hero.x + (dx / long) * far, y: hero.y + (dy / long) * far } });
+    return;
+  }
+  const field = skill.kind === 'field';
+  const around = skill.kind === 'strike' ? 0 : radius;
+  const every = field || skill.pet ? skill.every ?? BETWEEN : BETWEEN;
+  const count = field ? Math.round(skill.time / every) : skill.hits ?? 1;
+  for (let i = 0; i < count; i++) addBlow(siege, hero, 0.2 + i * every, { ...blow, radius: around, ...(skill.spread ? { spread: places(skill.spread), n: i } : {}) });
+  if (skill.turns) { // the more HP is missing, the more turns
+    const turns = Math.ceil(skill.turns.most * (1 - hero.hp / hero.maxHp));
+    for (let i = 1; i <= turns; i++) addBlow(siege, hero, 0.2 + i * skill.turns.every, { ...blow, radius: around, power: skill.turns.power });
+  }
+  addPoison(siege, hero, 0.2, skill.poison, { ...blow, radius: around });
+}
+
+// ---------- ultimates ----------
+
+export const ultimateAt = (hero) => ({ charge: 0, open: !!ultimateOf(hero) }); // open: learned
+
+export function castUltimate(siege, hero, emit, auto = false) {
+  const id = ultimateOf(hero);
+  if (!id || hero.down || hero.ult.charge < 1) return false;
+  const target = aimAt(siege, hero, Math.max(hero.range, SIEGE_ULTIMATES.reach));
+  if (!target) return false;
+  const ult = ULTIMATES[id];
+  const [x, y] = middleOf(target);
+  const wide = (units) => places(SIEGE_ULTIMATES.radius[id] ?? units ?? 0);
+  const biggest = wide(ult.radius ?? ult.last?.radius);
+  if (auto) { // nothing is wasted on a nearly beaten rest
+    const there = standing(siege).filter((one) => farFrom(one, x, y) <= Math.max(biggest, 1));
+    if (hero.act !== 'attack' || there.reduce((sum, one) => sum + one.hp, 0) < hero.atk * ULTIMATE.worth) return false;
+  }
+  const blowOf = (one, n, last) => ({
+    to: target.id, x, y, radius: wide(one.radius), power: one.power, ult: id, n, last, ...marksOf({ ...one, mark: ult.marks }),
+    ...(one.radius ? {} : { spread: SIEGE_ULTIMATES.reach }),
+  });
+  for (let n = 0; n < ult.count; n++) {
+    const blow = blowOf(ult, n, !ult.last && n === ult.count - 1);
+    addBlow(siege, hero, ult.first + n * ult.every, blow);
+    addPoison(siege, hero, ult.first + n * ult.every, ult.poison, blow);
+  }
+  if (ult.last?.each) { // every cut lights up again
+    for (let n = 0; n < ult.count; n++) addBlow(siege, hero, ult.last.at, blowOf(ult.last, n, n === ult.count - 1));
+  } else if (ult.last) addBlow(siege, hero, ult.last.at, blowOf(ult.last, ult.count, true));
+  if (ult.light) for (let i = 1; i <= ult.light.time; i++) siege.due.push({ in: ult.time + i, mend: ult.light.part, who: null });
+  if (ult.calls) callHelpers(siege, hero, ult.calls.helper, ult.calls.count);
+  if (ult.fury) hero.hot = { left: ult.time, ...ult.fury, noFall: true };
+  else guard(hero, 1, ult.time);
+  hero.ult.charge = 0;
+  emit({ type: 'ultimate', cls: hero.cls, id, x: hero.x, y: hero.y, toX: x, toY: y, radius: biggest, time: ult.time });
+  return true;
+}

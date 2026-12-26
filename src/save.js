@@ -13,6 +13,7 @@ import { GOODS, WORKING, bagSize, buildingOf, campHolds, freshKingdom, mendLayou
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { mayJoin } from './rules/heroes.js';
 import { freshRaids, openLevels } from './rules/raid.js';
+import { cleanSieges } from './rules/siege-progress.js';
 import { isTime } from './rules/stages.js';
 import { SLOTS, canUse, equip, freshHero, freshProgress, growLineup, isValidLineup, replaceLostSkills, skillsOf, unlockSkills } from './rules/team.js';
 
@@ -35,8 +36,9 @@ import { SLOTS, canUse, equip, freshHero, freshProgress, growLineup, isValidLine
 // 19: also the skills of level 16. An older page would throw them off the skill bar.
 // 20: the same for the skills of level 26.
 // 21: also the monk and knuckles. An older page would throw both away.
+// 22: also the sieges of the kingdom. An older page would throw the lanterns away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 const CAME = { 16: 19, 26: 20 }; // the skills of this level came with this version
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
@@ -101,6 +103,7 @@ function cleanKingdom(saved, now, items) {
   // No building gets higher than the hall. If one is, the number of the hall is wrong: lowering the Storehouse could cost items.
   out.levels.hall = Math.max(...Object.values(out.levels));
   if (!isObject(saved)) return out;
+  out.sieges = cleanSieges(saved.sieges, whole);
   for (const good of Object.keys(GOODS)) {
     out.stock[good] = whole(saved.stock?.[good], 0, storeHolds(out), 0);
     out.camps[good] = whole(saved.camps?.[good], 0, campHolds(out, good), 0);

@@ -1,0 +1,96 @@
+// From the game into a siege and back: which camps are open, what is paid, and what is saved.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CAMPS, SIEGE_AGAIN } from '../src/data/siege.js';
+import { newGame, progressOf } from '../src/rules/combat.js';
+import { freshKingdom, runKingdom } from '../src/rules/kingdom.js';
+import { isCampOpen } from '../src/rules/siege-progress.js';
+import { paySiege, startSiege } from '../src/rules/siege-reward.js';
+import { deploy } from '../src/rules/siege.js';
+import { freshProgress } from '../src/rules/team.js';
+import { SAVE_VERSION, sanitise } from '../src/save.js';
+import { seeded } from './simulate.js';
+
+const [one, two, three] = CAMPS;
+const game = (cleared = 5) => {
+  const made = newGame({ ...freshProgress(), cleared, stage: cleared + 1 }, seeded(1));
+  made.kingdom.levels.hall = made.kingdom.levels.store = 5;
+  return made;
+};
+const won = (state, id, lanterns) => Object.assign(startSiege(state, id), { over: { why: 'time', lanterns, share: 0.5 } });
+
+test('the first camp opens with stage 1-5, and each other one with a lantern at the one before', () => {
+  assert.equal(startSiege(game(4), one.id), null);
+  const state = game();
+  assert.deepEqual(CAMPS.map(({ id }) => isCampOpen(state, id)), [true, false, false]);
+  assert.equal(startSiege(state, two.id), null);
+  assert.equal(startSiege(state, 'nowhere'), null);
+  assert.equal(paySiege(state, won(state, one.id, 0)).opens, null);
+  assert.equal(isCampOpen(state, two.id), false);
+  assert.equal(paySiege(state, won(state, one.id, 1)).opens, two.id);
+  assert.ok(isCampOpen(state, two.id) && !isCampOpen(state, three.id));
+});
+
+test('a siege has the squad with its gear and the chosen skills, and playing it never changes the game', () => {
+  const state = game();
+  const before = JSON.stringify(progressOf(state));
+  const siege = startSiege(state, one.id, { mage: 'warmGlow', archer: 'moonArrow' });
+  assert.deepEqual(siege.squad.map(({ cls, skill }) => [cls, skill]), [['fighter', 'shieldBump'], ['rogue', 'weakSpot'], ['mage', 'warmGlow'], ['archer', 'longShot']]);
+  assert.equal(siege.army.level, 5);
+  deploy(siege, 'heroes', 1, 1);
+  assert.equal(JSON.stringify(progressOf(state)), before);
+});
+
+test('each new lantern pays once, and each siege pays once', () => {
+  const state = game();
+  const siege = won(state, one.id, 2);
+  const paid = paySiege(state, siege);
+  assert.deepEqual([paid.fresh, paid.best, paid.gold, paid.wood], [2, 2, 2 * one.reward.gold, 2 * one.reward.wood]);
+  assert.deepEqual([state.gold, state.kingdom.stock.wood, state.kingdom.stock.stone], [paid.gold, paid.wood, paid.stone]);
+  assert.equal(paySiege(state, siege), null);
+  assert.equal(paySiege(state, JSON.parse(JSON.stringify(siege))), null);
+  assert.equal(paySiege(state, startSiege(state, one.id)), null, 'it is not over');
+  const more = paySiege(state, won(state, one.id, 3));
+  assert.deepEqual([more.fresh, more.best, more.gold], [1, 3, one.reward.gold]);
+});
+
+test('winning again pays a small part, only so many times an hour of play', () => {
+  const state = game();
+  paySiege(state, won(state, one.id, 3));
+  const again = () => paySiege(state, won(state, one.id, 2)).gold;
+  const small = Math.round(2 * SIEGE_AGAIN.small * one.reward.gold);
+  for (let i = 0; i < SIEGE_AGAIN.times; i++) assert.equal(again(), small);
+  assert.equal(again(), 0);
+  assert.equal(state.kingdom.sieges.best[one.id], 3, 'a worse one takes nothing away');
+  runKingdom(state.kingdom, SIEGE_AGAIN.every - 1, 0);
+  assert.equal(again(), 0);
+  runKingdom(state.kingdom, 1, 0);
+  assert.equal(again(), small);
+});
+
+test('what does not fit in the Storehouse goes to the camps, and the rest is counted', () => {
+  const state = game();
+  state.kingdom.levels.store = 1;
+  state.kingdom.stock = { wood: 200, stone: 200 };
+  state.kingdom.camps = { wood: 150, stone: 0 };
+  state.kingdom.levels.lumber = state.kingdom.levels.quarry = 1;
+  const { waits, left } = paySiege(state, won(state, one.id, 1));
+  assert.deepEqual([waits, left], [one.reward.stone, one.reward.wood]);
+});
+
+test('lanterns are saved, a save from before loses nothing, and odd ones are repaired', () => {
+  assert.ok(SAVE_VERSION >= 22, 'an older page would throw the lanterns away');
+  const state = game();
+  paySiege(state, won(state, one.id, 3));
+  paySiege(state, won(state, two.id, 1));
+  paySiege(state, won(state, two.id, 1));
+  const saved = JSON.parse(JSON.stringify(progressOf(state)));
+  assert.deepEqual(saved.kingdom.sieges, { best: { [one.id]: 3, [two.id]: 1 }, again: 1, wait: SIEGE_AGAIN.every });
+  assert.deepEqual(sanitise(saved).kingdom.sieges, saved.kingdom.sieges);
+  assert.deepEqual(progressOf(newGame(sanitise(saved))).kingdom, saved.kingdom);
+  const { sieges, ...before } = saved.kingdom;
+  assert.deepEqual(sanitise({ ...saved, kingdom: before }, NaN, 21).kingdom, { ...before, sieges: freshKingdom().sieges });
+  const clean = (odd) => sanitise({ ...saved, kingdom: { ...before, sieges: odd } }).kingdom.sieges;
+  for (const odd of [null, 5, [], 'x', { best: 3 }, { best: null, wait: 'a', again: 4 }]) assert.deepEqual(clean(odd), freshKingdom().sieges);
+  assert.deepEqual(clean({ best: { [one.id]: 9, [three.id]: 3, other: 1 }, again: 99, wait: 1e9 }), { best: { [one.id]: 3 }, again: SIEGE_AGAIN.times, wait: SIEGE_AGAIN.every }, 'the third camp was never open');
+});

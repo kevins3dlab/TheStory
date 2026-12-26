@@ -1,10 +1,11 @@
 // The rules of the kingdom: placing buildings, collecting and upgrading. No drawing and no clock: the time comes in as a number.
 // A layout says where each building stands, and has a list of all pieces of wall: { hall: { x: 4, y: 4 }, ..., walls: [[3, 4], ...] }.
-// A kingdom is { stock, camps, levels, work, layout }. stock: the wood and stone in the Storehouse. camps: what waits to be collected.
+// A kingdom is { stock, camps, levels, work, layout, sieges }. sieges: see siege-progress.js. stock: the wood and stone in the Storehouse. camps: what waits to be collected.
 // work: null, or the one upgrade that is going on, { id, until }. until: when it is ready, in milliseconds on the clock of the server.
 // A "state" here needs kingdom and gold, so a running game fits.
 import { BAG_SIZE } from '../data/gear.js';
 import { BUILDINGS, BUNDLE, LAND, START_WALLS, WALL, WALLS } from '../data/kingdom.js';
+import { copySieges, freshSieges, runSieges } from './siege-progress.js';
 
 const BY_ID = Object.fromEntries([...BUILDINGS, WALL].map((b) => [b.id, b]));
 
@@ -139,14 +140,14 @@ const each = (count) => Object.fromEntries(Object.keys(GOODS).map((good) => [goo
 
 export const startLevel = (id) => BY_ID[id].start ?? 1; // 0: it has to be built first
 export const freshKingdom = () => ({
-  stock: each(() => 0), camps: each(() => 0), levels: Object.fromEntries(WORKING.map((id) => [id, startLevel(id)])), work: null, layout: startLayout(),
+  stock: each(() => 0), camps: each(() => 0), levels: Object.fromEntries(WORKING.map((id) => [id, startLevel(id)])), work: null, layout: startLayout(), sieges: freshSieges(),
 });
 
 const copyLayout = ({ walls, ...places }) => ({ ...Object.fromEntries(Object.entries(places).map(([id, place]) => [id, { ...place }])), walls: walls.map((at) => [...at]) });
 // A copy to save or to play on. The camps are kept in whole numbers.
-export const copyKingdom = ({ stock, camps, levels, work, layout }) => ({
+export const copyKingdom = ({ stock, camps, levels, work, layout, sieges }) => ({
   stock: { ...stock }, camps: each((good) => Math.floor(camps[good])), levels: { ...levels }, work: work && { ...work },
-  layout: copyLayout(layout),
+  layout: copyLayout(layout), sieges: copySieges(sieges),
 });
 
 const doesNow = ({ levels }, id) => BY_ID[id].levels[levels[id] - 1];
@@ -247,6 +248,7 @@ export function workOf(kingdom, now) {
 // Gives back events, like the fight does.
 export function runKingdom(kingdom, dt, now) {
   gather(kingdom, dt);
+  runSieges(kingdom.sieges, dt);
   if (!kingdom.work || !(now >= kingdom.work.until)) return [];
   const { id } = kingdom.work;
   kingdom.levels[id]++;
