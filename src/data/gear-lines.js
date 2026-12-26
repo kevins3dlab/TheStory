@@ -50,7 +50,7 @@ export const SPECIALS = {
   // The strong hit makes a crack this often. Above 1: one for sure, and a second one now and then.
   breaker: { name: 'Breaker', min: 0.5, max: 1, most: 2, about: '# of strong hits make one more crack in the armor of an armored target.', raids: 'there are no strong hits, so skills make the crack' },
   // after: seconds until it goes off again. kinds: of skills that can, see skills.js. No helpers, pets, traps, fields or guards, and never an ultimate.
-  echo: { name: 'Echo', min: 0.08, max: 0.15, most: 0.4, after: 0.35, kinds: ['strike', 'area', 'flight', 'echo', 'heal', 'healAll'], about: '# chance that a skill that hits or heals goes off twice.' },
+  echo: { name: 'Echo', min: 0.08, max: 0.15, most: 0.4, after: 0.35, kinds: ['strike', 'area', 'flight', 'echo', 'heal', 'healAll', 'fans'], about: '# chance that a skill that hits or heals goes off twice.' },
 };
 
 // What a hero is played for: how much a bit more of each number is worth, the main numbers of the slots too. See worthOf in rules/gear.js.

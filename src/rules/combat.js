@@ -657,6 +657,7 @@ function goesOn(game, hero, id, target) {
 
 // Echo: the second time is free, comes a moment later and never echoes again. Without the line no luck is used up.
 const echoes = (game, hero, id) => { const { echo } = heroStats(hero); return echo > 0 && SPECIALS.echo.kinds.includes(SKILLS[id].kind) && game.random() < echo; };
+const WIDE_OPEN = 1 + PASSIVES.steadyEye.steps * PASSIVES.steadyEye.each; // Steady Eye: what the careful shot gets
 const ECHO_WAITS = 2; // seconds for a target to come, then it is lost
 function castsAgain(game, hero, target, dt) {
   const { again } = hero;
@@ -986,7 +987,7 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
   const atChest = game.chest.here === target;
   const looks = !atChest && !skill.radius && !!passive(hero, 'steadyEye');
   const careful = looks && !wait && takesCare(hero, target.id);
-  const hit = hitOf(game, hero, careful ? { ...skill, crit: true } : skill, id, atChest ? 0 : hero.ambush); // a chest does not use the ambush up
+  const hit = hitOf(game, hero, careful ? { ...skill, crit: true, power: skill.power * WIDE_OPEN } : skill, id, atChest ? 0 : hero.ambush); // a chest does not use the ambush up
   Object.assign(hit, { looks, careful });
   if (!atChest) hero.ambush = 0;
   hit.way = Math.sign(target.x - hero.x) || 1;

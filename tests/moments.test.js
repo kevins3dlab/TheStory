@@ -120,8 +120,17 @@ test('Steady Eye: each arrow on the same monster hits harder, the fifth opens th
   }
   const { atk } = heroStats(hero);
   hits.slice(0, 5).forEach((e, i) => assert.ok(Math.abs(e.amount - atk * (1 + i * P.steadyEye.each)) <= 1, `${i}: ${e.amount}`));
-  assert.ok(hits[5].amount > hits[4].amount * 1.5);
+  assert.ok(hits[5].amount > atk * (1 + P.steadyEye.steps * P.steadyEye.each) * 1.4);
   assert.equal(hero.eye.steps, 1, 'and it starts again');
+});
+
+test('an arrow that lands after the archer fell does not open the eye', () => {
+  const { game, hero } = alone('archer', { at: [200], friends: true });
+  hero.attackIn = 0;
+  run(game, DT);
+  Object.assign(hero, { hp: 0, attackIn: 1e9 });
+  assert.ok(of(run(game, 1), 'damage').length);
+  assert.equal(hero.eye, null);
 });
 
 test('Another monster starts again, but the eye goes along with a mark that jumps on. None of it before level 14', () => {

@@ -21,19 +21,20 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 5. **The next piece of the kingdom** (tasks/step24-first-raids.md, OK of the owner 2026-12-25), because it is the main game. ~~Part 1, the first raids~~ is live since 2026-12-25. ~~Part 2, the bigger army, ten camps and the first two raid items (25)~~ is done. The info cards (26) came with it. Part 3, the own defence and Test my kingdom, is done. **Two skills for each hero in a raid** instead of one (owner, 2026-12-25), for combos, is done too (tasks/step27-two-raid-skills.md)
    **Built at the same time** (owner, 2026-12-25): two pieces that touch different parts, each in its own copy, live one after the other. Round 1: the Chanter and the bonus lines on gear. Round 2: second passives with the eight better skills, and gear levels with rerolls. Round 3: a new hero, and boss dungeons with accessories. The chat (28) is built.
 6. Built: **The Chanter** (moved ahead of the gear, owner, 2026-12-25). A hero who makes everybody stronger and gear bonuses multiply each other, so the Chanter has to be there first
-7. **A second passive for every hero**, not only for the rogue (owner, 2026-12-25), all in one step, so the bosses are measured once. The eight skills that get more out of them (24) come with it. Ideas below, not decided yet
+7. **A second passive for every hero**, not only for the rogue (owner, 2026-12-25), all in one step, so the bosses are measured once. The eight skills that get more out of them (24) come with it. **Done** 2026-12-25, see tasks/step33-second-passives.md. Only the mage still waits
 8. **Gear worth hunting for:** bonus lines (sub stats) and armor families (6), with the Hunt (21) in the same step, so drop rates are set once. Then gear levels (8), rerolls (9), themed dungeons for the materials (10), and boss dungeons with accessories: rings, earrings, face (11)
 9. **More heroes** after the Chanter: the paladin (new, see below), the Stormguard and the chain fighter, one at a time, with a piece of the kingdom in between, up to raiding friends, shields and revenge (18 and 21)
 10. In between where they fit: the practice mode (21) and the desert (step 13, part 2)
 
 **Ideas for the second passives** (level 14, like Shadow Twin). Each one changes how a hero plays, none is just "more damage":
-- Fighter, **Bodyguard**: catches a part of the hits on the friend who is most hurt.
+- Done: Fighter, **Bodyguard**: catches a part of the hits on the friend who is most hurt.
 - Mage, **Warm and Cold**: after a heal the next attack skill is stronger, after an attack skill the next heal.
-- Archer, **Steady Eye**: every arrow on the same monster hits harder than the last. A new target starts again.
+- Done: Archer, **Steady Eye**: every arrow on the same monster hits harder than the last. A new target starts again.
 - ~~Berserker, **Red Harvest**~~ Done (tasks/step32-berserker-bleeds.md), together with bleeding for whole groups. Asked for by the owner.
-- Witch, **Bad Luck**: a monster full of her poison sometimes misses.
-- Hunter, **Patience**: the longer a trap waits, the harder it snaps.
-- Monk, **Flowing Hands**: every skill that is not the same as the last one makes the next stronger. The same one twice starts again.
+- Done: Witch, **Bad Luck**: a monster full of her poison sometimes misses.
+- Done: Hunter, **Easy Prey**: Burr leaps on whatever somebody has stopped. It took the place of Patience, because a trap hardly ever lies there for long (owner).
+- Done: Chanter, **Last Note**: when the full Rhythm ends, one note hits everybody ahead.
+- Done: Monk, **Flowing Hands**: every skill that is not the same as the last one makes the next stronger. The same one twice starts again.
 - What makes a passive good, and the test for each of these: (1) it is seen in the fight, (2) it changes what you want to do, (3) it goes with the skills the hero already has, (4) it also works on a boss.
 - **Big passives with a price**, for the time when a hero can choose. A strong gain, and something real is given up, so it is a choice and not just more:
   - Mage, **Glass Lantern**: skills do much more damage, but no shield of light for the mage.
@@ -110,7 +111,7 @@ Everything else keeps its place in the list below.
    - After that a real program for PC and an app for phones, built around the same code. Needs a server that does not depend on one PC at home.
    - The fight already grows with the window on a PC (2026-12-25), so a large screen shows large heroes.
 
-24. **Eight skills get more out of them** (owner said yes, 2026-12-25). The other skills stay as they are. Each gets a new animation. One class at a time, measured before and after:
+24. **Eight skills get more out of them** (owner said yes, 2026-12-25; done, only the mage's Lantern Circle waits). Raids on camps do not have all of it yet: the extra cuts of Flurry, Lights Out ready again, Second Wind for each monster and the deeper wounds from Burr are still open there. The other skills stay as they are. Each gets a new animation. One class at a time, measured before and after:
    - Rogue: Blade Spin keeps spinning through the group for 3 seconds. Flurry: every critical cut adds one more cut. Lights Out: if it beats the monster, it can be used again right away (needs a limit, so it never goes on forever).
    - Archer: Arrow Rain keeps falling and follows the marked monster. Moon Arrow flies through everybody and comes back.
    - Berserker: Wild Swing hits 3 or more, and he swings back.

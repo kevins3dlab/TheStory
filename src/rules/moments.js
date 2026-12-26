@@ -12,6 +12,7 @@ export const noMoments = () => ({ eye: null, flow: null, spree: 0, preyIn: 0 });
 
 // How many times as hard an arrow hits this monster, and the eye opens one step more. A new monster starts again.
 export function lookAt(hero, id) {
+  if (hero.fallen) return 1; // an arrow that was still in the air
   const { each, steps } = PASSIVES.steadyEye;
   if (hero.eye?.on !== id) hero.eye = { on: id, steps: 0 };
   const more = 1 + hero.eye.steps * each;
@@ -19,7 +20,7 @@ export function lookAt(hero, id) {
   return more;
 }
 
-// Whether the next arrow on this monster is the careful shot. The eye closes with it.
+// Whether the next arrow on this monster is the careful shot, with all that the eye has gathered. The eye closes with it.
 export function takesCare(hero, id) {
   if (hero.eye?.on !== id || hero.eye.steps < PASSIVES.steadyEye.steps) return false;
   hero.eye.steps = 0;

@@ -460,8 +460,8 @@ test('the words have the real numbers and fit a phone', (t) => {
 // All of them once more when a find got bonus lines: it takes one more number from the luck. Without that number the old ones still came out.
 // Made again for step 33: second passives, better skills, bosses and monsters with more HP.
 const BEFORE = {
-  'fighter,rogue,mage,archer': 'ec6a7c2d40547cfe', 'fighter,berserker,rogue,mage': '3c0796aa9dabcbc1', 'berserker,rogue,mage,archer': 'f08946fc4572e8e1',
-  'fighter,archer,rogue,berserker': '5ac11de7387e4766', 'mage,archer,fighter,berserker': '9ae776bb2085c295',
+  'fighter,rogue,mage,archer': '787ded806481a2fa', 'fighter,berserker,rogue,mage': '93fae374bc51f0b6', 'berserker,rogue,mage,archer': '6356c46e1e2d1714',
+  'fighter,archer,rogue,berserker': '23e359e34c553323', 'mage,archer,fighter,berserker': '187d98689abd929e',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {
