@@ -100,6 +100,7 @@ export const mayDeploy = (siege, x, y) => Number.isFinite(x) && Number.isFinite(
 // what: a kind of warrior for a group, the class of one hero, or 'heroes' for everybody of the squad who is not there yet.
 export const isWaiting = (siege, cls) => siege.squad.some((one) => one.cls === cls) && !siege.units.some((unit) => unit.cls === cls);
 export function deploy(siege, what, x, y) {
+  if (typeof what !== 'string') return false; // a log can hold anything
   if (isWaiting(siege, what)) {
     if (siege.over || !mayDeploy(siege, x, y)) return false;
     siege.waiting.heroes--;
@@ -135,7 +136,7 @@ export function useUltimate(siege, cls) {
 }
 // Throws something on any place of the land, also into the camp. Only when somebody is there already.
 export function useItem(siege, item, x, y) {
-  if (siege.over || !siege.units.length || !Object.hasOwn(siege.items, item) || !siege.items[item]) return false;
+  if (typeof item !== 'string' || siege.over || !siege.units.length || !Object.hasOwn(siege.items, item) || !siege.items[item]) return false;
   if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > LAND || y > LAND) return false;
   siege.items[item]--;
   const { time, radius } = RAID_ITEMS[item];

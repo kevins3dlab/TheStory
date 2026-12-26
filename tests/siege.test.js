@@ -303,6 +303,9 @@ test('a log from outside can be anything', () => {
   const siege = replay({ ...setup, log: [{ tick: 0, do: 'deploy', what: '__proto__', x: 1, y: 1 }, { tick: 0, do: 'deploy', what: 'militia', x: 1, y: 1 }, { tick: 0, do: 'deploy', what: 'militia', x: 12, y: 12 }, { tick: 9, do: 'skill', cls: 'nobody' }, { tick: 5, do: 'leave' }] });
   assert.equal(siege.log.length, 1);
   assert.ok(siege.over);
+  const odd = [['heroes'], ['militia'], { toString: 1, valueOf: 1 }, 5, null].flatMap((what) => [{ tick: 0, do: 'deploy', what, x: 1, y: 1 }, { tick: 5, do: 'item', item: what, x: 1, y: 1 }]);
+  const one = { tick: 0, do: 'deploy', what: 'militia', x: 1, y: 1 };
+  assert.equal(replay({ ...setup, items: ['lantern'], log: [one, ...odd] }).log.length, 1);
 });
 
 // ---------- balance and speed ----------

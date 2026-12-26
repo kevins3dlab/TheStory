@@ -108,7 +108,8 @@ export function createInfoCard(getGame) {
   });
   document.addEventListener('focusout', () => { if (!held) hide(); });
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') hide(); });
-  document.addEventListener('scroll', () => hide(), { capture: true, passive: true });
+  document.addEventListener('scroll', () => { if (on && on === document.activeElement && described !== undefined) place(on); else hide(); }, // the keyboard scrolls to what it reaches
+    { capture: true, passive: true });
   addEventListener('resize', hide);
 
   return { hide };
