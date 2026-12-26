@@ -168,7 +168,7 @@ export function createFightView(canvas) {
         Object.assign(moving(e.hero), { swing: 0, cast: 1, skill: e.skill });
         // No name over the hero: the icon under the fight and the effect already show which skill it was.
         skillEffect(e.skill, 'cast', { x: e.x, dir: Math.sign(e.toX - e.x) || 1, far: Math.abs(e.toX - e.x) });
-        if (SKILLS[e.skill]?.kind === 'field') skillEffect(e.skill, 'hit', { x: e.toX, radius: SKILLS[e.skill].radius });
+        if (SKILLS[e.skill]?.kind === 'field' && !SKILLS[e.skill].ram) skillEffect(e.skill, 'hit', { x: e.toX, radius: SKILLS[e.skill].radius });
         break;
       case 'heroleap': Object.assign(moving(e.hero), { leap: 1, from: e.x - e.toX }); break;
       case 'trade': Object.assign(moving(e.hero), { trade: 1, to: e.toX - e.x }); break;

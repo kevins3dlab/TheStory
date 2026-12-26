@@ -8,6 +8,7 @@ export const SKILL_VISUALS = {
   wideSweep: { shape: 'sweep', color: '255,176,46', accent: '255,236,170', life: 0.5, about: 'A low, wide golden arc.' },
   shieldThrow: { shape: 'shieldThrow', color: '118,166,222', accent: '255,233,154', life: 0.45, about: 'The shield spins from monster to monster, sparks fly.' },
   secondWind: { shape: 'wind', color: '130,240,170', accent: '230,255,235', life: 1, about: 'Green ribbons of wind curl upwards.' },
+  lanternBanner: { shape: 'lanternBanner', color: '255,196,84', accent: '190,216,255', life: 0.9, about: 'A big blue banner is rammed into the ground, and warm light rises around the friends.' },
   groundShaker: { shape: 'quake', color: '240,130,60', accent: '150,110,80', life: 0.8, shake: 1, about: 'The ground cracks open and rocks jump.' },
 
   // Mage: fire, light, lightning, ice and stars
@@ -16,6 +17,7 @@ export const SKILL_VISUALS = {
   sparkRing: { shape: 'sparks', color: '90,220,255', accent: '235,255,255', life: 0.5, about: 'A jagged ring of cyan lightning.' },
   iceLantern: { shape: 'iceLantern', color: '116,216,240', accent: '210,251,255', life: 0.9, about: 'A lantern of ice hangs over the road. Snow falls in its light.' },
   lanternCircle: { shape: 'lanterns', color: '255,160,60', accent: '255,235,170', life: 1.3, about: 'Paper lanterns rise around the squad.' },
+  emberRain: { shape: 'emberRain', color: '255,116,36', accent: '255,216,110', life: 0.8, about: 'Fire falls from the sky, and the ground goes on burning.' },
   frostNap: { shape: 'frost', color: '160,215,255', accent: '245,252,255', life: 1.1, about: 'Ice crystals grow under a big snowflake.' },
   fallingStar: { shape: 'star', color: '180,130,255', accent: '255,235,150', life: 0.8, shake: 1, about: 'A star falls from the sky with a violet tail.' },
 
@@ -26,6 +28,7 @@ export const SKILL_VISUALS = {
   pinningShot: { shape: 'pin', color: '240,95,85', accent: '225,190,140', life: 1.3, about: 'A red arrow ties the monster down with ropes.' },
   netArrow: { shape: 'netArrow', color: '210,172,98', accent: '246,223,164', life: 0.8, about: 'An arrow opens into a net that falls over the group.' },
   fireflyVolley: { shape: 'fireflies', color: '205,255,70', accent: '250,255,215', life: 0.45, about: 'Five lime lights dance through the air.' },
+  whistlingArrow: { shape: 'whistlingArrow', color: '242,112,72', accent: '255,226,190', life: 0.6, about: 'A whistling arrow sticks in a monster, fills up with light and blows up.' },
   moonArrow: { shape: 'moon', color: '165,190,255', accent: '245,248,255', life: 0.9, shake: 0.6, about: 'A flying crescent moon.' },
 
   // Rogue: rose steel, smoke and the dark
@@ -35,6 +38,7 @@ export const SKILL_VISUALS = {
   bladeSpin: { shape: 'spin', color: '238,96,205', accent: '255,226,250', life: 0.55, about: 'Two blades draw a full circle on the ground.' },
   fanOfKnives: { shape: 'fanOfKnives', color: '232,74,146', accent: '255,180,210', life: 0.5, about: 'Seven knives fly out, open like a fan.' },
   flurry: { shape: 'flurry', color: '255,158,120', accent: '255,244,230', life: 0.65, about: 'Five cuts from every side, one after the other.' },
+  tradePlaces: { shape: 'tradePlaces', color: '126,96,236', accent: '255,150,170', life: 0.6, about: 'A violet and a red cut cross where the monsters stand.' },
   lightsOut: { shape: 'dark', color: '140,84,220', accent: '255,214,230', life: 0.9, about: 'A disc of night swallows the light, and one bright cut splits it.' },
 
   // Hunter: cold steel, brass, gunpowder and snow
@@ -44,6 +48,7 @@ export const SKILL_VISUALS = {
   getThemBurr: { shape: 'sic', color: '220,150,86', accent: '255,240,214', life: 0.7, about: 'A sharp whistle, and Burr shoots forward.' },
   netSnare: { shape: 'netSnare', color: '222,140,72', accent: '255,208,152', life: 0.7, about: 'A whirling net with brass weights is pulled shut.' },
   barbedBolts: { shape: 'barbs', color: '206,104,72', accent: '236,240,248', life: 0.45, about: 'Three rust-red bolts with hooks, one after the other.' },
+  goodBadger: { shape: 'goodBadger', color: '168,136,120', accent: '255,226,140', life: 0.75, about: 'Burr jumps on a monster, with paws and dust flying.' },
   winterGround: { shape: 'winter', color: '132,168,255', accent: '240,248,255', life: 1.2, about: 'Tall spikes of ice break out of the ground.' },
 
   // Berserker: cold iron at first, then red
@@ -53,6 +58,7 @@ export const SKILL_VISUALS = {
   roar: { shape: 'roar', color: '236,212,165', accent: '255,250,232', life: 0.7, about: 'Rough rings of sound push everything back.' },
   leap: { shape: 'leap', color: '110,196,228', accent: '255,154,138', life: 0.6, about: 'A high jump, and the ground breaks where it ends.' },
   recklessBlow: { shape: 'reckless', color: '222,40,50', accent: '255,214,180', life: 0.65, about: 'A red wedge crashes down and cracks the ground.' },
+  bloodOath: { shape: 'bloodOath', color: '200,16,40', accent: '255,140,110', life: 0.8, about: 'A sign of blood under the feet, and red fire that stays.' },
   redStorm: { shape: 'storm', color: '205,44,66', accent: '255,186,140', life: 0.85, about: 'A red whirlwind with the axe flashing in it.' },
 
   // Witch: swamp green, plum and things that bubble
@@ -62,5 +68,6 @@ export const SKILL_VISUALS = {
   heavyHex: { shape: 'hex', color: '178,92,214', accent: '255,214,250', life: 1, about: 'A big plum eye opens over the monster and presses it down.' },
   smallAndGreen: { shape: 'smallAndGreen', color: '126,222,78', accent: '240,184,255', life: 0.7, about: 'A green star, a big puff, and there sits a frog.' },
   boilOver: { shape: 'boil', color: '96,214,72', accent: '255,250,150', life: 0.8, about: 'Big bubbles swell up and burst.' },
+  swampGround: { shape: 'swampGround', color: '62,154,98', accent: '206,240,130', life: 0.8, about: 'Mud jumps up, and a green pool with reeds stays.' },
   oldCroaker: { shape: 'croak', color: '78,160,124', accent: '214,255,170', life: 0.9, shake: 1, about: 'A giant shadow, then the ground jumps in rings of mud.' },
 };

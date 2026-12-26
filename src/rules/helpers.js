@@ -5,10 +5,11 @@ import { HELPERS, HELPER_PLACE, MOST_HELPERS } from '../data/helpers.js';
 // owner: a class. stats: the maxHp and atk of whoever calls. venom: what one poison of the owner does in a second, or 0.
 // The numbers are taken when it is called, so it also fights on when its owner has fallen.
 // stays: a pet, which never runs out of time. luresFor: seconds in which monsters that can reach it go for it.
+// holds: the id of the monster that a pet holds down, or null. Meanwhile it strikes every bitesEvery seconds.
 export function newHelper(id, kind, owner, { maxHp, atk }, x, dir, venom = 0) {
   const { hp, atk: part, time = Infinity, stays = false } = HELPERS[kind];
   const own = Math.max(1, Math.round(maxHp * hp));
-  return { id, kind, owner, x, dir, hp: own, maxHp: own, atk: atk * part, venom, left: time, stays, luresFor: 0, attackIn: 0.3, moving: false };
+  return { id, kind, owner, x, dir, hp: own, maxHp: own, atk: atk * part, venom, left: time, stays, luresFor: 0, holds: null, attackIn: 0.3, moving: false };
 }
 
 // The numbers of a pet follow those of its hero. It keeps the part of its HP, so changing gear never heals or hurts it.
@@ -45,6 +46,6 @@ export function helperActs(helper, target, front, place, dt) {
   if (!inReach) return false;
   if (target.x !== helper.x) helper.dir = Math.sign(target.x - helper.x);
   if (helper.attackIn > 0) return false;
-  helper.attackIn = attackEvery;
+  helper.attackIn = helper.holds ? helper.bitesEvery : attackEvery;
   return true;
 }
