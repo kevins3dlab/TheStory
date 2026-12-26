@@ -49,7 +49,7 @@ function parseSave(text, now) {
     ? { tab: raw.writer.tab, seq: raw.writer.seq } : null;
   const movedFrom = typeof raw.movedFrom === 'string' ? raw.movedFrom : undefined;
   const savedAt = typeof raw.savedAt === 'string' ? raw.savedAt : null;
-  return { text, save: { version: SAVE_VERSION, name, revision: raw.revision, savedAt, writer, movedFrom, budget: cleanBudget(raw.budget), progress: sanitise(raw.progress, now, raw.version) } };
+  return { text, was: raw.version, save: { version: SAVE_VERSION, name, revision: raw.revision, savedAt, writer, movedFrom, budget: cleanBudget(raw.budget), progress: sanitise(raw.progress, now, raw.version) } };
 }
 
 // rename can be swapped by tests to act like a busy disk, and now to act like another time.
@@ -140,7 +140,7 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
       throw new PlayerError('bad', 'That save cannot be read.');
     }
     return inTurn(id, async () => {
-      const { save, text, recovered } = await readPlayer(id);
+      const { save, text, was, recovered } = await readPlayer(id);
       const sameTab = save.writer?.tab === tab;
       // The same save sent twice, or an older one arriving late: the file is already up to date.
       if (sameTab && seq <= save.writer.seq) return { revision: save.revision, savedAt: save.savedAt };
@@ -149,7 +149,7 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
         throw new PlayerError('conflict', 'This save was changed from another tab or browser.');
       }
       const next = envelope(save.name, save.revision, { tab, seq }, save.movedFrom, progress);
-      const { budget, problem } = judge(save.progress, next.progress, save.budget, Date.parse(save.savedAt), now());
+      const { budget, problem } = judge(save.progress, next.progress, save.budget, Date.parse(save.savedAt), now(), was < 27);
       if (problem && fair) {
         console.error(`Game server: a save of ${id} (${save.name}) cannot be true: ${problem}. It was put aside.`);
         const aside = join(dir, id, 'save.refused.json'); // the last five, the newest one last

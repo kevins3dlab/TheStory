@@ -143,7 +143,7 @@ function helps(siege, hero, skill, target, emit, auto) {
   } else if (skill.kind === 'voice') siege.voice = skill.time;
   else {
     const [x, y] = middleOf(target);
-    siege.bell = { to: target.id, by: hero.id, x, y, radius: places(skill.radius), power: skill.power, left: skill.time, all: skill.time };
+    siege.bell = { to: target.id, by: hero.id, x, y, radius: places(skill.radius), power: skill.power * (1 + hero.stronger), left: skill.time, all: skill.time };
   }
   return true;
 }
@@ -156,7 +156,7 @@ function withChants(siege, hero, skill, target) {
   if (shelters) {
     const friends = heroesOf(siege).filter((h) => h !== hero);
     const far = (h) => farFrom(target, h.x, h.y);
-    guard(friends.length ? friends.reduce((a, b) => (far(b) < far(a) ? b : a)) : hero, shelters, time);
+    guard(friends.length ? friends.reduce((a, b) => (far(b) < far(a) ? b : a)) : hero, shieldOf(hero, { amount: shelters }), time);
   }
   return { ...skill, ...more };
 }
@@ -203,9 +203,10 @@ export function castSkill(siege, hero, one, emit, auto = false) {
     if (pet && skill.lures) pet.lures = skill.lures;
   }
   if (skill.friends) for (const unit of siege.units) if (!unit.down && isNear(unit, hero, places(skill.friends))) guard(unit, shieldOf(hero, skill), skill.time);
+  const own = siege.due.slice(before); // without the bell, which no Echo rings again
   if (siege.bell && skill.kind !== 'bell') ringBell(siege, hero);
   beatIn(siege, emit);
-  specials(siege, hero, id, siege.due.slice(before));
+  specials(siege, hero, id, own);
   one.left = one.all;
   hero.pause = HERO_SKILLS.pause;
   hero.ult.charge = hero.ult.open ? Math.min(1, hero.ult.charge + SIEGE_ULTIMATES.skill * (1 + hero.fills)) : 0;

@@ -220,3 +220,20 @@ test('a packed body that unpacks into something huge, or into nothing, is turned
   assert.equal((await post(Buffer.from('not packed'))).status, 400);
   assert.equal((await post(gzipSync('{}'), 'br')).status, 415);
 });
+
+test('the first save after bonus lines came: other lines on the same old gear are no cheating, but they are from then on', () => {
+  const now = T0 + 60_000;
+  const old = (id, tier = 3) => ({ id, type: 'hat', tier, rank: 'epic' });
+  const save = (worn, inBag) => ({ stage: 20, cleared: 20, nextItem: 50, gold: 10, bag: [inBag], heroes: Object.fromEntries(['fighter', 'rogue', 'mage', 'archer'].map((cls, i) => [cls, { ...freshHero(cls), level: 24, gear: i ? {} : { hat: worn } }])) });
+  // The page swapped two hats that the server file has the other way round, both from before version 27.
+  let differs = 0;
+  for (let id = 1; id < 20; id++) {
+    const [file, page] = [[old(id), old(id + 20)], [old(id + 20), old(id)]].map((two) => sanitise(save(...two), now, 26));
+    if (judge(file, page, null, T0, now).problem) differs++;
+    assert.equal(judge(file, page, null, T0, now, true).problem, null, `hat ${id}`);
+    const better = structuredClone(page);
+    better.bag[0].tier = 8;
+    assert.ok(judge(file, better, null, T0, now, true).problem, 'a better hat still counts');
+  }
+  assert.ok(differs > 0, 'this did happen');
+});

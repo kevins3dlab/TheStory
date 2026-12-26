@@ -390,3 +390,33 @@ test('the card of an item: the main number apart, every line with its mark, and 
   assert.deepEqual([0, 0.19, 0.2, 0.5, 0.99, 1].map(pipsOf), [1, 1, 2, 3, 5, 5]);
   assert.deepEqual(lineSums(null).atk, 0);
 });
+
+test('two items with Bleed both bring their critical chance', () => {
+  const gear = { ...noGear(), hat: hat('light', [line('bleed')]), gloves: { ...hat('light', [line('bleed')]), id: 2, type: 'gloves' } };
+  close(lineSums(gear).crit, 2 * SPECIALS.bleed.crit);
+});
+
+test('the shield of Fan Wave grows with the healing line', () => {
+  const shield = (lines) => {
+    const { game, hero } = duel('chanter', lines);
+    run(game, 0.05); // the song begins
+    game.chant.id = game.tune = 'stone';
+    hero.equipped[0] = 'fanWave';
+    hero.castIn = 0;
+    hero.hp = maxHp(hero) * 0.3;
+    return of(run(game, 1), 'shield')[0].amount;
+  };
+  assert.ok(shield([line('healing')]) > shield([]));
+});
+
+test('an Echo fills the ultimate of the healer only once', () => {
+  const charge = (lines) => {
+    const { game, hero } = duel('mage', lines, { random: () => 0, equipped: ['warmGlow'] });
+    Object.assign(hero, { attackIn: 1e9, strongIn: 1e9, hp: maxHp(hero) * 0.2 });
+    const events = run(game, 1.5);
+    return [hero.ult.charge, of(events, 'again').length];
+  };
+  const [[once, none], [twice, one]] = [charge([]), charge([line('echo')])];
+  assert.deepEqual([none, one], [0, 1]);
+  close(once, twice, 'the charge');
+});

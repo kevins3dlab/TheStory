@@ -129,12 +129,11 @@ export function lineSums(gear) {
   const before = known.get(gear);
   if (before && SLOTS.every((slot, i) => before.items[i] === gear[slot])) return before.sums;
   const sums = { ...NONE };
-  for (const slot of SLOTS) for (const line of gear[slot]?.lines ?? []) sums[line.id] += valueOf(gear[slot], line);
-  for (const [id, { most, crit = 0 }] of Object.entries(SPECIALS)) {
-    if (sums[id]) sums.crit += crit;
-    sums[id] = Math.min(most, sums[id]);
+  for (const slot of SLOTS) for (const line of gear[slot]?.lines ?? []) {
+    sums[line.id] += valueOf(gear[slot], line);
+    sums.crit += SPECIALS[line.id]?.crit ?? 0;
   }
-  for (const [id, { most = Infinity }] of Object.entries(LINES)) sums[id] = Math.min(most, sums[id]);
+  for (const [id, { most = Infinity }] of Object.entries({ ...LINES, ...SPECIALS })) sums[id] = Math.min(most, sums[id]);
   known.set(gear, { items: SLOTS.map((slot) => gear[slot]), sums });
   return sums;
 }

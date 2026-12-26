@@ -104,12 +104,15 @@ function raiding(before, after, seconds) {
 
 // was and after: progress that sanitise made. budget: from the save before, or null. since: when that was saved, now: the time, in milliseconds.
 // Gives back { budget, problem }. problem: null, or a few words for the owner about what cannot be true.
-export function judge(was, after, budget, since, now) {
+// older: the save before is from before bonus lines (version 27). Then the page may have given an item other lines than the server did, because an
+// old piece of armor takes the family of whoever wears it. So only what it was already counts.
+export function judge(was, after, budget, since, now, older = false) {
+  const sign = ({ id, type, tier, rank, ...lines }) => JSON.stringify(older ? [id, type, tier, rank] : [id, type, tier, rank, lines]);
   // Somebody who started fresh has less than before. Then everything counts from the beginning.
   // Then their items have the same numbers as other ones before.
-  const known = new Map(itemsOf(was).map((item) => [item.id, JSON.stringify(item)]));
+  const known = new Map(itemsOf(was).map((item) => [item.id, sign(item)]));
   const less = after.cleared < was.cleared || after.nextItem < was.nextItem || WORKING.some((id) => after.kingdom.levels[id] < was.kingdom.levels[id])
-    || itemsOf(after).some((item) => known.has(item.id) && known.get(item.id) !== JSON.stringify(item));
+    || itemsOf(after).some((item) => known.has(item.id) && known.get(item.id) !== sign(item));
   const before = less ? sanitise(undefined) : was;
   const from = budget?.at ?? since;
   const seconds = Math.max(0, (now - (Number.isFinite(from) ? from : now)) / 1000);

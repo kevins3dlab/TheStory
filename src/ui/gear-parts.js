@@ -45,6 +45,11 @@ export function linesInShort(item) {
   return `<small class="lines">${special ? `<b>★ ${SPECIALS[special.id].name}</b>${names && ' · '}` : ''}${names}</small>`;
 }
 
+// What several of the same special line do together. The other ones say it in the words of one item.
+const TOTAL = {
+  bleed: (sum) => `Every critical hit opens a wound that does ${exact(sum)} of it again.`,
+  breaker: (sum) => (sum < 1 ? null : `Every strong hit makes ${sum < 2 ? `one more crack, and a second one ${exact(sum - 1)} of the time,` : 'two more cracks'} in the armor of an armored target.`),
+};
 // Everything the lines of a hero add up to, with the limits, and what the squad gets together.
 export function lineTotals(game, hero) {
   const sums = lineSums(hero.gear);
@@ -53,7 +58,7 @@ export function lineTotals(game, hero) {
   const rows = Object.entries(LINES).filter(([id]) => sums[id] > 0).map(([id, { name, most = Infinity, squad }]) =>
     `<li><span>${name}</span> <b>${plus(id, sums[id])}${squad ? '' : limit(most, sums[id])}</b></li>`);
   const special = Object.entries(SPECIALS).filter(([id]) => sums[id] > 0).map(([id, { name, about, most }]) =>
-    `<li class="special"><span>★ ${name}</span> <b>${exact(sums[id])}${limit(most, sums[id])}</b><p>${about.replace('#', exact(sums[id]))}</p></li>`);
+    `<li class="special"><span>★ ${name}</span> <b>${exact(sums[id])}${limit(most, sums[id])}</b><p>${TOTAL[id]?.(sums[id]) ?? about.replace('#', exact(sums[id]))}</p></li>`);
   if (!rows.length && !special.length) return '';
   const inRaids = Object.entries({ ...LINES, ...SPECIALS }).filter(([id, { raids }]) => raids && sums[id] > 0).map(([, { name, raids }]) => `${name}: ${raids}`);
   const all = squadSums(game.heroes);

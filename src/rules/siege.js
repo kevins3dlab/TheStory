@@ -260,7 +260,8 @@ function hitBuilding(siege, unit, one, damage, how) {
   hurtBuilding(siege, one, damage * (one.kind === 'hall' ? 1 + (unit.boss ?? 0) : 1), how);
 }
 // One hit on a building. During Second Voice a critical one is heard twice.
-function strikeOn(siege, unit, one, { damage, crit }, radius = 0) {
+function strikeOn(siege, unit, one, { damage, crit }, radius = 0, plain = false) {
+  if (plain) return hurtBuilding(siege, one, damage, { crit, radius });
   hitBuilding(siege, unit, one, damage, { crit, radius });
   if (!crit || !(siege.voice > 0) || one.fallen) return;
   const echo = damage * SKILLS.secondVoice.share;
@@ -315,7 +316,7 @@ function land(siege, blow) {
     const strike = strikeWith(siege, unit, blow.power, { sure: blow.crit, learned: blow.learned, plain: blow.plain });
     if (blow.still) one.still = Math.max(one.still, blow.still);
     for (const what of ['more', 'less', 'slow']) if (blow[what] && !(one[what]?.part > blow[what].part)) one[what] = { ...blow[what] };
-    strikeOn(siege, unit, one, strike, blow.radius);
+    strikeOn(siege, unit, one, strike, blow.radius, blow.plain);
   }
 }
 

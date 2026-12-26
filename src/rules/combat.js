@@ -629,6 +629,7 @@ function castsAgain(game, hero, target, dt) {
   again.in -= dt;
   if (again.in > 0 || hero.storm) return;
   if (castSkill(game, hero, again.id, game.chest.here ? null : target, true, true)) {
+    for (const wait of ['castIn', 'attackIn']) hero[wait] = Math.max(hero[wait], hero.storm?.left ?? 0); // whoever spins does nothing else
     emit(game, { type: 'again', hero: hero.cls, skill: again.id, x: hero.x });
     hero.again = null;
   } else if (again.in < -ECHO_WAITS) hero.again = null;
@@ -663,7 +664,7 @@ function strike(game, hero, target, skill, id, cracks = 0) {
 // Returns true if the skill was used. The event says who was aimed at, so the screen can show it.
 // A tapped heal does not wait until somebody is badly hurt. One missing HP is enough, as shown on the screen.
 // With Overflow a tap also works at full HP, because it gives a shield.
-// echo: the second time of an Echo. It costs nothing and does not fill the ultimate.
+// echo: the second time of an Echo. It costs nothing. Only its hits count for the ultimate, like all hits.
 function castSkill(game, hero, id, target, tapped, echo = false) {
   const skill = SKILLS[id];
   const used = (at) => {
@@ -680,7 +681,7 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
     const two = friends.length ? [hero, friends.reduce((a, b) => (b.hp / maxHp(b) < a.hp / maxHp(a) ? b : a))] : [hero];
     if (!two.some(hurt)) return false;
     used({ toX: two.at(-1).x, targets: two.map((h) => h.cls) });
-    two.forEach((h) => healBySkill(game, hero, h, skill));
+    two.forEach((h) => healBySkill(game, hero, h, skill, echo));
     return true;
   }
   if (skill.kind === 'heal') {
@@ -691,13 +692,13 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
     const worst = friends.reduce((a, b) => (b.hp / maxHp(b) < a.hp / maxHp(a) ? b : a));
     if (!hurt(worst)) return false;
     used({ toX: worst.x, targets: [worst.cls] });
-    healBySkill(game, hero, worst, skill);
+    healBySkill(game, hero, worst, skill, echo);
     return true;
   }
   if (skill.kind === 'healAll') {
     if (!standing(game).some((h) => hurt(h) && (tapped || canBeHealed(h)))) return false;
     used({ toX: hero.x, targets: standing(game).map((h) => h.cls) });
-    standing(game).forEach((h) => healBySkill(game, hero, h, skill));
+    standing(game).forEach((h) => healBySkill(game, hero, h, skill, echo));
     return true;
   }
   if (skill.far && !skill.reach) target = farTarget(game, hero, skill);
@@ -770,7 +771,7 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
     const { time, radius, power } = skill;
     used({ toX: target.x, targets: [target.id] });
     game.fields = game.fields.filter((f) => f.kind !== 'bell');
-    game.fields.push({ id: game.nextId++, kind: 'bell', skill: id, target: target.id, x: target.x, radius, left: time, all: time, rings: 0, damage: heroStats(hero).atk * power });
+    game.fields.push({ id: game.nextId++, kind: 'bell', skill: id, target: target.id, x: target.x, radius, left: time, all: time, rings: 0, damage: heroStats(hero).atk * power * (1 + heroStats(hero).skills) });
     return true;
   }
   if (skill.kind === 'voice') {
@@ -896,11 +897,11 @@ function landingOf(game, hero, target, { radius }) {
 const mends = (to, by = to) => (1 + heroStats(to).healed) * (1 + heroStats(by).healing);
 
 // With Overflow, a part of every heal and all that is above full HP becomes a shield of light.
-function healBySkill(game, healer, hero, skill) {
+function healBySkill(game, healer, hero, skill, echo) {
   const amount = maxHp(hero) * skill.amount * mends(hero, healer);
   const above = Math.max(0, amount - (maxHp(hero) - hero.hp));
   if (canBeHealed(hero)) heal(game, hero, amount);
-  earns(game, healer.cls, 'mend');
+  if (!echo) earns(game, healer.cls, 'mend');
   const overflow = passive(healer, 'overflow');
   if (!overflow) return;
   const gained = addShield(hero, above + amount * overflow.gift, maxHp(hero) * (1 + heroStats(healer).healing), heroStats(healer).atk * overflow.burst);
@@ -1642,8 +1643,9 @@ function withChants(game, hero, skill) {
   if (shield) {
     const friends = standing(game).filter((h) => h !== hero);
     const first = friends.length ? friends.reduce((a, b) => (b.x > a.x ? b : a)) : hero;
-    const room = Math.max(0, maxHp(first) * shield - (first.shield?.amount ?? 0)); // two of them never add up
-    const gained = room && addShield(first, room, maxHp(first));
+    const gives = 1 + heroStats(hero).healing;
+    const room = Math.max(0, maxHp(first) * shield * gives - (first.shield?.amount ?? 0)); // two of them never add up
+    const gained = room && addShield(first, room, maxHp(first) * gives);
     if (gained > 0) emit(game, { type: 'shield', hero: first.cls, amount: Math.round(gained), x: first.x });
   }
   return { ...skill, ...more };
