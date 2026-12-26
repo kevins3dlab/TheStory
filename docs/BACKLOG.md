@@ -171,11 +171,11 @@ It takes the place of the first version, where the main number had a grade. The 
 
 | Layer | What it is | How it gets better |
 |---|---|---|
-| Own stats | The numbers the item comes with | Gear level: +1, +2 and so on, for gold and materials. It never breaks. Not for accessories |
+| Own stats | The numbers the item comes with | Gear level: +1, +2 and so on, for gold and materials. It never breaks. Shown as lanterns that light up, see tasks/step36-lanterns-on-gear.md |
 | Bonus stats | 1 to 4 extra lines on top | Reroll all of them at once, for gold |
 | Glow lines | 3 strong lines, by rank: Rare, Epic, Unique, Legendary, and room for a rank above that later | Reroll for gold and dust, lock 1 or 2 |
 
-- **Accessories** have bonus stats and glow lines, but no gear level.
+- **Accessories** have bonus stats, glow lines and the gear level too (owner, 2026-12-26; before that they had none).
 - **Bonus stats:** each line has a tier from 1 to 5. Chances: 35%, 30%, 20%, 11%, 4%.
 - **Glow lines:** one reroll changes all 3 lines. The first line always has the rank of the item. The other two have it with a chance of 20%, or else they are one rank lower.
 - **Locking:** 1 or 2 lines can be locked at any time. The price of a reroll: nothing locked 1x, one line 2x, two lines 4x. So the choice is real: roll everything cheaply, or hunt for the last line at a higher price.
