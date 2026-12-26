@@ -1,5 +1,5 @@
 # Step 29: The Chanter
-Status: OK of the owner 2026-12-25, being built.
+Status: built and checked, 2026-12-25.
 Goal: the first hero who makes everybody else better, and feels like the heart of the squad and not like an extra.
 
 All names and numbers are first guesses. Measuring decides.
