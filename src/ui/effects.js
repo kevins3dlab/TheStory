@@ -9,11 +9,13 @@ import { SKILL_VISUALS } from '../data/skill-visuals.js';
 import { STARTER_SHAPES } from './hand/skills.js';
 import { MORE_SHAPES } from './hand/skills-more.js';
 import { NEW_SHAPES } from './hand/skills-new.js';
+import { CASTS } from './hand/skills-casts.js';
 import { LATE_SHAPES } from './hand/skills-26.js';
 import { MONK_SHAPES } from './hand/skills-monk.js';
 import { CHANTER_SHAPES } from './hand/skills-chanter.js';
 
 export const SHAPES = { ...STARTER_SHAPES, ...MORE_SHAPES, ...NEW_SHAPES, ...LATE_SHAPES, ...MONK_SHAPES, ...CHANTER_SHAPES }; // the four starters, the heroes who join later, the skills at level 16 and 26, the monk and the Chanter
+for (const [shape, parts] of Object.entries(CASTS)) SHAPES[shape] = { ...SHAPES[shape], ...parts }; // what is seen at the hero for skills that had nothing there
 
 export const visualOf = (id) => SKILL_VISUALS[id];
 export const partOf = (id, part) => SHAPES[SKILL_VISUALS[id].shape][part];

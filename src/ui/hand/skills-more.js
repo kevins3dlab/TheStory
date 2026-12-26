@@ -297,7 +297,7 @@ export const MORE_SHAPES = {
 
   // ---------- witch: swamp green, plum and things that bubble ----------
   thorn: {
-    cast({ ctx, t }) { for (let i = 0; i < 5; i++) drop(ctx, 38 + out(t) * (14 + i * 8), -52 + (i - 2) * (5 + t * 8), 5 * (1 - t) + 0.5, (i - 2) * 0.3, VENOM); },
+    cast({ ctx, t }) { if (t > 0.13) for (let i = 0; i < 5; i++) drop(ctx, 74 + out(t) * (10 + i * 8), -26 + (i - 2) * (5 + t * 8), 5 * (1 - t) + 0.5, (i - 2) * 0.3, VENOM); },
     shot({ ctx, time }) {
       const k = Math.floor(time * 14) % 2;
       for (let i = 1; i < 4; i++) drop(ctx, -26 - i * 15, (i % 2 ? 4 : -4) * (k ? 1 : -1), 5.500 - i, 0, VENOM);

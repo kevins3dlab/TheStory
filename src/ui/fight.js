@@ -37,7 +37,7 @@ const SWING_TIME = { usual: 0.32, rogue: 0.24, berserker: 0.5 }; // short enough
 export const swingTime = (id) => SWING_TIME[id] ?? SWING_TIME.usual;
 const FLASH_TIME = 0.16;
 const SLIP_TIME = 0.35; // a quick step back and forward again
-const CAST_TIME = 0.35; // wind-up, then snap forward; over by the time the next attack can come
+const CAST_TIME = 0.5; // so every drawing of the move can be seen. The next attack ends it earlier
 const MAX_EFFECTS = 24; // the oldest make room for new ones
 const MAX_TEXTS = 18;
 const SHAKE_TIME = 0.35;

@@ -204,7 +204,7 @@ export const NEW_SHAPES = {
     },
   },
   netSnare: {
-    cast({ ctx, t }) { const p = out(clamp(held(t, 9) * 2)); ctx.translate(10, -40); swoosh(ctx, 54, -2.6, -2.6 + p * 3, 16 * (1 - t), CORD, 0.6); },
+    cast({ ctx, t }) { const p = out(clamp(held(t, 9) * 2)); ctx.translate(10, -62); swoosh(ctx, 54, -2.6, -2.6 + p * 3, 16 * (1 - t), CORD, 0.6); },
     shot({ ctx, time }) { // whirling, with its weights outside
       for (let i = 0; i < 5; i++) { const a = time * 13 + (i / 5) * TAU, x = Math.cos(a) * 27, y = Math.sin(a) * 19; stroke(ctx, [[0, 0], [x, y]], CORD[0], 4); stroke(ctx, [[0, 0], [x, y]], CORD[3], 1.8); blob(ctx, x, y, 5, 5, BRASS[0]); blob(ctx, x, y, 3.4, 3.4, BRASS[2]); }
       hoop(ctx, 0, 0, 15, 10.5, 2, CORD);

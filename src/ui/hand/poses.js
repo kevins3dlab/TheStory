@@ -6,36 +6,19 @@ import * as witch from './witch.js';
 import * as hunter from './hunter.js';
 import * as monk from './monk.js';
 import * as chanter from './chanter.js';
+import { OWN } from './moves.js';
 import { figure, STANCE } from './body.js';
 import { pen, R } from './pen.js';
 
 const LATER = { berserker, witch, hunter, monk, chanter }; // the heroes who join later. Each has a file with both looks
 const wearing = (look, starters) => ({ ...starters, ...Object.fromEntries(Object.entries(LATER).map(([cls, looks]) => [cls, looks[look]])) });
 export const SETS = { simple: wearing('simple', simpleStarters), lantern: wearing('lantern', lanternStarters) };
-// Drawings that only some heroes have, the same in every outfit.
-const OWN = {
-  fighter: {
-    bash: { far: [[23, -18], [32, -20], 0], near: [[-17, -18], [-20, -13], 2.7] }, // the shield first
-    fling: { far: [[24, -22], [35, -24], 0], near: [[-17, -18], [-20, -13], 2.7], empty: true },
-    slam: { far: [[20, -18], [13, -18], 0.1], near: [[6, -12], [24, -13], 1.15] }, // the sword goes into the ground
-  },
-  hunter: { fling: { far: [[17, -10], [19, -6], 0.6], near: [[6, -14], [26, -17]] } }, // the crossbow hangs low, the other hand throws or points
-};
-for (const set of Object.values(SETS)) for (const [cls, poses] of Object.entries(OWN)) set[cls] = { ...set[cls], poses: { ...set[cls].poses, ...poses } };
+for (const set of Object.values(SETS)) for (const [cls, { poses, stance }] of Object.entries(OWN)) set[cls] = { ...set[cls], poses: { ...set[cls].poses, ...poses }, stance: { ...set[cls].stance, ...stance } };
 const SPECIAL = ['bash', 'fling', 'slam'];
 export const POSES = [...Object.keys(STANCE).filter((pose) => !SPECIAL.includes(pose)), 'blink'];
 // Which drawings follow each other for a skill, so the body does what the effect shows: 4 of them, from the first to the last moment.
-// A skill that is not here lifts the staff or the weapon (cast). combo: moves for one normal attack after the other.
-const BLOW = ['ready', 'strike', 'hold', 'hold'], SLAM = ['ready', 'slam', 'slam', 'slam'], AIM = ['ready', 'strike', 'strike', 'hold'], TOSS = ['cast', 'fling', 'fling', 'fling'];
-export const MOVES = {
-  monk: monk.MOVES,
-  chanter: chanter.MOVES,
-  fighter: { heavySwing: BLOW, wideSweep: BLOW, shieldBump: ['ready', 'bash', 'bash', 'bash'], shieldThrow: ['ready', 'fling', 'fling', 'fling'], lanternBanner: SLAM, groundShaker: SLAM },
-  rogue: { quickCuts: BLOW, weakSpot: BLOW, bladeSpin: ['ready', 'strike', 'hold', 'ready'], fanOfKnives: BLOW, flurry: ['strike', 'hold', 'strike', 'hold'], tradePlaces: BLOW, lightsOut: BLOW },
-  berserker: berserker.MOVES,
-  archer: Object.fromEntries(['twinArrows', 'longShot', 'pinningShot', 'netArrow', 'fireflyVolley', 'whistlingArrow', 'moonArrow'].map((id) => [id, AIM])),
-  hunter: { heavyBolt: AIM, barbedBolts: AIM, frostTrap: TOSS, powderFlask: TOSS, netSnare: TOSS, getThemBurr: TOSS, goodBadger: TOSS },
-};
+// combo: moves for one normal attack after the other. Every hero has both, so nobody looks older than the others.
+export const MOVES = { ...Object.fromEntries(Object.entries(OWN).map(([cls, { moves }]) => [cls, moves])), berserker: berserker.MOVES, monk: monk.MOVES, chanter: chanter.MOVES };
 export const posesOf = (cls) => [...POSES, ...new Set(Object.values(MOVES[cls] ?? {}).flat(2).filter((pose) => !POSES.includes(pose)))];
 
 const WALK = ['walk1', 'walk2', 'walk3', 'walk4'];
