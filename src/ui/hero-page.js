@@ -1,6 +1,7 @@
 // The page of one hero: who they are, a way into the squad, and tabs. Only the open tab is built.
 import { lookAt } from '../data/looks.js';
 import { CLASSES } from '../data/classes.js';
+import { TOPPLE } from '../data/effects.js';
 import { HELPERS } from '../data/helpers.js';
 import { PASSIVES } from '../data/passives.js';
 import { ULTIMATES } from '../data/ultimates.js';
@@ -39,6 +40,7 @@ const FILLS = {
   berserker: 'Faster for the berserker: fighting with low HP.',
   witch: 'Faster for the witch: poison at work.',
   hunter: 'Faster for the hunter: traps that close, and the bites of Burr.',
+  monk: 'Faster for the monk: every ring, and every monster that topples.',
 };
 function ultimateCard(hero, id) {
   const { name, level, about } = ULTIMATES[id];
@@ -59,6 +61,7 @@ const PASSIVE_WORDS = {
   shadowTwin: (p) => `A shadow repeats every hit a moment later, for ${exact(p.share)} of the damage. Smoke Cloak makes it solid for ${SKILLS.smokeCloak.solid} seconds, and then it does ${exact(p.solidShare)}. It opens no wounds and heals nobody.`,
   slowVenom: (p) => `Every hit by the witch and her helpers leaves poison on the monster. One poison does ${exact(p.perSecond)} of her attack every second. Up to ${p.most} add up, for ${p.time} seconds, and every new one starts the time again. When the monster falls, half of its poison jumps to the ${p.to} closest ones. On a chilled or frozen monster it works ${exact(p.faster - 1)} faster. Every bite of a helper gives her ${exact(p.sip)} of her max HP back. A toadling that goes leaves ${HELPERS.toadling.bursts.poison} poison on everything nearby.`,
   huntingTogether: (p) => `Burr the badger is always there, with ${exact(BURR.hp)} of the hunter's HP and ${exact(BURR.atk)} of the attack. Every bite leaves a scent on the monster for ${p.time} seconds. The next bolt of a normal attack, Heavy Bolt or Barbed Bolts does ${exact(p.more)} more damage, gives ${exact(p.heal)} of max HP back to the hunter and ${exact(p.petHeal)} to Burr, and uses the scent up. When Burr falls, it comes back after ${BURR.back} seconds, but not while the hunter is down.`,
+  offBalance: (p) => `Normal attacks are punch, punch, kick. The kick puts a ring under a normal monster, and so does every daze by a friend. With ${TOPPLE.rings} rings it topples: it lies there for ${TOPPLE.time} seconds, and the monk gets ${exact(p.heal)} of max HP back, but never more than ${exact(p.healPerSecond)} in a second. After that it stands firm for ${TOPPLE.rest} seconds: no ring, daze, ice, net or pin takes hold. On a boss every ring fills ${exact(p.boss)} of its stagger bar instead, less after every knockdown, and gives ${exact(p.bossHeal)} of max HP back.`,
   bloodThirst(p, { drain, drainRage, healPerSecond }) { return `${exact(drain)} of all damage comes back as HP, and up to ${exact(drain + drainRage)} when badly hurt, but never more than ${exact(healPerSecond)} of max HP in a second.`; },
 };
 

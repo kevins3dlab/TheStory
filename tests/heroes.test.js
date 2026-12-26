@@ -121,7 +121,7 @@ test('once and only once: not on 2-9, not on a second clear, not after a reload'
 });
 
 test('an old save that has cleared 2-10 gets the berserker on loading, once, and nothing else changes', () => {
-  const old = save({ fighter: 20, mage: 21, archer: 22, rogue: 18, witch: 18, hunter: 18 }, { stage: 25, cleared: 27, gold: 77, bag: [item(3)], nextItem: 9, lineup: ['mage', 'archer', 'fighter', 'rogue'] });
+  const old = save({ fighter: 20, mage: 21, archer: 22, rogue: 18, witch: 18, hunter: 18 }, { stage: 24, cleared: 24, gold: 77, bag: [item(3)], nextItem: 9, lineup: ['mage', 'archer', 'fighter', 'rogue'] });
   const game = newGame(sanitise(copy(old)));
   assert.equal(takeEvents(game).filter((e) => e.type === 'join').length, 1);
   const { heroes: { berserker, ...rest }, nextItem, ...now } = progressOf(game);
@@ -272,7 +272,7 @@ test('a witch brought in late catches up, and the simulated player dresses the b
   const { brought, game } = simulate({ minutes: 14 * 60, dt: 1 / 20, gear: true, back: 2, bring: { lineup: ['fighter', 'rogue', 'mage', 'witch'], level: 18 } });
   assert.ok(brought.level < 18 && brought.level >= 14, String(brought.level));
   assert.ok(brought.caughtUpAfter < 4, String(brought.caughtUpAfter));
-  assert.deepEqual(classes(game.bench).filter((cls) => cls !== 'berserker'), ['archer', 'hunter']); // some get to 2-10 in this time
+  assert.deepEqual(classes(game.bench).filter((cls) => !['berserker', 'monk'].includes(cls)), ['archer', 'hunter']); // some get to 2-10 or 3-5 in this time
   assert.ok(game.bench[0].gear.hat.tier >= 3);
 });
 

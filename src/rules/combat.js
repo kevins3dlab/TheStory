@@ -15,11 +15,17 @@
 //     The cut of the shadow comes a moment later as a twin event with trade: true
 //   hero.oathFor: seconds left of Blood Oath, or 0
 //   helper.holds: the id of the monster that Burr holds down, or null. He stands at it. monster.pinnedFor: seconds left, a boss too. The jump is a leap event
+// And of the monk, see Off Balance in data/passives.js:
+//   the attack event has combo: 0, 1 or 2. 2 is the kick, which adds the ring. monster.rings: 0 to 5, never on a boss
+//   { type: 'offbalance', monster, x, rings }: a new ring. On a boss { type: 'offbalance', monster, x, boss: true }, which fills its bar
+//   { type: 'topple', monster, x, time }. monster.toppledFor and toppledAll: seconds left and altogether
+//   { type: 'flight', hero, skill, x, toX }: Flying Kick goes to toX and is back at once: x never changes. Whatever would hit meanwhile sends a dodge event
+//   hero.counterFor, counterAll: seconds left and altogether of Counter Stance. { type: 'aside', hero, x, from, monster }: a hit from there did nothing
 import { CHEST } from '../data/chest.js';
 import { TRICKS } from '../data/bosses.js';
 import { CLASSES } from '../data/classes.js';
 import { HELPERS, HELPER_PLACE } from '../data/helpers.js';
-import { FROG, GROUND, HEX, MARK, SHATTER } from '../data/effects.js';
+import { FROG, GROUND, HEX, MARK, SHATTER, TOPPLE } from '../data/effects.js';
 import { PASSIVES } from '../data/passives.js';
 import { RAIDS, RING } from '../data/raids.js';
 import { SKILLS } from '../data/skills.js';
@@ -27,7 +33,7 @@ import { STAGGER } from '../data/stagger.js';
 import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, MORE_HP, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
-import { breaksShell, cannotWalk, crack, fadeEffects, follow, forceOf, freeze, getsThrough, hex, hold, iceTakes, isPinned, makeFrog, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter, slowDown } from './effects.js';
+import { addRings, breaksShell, cannotWalk, crack, daze, fadeEffects, follow, forceOf, freeze, getsThrough, hex, hold, iceTakes, isPinned, isToppled, makeFrog, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter, slowDown, standsFirm, topple } from './effects.js';
 import { joinedOf, putInBag, rollDrop } from './gear.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { helperActs, makeRoom, newHelper, refit } from './helpers.js';
@@ -37,7 +43,7 @@ import { dueEchoes, fadePairs, letOut, noPairs, storeUp } from './pairs.js';
 import { addShield, bleed, fadeShield, holdBack, openWound, passive } from './passives.js';
 import { addPoison, boil, jumping, poisonWorks } from './poison.js';
 import { copyRaids, helpersNow, hurryOf, isRaidOpen, newRaid, payRaid, raidLevel, runRewards, stopRinging, windUp } from './raid.js';
-import { fillByDamage, fillByHit, getsUp, goesDown, isDown, noStagger } from './stagger.js';
+import { fillByDamage, fillByHit, fillByRings, getsUp, goesDown, isDown, noStagger } from './stagger.js';
 import { isOpen, kindAt, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, freshProgress } from './team.js';
 import { noTricks, stopSlam, temperOf, trickActs, trickBreaks, trickFalls, trickGoesOn } from './tricks.js';
@@ -90,7 +96,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     wipes: 0, // in a row on this stage
     heroes: progress.lineup.map((cls) => lasting({ ...progress.heroes[cls], cls })),
     bench: Object.keys(progress.heroes).filter((cls) => !progress.lineup.includes(cls)).map((cls) => lasting({ ...progress.heroes[cls], cls })),
-    monsters: [], helpers: [], traps: [], fields: [], bursts: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
+    monsters: [], helpers: [], traps: [], fields: [], bursts: [], answers: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
     ulting: null, light: null, // the ultimate that goes on and the light after one, see rules/ultimates.js
   };
   resetPositions(game);
@@ -125,6 +131,7 @@ const rested = () => ({
   walled: [], // the same for the hits on the shield, see Shield Wall
   shield: null, // the shield of light: { amount, left }, see Overflow
   wanted: [], // skills the player tapped, first tap first
+  combo: 0, flyFor: 0, counterFor: 0, counterAll: 0, // the monk: the next normal attack, and seconds of Flying Kick and Counter Stance
   ...noPairs(),
 });
 
@@ -136,6 +143,7 @@ function resetPositions(game) {
   game.traps = [];
   game.fields = [];
   game.bursts = []; // shields of light that are gone and still have to burst
+  game.answers = []; // of Counter Stance, which still have to land
   game.waves = [];
   game.waveIn = 0;
   game.shots = [];
@@ -257,7 +265,7 @@ function rings(game, monster, dt) {
 // Everybody who stands, helpers too. power: as a multiple of its attack.
 function hurtAll(game, monster, power) {
   const force = monster.atk * power * forceOf(monster);
-  for (const one of [...standing(game), ...game.helpers]) if (one.hp > 0) hurt(game, one, force * levelGap(monster, one));
+  for (const one of [...standing(game), ...game.helpers]) if (one.hp > 0) hurt(game, one, force * levelGap(monster, one), monster);
 }
 
 // A daze, ice or a knockdown stops a bell and a slam.
@@ -408,6 +416,7 @@ export function step(game, dt) {
   trapsWait(game, dt);
   fieldsWork(game, dt);
   shieldsBurst(game);
+  answersLand(game);
   for (const monster of game.monsters) bleeds(game, monster, dt);
   for (const monster of game.monsters) poisoned(game, monster, dt);
   arrowsWait(game, dt);
@@ -527,6 +536,8 @@ function heroActs(game, hero, dt) {
   hero.guardFor = Math.max(0, hero.guardFor - dt);
   hero.standFor = Math.max(0, hero.standFor - dt);
   hero.standIn = Math.max(0, hero.standIn - dt);
+  hero.flyFor = Math.max(0, hero.flyFor - dt);
+  hero.counterFor = Math.max(0, hero.counterFor - dt);
   hero.healed = lastSecond(hero.healed, dt);
   hero.walled = lastSecond(hero.walled, dt);
   const { shield } = hero;
@@ -561,8 +572,11 @@ function heroActs(game, hero, dt) {
   if (target && ready && hero.attackIn <= 0) {
     // Gloves do not count at a chest, so it takes as long at level 1 as at level 50.
     hero.attackIn = atChest ? CLASSES[hero.cls].attackEvery : heroStats(hero).attackEvery / (1 + (furyOf(game, hero)?.faster ?? 0) + (hero.oathFor > 0 ? hero.oathFaster : 0));
-    emit(game, { type: 'attack', hero: hero.cls });
-    launch(game, hero, target, { power: 1 });
+    const offBalance = passive(hero, 'offBalance');
+    const kick = !!offBalance && hero.combo === offBalance.every - 1;
+    emit(game, { type: 'attack', hero: hero.cls, ...(offBalance && { combo: hero.combo }) });
+    if (offBalance) hero.combo = (hero.combo + 1) % offBalance.every;
+    launch(game, hero, target, { power: 1, rings: kick ? 1 : 0 });
   }
 }
 
@@ -596,6 +610,14 @@ function castSkill(game, hero, id, target, tapped) {
     earns(game, hero.cls, 'skill');
   };
   const hurt = (h) => (tapped ? !!passive(hero, 'overflow') || h.hp <= maxHp(h) - 1 : h.hp / maxHp(h) < skill.below);
+  if (skill.both) {
+    const friends = standing(game).filter((h) => h !== hero && canBeHealed(h));
+    const two = friends.length ? [hero, friends.reduce((a, b) => (b.hp / maxHp(b) < a.hp / maxHp(a) ? b : a))] : [hero];
+    if (!two.some(hurt)) return false;
+    used({ toX: two.at(-1).x, targets: two.map((h) => h.cls) });
+    two.forEach((h) => healBySkill(game, hero, h, skill));
+    return true;
+  }
   if (skill.kind === 'heal') {
     const all = skill.self ? [hero] : standing(game);
     const able = all.filter(canBeHealed);
@@ -641,6 +663,7 @@ function castSkill(game, hero, id, target, tapped) {
     const strongest = strongestOf(alive(game, hero.x, skill.reach));
     if (!strongest) return false;
     if (!tapped && pet?.holds && pet.holds !== strongest.id) return false; // Burr does not let go for this by himself
+    if (!tapped && pet && skill.pins && standsFirm(strongest)) return false; // he could not hold it
     used({ toX: pet ? strongest.x : hero.x, targets: pet ? [strongest.id] : [] });
     if (pet) petLeaps(game, hero, pet, strongest, skill, id);
     else petReturns(game, hero);
@@ -661,6 +684,30 @@ function castSkill(game, hero, id, target, tapped) {
     hero.guardBy = id;
     hero.ambush = skill.ambush ?? 0;
     hero.twinFor = passive(hero, 'shadowTwin') ? skill.solid ?? 0 : 0;
+    return true;
+  }
+  if (skill.kind === 'counter') {
+    used({ toX: hero.x, targets: [hero.cls] });
+    Object.assign(hero, { counterFor: skill.time, counterAll: skill.time });
+    return true;
+  }
+  if (skill.kind === 'flight') {
+    const { toX, reached: row } = flightOf(game, hero, target, skill);
+    if (!row.length) return false; // too far off the screen
+    used({ toX, targets: row.map((m) => m.id) });
+    emit(game, { type: 'flight', hero: hero.cls, skill: id, x: hero.x, toX });
+    hero.flyFor = skill.dodges;
+    hero.attackIn = Math.max(hero.attackIn, skill.dodges);
+    const hit = hitOf(game, hero, skill, id);
+    for (const m of row) land(game, m.id, m.x, hit);
+    return true;
+  }
+  if (skill.kind === 'echo') {
+    const way = Math.sign(target.x - hero.x) || 1;
+    const behind = alive(game, target.x, skill.reach).filter((m) => m !== target && (m.x - target.x) * way >= 0);
+    used({ toX: target.x, targets: [target.id] });
+    const hit = hitOf(game, hero, skill, id);
+    for (const m of [target, ...behind]) land(game, m.id, m.x, { ...hit, damage: hit.damage * (1 + skill.ring * (m.boss ? skill.boss : m.rings)) });
     return true;
   }
   if (skill.leaps) {
@@ -713,7 +760,7 @@ function farTarget(game, hero, { far, frog, leaps, radius }) {
 }
 
 // Whether it is worth it for a skill that waits for a group.
-function isCrowd(game, x, { group, radius, gathers }) {
+function isCrowd(game, x, { group, far, radius = far, gathers }) {
   const near = alive(game, x, radius);
   return near.length >= group || near.some((m) => m.boss) || !!(gathers && trapNear(game, x, gathers));
 }
@@ -734,6 +781,18 @@ function farSide(game, hero, target, { radius, trades }) {
   const edge = way > 0 ? game.camera + IN_VIEW - hero.x : hero.x - game.camera - OFFSCREEN;
   const last = Math.max(...group.map((m) => (m.x - hero.x) * way)) + trades;
   return hero.x + way * Math.max(0, Math.min(last, edge, ...ends));
+}
+
+// Whom Flying Kick reaches, and how far it goes: to the last of them, but in front of a boss, and where the hero can be seen.
+function flightOf(game, hero, target, { far }) {
+  const way = Math.sign(target.x - hero.x) || 1;
+  const ahead = (m) => (m.x - hero.x) * way;
+  const front = (m) => ahead(m) - (m.boss ? m.touch : 0);
+  const row = alive(game, hero.x, far).filter((m) => ahead(m) >= 0);
+  const wall = Math.min(...row.filter((m) => m.boss).map(ahead));
+  const edge = way > 0 ? game.camera + IN_VIEW - hero.x : hero.x - game.camera - OFFSCREEN;
+  const reached = row.filter((m) => ahead(m) <= wall && front(m) <= edge);
+  return { reached, toX: hero.x + way * Math.max(0, ...reached.map(front)) };
 }
 
 // Where a leap ends: in the middle of the group, but in front of every boss, and where the hero can be seen.
@@ -827,6 +886,8 @@ function hitOf(game, hero, skill, id, ambush = 0) {
   hit.frog = skill.frog;
   hit.gathers = skill.gathers;
   hit.pins = skill.pins;
+  hit.rings = skill.rings ?? 0;
+  hit.topples = skill.topples;
   if (skill.sticks) hit.sticks = { ...skill.sticks, damage: (damage / skill.power) * skill.sticks.power, most: atk * skill.sticks.most };
   return hit;
 }
@@ -913,7 +974,7 @@ function land(game, targetId, x, hit) {
     hardest = Math.max(hardest, through);
     dealt += Math.min(m.hp, through);
     loses(m, through, !hit.sticks);
-    m.stunFor = Math.max(m.stunFor, stun);
+    daze(m, stun);
     for (let i = 0; i < wounds; i++) openWound(m, getsThrough(m, damage, true));
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }), ...(hit.pair && { pair: hit.pair }), ...(hit.ult && { ult: hit.ult }) });
   }
@@ -961,7 +1022,8 @@ function burstIce(game, reached, damage, ult) {
 }
 
 // After the damage and the burst, so all of this only counts from the next hit on.
-function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, venom, scents, push, way, chill, stun, stagger, ult, holds, frog, pins }) {
+function leaveBehind(game, monster, hit) {
+  const { cracks, marks, freezes, hexes, poison, venom, scents, push, way, chill, stun, stagger, ult, holds, frog, pins } = hit;
   const { id, x, cracks: before } = monster;
   if (crack(monster, cracks)) emit(game, { type: 'crack', monster: id, x, count: monster.cracks });
   if (breaksShell(monster)) shellBreaks(game, monster);
@@ -980,7 +1042,8 @@ function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, ven
     emit(game, { type: 'hex', monster: id, x });
   }
   if (holds) hold(monster, holds);
-  if (pins) monster.pinnedFor = pins.time;
+  if (pins && !standsFirm(monster)) monster.pinnedFor = pins.time;
+  unbalance(game, monster, hit);
   if (frog) {
     makeFrog(monster, frog);
     emit(game, { type: monster.boss ? 'weaken' : 'frog', monster: id, x, time: frog });
@@ -990,6 +1053,32 @@ function leaveBehind(game, monster, { cracks, marks, freezes, hexes, poison, ven
   if (!marks) return;
   mark(monster);
   emit(game, { type: 'mark', monster: id, x });
+}
+
+// Off Balance: the rings of a hit, and what they do. While the monk stands, a daze by somebody else counts too.
+// On a boss they fill its bar, but not those of the ultimate, which has a number of its own for that.
+function unbalance(game, monster, { rings, stun, by, ult, topples = TOPPLE.rings }) {
+  const monk = standing(game).find((h) => passive(h, 'offBalance'));
+  const { daze: dazed, boss, heal: part, bossHeal, healPerSecond } = PASSIVES.offBalance;
+  const { id, x } = monster;
+  const gives = (share) => { if (monk) healWithin(game, monk, maxHp(monk) * share, monk.healed, healPerSecond); };
+  if (monster.boss) {
+    if (!rings || ult || isDown(monster)) return;
+    fillByRings(monster, rings * boss);
+    emit(game, { type: 'offbalance', monster: id, x, boss: true });
+    earns(game, 'monk', 'ring', rings);
+    return gives(rings * bossHeal);
+  }
+  const more = rings || (stun > 0 && monk && by !== monk.cls ? dazed : 0);
+  if (more && addRings(monster, more)) {
+    emit(game, { type: 'offbalance', monster: id, x, rings: monster.rings });
+    earns(game, 'monk', 'ring', more);
+  }
+  if (monster.rings < topples) return;
+  topple(monster);
+  emit(game, { type: 'topple', monster: id, x, time: TOPPLE.time });
+  earns(game, 'monk', 'topple');
+  gives(part);
 }
 
 // Only on the road in front of the squad: not further than monsters run up by themselves, and not off the left edge.
@@ -1059,6 +1148,14 @@ function shieldsBurst(game) {
   for (const { hero, x, damage } of game.bursts.splice(0)) {
     emit(game, { type: 'shieldburst', hero, x, radius: burstReach });
     hurtsAround(game, x, burstReach, damage, 'shieldburst');
+  }
+}
+
+// In the next moment in which monsters can fall, like those shields.
+function answersLand(game) {
+  for (const { monster: id, hit } of game.answers.splice(0)) {
+    const monster = game.monsters.find((m) => m.id === id && m.hp > 0);
+    if (monster) land(game, id, monster.x, hit);
   }
 }
 
@@ -1342,7 +1439,7 @@ function trapPlace(game, { before }) {
   if (!monster) return null;
   const foe = nearest([...standing(game), ...game.helpers], monster.x);
   const way = Math.abs(foe.x - monster.x) - monster.touch; // what it still has to walk
-  const gap = monster.stunFor > 0 || isDown(monster) || windsUp(monster) ? 0 : Math.min(before, Math.max(0, way / 2));
+  const gap = monster.stunFor > 0 || isToppled(monster) || isDown(monster) || windsUp(monster) ? 0 : Math.min(before, Math.max(0, way / 2));
   return { monster, x: monster.x + Math.sign(front - monster.x) * gap };
 }
 
@@ -1429,7 +1526,7 @@ function tricks(game, monster, dt) {
 function monsterActs(game, monster, dt) {
   const dazed = monster.stunFor > 0;
   if (dazed) monster.stunFor -= dt; // also while it is down, so the two never add up
-  if (dazed || isDown(monster) || isPinned(monster)) return;
+  if (dazed || isToppled(monster) || isDown(monster) || isPinned(monster)) return;
   dt *= paceOf(monster);
   const frog = monster.frogFor > 0;
   if (!frog) monster.attackIn -= dt * (game.raid ? hurryOf(game.raid) : temperOf(monster));
@@ -1460,7 +1557,7 @@ function monsterActs(game, monster, dt) {
   // A dodged hit does nothing at all. No luck is used up by heroes who cannot dodge.
   const dodge = close.kind ? 0 : CLASSES[close.cls].dodge;
   if (dodge && game.random() < dodge) return emit(game, { type: 'dodge', hero: close.cls, x: close.x });
-  hurt(game, close, monster.atk * forceOf(monster) * levelGap(monster, close));
+  hurt(game, close, monster.atk * forceOf(monster) * levelGap(monster, close), monster);
 }
 
 // How many times as hard a stage boss hits this hero: softer above its level, harder below. Small monsters, the raid and helpers: always 1.
@@ -1470,9 +1567,24 @@ function levelGap(monster, hero) {
   return LEVEL_GAP.each ** Math.max(-LEVEL_GAP.below, Math.min(LEVEL_GAP.above, above));
 }
 
-// Something hits a hero or a helper with this force.
-function hurt(game, close, force) {
-  if (isUntouchable(game, close)) return;
+// Flying Kick and Counter Stance: whether the hit does nothing. The answer only goes to whoever is close enough.
+function avoids(game, hero, monster) {
+  if (hero.flyFor > 0) {
+    emit(game, { type: 'dodge', hero: hero.cls, x: hero.x });
+    return true;
+  }
+  if (!(hero.counterFor > 0)) return false;
+  emit(game, { type: 'aside', hero: hero.cls, x: hero.x, from: monster.x, monster: monster.id });
+  if (Math.abs(monster.x - hero.x) <= Math.max(monster.reach, rangeOf(game, hero))) {
+    const { power, rings } = SKILLS.counterStance;
+    game.answers.push({ monster: monster.id, hit: hitOf(game, hero, { power, rings }, 'counterStance') });
+  }
+  return true;
+}
+
+// A monster hits a hero or a helper with this force.
+function hurt(game, close, force, monster) {
+  if (isUntouchable(game, close) || (close.cls && avoids(game, close, monster))) return;
   const shelter = shelterOf(game, close);
   if (close.kind) { // a helper: no shoes, no guard
     force *= 1 - shelter;
@@ -1636,7 +1748,7 @@ function checkFalls(game) {
     if (hero.hp <= 0 && inUltimate(game, hero)) hero.hp = 1;
     if (hero.hp > 0 || refusesToFall(game, hero)) continue;
     hero.ult.wanted = 0;
-    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, moving: false, guardFor: 0, shield: null, wanted: [], ...noPairs() });
+    Object.assign(hero, { hp: 0, fallen: true, reviveIn: REVIVE_TIME, returning: false, moving: false, guardFor: 0, counterFor: 0, flyFor: 0, shield: null, wanted: [], ...noPairs() });
     // Arrows already flying still land, but a fallen hero cannot let go of any more.
     game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0 || shot.had);
     emit(game, { type: 'fall', hero: hero.cls, x: hero.x });

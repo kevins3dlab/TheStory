@@ -1,5 +1,5 @@
 // Armor, cracks in it, the mark of the archer, the scent of a pet, and ice. rules/combat.js decides when they happen.
-import { CHILL, CRACKS, FREEZE, FROG, HEX, HOLD, MARK, PIN, SHATTER } from '../data/effects.js';
+import { CHILL, CRACKS, FREEZE, FROG, HEX, HOLD, MARK, PIN, SHATTER, TOPPLE } from '../data/effects.js';
 import { TRICKS } from '../data/bosses.js';
 import { PASSIVES } from '../data/passives.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -10,7 +10,8 @@ import { isDown } from './stagger.js';
 // How a monster starts a fight. For the screen, all in seconds: heldFor: in a net, a boss too, which is only slower. frogFor: a frog, never a boss.
 // weakFor: a boss that does less damage instead. slowFor: close to an Ice Lantern or in a swamp, slowBy: how much slower that makes it.
 // pinnedFor: held down by the pet, a boss too, which is only slower. arrow: the Whistling Arrow in it, or null, see rules/combat.js.
-export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false, hexFor: 0, freezeRest: 0, scentFor: 0, poison: null, shell: null, openFor: 0, heldFor: 0, frogFor: 0, weakFor: 0, slowFor: 0, slowBy: 0, pinnedFor: 0, arrow: null });
+// rings: under a normal monster, see Off Balance. toppledFor, toppledAll: how long it still lies there, and altogether. firmFor: nothing can hold it, see TOPPLE.
+export const noEffects = () => ({ cracks: 0, cracksFor: 0, markedFor: 0, frozenFor: 0, chilledFor: 0, chillBurst: false, hexFor: 0, freezeRest: 0, scentFor: 0, poison: null, shell: null, openFor: 0, heldFor: 0, frogFor: 0, weakFor: 0, slowFor: 0, slowBy: 0, pinnedFor: 0, arrow: null, rings: 0, toppledFor: 0, toppledAll: 0, firmFor: 0 });
 
 const fullArmor = (monster) => MONSTERS[monster.kind].armor ?? 0;
 // The part of every hit that the armor takes away right now, with the shell of a raid boss if it wears one.
@@ -60,7 +61,26 @@ export function hex(monster) {
 // The part of its damage that a monster does right now.
 export const forceOf = (monster) => 1 - Math.max(monster.hexFor > 0 ? HEX.less : 0, monster.weakFor > 0 ? FROG.less : 0);
 
-export const hold = (monster, time) => { monster.heldFor = Math.max(monster.heldFor, time); };
+// After it has toppled nothing takes hold of a monster for a moment. Never a boss.
+export const standsFirm = (monster) => monster.firmFor > 0;
+export function daze(monster, time) {
+  if (!standsFirm(monster)) monster.stunFor = Math.max(monster.stunFor, time);
+}
+export const isToppled = (monster) => monster.toppledFor > 0;
+// Returns false if no ring takes hold.
+export function addRings(monster, count) {
+  if (standsFirm(monster)) return false;
+  monster.rings = Math.min(TOPPLE.rings, monster.rings + count);
+  return true;
+}
+// It stands firm from now on, and for a while after everything that holds it already.
+export function topple(monster) {
+  const { time, rest } = TOPPLE;
+  const held = Math.max(time, monster.stunFor, monster.frozenFor, monster.heldFor, monster.pinnedFor);
+  Object.assign(monster, { rings: 0, toppledFor: time, toppledAll: time, firmFor: held + rest });
+}
+
+export const hold = (monster, time) => { if (!standsFirm(monster)) monster.heldFor = Math.max(monster.heldFor, time); };
 export const cannotWalk = (monster) => monster.heldFor > 0 && !monster.boss;
 export const isPinned = (monster) => monster.pinnedFor > 0 && !monster.boss;
 export function makeFrog(monster, time) {
@@ -85,13 +105,13 @@ export function follow(monster) {
 
 export const onIce = (monster) => monster.frozenFor > 0 || monster.chilledFor > 0;
 // Whether ice does something to it that it does not have already.
-export const iceTakes = (monster) => !onIce(monster) && !(monster.freezeRest > 0);
+export const iceTakes = (monster) => !onIce(monster) && !standsFirm(monster) && !(monster.freezeRest > 0);
 
 // Whole ice around a normal monster, which also dazes it. A boss only gets slower. Doing it again renews both.
 // Whoever has thawed cannot be frozen or chilled again for a short time. That is counted from the end of the full time, also if the ice burst earlier.
 // chill: how long a boss is slower.
 export function freeze(monster, chill = CHILL.time) {
-  if (monster.freezeRest > 0 && !onIce(monster)) return monster;
+  if (standsFirm(monster) || (monster.freezeRest > 0 && !onIce(monster))) return monster;
   if (monster.boss) { // a short chill never cuts a longer one
     const left = Math.max(monster.chilledFor, chill);
     return Object.assign(monster, { chilledFor: left, chillBurst: false, freezeRest: left + CHILL.rest });
@@ -126,7 +146,7 @@ export function fadeEffects(monster, dt) {
   monster.scentFor = Math.max(0, monster.scentFor - dt);
   monster.cracksFor = Math.max(0, monster.cracksFor - dt);
   monster.openFor = Math.max(0, monster.openFor - dt);
-  for (const time of ['heldFor', 'frogFor', 'weakFor', 'slowFor', 'pinnedFor']) monster[time] = Math.max(0, monster[time] - dt);
+  for (const time of ['heldFor', 'frogFor', 'weakFor', 'slowFor', 'pinnedFor', 'toppledFor', 'firmFor']) monster[time] = Math.max(0, monster[time] - dt);
   if (monster.shell && (monster.shell.left -= dt) <= 0) monster.shell = null;
   if (!monster.cracksFor) monster.cracks = 0;
 }

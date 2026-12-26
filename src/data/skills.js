@@ -61,6 +61,12 @@
 // twin:   the shadow repeats this much of the hit, instead of its usual share, see Shadow Twin in passives.js
 // oath:   for time seconds the hero attacks this much faster, and only the own hits heal. Shields still work
 // pins:   the pet holds the monster for this many seconds and bites it every so many. It can neither walk nor hit. A boss is slower instead, see PIN in effects.js
+// Of the monk:
+// rings:  how many rings each hit adds, see Off Balance in passives.js. topples: those with at least this many topple at once
+// both:   heals the caster and the most hurt friend
+// Three more kinds: flight - flies through everybody up to far away, never past a boss, hits each once and is back at once. dodges: seconds nothing hits the caster
+//         echo    - one hit on the closest monster, and the same for everybody up to reach behind it. ring: more damage for each ring. boss: as many rings a boss counts for
+//         counter - for time seconds every hit on the caster does nothing and is answered with power and rings
 export const SKILLS = {
   shieldBump: { cls: 'fighter', name: 'Shield Bump', level: 1, cd: 8, kind: 'strike', power: 1.2, stun: 1.2, cracks: 2, about: 'Dazes for 1.2s and makes 2 cracks. Bosses have 25% armor or more. Each crack removes 5% for 10s, up to 5 cracks.' },
   standFirm: { cls: 'fighter', name: 'Stand Firm', level: 6, cd: 12, kind: 'guard', amount: 0.5, time: 4, stores: 0.25, keeps: 8, back: 2, about: 'Take half damage for 4s and store the rest for 8s, up to 25% of max HP. Wide Sweep or Ground Shaker lets it out, doubled.' },
@@ -117,4 +123,12 @@ export const SKILLS = {
   boilOver: { cls: 'witch', name: 'Boil Over', level: 20, cd: 12, kind: 'boil', seconds: 8, stays: 0.5, from: 6, about: 'All poison on a monster goes off at once, worth 8s of it. Half of it stays. By itself only with 6 poison or more.' },
   swampGround: { cls: 'witch', name: 'Swamp', level: 26, cd: 15, kind: 'field', power: 0.3, radius: 110, time: 7, every: 1.4, slow: 0.35, bossSlow: 0.15, stagger: 0.03, group: 2, worth: 15, about: 'The road turns to swamp for 7s: 5 times a small hit and 1 poison. Monsters in it are 35% slower, a boss 15%.' },
   oldCroaker: { cls: 'witch', name: 'Old Croaker', level: 30, cd: 20, kind: 'call', helper: 'croaker', count: 1, power: 3, radius: 120, about: 'A giant toad jumps on a group and stays for 10s as a wall, with 160% of her HP.' },
+
+  risingFist: { cls: 'monk', name: 'Rising Fist', level: 1, cd: 8, kind: 'strike', power: 2, stun: 0.8, rings: 2, about: 'An uppercut for 2x damage. Dazes for 0.8s and adds 2 rings. A normal monster with 5 rings topples.' },
+  lowSweep: { cls: 'monk', name: 'Low Sweep', level: 6, cd: 7, kind: 'area', power: 1.3, radius: 90, rings: 1, about: 'A low kick trips a whole group: 1.3x damage and 1 ring each.' },
+  flyingKick: { cls: 'monk', name: 'Flying Kick', level: 12, cd: 11, kind: 'flight', power: 2, far: 230, dodges: 0.6, stagger: 0.08, group: 2, about: 'Flies through all monsters ahead for 2x damage and comes back. Nothing hits the monk for 0.6s. Never past a boss.' },
+  echoFist: { cls: 'monk', name: 'Echo Fist', level: 16, cd: 9, kind: 'echo', power: 2.2, reach: 180, ring: 0.2, boss: 2, stagger: 0.08, about: 'Hits a monster and everybody behind it for 2.2x damage. 20% more for each ring on it. A boss counts as 2 rings.' },
+  deepBreath: { cls: 'monk', name: 'Deep Breath', level: 20, cd: 14, kind: 'heal', both: true, amount: 0.15, below: 0.6, about: 'Heals the monk and the most hurt friend by 15% of max HP each.' },
+  counterStance: { cls: 'monk', name: 'Counter Stance', level: 26, cd: 15, kind: 'counter', time: 3, power: 0.9, rings: 1, radius: 100, worth: 12, about: 'For 3s every hit on the monk does nothing and is answered with 0.9x damage and 1 ring.' },
+  mountainBreaker: { cls: 'monk', name: 'Mountain Breaker', level: 30, cd: 16, kind: 'area', power: 3.4, radius: 130, topples: 3, stagger: 0.2, group: 2, about: 'Stone breaks out under a group for 3.4x damage. Everybody with 3 rings or more topples at once.' },
 };
