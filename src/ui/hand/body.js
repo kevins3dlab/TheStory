@@ -17,9 +17,10 @@ export const STANCE={
 export const lengths=[]; // the length of every bone drawn, for the test
 export function arm(p,a,[mid,want,turn],s,near,pull){const[e,h]=reach(a,mid,want,BONE,BONE);lengths.push(['arm',Math.hypot(e[0]-a[0],e[1]-a[1]),Math.hypot(h[0]-e[0],h[1]-e[1])]);
  const l=limb(a,e,h,s.w||[3.800,3.500,3.200]),t=Math.atan2(h[1]-e[1],h[0]-e[0]);
- s.weapon?.(p,h[0],h[1],turn,pull);p.cel(l.d,s.sleeve,{sh:l.back});s.cuff?.(p,e[0],e[1],t,BONE);
+ // from the back to the front: the arm with its shoulder, what the hand holds, and the fingers around it
+ p.cel(l.d,s.sleeve,{sh:l.back});s.cuff?.(p,e[0],e[1],t,BONE);if(near)s.shoulder?.(p,a[0],a[1]);s.weapon?.(p,h[0],h[1],turn,pull);
  p.cel(`M${h[0]-3.500} ${h[1]} a3.500 3.400 0 1 0 7 0 a3.500 3.400 0 1 0 -7 0 Z`,s.hand,{sh:`M${h[0]-5} ${h[1]+1} H${h[0]+5} V${h[1]+5} H${h[0]-5} Z`});
- s.over?.(p,h[0],h[1],turn,pull);if(near)s.shoulder?.(p,a[0],a[1])}
+ s.over?.(p,h[0],h[1],turn,pull)}
 export function leg(p,hip,[mid,want,t],s){const[k,an]=reach(hip,mid,[want[0],want[1]-5],SHIN,SHIN);lengths.push(['leg',Math.hypot(k[0]-hip[0],k[1]-hip[1]),Math.hypot(an[0]-k[0],an[1]-k[1])]);
  const l=limb(hip,k,an,s.wide||[4.500,4,3.500]);p.cel(l.d,s.trousers,{sh:l.back});
  const high=Math.abs(t)>.8;p.at(an[0],an[1]+(high?0:5),t,()=>{if(high)p.ctx.translate(0,5);/* a kicking foot turns around its ankle */p.cel('M-3.800 -8 L3.400 -8 L3.600 -4.600 C7 -4.500 9 -2.500 8.800 0 L-4.200 0 C-4.600 -3 -4 -6 -3.800 -8 Z',s.boot,{sh:'M-5 -2 H12 V2 H-5 Z M-5 -9 H-1.500 V0 H-5 Z',hi:'M4 -4 L6.500 -3.200 L4.500 -2.800 Z'});p.cel('M-4.600 -9.600 L4 -9.600 L4.200 -6.800 L-4.400 -6.800 Z',s.top,{sh:'M-5 -8.200 H5 V-5 H-5 Z'})})}
