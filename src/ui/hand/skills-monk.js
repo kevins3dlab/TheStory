@@ -121,6 +121,13 @@ export const MONK_SHAPES = {
       smack(ctx, 4, -28, 22, t);
     },
   },
+  beadStrike: { // the strong hit: the beads fly around the fist
+    cast({ ctx, t }) { const p = out(clamp(held(t, 9) * 2.4)); speed(ctx, 40 + p * 14, -26, 0, 60, 13, 1 - t, SUN); },
+    hit({ ctx, t }) {
+      smack(ctx, 0, -28, 27, t, 0.4);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + t * 3, far = 14 + out(t) * 34, r = 5.4 * (1 - t); if (r > 0.4) { blob(ctx, Math.cos(a) * far, -28 + Math.sin(a) * far * 0.9, r + 1.6, r + 1.6, '#3a1614'); blob(ctx, Math.cos(a) * far, -28 + Math.sin(a) * far * 0.9, r, r, '#d47c40'); } }
+    },
+  },
   mountainBreaker: { // both fists into the ground
     cast({ ctx, t }) { // low and in front, so the monk stays in view
       if (t < 0.6) burst(ctx, 32, 3, 22 + out(held(t, 8)) * 20, 10, [JADE[0], JADE[2], SUN[3], '#ffffff'], 0.1, 0.4, 0.55);
@@ -160,6 +167,7 @@ export const MONK_PICTURES = {
   deepBreath: [JADE, (c) => { for (const [x, h] of [[7, 27], [16, 40], [32, 40], [41, 27]]) flame(c, x, 48, h, 8, JADE); punch(c, 17, 28, -1.2, 0.86); put(c, 31, 28, 0, 1, () => { c.scale(-1, 1); punch(c, 0, 0, -1.2, 0.86); }); }],
   counterStance: [PEAK, (c) => { hoop(c, 24, 24, 21, 21, 3, SUN); slit(c, 24, 24, 0.78, 27, 4, JADE); punch(c, 18, 27, -0.95, 1); put(c, 30, 27, 0, 1, () => { c.scale(-1, 1); punch(c, 0, 0, -0.95, 1); }); }],
   mountainBreaker: [PEAK, (c) => { for (const [x, h, l] of [[7, 20, -4], [41, 22, 4]]) spike(c, x, 48, h, 8, l, PEAK); burst(c, 24, 36, 20, 10, [JADE[1], JADE[2], SUN[3], '#ffffff'], 0.1, 0.42, 0.8); punch(c, 24, 19, Math.PI / 2, 1.3); }],
+  beadStrike: [SAND, (c) => { burst(c, 26, 24, 26, 10, [SUN[1], SUN[2], SUN[3]], 0.2, 0.44, 1); punch(c, 22, 25, -0.1, 1.2); for (let i = 0; i < 7; i++) { const a = -2.6 + i * 0.86; blob(c, 24 + Math.cos(a) * 19, 24 + Math.sin(a) * 19, 4.2, 4.2, '#3a1614'); blob(c, 24 + Math.cos(a) * 19, 24 + Math.sin(a) * 19, 3, 3, '#d47c40'); } }],
   offBalance: [JADE, (c) => { for (let i = 0; i < 3; i++) put(c, 24, 36 - i * 10, 0.16 * (i - 1), 1, () => hoop(c, 0, 0, 20 - i * 5, 6 - i * 1.4, 2.6, i === 2 ? SUN : JADE)); }],
   stormOfFists: [JADE, (c) => { burst(c, 24, 24, 36, 12, [SUN[1], SUN[2], SUN[3]], 0.1, 0.5, 1); for (const [x, y, s2] of [[10, 11, 0.5], [11, 38, 0.56], [35, 9, 0.44], [37, 40, 0.5]]) lightFist(c, x, y, s2, 0, SILK); punch(c, 23, 25, 0, 1.36); }],
 };

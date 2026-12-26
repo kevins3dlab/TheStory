@@ -15,6 +15,7 @@ import { hoop, spike } from './hand/brushes.js';
 import { RAMPS } from './hand/skills.js';
 import { bubble, drop, MORE_RAMPS } from './hand/skills-more.js';
 import { hangLantern, netOver, paintFrog } from './hand/skills-new.js';
+import { paintAside, paintCounter, paintRings } from './hand/skills-monk.js';
 import { arrowBurst, FIELDS, paintOath, paintStuck } from './hand/skills-26.js';
 import { drawAmbush, drawStore, PAIRS } from './hand/pairs.js';
 import { drawKindLight, echoes, ULTS } from './hand/ultimates.js';
@@ -65,6 +66,7 @@ const ULT_FLASH = 0.16;
 const TWIN_TIME = 0.3; // the shadow at the monster
 // The numbers of what works together, see hand/pairs.js.
 const PAIR_NUMBERS = { shockwave: ['#ffd765', 23], shieldburst: ['#c8ecff', 18], twin: ['#c9a8ff', 14] };
+const FLIGHT_TIME = 0.5; // the flying kick, there and back
 const TRADE_TIME = 0.5; // the rogue on the far side and back
 const LEAP_TIME = 0.32; // Burr in the air, and a hero who leaps
 const SHOVE_TIME = 0.22; // pushed back by a heavy bolt
@@ -161,7 +163,7 @@ export function createFightView(canvas) {
   function onEvent(game, e) {
     const monster = e.monster && game.monsters.find((m) => m.id === e.monster);
     switch (e.type) {
-      case 'attack': Object.assign(moving(e.hero), { swing: 1, cast: 0, hits: (moving(e.hero).hits ?? -1) + 1 }); break; // an attack ends the skill pose
+      case 'attack': Object.assign(moving(e.hero), { swing: 1, cast: 0, hits: e.combo ?? 0 }); break; // an attack ends the skill pose
       case 'bite': Object.assign(moving(e.monster), { swing: 1, away: e.away }); break;
       case 'strong':
       case 'skill':
@@ -172,6 +174,16 @@ export function createFightView(canvas) {
         break;
       case 'heroleap': Object.assign(moving(e.hero), { leap: 1, from: e.x - e.toX }); break;
       case 'trade': Object.assign(moving(e.hero), { trade: 1, to: e.toX - e.x }); break;
+      case 'flight': Object.assign(moving(e.hero), { flight: 1, to: e.toX - e.x }); break;
+      case 'aside':
+        add({ kind: 'aside', x: e.x, dir: Math.sign(e.from - e.x) || 1, life: 0.4 });
+        text(`dodge ${e.hero}`, e.x, GROUND - 84, 'Blocked!', '#a0ffdc', 16, 0.7);
+        break;
+      case 'offbalance': if (e.boss) add({ kind: 'offbalance', x: e.x, up: 0, life: 0.6 }); break;
+      case 'topple':
+        add({ kind: 'topple', x: e.x, up: 0, life: 0.6 });
+        text(`topple ${e.monster}`, e.x, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 30 : 0, 90), 'Toppled!', '#ffe08a', 19, 0.9);
+        break;
       case 'arrowburst':
         add({ kind: 'arrowburst', x: e.x, up: 0, radius: e.radius, part: e.part, life: 0.8 });
         if (!lessMotion.matches) shake = Math.max(shake, 0.4 + e.part * 0.5);
@@ -425,6 +437,7 @@ export function createFightView(canvas) {
       motion[key].flash = Math.max(0, motion[key].flash - dt / FLASH_TIME);
       motion[key].slip = Math.max(0, (motion[key].slip ?? 0) - dt / SLIP_TIME);
       if (motion[key].trade) motion[key].trade = Math.max(0, motion[key].trade - dt / TRADE_TIME);
+      if (motion[key].flight) motion[key].flight = Math.max(0, motion[key].flight - dt / FLIGHT_TIME);
       if (motion[key].leap) motion[key].leap = Math.max(0, motion[key].leap - dt / LEAP_TIME);
       if (motion[key].dash) motion[key].dash = Math.max(0, motion[key].dash - dt / TWIN_TIME);
       if (motion[key].shove) motion[key].shove = Math.max(0, motion[key].shove - dt / SHOVE_TIME);
@@ -675,18 +688,20 @@ export function createFightView(canvas) {
     const swing = place?.swing ?? (place?.cast ? 0 : pose.swing);
     const cast = place?.cast ?? (place?.swing ? 0 : pose.cast);
     ctx.save();
-    const { leap = 0, from = 0, trade = 0, to = 0 } = lessMotion.matches ? {} : pose;
-    const away = trade > 0.35 ? 1 : trade / 0.35; // at once on the far side, and back in a dash
+    const { leap = 0, from = 0, trade = 0, to = 0, flight = 0 } = lessMotion.matches ? {} : pose;
+    const away = flight ? Math.min(1, (1 - flight) / 0.4, flight / 0.35) : trade > 0.35 ? 1 : trade / 0.35; // at once on the far side, and back in a dash
     ctx.translate(hero.x + from * leap + to * away, 0);
     glow(ctx, 0, -28, 62, 0.22);
     drawRage(rageOf(hero).anger);
     if (hero.standFor > 0) drawStand();
     if (hero.oathFor > 0) round(() => paintOath(ctx, lessMotion.matches ? 0 : time, hero.oathFor));
+    if (hero.counterFor > 0) round(() => paintCounter(ctx, lessMotion.matches ? 0 : time, hero.counterFor / (hero.counterAll || 3)));
     if (hero.store) drawStore(ctx, hero.store.part, lessMotion.matches ? 0 : time);
     shadow(20);
     ctx.save();
     if (place) ctx.translate(0, place.y);
     if (leap) ctx.translate(0, -Math.sin(leap * Math.PI) * 62);
+    if (flight) ctx.translate(0, -Math.sin(away * Math.PI * 0.5) * 12);
     ctx.scale(trade > 0.35 ? -hero.dir : hero.dir, 1); // looks back at whom she cut
     if (place) { ctx.rotate(place.turn ?? 0); ctx.scale(place.size ?? 1, place.size ?? 1); }
     if (hero.storm && !lessMotion.matches && Math.sin(time * 20) < 0) ctx.scale(-1, 1); // goes on spinning
@@ -700,7 +715,7 @@ export function createFightView(canvas) {
       ctx.rotate(-0.16 * slip);
     }
     if (!place) castGlow(pose);
-    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : hero.storm ? 0.4 : cast, flash: flash * 0.6, look, calm: lessMotion.matches, skill: pose.skill, hits: pose.hits, move: place?.move });
+    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : hero.storm ? 0.4 : cast, flash: flash * 0.6, look, calm: lessMotion.matches, skill: pose.skill, hits: pose.hits, move: place?.move ?? (flight ? 'fly' : hero.counterFor > 0 && !(swing > 0 || cast > 0) ? 'shield' : undefined) });
     if (hero.ambush) drawAmbush(ctx, lessMotion.matches ? 0 : time);
     ctx.restore();
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
@@ -866,7 +881,7 @@ export function createFightView(canvas) {
   }
 
   function drawOneMonster(monster) {
-    const down = monster.stagger?.downFor > 0 ? monster.stagger : null;
+    const down = monster.stagger?.downFor > 0 ? monster.stagger : monster.toppledFor > 0 ? { downFor: monster.toppledFor, downAll: monster.toppledAll } : null; // both lie on the ground
     const dazed = monster.stunFor > 0 || !!down;
     const { flash, away = 0, swing: started, shove = 0, by = 0 } = moving(monster.id);
     const swing = dazed ? 0 : started;
@@ -893,6 +908,7 @@ export function createFightView(canvas) {
       paintFrog(ctx, { hop: jump, blink: (time + monster.id) % 2.4 < 0.12 });
     } else drawMonster(ctx, monster.kind, { time: dazed ? STILL : time + monster.id * 0.7, dazed, swing, calm: lessMotion.matches, flash: flash * (monster.boss ? 0.35 : 0.75), ringing: monster.ringing ? 1 - monster.ringing.left / monster.ringing.all : 0, shell: !!monster.shell, open: monster.openFor > 0 });
     ctx.restore();
+    if (monster.rings) round(() => paintRings(ctx, monster.rings, lessMotion.matches ? 0 : time + monster.id, Math.max(22, size * 0.46)));
     if (hiding > 0) drawShelter(size);
     if (monster.chilledFor > 0) glow(ctx, 0, -size / 2, size * 0.75, 0.55, '120,205,255');
     if (monster.hexFor > 0) { // pressed down by a plum light
@@ -966,6 +982,10 @@ export function createFightView(canvas) {
       }
     }),
     arrowburst: (e, t) => at(e, t, () => arrowBurst(ctx, lessMotion.matches ? 0.4 : t, e.radius, e.part)),
+    aside: (e, t) => { ctx.save(); ctx.translate(e.x, 0); ctx.scale(e.dir, 1); ctx.lineCap = ctx.lineJoin = 'round'; paintAside(ctx, lessMotion.matches ? 0.3 : t); ctx.restore(); },
+    // The kick shakes a boss: rings fly up into its bar. A normal monster falls over in a ring of dust.
+    offbalance: (e, t) => at(e, t, () => { ctx.globalAlpha *= 1 - t; ctx.translate(0, lessMotion.matches ? -20 : -t * 46); paintRings(ctx, 2, 0, 44); }),
+    topple: (e, t) => at(e, t, () => { ctx.globalAlpha *= 1 - t; const wide = lessMotion.matches ? 40 : 24 + t * 34; paintRings(ctx, 4, 0, wide); }),
     // A helper pops out of the ground.
     sprout: (e, t) => at(e, t, () => {
       const far = lessMotion.matches ? 0.6 : Math.sqrt(t);
@@ -1246,7 +1266,7 @@ function paintPortrait(canvas, cls, look, unknown) {
   if (!unknown) glow(ctx, 42, 46, 42, 0.35);
   ctx.save();
   const strong = look === 'lantern'; // longer weapons need more room
-  const [x, size, y = 80] = (strong && { fighter: [53, 0.76], rogue: [42, 0.84], archer: [39, 0.84, 76], berserker: [52, 0.74], witch: [37, 0.76], hunter: [38, 0.77, 78] }[cls]) || { witch: [39, 0.8], berserker: [51, 0.82], hunter: [38, 0.9], mage: [36, 0.8], archer: [40, 0.92], rogue: [42, 0.92], fighter: [44, 0.92] }[cls] || [40, 0.88]; // big hats need more room
+  const [x, size, y = 80] = (strong && { fighter: [53, 0.76], rogue: [42, 0.84], archer: [39, 0.84, 76], berserker: [52, 0.74], witch: [37, 0.76], hunter: [38, 0.77, 78], monk: [44, 0.76] }[cls]) || { monk: [44, 0.8], witch: [39, 0.8], berserker: [51, 0.82], hunter: [38, 0.9], mage: [36, 0.8], archer: [40, 0.92], rogue: [42, 0.92], fighter: [44, 0.92] }[cls] || [40, 0.88]; // big hats need more room
   ctx.translate(x, y);
   ctx.scale(size, size);
   drawHero(ctx, cls, { time: 0.5, look });

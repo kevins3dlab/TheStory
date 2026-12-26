@@ -13,7 +13,7 @@ const DARK_STEEL = '#93a5ba';
 const WOOD = '#a5683c';
 
 // The corner and the frame, one colour for each class.
-const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8', witch: '#5f8f3a', hunter: '#4a7fb0' };
+const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8', witch: '#5f8f3a', hunter: '#4a7fb0', monk: '#2a9c90' };
 const ownerOf = (id) => SKILLS[id]?.cls ?? Object.keys(CLASSES).find((cls) => CLASSES[cls].strong.id === id);
 
 // Pens. s: filled shape with a dark outline. n: the same without the outline, for details. l: a line with a dark outline. t: a line without it.
@@ -62,6 +62,9 @@ const PASSIVE_ICONS = {
   } },
   shadowTwin: { cls: 'rogue', color: '150,110,200', accent: '236,228,244', draw: (p) => { // one blade, and its shadow behind it
     for (const [x, y, blade] of [[14.5, 9.5, '#5a4a78'], [9.5, 13, STEEL]]) p.at(x, y, 0.6, 1, () => { p.s('M0 -8 L2.2 -4 V3 H-2.2 V-4 Z', blade); p.l('M-4 4 H4', 1, 1.4); p.l('M0 5 V8.5', 1, 1.8); });
+  } },
+  offBalance: { cls: 'monk', color: '44,196,168', accent: '255,220,120', draw: (p) => { // rings that tilt more and more
+    for (const [y, r, turn, c] of [[17.500, 8, 0.08, 1], [12, 6, -0.14, 1], [7, 4, 0.22, 2]]) p.at(12, y, turn, 1, () => p.l(`M${-r} 0 A${r} ${r * 0.34} 0 1 0 ${r} 0 A${r} ${r * 0.34} 0 1 0 ${-r} 0 Z`, c, 1.700));
   } },
   huntingTogether: { cls: 'hunter', color: '224,156,90', accent: '232,246,255', draw: (p) => { crossbow(p, 9.5, 9, -0.6, 0.72); paw(p, 15.5, 15.5, 0.95, 1); } },
   bloodThirst: { cls: 'berserker', color: '205,34,58', accent: '255,200,190', draw: (p) => {

@@ -115,6 +115,7 @@ export const MOVES = {
   echoFist: ['ready', 'strike', 'strike', 'strike'],
   deepBreath: ['cast'],
   counterStance: ['shield'],
+  beadStrike: ['ready', 'cross', 'cross', 'hold'],
   mountainBreaker: ['upper', 'dive', 'dive', 'dive'],
 };
 const shared = { farOver: true, poses, stance, wide: [5, 6.2, 5.4] };

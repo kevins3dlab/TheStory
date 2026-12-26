@@ -10,8 +10,9 @@ import { STARTER_SHAPES } from './hand/skills.js';
 import { MORE_SHAPES } from './hand/skills-more.js';
 import { NEW_SHAPES } from './hand/skills-new.js';
 import { LATE_SHAPES } from './hand/skills-26.js';
+import { MONK_SHAPES } from './hand/skills-monk.js';
 
-export const SHAPES = { ...STARTER_SHAPES, ...MORE_SHAPES, ...NEW_SHAPES, ...LATE_SHAPES }; // the four starters, the heroes who join later, and the skills at level 16 and 26
+export const SHAPES = { ...STARTER_SHAPES, ...MORE_SHAPES, ...NEW_SHAPES, ...LATE_SHAPES, ...MONK_SHAPES }; // the four starters, the heroes who join later, and the skills at level 16 and 26, and the monk
 
 export const visualOf = (id) => SKILL_VISUALS[id];
 export const partOf = (id, part) => SHAPES[SKILL_VISUALS[id].shape][part];

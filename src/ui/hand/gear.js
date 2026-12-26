@@ -3,11 +3,12 @@ import { poly } from './brushes.js';
 import { axe } from './berserker.js';
 import { WEAPONS } from './heroes-lantern.js';
 import { crossbow } from './hunter.js';
+import { fist } from './monk.js';
 import { pen } from './pen.js';
 import { BLUE, BRASS, BARK, PURPLE, RED, WOOD } from './town-kit.js';
 import { crook } from './witch.js';
 
-const ALL = { ...WEAPONS, axe, crossbow, crook };
+const ALL = { ...WEAPONS, axe, crossbow, crook, fist };
 // name, where its grip is, how far it is turned, and how big
 const held = (name, x, y, turn, size) => (ctx) => { ctx.translate(x, y); ctx.scale(size, size); ALL[name](pen(ctx, { lw: 1.6 }), 0, 0, turn); };
 const UP = -Math.PI / 4;
@@ -46,6 +47,7 @@ export const GEAR_ICONS = {
   dagger: ['#9a3458', held('dagger', 14, 34, UP, 0.85)],
   axe: ['#5c5670', held('axe', 15, 33, UP, 0.45)],
   branch: ['#4c7a34', held('crook', 17, 31, UP, 0.43)],
+  fists: ['#1f7d74', held('fist', 23, 24, -0.6, 1.02)],
   crossbow: ['#2f6a86', held('crossbow', 20, 28, UP, 0.56)],
   gloves: ['#7a5a2c', gloves],
   hat: ['#5a44a0', hat],
