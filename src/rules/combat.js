@@ -36,6 +36,9 @@
 //   { type: 'badluck', monster, x, to }: this monster has missed and its poison flies to to. { type: 'deepen', monster, x }: its wounds bleed more now
 //   { type: 'prey', helper, monster, x }: Burr leaps on a stopped monster. A leap event follows
 //   { type: 'lastnote', hero, x, reach, choir }: the full Rhythm ends. choir: how many heroes sang. Its damage events have pair: 'lastnote'
+// Every event with damage to a monster (damage, poisontick and boil) has dealt: [{ by, from, took }], see rules/meter.js.
+//   by: the class of a hero. from: a skill, a strong hit, a passive or an ultimate, a kind of helper, or 'attack', 'bleed', 'poison', 'ice', 'shockwave'.
+//   took: what the monster really lost, never more than it had. A tick of bleeding has one entry for each hero whose wounds are open
 import { CHEST } from '../data/chest.js';
 import { TRICKS } from '../data/bosses.js';
 import { CLASSES } from '../data/classes.js';
@@ -313,13 +316,14 @@ function silence(game, monster, bySkill = true) {
 }
 
 // Everything a monster loses goes through here, so it also fills the stagger bar of a boss, and the arrow that sticks in it. Only what it still had counts.
-// collects: false for the blow of an arrow, or arrows would feed each other.
+// collects: false for the blow of an arrow, or arrows would feed each other. Gives back what it really lost.
 function loses(monster, amount, collects = true) {
   const lost = Math.max(0, Math.min(monster.hp, amount));
   fillByDamage(monster, lost);
   monster.hp -= amount;
   const { arrow } = monster;
   if (arrow && collects) arrow.part = Math.min(1, arrow.part + (lost * arrow.share) / arrow.most);
+  return lost;
 }
 
 // Once in every step, after all hits. So hits in the same moment do not get the extra damage yet, and a beaten boss never goes down first.
@@ -858,8 +862,8 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
   if (skill.kind === 'boil') {
     const { stacks, amount: boiled } = boil(target, skill);
     const amount = boiled * (1 + heroStats(hero).skills);
-    loses(target, amount);
-    emit(game, { type: 'boil', monster: target.id, x: target.x, stacks, amount: Math.round(amount) });
+    const took = loses(target, amount);
+    emit(game, { type: 'boil', monster: target.id, x: target.x, stacks, amount: Math.round(amount), dealt: [{ by: hero.cls, from: id, took }] });
     return true;
   }
   const turns = skill.turns?.always ? skill.turns.most : skill.turns ? Math.round(skill.turns.most * Math.min(1, Math.max(0, 1 - hero.hp / maxHp(hero)))) : 0; // before the hit gives HP back
@@ -1008,6 +1012,7 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
 }
 
 // Everything that one blow does where it lands. Its luck is decided here.
+// skill.as: what its damage counts as, if not as the skill itself, see dealt at the top.
 // ambush: critical for sure, and with this many wounds.
 function hitOf(game, hero, skill, id, ambush = 0) {
   const { atk, critChance, critPower, critHeal, skills, boss, bleed: deeper, frost } = heroStats(hero);
@@ -1021,7 +1026,7 @@ function hitOf(game, hero, skill, id, ambush = 0) {
   const flow = passive(hero, 'flowingHands') && Object.hasOwn(SKILLS, id ?? '') ? flowOf(hero) : 1;
   const damage = atk * skill.power * power * fury * (crit ? critPower : 1) * learned * (1 + more) * flow;
   const hit = {
-    skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
+    skill: id, as: skill.as, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
     cracks: skill.cracks ?? 0, marks: !!skill.mark, freezes: !!skill.freeze, shatters: !!skill.shatters, critHeal: crit ? critHeal : 0,
   };
   hit.venom = venomOf(hero, atk) * (1 + more);
@@ -1093,7 +1098,7 @@ function goesThrough(game, { hit, targetId, aimX: x, fromX }) {
   const { reach } = PASSIVES.steadyEye;
   const behind = alive(game, x, reach).filter((m) => m.id !== targetId && (m.x - x) * way >= 0);
   emit(game, { type: 'careful', hero: hit.by, x: fromX, at: x, toX: x + way * reach });
-  for (const m of behind) land(game, m.id, m.x, bare(hit));
+  for (const m of behind) land(game, m.id, m.x, { ...bare(hit), as: 'steadyEye' });
 }
 
 // Piercing: the arrow flies on to the next monster behind, once, for a part of the damage. It leaves nothing behind and bursts no ice. null: nobody is there.
@@ -1103,7 +1108,7 @@ function pierced(game, shot) {
   const way = Math.sign(x - shot.fromX) || 1;
   const next = nearest(game.monsters.filter((m) => m.id !== shot.targetId && m.hp > 0 && (m.x - x) * way >= 0 && Math.abs(m.x - x) <= reach), x);
   if (!next) return null;
-  const hit = { ...bare(shot.hit), damage: shot.hit.damage * share };
+  const hit = { ...bare(shot.hit), damage: shot.hit.damage * share, as: 'piercing' };
   return { ...shot, id: game.nextId++, x, fromX: x, aimX: next.x, targetId: next.id, hit, pierced: true };
 }
 
@@ -1144,7 +1149,7 @@ function land(game, targetId, x, hit) {
   let hardest = 0; // the most that got through to one monster. A critical hit heals by it once, also when it hits a group
   let followed = false; // whether a bolt found the scent of the pet
   let fed = false; // whether one of them was already bleeding, for Blood Thirst
-  let dealt = 0; // only what the monsters still had, so hitting harder than needed heals nothing extra
+  let drunk = 0; // only what the monsters still had, so hitting harder than needed heals nothing extra
   const reached = game.monsters.filter((m) => m.hp > 0 && (radius ? Math.abs(m.x - x) <= radius : m.id === targetId));
   if (hit.sticks) for (const m of reached) stickIn(game, m, hit);
   for (const m of reached) {
@@ -1155,14 +1160,14 @@ function land(game, targetId, x, hit) {
     hardest = Math.max(hardest, through);
     const feeds = drain && m.wounds.length ? PASSIVES.bloodThirst.feeds : 1;
     fed ||= feeds > 1;
-    dealt += Math.min(m.hp, through) * feeds;
-    loses(m, through, !hit.sticks);
-    if (crit && game.voice > 0) game.voices.push({ in: ECHO_AFTER, target: m.id, damage: through * SKILLS.secondVoice.share });
+    const took = loses(m, through, !hit.sticks);
+    drunk += took * feeds;
+    if (crit && game.voice > 0) game.voices.push({ in: ECHO_AFTER, target: m.id, damage: through * SKILLS.secondVoice.share, by });
     daze(m, stun);
     if (hit.deepens && deepen(m, hit.deepens)) emit(game, { type: 'deepen', monster: m.id, x: m.x });
-    for (let i = 0; i < wounds; i++) openWound(m, getsThrough(m, own, true), hit.deep);
-    if (hit.cuts) openWound(m, getsThrough(m, own, true), hit.cuts);
-    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }), ...(hit.pair && { pair: hit.pair }), ...(hit.ult && { ult: hit.ult }) });
+    for (let i = 0; i < wounds; i++) openWound(m, getsThrough(m, own, true), hit.deep, by);
+    if (hit.cuts) openWound(m, getsThrough(m, own, true), hit.cuts, by);
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }), ...(hit.pair && { pair: hit.pair }), ...(hit.ult && { ult: hit.ult }), dealt: [{ by, from: hit.ult ?? hit.as ?? skill ?? 'attack', took }] });
   }
   if (by && !hit.ult && reached.length) {
     if (crit) earns(game, by, 'crit');
@@ -1176,7 +1181,7 @@ function land(game, targetId, x, hit) {
   if (reached.length && (critHeal || drain)) {
     const hero = game.heroes.find((h) => h.cls === by);
     const { critHealMost, healPerSecond } = heroStats(hero);
-    healWithin(game, hero, Math.min(hardest * critHeal, maxHp(hero) * critHealMost) + dealt * drain, hero.healed, healPerSecond * (fed ? PASSIVES.bloodThirst.limit : 1));
+    healWithin(game, hero, Math.min(hardest * critHeal, maxHp(hero) * critHealMost) + drunk * drain, hero.healed, healPerSecond * (fed ? PASSIVES.bloodThirst.limit : 1));
   }
   if (followed) feedsBoth(game, by);
   return reached.length > 0;
@@ -1204,8 +1209,8 @@ function burstIce(game, reached, damage, hit) {
   for (const [m, share] of hurt) {
     if (m.hp <= 0) continue;
     const through = getsThrough(m, damage * share * onBoss(m, hit));
-    loses(m, through);
-    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, burst: true, ...(ult && { ult }) });
+    const took = loses(m, through);
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, burst: true, ...(ult && { ult }), dealt: [{ by: hit.by, from: ult ?? 'ice', took }] });
   }
 }
 
@@ -1285,13 +1290,13 @@ function pushBack(game, monster, by) {
 
 // ---------- what works together: the state is in rules/pairs.js ----------
 
-// Damage to everything this close. It only hurts: it leaves nothing behind, bursts no ice and heals nobody. pair: for the screen, whose damage it is.
-function hurtsAround(game, x, radius, damage, pair, ult) {
+// Damage to everything this close. It only hurts: it leaves nothing behind, bursts no ice and heals nobody. pair: for the screen, whose damage it is. who: { by, from }, see dealt at the top.
+function hurtsAround(game, x, radius, damage, pair, who, ult) {
   for (const m of game.monsters) {
     if (m.hp <= 0 || Math.abs(m.x - x) > radius) continue;
     const through = getsThrough(m, damage);
-    loses(m, through);
-    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, pair, ...(ult && { ult }) });
+    const took = loses(m, through);
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, pair, ...(ult && { ult }), dealt: [{ ...who, took }] });
   }
 }
 
@@ -1301,14 +1306,14 @@ function shockWave(game, hero, radius, x = hero.x, ult = null) {
   const damage = letOut(hero);
   if (!damage) return;
   emit(game, { type: 'shockwave', hero: hero.cls, x, radius, part, amount: Math.round(damage) });
-  hurtsAround(game, x, radius, damage, 'shockwave', ult);
+  hurtsAround(game, x, radius, damage, 'shockwave', { by: hero.cls, from: ult ?? 'shockwave' }, ult);
 }
 
 // An arrow that is still in there from before blows up first.
-function stickIn(game, monster, { skill, sticks }) {
+function stickIn(game, monster, { skill, by, sticks }) {
   if (monster.arrow) arrowBlows(game, monster);
   const { time, share, most, damage, radius } = sticks;
-  monster.arrow = { left: time, all: time, part: 0, share, most, damage, radius, skill };
+  monster.arrow = { left: time, all: time, part: 0, share, most, damage, radius, skill, by };
 }
 
 // Every arrow whose time is over, or whose monster has fallen. A blow can fell the next one with an arrow, so it looks again.
@@ -1321,14 +1326,14 @@ function arrowsWait(game, dt) {
 // What it collected has already gone through armor and mark, so only its own damage does now. It only hurts, and no arrow collects it.
 function arrowBlows(game, monster) {
   const { arrow, x } = monster;
-  const { skill, radius, part, damage } = arrow;
+  const { skill, by, radius, part, damage } = arrow;
   const collected = part * arrow.most;
   monster.arrow = null;
   emit(game, { type: 'arrowburst', skill, monster: monster.id, x, radius, part, amount: Math.round(damage + collected) });
   for (const m of alive(game, x, radius)) {
     const through = getsThrough(m, damage) + collected;
-    loses(m, through, false);
-    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit: false });
+    const took = loses(m, through, false);
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit: false, dealt: [{ by, from: skill, took }] });
   }
 }
 
@@ -1338,7 +1343,7 @@ function shieldsBurst(game) {
   const { burstReach } = PASSIVES.overflow;
   for (const { hero, x, damage } of game.bursts.splice(0)) {
     emit(game, { type: 'shieldburst', hero, x, radius: burstReach });
-    hurtsAround(game, x, burstReach, damage, 'shieldburst');
+    hurtsAround(game, x, burstReach, damage, 'shieldburst', { by: PASSIVES.overflow.cls, from: 'overflow' }); // of whoever gave the shield
   }
 }
 
@@ -1402,7 +1407,7 @@ function shadowRepeats(game, hero, dt) {
   if (!due.length) return;
   const { share, solidShare } = PASSIVES.shadowTwin;
   const solid = hero.twinFor > 0;
-  const found = due.filter(({ targetId, x, damage, boss, radius, own }) => land(game, targetId, x, { ...PLAIN_HIT, boss, damage: damage * Math.max(own, solid ? solidShare : share), radius, by: hero.cls, pair: 'twin' }));
+  const found = due.filter(({ targetId, x, damage, boss, radius, own }) => land(game, targetId, x, { ...PLAIN_HIT, boss, damage: damage * Math.max(own, solid ? solidShare : share), radius, by: hero.cls, pair: 'twin', as: 'shadowTwin' }));
   if (found.length) emit(game, { type: 'twin', hero: hero.cls, x: hero.x, toX: found[0].x, radius: found[0].radius, hits: found.length, solid, ...(found[0].own && { trade: true }) });
 }
 
@@ -1546,7 +1551,7 @@ function helpersAct(game, dt) {
     if (!helperActs(helper, target, front, place, dt)) return;
     emit(game, { type: 'helperattack', helper: helper.id, kind: helper.kind, x: helper.x, monster: target.id });
     const owner = game.heroes.find((h) => h.cls === helper.owner);
-    const bitten = land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk * more, boss: heroStats(owner).boss, by: helper.owner, venom: helper.venom * more, poison: helper.venom ? 1 : 0, scents: !!HELPERS[helper.kind].scents });
+    const bitten = land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk * more, boss: heroStats(owner).boss, by: helper.owner, as: helper.kind, venom: helper.venom * more, poison: helper.venom ? 1 : 0, scents: !!HELPERS[helper.kind].scents });
     const sip = passive(owner, 'slowVenom')?.sip;
     if (bitten && sip && !owner.fallen) heal(game, owner, maxHp(owner) * sip * mends(owner));
   });
@@ -1634,7 +1639,7 @@ function preyIsBitten(game) {
   hero.preyIn = wait;
   const { attackIn } = pet;
   emit(game, { type: 'prey', helper: pet.id, monster: monster.id, x: monster.x });
-  petLeaps(game, hero, pet, monster, { kind: 'pet', power }, null);
+  petLeaps(game, hero, pet, monster, { kind: 'pet', power, as: 'easyPrey' }, null);
   pet.attackIn = attackIn;
 }
 
@@ -1766,7 +1771,7 @@ function lastNote(game, hero) {
   if (!ahead.length) return;
   const { choir = 1 } = game.chant;
   emit(game, { type: 'lastnote', hero: hero.cls, x: hero.x, reach, choir });
-  const hit = { ...hitOf(game, hero, { power: power + each * choir, stagger }, null), pair: 'lastnote' };
+  const hit = { ...hitOf(game, hero, { power: power + each * choir, stagger, as: 'lastNote' }, null), pair: 'lastnote' };
   for (const m of ahead) land(game, m.id, m.x, hit);
 }
 
@@ -1833,23 +1838,23 @@ function bellHangs(game, bell, dt) {
     emit(game, { type: 'bell', x: bell.x, target: bell.target, radius: bell.radius });
     for (const m of alive(game, bell.x, bell.radius)) {
       const through = getsThrough(m, bell.damage);
-      loses(m, through);
-      emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, bell: true });
+      const took = loses(m, through);
+      emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, bell: true, dealt: [{ by: SKILLS[bell.skill].cls, from: bell.skill, took }] });
     }
   }
 }
 
-// What an echo does has already gone through armor and mark.
+// What an echo does has already gone through armor and mark. It counts for whoever did the critical hit.
 function voicesSound(game, dt) {
   for (const voice of game.voices) voice.in -= dt;
   const due = game.voices.filter((voice) => voice.in <= 1e-9);
   game.voices = game.voices.filter((voice) => voice.in > 1e-9);
-  for (const { target, damage } of due) {
+  for (const { target, damage, by } of due) {
     const m = game.monsters.find((one) => one.id === target && one.hp > 0);
     if (!m) continue;
-    loses(m, damage);
+    const took = loses(m, damage);
     emit(game, { type: 'echo', x: m.x, target, damage: Math.round(damage) });
-    emit(game, { type: 'damage', monster: target, amount: Math.round(damage), x: m.x, echo: true });
+    emit(game, { type: 'damage', monster: target, amount: Math.round(damage), x: m.x, echo: true, dealt: [{ by, from: 'secondVoice', took }] });
   }
 }
 
@@ -1861,9 +1866,11 @@ function bleeds(game, monster, dt) {
   const { wounds } = monster;
   const lost = bleed(monster, dt);
   if (!lost) return;
-  loses(monster, lost);
+  const took = loses(monster, lost);
+  const dealt = Object.entries(monster.bledBy).map(([by, part]) => ({ by, from: 'bleed', took: (took * part) / lost }));
+  monster.bledBy = {};
   if (monster.hp <= 0) monster.wounds = wounds; // it did fall while bleeding, also to the very last drop
-  emit(game, { type: 'damage', monster: monster.id, amount: Math.round(lost), x: monster.x, bleed: true });
+  emit(game, { type: 'damage', monster: monster.id, amount: Math.round(lost), x: monster.x, bleed: true, dealt });
   earns(game, 'rogue', 'bleed');
 }
 
@@ -1872,8 +1879,8 @@ function poisoned(game, monster, dt) {
   if (monster.hp <= 0) return;
   const lost = poisonWorks(monster, dt);
   if (!lost) return;
-  loses(monster, lost);
-  emit(game, { type: 'poisontick', monster: monster.id, x: monster.x, amount: Math.round(lost) });
+  const took = loses(monster, lost);
+  emit(game, { type: 'poisontick', monster: monster.id, x: monster.x, amount: Math.round(lost), dealt: [{ by: PASSIVES.slowVenom.cls, from: 'poison', took }] }); // only this passive poisons
   earns(game, 'witch', 'poison');
 }
 
@@ -1904,9 +1911,9 @@ function harvestsLand(game) {
     emit(game, { type: 'harvest', hero, monster: id, x, radius: reach });
     for (const m of alive(game, x, reach)) {
       const through = getsThrough(m, damage);
-      loses(m, through);
-      if (m.id !== id) openWound(m, deepest / PASSIVES.openWounds.perSecond, spread);
-      emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, harvest: true });
+      const took = loses(m, through);
+      if (m.id !== id) openWound(m, deepest / PASSIVES.openWounds.perSecond, spread, hero);
+      emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, harvest: true, dealt: [{ by: hero, from: 'redHarvest', took }] });
     }
   }
 }
