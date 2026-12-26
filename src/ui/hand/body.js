@@ -1,4 +1,4 @@
-import{R,pen,limb,reach}from'./pen.js';
+import{R,pen,limb,reach}from'./pen.js';import{grooves,stitches}from'./fine.js';
 export const HIP=[1,-14];const BONE=8.5,SHIN=8.4,TALL=3.6,HEAD=.93;
 // what the body does in each drawing: body [x,y], lean, head [x,y,turn], legs back/front [knee, foot, foot turn], wind, mood
 export const STANCE={
@@ -28,7 +28,7 @@ export function arm(p,a,[mid,want,turn],s,near,pull){const[e,h]=reach(a,mid,want
  s.over?.(p,h[0],h[1],turn,pull);return h}
 export function leg(p,hip,[mid,want,t],s){const[k,an]=reach(hip,mid,[want[0],want[1]-5],SHIN,SHIN);lengths.push(['leg',Math.hypot(k[0]-hip[0],k[1]-hip[1]),Math.hypot(an[0]-k[0],an[1]-k[1])]);
  const l=limb(hip,k,an,s.wide||[4.500,4,3.500]);p.cel(l.d,s.trousers,{sh:l.back});
- const high=Math.abs(t)>.8;p.at(an[0],an[1]+(high?0:5),t,()=>{if(high)p.ctx.translate(0,5);/* a kicking foot turns around its ankle */p.cel('M-3.800 -8 L3.400 -8 L3.600 -4.600 C7 -4.500 9 -2.500 8.800 0 L-4.200 0 C-4.600 -3 -4 -6 -3.800 -8 Z',s.boot,{sh:'M-5 -2 H12 V2 H-5 Z M-5 -9 H-1.500 V0 H-5 Z',hi:'M4 -4 L6.500 -3.200 L4.500 -2.800 Z'});p.cel('M-4.600 -9.600 L4 -9.600 L4.200 -6.800 L-4.400 -6.800 Z',s.top,{sh:'M-5 -8.200 H5 V-5 H-5 Z'})})}
+ const high=Math.abs(t)>.8;p.at(an[0],an[1]+(high?0:5),t,()=>{if(high)p.ctx.translate(0,5);/* a kicking foot turns around its ankle */p.cel('M-3.800 -8 L3.400 -8 L3.600 -4.600 C7 -4.500 9 -2.500 8.800 0 L-4.200 0 C-4.600 -3 -4 -6 -3.800 -8 Z',s.boot,{sh:'M-5 -2 H12 V2 H-5 Z M-5 -9 H-1.500 V0 H-5 Z',hi:'M4 -4 L6.500 -3.200 L4.500 -2.800 Z',detail(){p.line('M-5 -1 H9.500',s.boot[1],1.400);grooves(p,[[3.200,-4.500,3.600,-3,3,-1.500,.5]],s.boot[1],s.boot[4])}});p.cel('M-4.600 -9.600 L4 -9.600 L4.200 -6.800 L-4.400 -6.800 Z',s.top,{sh:'M-5 -8.200 H5 V-5 H-5 Z',detail(){stitches(p,-4,-8.300,4,-8.300,4,s.top[4],1)}})})}
 // the same clear face for everybody. eye: line, dark, middle, light
 export function face(p,{eye,brow,mood,skin=R.skin,shadow='',strong=0,sharp=0,blush='#ffa58c'}){
  p.cel('M-15 -54 C-15.500 -44 -11 -38 -3 -34.500 C3 -32 10 -32 15 -34 C24 -37.500 29 -44 29 -54 C29 -74 -15 -74 -15 -54 Z',['#5a1c2c',...skin.slice(1)],{w:1.35,sh:shadow+'M-9 -39 C-2 -34.500 12 -33.500 22 -39.500 C19 -34 13 -31 6 -31 C-1 -31 -7 -34 -9 -39 Z'});

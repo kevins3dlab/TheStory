@@ -5,9 +5,10 @@ export function pen(ctx,{lw=1.15}={}){ctx.lineJoin=ctx.lineCap='round';
  const p={ctx,
   fill(d,c){ctx.fillStyle=c;ctx.fill(P(d))},
   line(d,c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(P(d))},
-  // one shape: a coloured line that is thicker below, flat base, then hand placed shade, deep shade and light
-  cel(d,r,{sh,deep,hi,w=lw,inside}={}){const q=P(d);const [li,de,s,b,l]=r;ctx.save();ctx.translate(.3,.45);ctx.strokeStyle=li;ctx.lineWidth=w*2;ctx.stroke(q);ctx.restore();ctx.strokeStyle=li;ctx.lineWidth=w*1.3;ctx.stroke(q);
-   ctx.fillStyle=b;ctx.fill(q);ctx.save();ctx.clip(q);if(sh)p.fill(sh,s);if(deep)p.fill(deep,de);if(hi)p.fill(hi,l);inside?.();ctx.restore()},
+  // one shape: a coloured line that is thicker below, flat base, then hand placed shade, deep shade and light.
+  // inside: markings. detail: on top of them what it is made of, see fine.js. Both stay inside the shape
+  cel(d,r,{sh,deep,hi,w=lw,inside,detail}={}){const q=P(d);const [li,de,s,b,l]=r;ctx.save();ctx.translate(.3,.45);ctx.strokeStyle=li;ctx.lineWidth=w*2;ctx.stroke(q);ctx.restore();ctx.strokeStyle=li;ctx.lineWidth=w*1.3;ctx.stroke(q);
+   ctx.fillStyle=b;ctx.fill(q);ctx.save();ctx.clip(q);if(sh)p.fill(sh,s);if(deep)p.fill(deep,de);if(hi)p.fill(hi,l);inside?.();detail?.();ctx.restore()},
   at(x,y,a,f,sx=1,sy=sx){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(sx,sy);f();ctx.restore()},
  };return p}
 // Two bones of a fixed length. The hand or foot comes as close to the wanted place as the bones reach, so no limb gets longer than it is. mid only says to which side it bends.
