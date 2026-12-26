@@ -5,6 +5,7 @@
 //   GET  /api/me        { id, name }
 //   GET  /api/save      load. Both answers about a save also tell the time here, as now, in milliseconds
 //   PUT  /api/save      { player, version, tab, seq, baseRevision, progress }   save
+//   POST /api/away      { player, version, baseRevision }   farm the time the game was closed, see away.js
 //   POST /api/reroll    { player, version, item, kind, locks, count, want, least }   new lines for an item, see rolls.js
 //   POST /api/password  { current, password }        change it, and log out everywhere else
 //   GET  /api/chat?after=5                  the chat since then, see news in chat.js
@@ -242,6 +243,12 @@ export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.
         if (body.player !== mine.id) throw new PlayerError('switched', 'Another account was logged in on this browser, so this game stopped.');
         return [200, { ...(await players.write(mine.id, body)), now: now() }];
       }
+      case 'POST /api/away': {
+        const { player, ...what } = await readBody(req);
+        await whoIs(cookies);
+        if (player !== mine.id) throw new PlayerError('switched', 'Another account was logged in on this browser, so this game stopped.');
+        return [200, { ...(await players.away(mine.id, what)), now: now() }];
+      }
       case 'POST /api/reroll': {
         const { player, ...wish } = await readBody(req);
         await whoIs(cookies);
@@ -258,7 +265,7 @@ export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.
       }
       default:
     }
-    if (['/api/me', '/api/save', '/api/reroll', '/api/password', '/api/chat', ...Object.keys(talk).map((name) => `/api/chat/${name}`), ...Object.keys(open).map((name) => `/api/${name}`)].includes(path)) throw new PlayerError('method', 'Not allowed.');
+    if (['/api/me', '/api/save', '/api/away', '/api/reroll', '/api/password', '/api/chat', ...Object.keys(talk).map((name) => `/api/chat/${name}`), ...Object.keys(open).map((name) => `/api/${name}`)].includes(path)) throw new PlayerError('method', 'Not allowed.');
     throw new PlayerError('missing', 'Not found.');
   }
 

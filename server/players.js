@@ -3,7 +3,9 @@
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import { join } from 'node:path';
+import { ENERGY } from '../src/data/energy.js';
 import { SAVE_VERSION, isObject, looksLikeProgress, sanitise } from '../src/save.js';
+import { afterSave, cleanEnergy, farm, halvesAway, spend } from './away.js';
 import { createFiles } from './files.js';
 import { cleanBudget, judge } from './guard.js';
 import { createRolls } from './rolls.js';
@@ -50,12 +52,12 @@ function parseSave(text, now) {
     ? { tab: raw.writer.tab, seq: raw.writer.seq } : null;
   const movedFrom = typeof raw.movedFrom === 'string' ? raw.movedFrom : undefined;
   const savedAt = typeof raw.savedAt === 'string' ? raw.savedAt : null;
-  return { text, was: raw.version, save: { version: SAVE_VERSION, name, revision: raw.revision, savedAt, writer, movedFrom, budget: cleanBudget(raw.budget), progress: sanitise(raw.progress, now, raw.version) } };
+  return { text, was: raw.version, save: { version: SAVE_VERSION, name, revision: raw.revision, savedAt, writer, movedFrom, budget: cleanBudget(raw.budget), energy: cleanEnergy(raw.energy), progress: sanitise(raw.progress, now, raw.version) } };
 }
 
 // rename can be swapped by tests to act like a busy disk, and now to act like another time.
-// fair: refuse saves that cannot be true, see guard.js.
-export function createPlayers(dir, { rename, now = Date.now, fair = true } = {}) {
+// fair: refuse saves that cannot be true, see guard.js. farming: plays the fights of the time away, see away.js.
+export function createPlayers(dir, { rename, now = Date.now, fair = true, farming = farm } = {}) {
   const { inTurn, readText, replaceFile } = createFiles({ rename });
   const rolls = createRolls(dir);
   const mainFile = (id) => join(dir, id, 'save.json');
@@ -86,8 +88,8 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
   // The time is part of the revision, so a number is not used twice even after falling back to an older copy.
   const nextRevision = (last) => Math.max(last + 1, Date.now());
   // movedFrom: some step 1b players have it. Nothing uses it any more, but it is kept as it was.
-  const envelope = (name, last, writer, movedFrom, progress, budget) => ({
-    version: SAVE_VERSION, name, revision: nextRevision(last), savedAt: new Date(now()).toISOString(), writer, movedFrom, budget: budget ?? undefined, progress: sanitise(progress, now()),
+  const envelope = (name, last, writer, movedFrom, progress, budget, energy) => ({
+    version: SAVE_VERSION, name, revision: nextRevision(last), savedAt: new Date(now()).toISOString(), writer, movedFrom, budget: budget ?? undefined, energy: cleanEnergy(energy), progress: sanitise(progress, now()),
   });
   const toText = (save) => `${JSON.stringify(save, null, 2)}\n`;
 
@@ -128,8 +130,28 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
 
   async function load(id) {
     checkId(id);
-    const { save: { budget, ...save }, recovered } = await inTurn(id, () => readPlayer(id));
-    return { id, ...save, recovered };
+    const { save: { budget, energy, ...save }, recovered } = await inTurn(id, () => readPlayer(id));
+    return { id, ...save, recovered, energy: shown(energy), waiting: halvesAway(energy, now() - Date.parse(save.savedAt)), report: energy.report };
+  }
+  const shown = ({ count, part }) => ({ count, part });
+
+  // The squad farmed while the game was closed, for as long as there is energy. The page asks for it before it starts, if load says that
+  // half hours are waiting. The new progress is saved here at once, so nothing can be asked for twice.
+  async function away(id, { version, baseRevision } = {}) {
+    checkId(id);
+    if (version !== SAVE_VERSION) throw new PlayerError('version', 'The game was updated. Reload the page to carry on where you were.');
+    return inTurn(id, async () => {
+      const { save, text, recovered } = await readPlayer(id);
+      if (baseRevision !== save.revision) throw new PlayerError('conflict', 'This save was changed from another tab or browser.');
+      const { halves, used, energy } = spend(save.energy, now() - Date.parse(save.savedAt));
+      const minutes = halves * ENERGY.minutes;
+      const farmed = used ? await farming(save.progress, used * ENERGY.minutes) : { progress: save.progress, report: {} };
+      energy.report = halves ? { ...farmed.report, minutes, used } : null;
+      const next = envelope(save.name, save.revision, null, save.movedFrom, farmed.progress, save.budget, energy);
+      if (!recovered) await replaceFile(previousFile(id), text);
+      await replaceFile(mainFile(id), toText(next));
+      return { revision: next.revision, savedAt: next.savedAt, progress: next.progress, report: energy.report, energy: shown(energy) };
+    });
   }
 
   // A reroll of an item. Nothing is written: the page pays and saves, and then the cheat check looks at both. See rolls.js and src/rules/reroll.js.
@@ -157,12 +179,12 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
       const { save, text, was, recovered } = await readPlayer(id);
       const sameTab = save.writer?.tab === tab;
       // The same save sent twice, or an older one arriving late: the file is already up to date.
-      if (sameTab && seq <= save.writer.seq) return { revision: save.revision, savedAt: save.savedAt };
+      if (sameTab && seq <= save.writer.seq) return { revision: save.revision, savedAt: save.savedAt, energy: shown(save.energy) };
       // A tab may follow its own last save even if it never heard back about it.
       if (baseRevision !== save.revision && !sameTab) {
         throw new PlayerError('conflict', 'This save was changed from another tab or browser.');
       }
-      const next = envelope(save.name, save.revision, { tab, seq }, save.movedFrom, progress);
+      const next = envelope(save.name, save.revision, { tab, seq }, save.movedFrom, progress, undefined, afterSave(save.energy, now() - Date.parse(save.savedAt), sameTab));
       const { budget, problem } = judge(save.progress, next.progress, save.budget, Date.parse(save.savedAt), now(), was, (item) => rolls.isSigned(id, item));
       if (problem && fair) {
         console.error(`Game server: a save of ${id} (${save.name}) cannot be true: ${problem}. It was put aside.`);
@@ -175,9 +197,9 @@ export function createPlayers(dir, { rename, now = Date.now, fair = true } = {})
       next.budget = problem ? save.budget : budget;
       if (!recovered) await replaceFile(previousFile(id), text); // a damaged file never replaces the good copy
       await replaceFile(mainFile(id), toText(next));
-      return { revision: next.revision, savedAt: next.savedAt };
+      return { revision: next.revision, savedAt: next.savedAt, energy: shown(next.energy) };
     });
   }
 
-  return { list, create, load, write, roll };
+  return { list, create, load, write, roll, away };
 }

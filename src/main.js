@@ -9,10 +9,11 @@ import { equip, setManual, unequip } from './rules/team.js';
 import { packItem, unpackItem } from './rules/gear-lines.js';
 import { itemOf, swapItem, takeReroll } from './rules/reroll.js';
 import { createGearActions } from './gear-actions.js';
-import { playFrame } from './frame.js';
+import { playTime } from './frame.js';
 import { createSaves } from './save.js';
 import { createChatBox } from './ui/chat-box.js';
 import { createBagPage } from './ui/bag-page.js';
+import { createEnergyParts } from './ui/energy-parts.js';
 import { createFightView, drawWelcome } from './ui/fight.js';
 import { createHeroPage } from './ui/hero-page.js';
 import { createHeroesPage } from './ui/heroes-page.js';
@@ -28,12 +29,16 @@ import { createSiegePage } from './ui/siege-page.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTOSAVE = 3000;
+const GONE = 5 * 60_000; // milliseconds without a single beat: the computer or the tab was asleep, so the game was as good as closed
 const WELCOME = $('news').textContent;
 
 let game = null; // null while nobody is playing
 let playerName = '';
 let nextFrame = 0;
 let last = 0;
+let beat = 0; // when the game went on last, on the clock of the device, which also counts while it sleeps
+let savedAt = 0;
+let running = false;
 const heroOf = (cls) => everyone(game).find((h) => h.cls === cls);
 
 const saves = createSaves({
@@ -51,7 +56,8 @@ const saves = createSaves({
     landing.forms(`Your log in has ended. Log in again to carry on where you were.${backedUp ? '' : ' Keep this page open until then: this browser could not keep a copy of your latest progress.'}`);
   },
 });
-const save = (how) => { if (game) saves.save(progressOf(game), how); }; // how: see save.js
+const asleep = () => running && Date.now() - beat > GONE;
+const save = (how) => { if (game && !asleep()) saves.save(progressOf(game), how); }; // how: see save.js
 
 // ---------- the fight and the pages over it ----------
 
@@ -149,6 +155,8 @@ const pages = createPages({
 });
 const infoCard = createInfoCard(() => game);
 const nav = createNav({ onGo: (name) => chat.leave(() => (name === 'fight' ? pages.close() : pages.open(name))) });
+const energy = createEnergyParts();
+$('energy').onclick = () => openPage('more');
 const chat = createChatBox({ fetch: (...args) => window.fetch(...args) });
 const openPage = (...steps) => chat.leave(() => pages.open(...steps));
 
@@ -162,12 +170,38 @@ $('reset').onclick = () => {
 };
 $('notice-ok').onclick = () => { $('notice').hidden = true; };
 
-function frame(now) {
-  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-  last = now;
-  const events = playFrame(game, dt, { now: saves.now(), open: pages.now(), away: siegePage.isFighting(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage, siegePage, rerollPage] });
-  nextFrame = requestAnimationFrame(frame);
+// The game goes on in a hidden tab or a small window too. There the browser draws no frames, so the heartbeat takes over.
+function goOn(now) {
+  if (asleep()) return wakeUp();
+  const seconds = Math.min(GONE, Math.max(0, now - last)) / 1000;
+  last = Math.max(last, now);
+  beat = Date.now();
+  if (seconds > 1) view.reset(); // nothing old may be left in the picture
+  const events = playTime(game, seconds, () => ({ now: saves.now(), open: pages.now(), away: siegePage.isFighting(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage, siegePage, rerollPage], seen: !document.hidden }));
+  energy.update(saves.energy());
   if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join', 'built', 'raidwin', 'raiditem'].includes(e.type))) save();
+}
+
+function frame(now) {
+  goOn(now);
+  if (running) nextFrame = requestAnimationFrame(frame);
+}
+
+function onBeat() {
+  if (!running) return;
+  if (performance.now() - last > 200) goOn(performance.now()); // no frame for a while
+  if (running && Date.now() - savedAt > AUTOSAVE) { savedAt = Date.now(); save({ calm: true }); }
+}
+
+// After a long sleep the time counts as away: the save is loaded again, and the server plays what the energy is enough for.
+async function wakeUp() {
+  pauseGame();
+  game = null;
+  landing.wait();
+  for (let i = 0; i < 5; i++) { // the connection may need a moment too
+    try { await saves.me(); break; } catch { await new Promise((done) => { setTimeout(done, 2000); }); }
+  }
+  landing.start();
 }
 
 // ---------- starting, pausing and logging out ----------
@@ -193,12 +227,15 @@ function showGame() {
   pages.start();
   chat.start(playerName);
   last = performance.now();
+  beat = Date.now();
+  running = true;
   cancelAnimationFrame(nextFrame);
   nextFrame = requestAnimationFrame(frame);
   save();
 }
 
 function pauseGame() {
+  running = false;
   infoCard.hide();
   chat.stop();
   cancelAnimationFrame(nextFrame);
@@ -209,7 +246,7 @@ async function play() {
   // After logging in again the game is still here. Anything else starts from the saved progress.
   if (!game || !saves.isOpen()) {
     game = null;
-    const { name, progress, news } = await saves.open();
+    const { name, progress, news, farmed } = await saves.open();
     if (playerName && name !== playerName) pages.stop(); // somebody else starts at the fight
     playerName = name;
     $('player-name').textContent = name;
@@ -221,6 +258,9 @@ async function play() {
     $('news').textContent = WELCOME;
     game = newGame(progress);
     startScreen();
+    energy.hide();
+    showGame();
+    return energy.showAway(farmed);
   }
   showGame();
 }
@@ -250,7 +290,11 @@ setUpForm($('change'), async () => {
   notice('Your password is changed. Other browsers have to log in again.');
 });
 
-setInterval(() => save({ calm: true }), AUTOSAVE);
+try {
+  const heart = new Worker('src/heartbeat.js');
+  heart.onmessage = onBeat;
+} catch { /* then only the slower timer below */ }
+setInterval(onBeat, 1000);
 // Closing usually fires both of these. The second finds nothing new to save.
 addEventListener('pagehide', () => { if (game) siegePage.settle(); save({ closing: true }); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save({ closing: true }); });

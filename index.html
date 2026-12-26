@@ -57,6 +57,12 @@
 
 <div id="app" hidden>
   <p id="save-note" role="status"></p>
+  <div id="away" role="dialog" aria-labelledby="away-title" hidden>
+    <h2 id="away-title" tabindex="-1">Welcome back!</h2>
+    <p id="away-words"></p>
+    <ul id="away-list"></ul>
+    <button id="away-ok" type="button" class="primary">OK</button>
+  </div>
   <div id="notice" role="status" hidden><p id="notice-text"></p><button id="notice-ok" type="button">OK</button></div>
 
   <main>
@@ -66,6 +72,7 @@
         <div class="bar head">
           <strong id="stage"></strong>
           <ol id="gauge" role="img"></ol>
+          <button id="energy" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1.500 4 13.500h6.500L8.500 22.500 20 9.500h-7z"/></svg><b id="energy-count"></b><span id="energy-say" class="unseen"></span></button>
         </div>
         <div id="scene"><canvas id="view" role="img" aria-label="The squad walking through the night and fighting monsters"></canvas><p id="drops" aria-hidden="true" hidden></p>
           <div id="raid-result" role="group" aria-labelledby="raid-result-name" hidden>
@@ -288,6 +295,11 @@
 
     <section id="more-page" class="page" aria-labelledby="more-title" hidden>
       <h2 id="more-title" tabindex="-1">More</h2>
+      <h3>Energy: <span id="energy-now"></span></h3>
+      <div id="energy-bar" aria-hidden="true"><i id="energy-fill"></i></div>
+      <p id="energy-next"></p>
+      <p class="hint">With energy the squad fights on while the game is closed, at half speed. 1 energy lasts 30 minutes, and 30 minutes of playing earn 1.</p>
+      <p class="hint">In another tab or a small window the game just goes on. That takes no energy.</p>
       <h3>Account</h3>
       <p id="playing">Playing as <strong id="player-name"></strong></p>
       <details id="password-box">

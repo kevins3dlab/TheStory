@@ -57,6 +57,7 @@ export const asideKey = (id) => `lantern-squad-aside-${id}`; // copies that lost
 const MAX_ASIDE = 5;
 const TIMEOUT = 5000;
 const CALM = 10_000; // how often the server hears of a game in which nothing special happens
+const AWAY_TIMEOUT = 50_000; // the server plays the fights of up to 8 hours
 const LOGIN_TIMEOUT = 20_000; // checking a password is slow on purpose
 
 export const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -313,6 +314,7 @@ export class SaveError extends Error {
 export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = () => {}, onExpired = () => {}, pickBrowser = () => true, clock = () => performance.now(), packs = false }) {
   let session = null;
   let sentAt = -Infinity; // when the last save went out, on our own clock
+  let energy = null; // { count, part }, as the server said last
   let ahead = NaN; // the clock of the server minus our own. Known from the first save that was loaded
 
   const readText = (key) => {
@@ -347,6 +349,7 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
     }
     if (!response.ok || !isObject(data)) throw new SaveError(data?.code ?? 'server', data?.message ?? 'The game server had a problem.');
     if (Number.isFinite(data.now)) ahead = data.now - clock(); // every answer about a save sets it again
+    if (isObject(data.energy)) energy = data.energy;
     return data;
   }
 
@@ -455,7 +458,20 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
       keepFound: !kept, // it is the only copy of something, so never write over it
     };
     writeBackup(session); // also tells other tabs that this one has taken over
-    return { name: server.name, progress: JSON.parse(session.text), news: news.join(' ') };
+    const farmed = server.waiting > 0 ? await farmTheTime(session) : null;
+    return { name: server.name, progress: JSON.parse(session.text), news: news.join(' '), farmed: farmed ?? server.report ?? null };
+  }
+
+  // The squad farmed while the game was closed: the server plays that now. First it has to know all that this browser knows.
+  async function farmTheTime(s) {
+    if (s.savedSeq !== s.seq) await (s.sending = send(s, s.seq, false));
+    if (s.stopped) throw new SaveError('stopped', s.stopped);
+    if (s.savedSeq !== s.seq) return null; // it stays for the next time
+    const { revision, progress, report } = await api('POST', '/api/away', { player: s.id, version: SAVE_VERSION, baseRevision: s.base }, AWAY_TIMEOUT);
+    s.base = revision;
+    s.text = tidy(progress, now());
+    writeBackup(s);
+    return report;
   }
 
   const backupOf = (s) => ({
@@ -558,5 +574,5 @@ export function createSaves({ getStorage, fetch, onNote = () => {}, onStopped = 
   // Whether the game on the screen may carry on as it is, without loading it again.
   const isOpen = () => session !== null && !session.stopped && !session.expired;
 
-  return { me, logIn, signUp, logOut, changePassword, open, save, isOpen, now, reroll };
+  return { me, logIn, signUp, logOut, changePassword, open, save, isOpen, now, reroll, energy: () => energy };
 }

@@ -149,18 +149,11 @@ Details are in DESIGN.md, BUILDS.md and KINGDOM.md.
 
 **Four heroes fight from the start**: done 2026-12-25, see tasks/step16-four-heroes.md. The Heroes' Lodge was going to open the fourth place, so it needs another reward, for example who defends the kingdom. Fighter, berserker, rogue and archer together have no chance at 3-10, because nobody there cools the Cinder Stag. Idea for the cooler skills (step 14): a daze takes one step of its heat away too.
 
-## Energy for farming offline (idea of the owner, 2026-12-25, numbers need an OK)
-The squad goes on farming while the browser is closed, for as long as there is energy. It has to feel fair, and playing has to stay better.
-- **1 energy = 30 minutes offline.** It is earned by playing: 1 for each 30 minutes of real fighting. Up to 16 fit in, which is 8 hours.
-- **What it gives:** about half of the gold and EXP that the squad really makes on its stage, measured while playing. Normal drops at half the rate too.
-- **The squad moves on (decided by the owner):** it beats stage bosses and goes to the next stages offline, so nobody falls far behind friends and there is no other way to catch up yet. It only gets past a boss that it is strong enough to beat. Otherwise it goes on farming the stage before.
-- **Only while really playing:** the boss gate and the raids on camps.
-- **What counts as online (decided by the owner and testers, 2026-12-26):** the game open in any tab, also a hidden one, is online and costs no energy, because the player's own computer does the work. Only a closed tab is offline: then the server does the work, and that costs energy.
-- **First part, right after the reroll update:** the fight goes on in a hidden tab. Today it pauses there, because browsers stop drawing hidden tabs. This helps everybody with one monitor and needs no energy.
-- **On coming back:** a page says how long, how much energy it took, and what was found. Only whole half hours count, and what is not used stays.
-- **The server decides:** it knows when somebody left and came back, by its own clock, so changing the clock of a phone does nothing. It counts the farming instead of playing it, and only tries each new boss once in a quick fight without a picture, so it costs the computer little.
-- **One new number in the save**, and the cheat check has to know it.
-- Open: 30 minutes or an hour for each energy, how many fit in, and half or less.
+## Energy for farming offline (built, step 37)
+The squad goes on farming while the browser is closed, for as long as there is energy. A hidden tab or a small window is online and costs none.
+How it works is in tasks/step37-energy-and-hidden-tab.md, and the numbers are in src/data/energy.js.
+- Watch: whether half speed, 30 minutes for each energy and 16 at most feel fair.
+- Idea: let the player choose that finds which do not fit in the bag are dismantled.
 
 ## Workers in the kingdom (built, step 34)
 More than one building can be upgraded at the same time. Every worker does one building.

@@ -319,7 +319,8 @@ test('another account on the same browser never gets the backup, and logging out
   assert.equal(await tab.saves.me(), null);
   assert.deepEqual([await onServer(annId), await onServer(bobId)], [0, 8]);
   await tab.saves.logIn(ann, PASSWORD);
-  assert.equal((await tab.saves.open()).progress.gold, 4242);
+  const back = await tab.saves.open(); // hours later, so the squad has farmed on top of it
+  assert.ok(back.farmed.used > 0 && back.progress.gold === 4242 + back.farmed.gold);
 });
 
 test('a second tab logs in to another account: the first game stops and cannot write into it', async () => {
