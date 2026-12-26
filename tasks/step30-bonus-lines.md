@@ -1,5 +1,5 @@
 # Step 30: Bonus lines on gear, armor families, builds and the hunt
-Status: plan, waiting for the OK of the owner. No code yet.
+Status: OK of the owner 2026-12-25. Part 1 is being built.
 Goal: a drop is exciting again, because the same hat can be a different hat every time.
 
 All names and numbers are first guesses. Measuring decides.
