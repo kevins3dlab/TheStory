@@ -3,9 +3,10 @@
 import { CLASSES } from '../data/classes.js';
 import { CRACKS, FREEZE, HEX, MARK } from '../data/effects.js';
 import { HELPERS } from '../data/helpers.js';
-import { HERO_SKILLS, SIEGE, SIEGE_SKILLS, SIEGE_ULTIMATES } from '../data/siege.js';
+import { HERO_SKILLS, SIEGE, SIEGE_CHANT, SIEGE_SKILLS, SIEGE_ULTIMATES } from '../data/siege.js';
 import { SKILLS } from '../data/skills.js';
 import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
+import { addBeat, chantBonus, isHurt, nextChant, changeChant, sounding } from './chant.js';
 import { farFrom } from './siege-path.js';
 import { canUse, skillsOf } from './team.js';
 import { ultimateOf } from './ultimates.js';
@@ -88,6 +89,81 @@ function isWorth(siege, hero, skill) {
   return hero.act === 'attack' && part > (skill.above ?? 0);
 }
 
+// ---------- the Chanter: siege.chant, verse and voice are in chant.js ----------
+
+export const chanterOf = (siege) => heroesOf(siege).find((unit) => unit.cls === 'chanter');
+export const squadIsHurt = (siege) => isHurt(heroesOf(siege), (h) => h.hp / h.maxHp, siege.chant?.id);
+export const atHall = (siege, hero) => siege.buildings.some((one) => one.id === hero.target && one.kind === 'hall');
+const NOTHING = { faster: 0, more: 0, less: 0 };
+// What the chants do for one fighter right now: all of it for a hero, a part for a warrior close by, nothing for helpers.
+export function chantFor(siege, unit) {
+  if (!siege.chant || unit.owner) return NOTHING;
+  const all = chantBonus(siege);
+  if (unit.cls) return all;
+  const chanter = chanterOf(siege);
+  if (!chanter || !isNear(unit, chanter, SIEGE_CHANT.near)) return NOTHING;
+  return Object.fromEntries(Object.entries(all).map(([what, part]) => [what, part * SIEGE_CHANT.warriors]));
+}
+export function sing(siege, id, emit, keep = 0) {
+  changeChant(siege.chant, id, keep);
+  const { x, y } = chanterOf(siege);
+  emit({ type: 'chant', id, x, y });
+}
+export function beatIn(siege, emit) {
+  if (!siege.chant || siege.chant.full > 0) return;
+  const { x, y } = chanterOf(siege);
+  const beats = siege.chant.beats + 1;
+  const full = addBeat(siege.chant);
+  emit({ type: 'beat', beats, x, y });
+  if (full) emit({ type: 'rhythm', x, y });
+}
+
+// The friend's skill with the longest wait. null: none, or on Auto none that is worth it.
+function longestWait(siege, hero, least) {
+  const waits = heroesOf(siege).filter((h) => h !== hero).flatMap((friend) => friend.skills.map((one) => ({ friend, one })));
+  const longest = waits.reduce((a, b) => (a && a.one.left >= b.one.left ? a : b), null);
+  return longest && longest.one.left > 0 && longest.one.left >= least ? longest : null;
+}
+
+// Skills that hit nothing themselves. Returns false if there is nothing to do.
+function helps(siege, hero, skill, target, emit, auto) {
+  if (skill.kind === 'tune') {
+    const next = siege.chant && nextChant(siege.chant, squadIsHurt(siege), atHall(siege, hero), !auto);
+    if (!next) return false;
+    sing(siege, next, emit, skill.old);
+  } else if (skill.kind === 'encore') {
+    const longest = longestWait(siege, hero, auto ? skill.least : 0);
+    if (!longest) return false;
+    const { friend, one } = longest;
+    one.left = 0;
+    emit({ type: 'encore', from: hero.cls, to: friend.cls, skill: one.id, x: hero.x, y: hero.y, toX: friend.x, toY: friend.y });
+  } else if (skill.kind === 'voice') siege.voice = skill.time;
+  else {
+    const [x, y] = middleOf(target);
+    siege.bell = { to: target.id, by: hero.id, x, y, radius: places(skill.radius), power: skill.power, left: skill.time, all: skill.time };
+  }
+  return true;
+}
+
+// Fan Wave and Dance of Silk: what the chants add. The friend in front is the hero closest to the target.
+function withChants(siege, hero, skill, target) {
+  if (skill.fullHits && siege.chant?.full > 0) return { ...skill, hits: skill.fullHits };
+  if (!skill.chants) return skill;
+  const { shelters, time, ...more } = Object.assign({}, ...sounding(siege).map((id) => skill.chants[id]));
+  if (shelters) {
+    const friends = heroesOf(siege).filter((h) => h !== hero);
+    const far = (h) => farFrom(target, h.x, h.y);
+    guard(friends.length ? friends.reduce((a, b) => (far(b) < far(a) ? b : a)) : hero, shelters, time);
+  }
+  return { ...skill, ...more };
+}
+
+// A ring only hurts: no luck, no beat and no echo.
+function ringBell(siege, hero) {
+  const { to, by, x, y, radius, power } = siege.bell;
+  addBlow(siege, hero, 0, { to, by, x, y, radius, power, plain: true });
+}
+
 // Uses one skill of a hero, one of hero.skills. Returns false if it is not possible right now, and with auto also if it is not worth it.
 export function castSkill(siege, hero, one, emit, auto = false) {
   if (!one) return false;
@@ -111,7 +187,9 @@ export function castSkill(siege, hero, one, emit, auto = false) {
     const target = aimAt(siege, hero, Math.max(hero.range, places(skill.far ?? 0), LONG));
     if (!target || (skill.cost && hero.hp <= hero.maxHp * skill.cost)) return false;
     [toX, toY] = middleOf(target);
-    hit(siege, hero, skill, target, radius);
+    if (['tune', 'encore', 'bell', 'voice'].includes(skill.kind)) {
+      if (!helps(siege, hero, skill, target, emit, auto)) return false;
+    } else hit(siege, hero, withChants(siege, hero, skill, target), target, radius);
   }
   if (skill.cost) hero.hp -= hero.maxHp * skill.cost;
   if (skill.feast) siege.due.push({ in: 0, mend: skill.feast, who: [hero.id] });
@@ -121,6 +199,8 @@ export function castSkill(siege, hero, one, emit, auto = false) {
     if (pet && skill.lures) pet.lures = skill.lures;
   }
   if (skill.friends) for (const unit of siege.units) if (!unit.down && isNear(unit, hero, places(skill.friends))) guard(unit, skill.amount, skill.time);
+  if (siege.bell && skill.kind !== 'bell') ringBell(siege, hero);
+  beatIn(siege, emit);
   one.left = one.all;
   hero.pause = HERO_SKILLS.pause;
   hero.ult.charge = hero.ult.open ? Math.min(1, hero.ult.charge + SIEGE_ULTIMATES.skill) : 0;
@@ -144,7 +224,7 @@ function hit(siege, hero, skill, target, radius) {
     const [dx, dy] = [x - hero.x, y - hero.y];
     const long = Math.sqrt(dx * dx + dy * dy) || 1;
     const far = Math.max(long, places(skill.far ?? skill.reach ?? skill.radius));
-    for (let i = 0; i < (skill.hits ?? 1); i++) addBlow(siege, hero, 0.2 + i * BETWEEN, { ...blow, line: { x: hero.x + (dx / long) * far, y: hero.y + (dy / long) * far } });
+    for (let i = 0; i < (skill.hits ?? 1); i++) addBlow(siege, hero, 0.2 + i * BETWEEN, { ...blow, ...(skill.beats ? { beat: true } : {}), line: { x: hero.x + (dx / long) * far, y: hero.y + (dy / long) * far } });
     return;
   }
   const field = skill.kind === 'field';
@@ -189,6 +269,7 @@ export function castUltimate(siege, hero, emit, auto = false) {
     for (let n = 0; n < ult.count; n++) addBlow(siege, hero, ult.last.at, blowOf(ult.last, n, n === ult.count - 1));
   } else if (ult.last) addBlow(siege, hero, ult.last.at, blowOf(ult.last, ult.count, true));
   if (ult.light) for (let i = 1; i <= ult.light.time; i++) siege.due.push({ in: ult.time + i, mend: ult.light.part, who: null });
+  if (ult.verse) siege.verse = ult.verse.time;
   if (ult.calls) callHelpers(siege, hero, ult.calls.helper, ult.calls.count);
   if (ult.fury) hero.hot = { left: ult.time, ...ult.fury, noFall: true };
   else guard(hero, 1, ult.time);

@@ -67,6 +67,14 @@
 // Three more kinds: flight - flies through everybody up to far away, never past a boss, hits each once and is back at once. dodges: seconds nothing hits the caster
 //         echo    - one hit on the closest monster, and the same for everybody up to reach behind it. ring: more damage for each ring. boss: as many rings a boss counts for
 //         counter - for time seconds every hit on the caster does nothing and is answered with power and rings
+// Of the Chanter, see also CHANTS in passives.js:
+// chants: what each chant that sounds adds to the skill. shield: part of max HP, for the friend in front
+// fullHits: how many hits it has during a full Rhythm
+// Five more kinds: tune   - the next chant begins, and the old one goes on for old seconds
+//         encore - the friend's skill with the longest wait is ready again. least: by itself only if that wait is at least this long
+//         fans   - fly through everybody up to far away and back, a hit each way, and each way that hits is a beat. out, back: seconds until each hits
+//         bell   - hangs over the strongest monster in reach for time seconds. Every skill of the squad rings it: power for everybody within radius
+//         voice  - for time seconds every critical hit of the squad does this share again. luck: more chance of critical hits meanwhile, for everybody
 export const SKILLS = {
   shieldBump: { cls: 'fighter', name: 'Shield Bump', level: 1, cd: 8, kind: 'strike', power: 1.2, stun: 1.2, cracks: 2, about: 'Dazes for 1.2s and makes 2 cracks. Bosses have 25% armor or more. Each crack removes 5% for 10s, up to 5 cracks.' },
   standFirm: { cls: 'fighter', name: 'Stand Firm', level: 6, cd: 12, kind: 'guard', amount: 0.5, time: 4, stores: 0.25, keeps: 8, back: 2, about: 'Take half damage for 4s and store the rest for 8s, up to 25% of max HP. Wide Sweep or Ground Shaker lets it out, doubled.' },
@@ -131,4 +139,12 @@ export const SKILLS = {
   deepBreath: { cls: 'monk', name: 'Deep Breath', level: 20, cd: 14, kind: 'heal', both: true, amount: 0.15, below: 0.6, about: 'Heals the monk and the most hurt friend by 15% of max HP each.' },
   counterStance: { cls: 'monk', name: 'Counter Stance', level: 26, cd: 15, kind: 'counter', time: 3, power: 1.1, rings: 1, radius: 100, worth: 12, about: 'For 3s every hit on the monk does nothing. Close ones are answered with 1.1x damage and 1 ring.' },
   mountainBreaker: { cls: 'monk', name: 'Mountain Breaker', level: 30, cd: 16, kind: 'area', power: 4.2, radius: 130, topples: 3, stagger: 0.2, group: 2, about: 'Stone breaks out under a group for 4.2x damage. Everybody with 3 rings or more topples at once.' },
+
+  fanWave: { cls: 'chanter', name: 'Fan Wave', level: 1, cd: 8, kind: 'area', power: 1.2, radius: 90, stagger: 0.18, chants: { wind: { push: 45 }, ember: { cracks: 1 }, stone: { shield: 0.1 } }, about: 'Hits a group for 1.2x. Wind pushes it back, Ember makes 1 crack, Stone gives the friend in front a shield of 10% max HP.' },
+  changeOfTune: { cls: 'chanter', name: 'Change of Tune', level: 6, cd: 10, kind: 'tune', old: 4, about: 'The next chant begins, the old one goes on for 4s. By itself it takes what fits, a tap goes Wind, Ember, Stone.' },
+  encore: { cls: 'chanter', name: 'Encore', level: 12, cd: 14, kind: 'encore', least: 6, about: 'The friend with the longest wait can use that skill again at once. By itself only if the wait is 6s or more.' },
+  flyingFans: { cls: 'chanter', name: 'Flying Fans', level: 16, cd: 10, kind: 'fans', power: 1.1, hits: 2, stagger: 0.18, far: 230, out: 0.35, back: 0.8, about: 'Both fans fly through everybody and come back, 1.1x damage each way. Each way that hits adds a beat.' },
+  bellOfEchoes: { cls: 'chanter', name: 'Bell of Echoes', level: 20, cd: 14, kind: 'bell', time: 6, power: 0.5, radius: 90, worth: 12, about: 'A bell hangs over the strongest monster for 6s. Every skill of the squad rings it: 0.5x damage to all close by.' },
+  secondVoice: { cls: 'chanter', name: 'Second Voice', level: 26, cd: 15, kind: 'voice', time: 6, share: 0.3, luck: 0.05, worth: 12, about: 'For 6s every critical hit of the squad does 30% of its damage again, and everybody has 5% more chance of one.' },
+  danceOfSilk: { cls: 'chanter', name: 'Dance of Silk', level: 30, cd: 16, kind: 'area', power: 0.6, radius: 120, hits: 6, fullHits: 9, stagger: 0.15, about: 'A whirl of cloth through a whole group: 6 hits for 0.6x each. During a full Rhythm it is 9 hits.' },
 };

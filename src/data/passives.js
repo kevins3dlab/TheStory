@@ -23,6 +23,7 @@
 // Off Balance: every: each so many normal attacks the kick of the combo adds a ring under a normal monster. How many topple it is in TOPPLE in effects.js.
 //   daze: rings for each daze by somebody else, while the monk stands. boss: what each ring adds to the stagger bar of a boss instead.
 //   heal: part of max HP the monk gets back for each monster that topples. bossHeal: for each ring on a boss. healPerSecond: the most of that within any second
+// Rhythm: beats: so many beats make it full. Every skill of the squad is one. times: how many times as strong the chants are then, for time seconds
 export const PASSIVES = {
   shieldWall: { cls: 'fighter', name: 'Shield Wall', level: 10, chance: 0.35, block: 0.2, heal: 0.2, healPerSecond: 0.12, about: 'Some hits land on the shield. They hurt less and give HP back.' },
   overflow: { cls: 'mage', name: 'Overflow', level: 10, gift: 0.25, most: 0.15, time: 6, burst: 0.8, burstReach: 90, about: 'Healing above full HP becomes a shield of light. When it goes, it bursts.' },
@@ -34,4 +35,15 @@ export const PASSIVES = {
   huntingTogether: { cls: 'hunter', name: 'Hunting Together', level: 1, more: 0.4, time: 6, heal: 0.03, petHeal: 0.06, about: 'Burr the badger is always there. A bolt on a monster that Burr has bitten does more damage and heals them both.' },
   slowVenom: { cls: 'witch', name: 'Slow Venom', level: 1, perSecond: 0.1, most: 10, time: 10, spread: 0.5, to: 2, reach: 150, faster: 1.5, sip: 0.008, about: 'Hits by the witch and her helpers add poison. It jumps on when a monster falls. Bites of her helpers heal her a little.' },
   offBalance: { cls: 'monk', name: 'Off Balance', level: 1, every: 3, daze: 1, boss: 0.04, heal: 0.05, bossHeal: 0.015, healPerSecond: 0.1, about: 'Every third blow is a kick that puts a ring under a monster. With 5 rings it topples, and the monk gets HP back.' },
+  rhythm: { cls: 'chanter', name: 'Rhythm', level: 1, beats: 8, times: 2, time: 5, about: 'One chant always sounds: Wind, Ember or Stone. Every skill of the squad adds a beat. 8 beats make the chant twice as strong for 5s.' },
 };
+
+// The chants of the Chanter, for the four heroes. The order is the one in which a tap on Change of Tune goes through them.
+// faster: attacks. more: damage of every hit. less: damage taken. All as parts.
+export const CHANTS = {
+  wind: { name: 'Wind', faster: 0.2 },
+  ember: { name: 'Ember', more: 0.15 },
+  stone: { name: 'Stone', less: 0.3 },
+};
+// When the squad counts as badly hurt: with less than this part of its HP left on average. With Stone it is fine again above the second number.
+export const CHOICE = { hurt: 0.7, fine: 0.9 };

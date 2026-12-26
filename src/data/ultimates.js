@@ -18,6 +18,7 @@
 // marks:  marks everything in reach at the start. calls: helpers that come at the end.
 // rides:  the pet is a part of it, so it does nothing else and cannot be hurt. past: how far it runs past the last monster on each side.
 // fury:   the hero goes on fighting meanwhile, can be hurt, but never falls. faster: attacks. rage: extra damage with all HP missing, evenly less with more HP.
+// verse:  when the blow has landed, all chants sound at once for time seconds, and the ultimates of the others fill by this much more every second.
 export const ULTIMATE = { reach: 320, group: 3, worth: 8, almost: 0.8, hold: 4 };
 
 // The bar of the ultimate fills by fighting. 1 is a full bar. It counts what a hero does and never how much damage it was, so better gear does not fill it faster.
@@ -37,6 +38,7 @@ export const CHARGE = {
     witch: { poison: 0.0015 }, // every second that a monster is poisoned
     hunter: { trap: 0.03, bite: 0.008 }, // a trap closes, and Burr bites
     monk: { ring: 0.008, topple: 0.012 }, // each ring, also on a boss, and each monster that topples
+    chanter: { beat: 0.003, rhythm: 0.02 }, // each beat of anybody, and each full Rhythm
   },
 };
 
@@ -49,4 +51,5 @@ export const ULTIMATES = {
   frogRain: { cls: 'witch', name: 'Frog Rain', level: 15, time: 2.8, first: 0.2, every: 0.19, count: 12, power: 1.8, stagger: 0.012, poison: 1, last: { at: 2.5, power: 14, radius: 150, stagger: 0.1, poison: 2 }, calls: { helper: 'toadling', count: 2 }, about: '12 frogs fall for 1.8x and 1 poison each, all on one if it is alone. The last one is far too big: 14x for a whole group. Two toadlings stay.' },
   greatBadger: { cls: 'hunter', name: 'The Great Badger', level: 15, time: 2.5, first: 0.4, every: 0.45, count: 5, power: 5, radius: 320, stagger: 0.05, freeze: true, chill: 3, onIce: 0.3, rides: true, past: 90, about: 'Burr grows huge, and both run through everything 5 times for 5x each, also through a single boss. Freezes, and does 30% more on ice.' },
   stormOfFists: { cls: 'monk', name: 'Storm of Fists', level: 15, time: 2.8, first: 0.25, every: 0.15, count: 12, power: 1.7, stagger: 0.015, rings: 1, last: { at: 2.3, power: 12, radius: 150, stagger: 0.15, rings: 1 }, about: '12 blows for 1.7x and 1 ring each, all on one if it is alone. The last is an uppercut: 12x for a whole group.' },
+  lastVerse: { cls: 'chanter', name: 'The Last Verse', level: 15, time: 1.4, first: 0.9, every: 1, count: 1, power: 8, radius: 200, stagger: 0.25, verse: { time: 8, fills: 0.01 }, about: 'A wave of sound for 8x damage. Then all three chants at once for 8s, and the ultimates of the others fill faster.' },
 };
