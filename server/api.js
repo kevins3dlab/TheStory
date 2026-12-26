@@ -6,8 +6,14 @@
 //   GET  /api/save      load. Both answers about a save also tell the time here, as now, in milliseconds
 //   PUT  /api/save      { player, version, tab, seq, baseRevision, progress }   save
 //   POST /api/password  { current, password }        change it, and log out everywhere else
+//   GET  /api/chat?after=5                  the chat since then, see news in chat.js
+//   POST /api/chat/write   { as, to, text }     to: a user name, or null for the world. as: the name the page plays under, only against a mix-up
+//   POST /api/chat/delete  { as, id }
+//   POST /api/chat/mute    { as, name, on }
+//   POST /api/chat/seen    { as, with, id }     read up to this message. with: like to
 import { isIP } from 'node:net';
 import { checkNewLogin, createAccounts, nameKey } from './accounts.js';
+import { createChat } from './chat.js';
 import { createLimits } from './limits.js';
 import { PlayerError, createPlayers } from './players.js';
 import { DEVICE_DAYS, SESSION_DAYS, createSessions } from './sessions.js';
@@ -117,6 +123,12 @@ export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.
   const sessions = createSessions(dir, { now });
   const limits = createLimits(now);
   await accounts.prepare();
+  // Without the chat the game still works. The file stays as it is, because it may only be in use by another program.
+  const chat = await createChat(dir, { now }).catch((error) => {
+    console.error('Game server: chat.json cannot be used, so there is no chat until the next start.', error.code ?? error.name);
+    return null;
+  });
+  const noChat = () => { if (!chat) throw new PlayerError('damaged', 'The chat is not working right now. The game is fine.'); };
 
   // The account this request is logged in to. A new password or another player for the account ends its sessions.
   async function whoIs(cookies) {
@@ -171,6 +183,20 @@ export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.
     },
   };
 
+  // The account with this user name, for the chat. null stands for the world.
+  async function reader(name) {
+    if (name === null) return null;
+    const account = nameKey(name) && await accounts.find(name);
+    if (!account) throw new PlayerError('missing', 'There is no player with that name.');
+    return { id: account.playerId, name: account.name };
+  }
+  const talk = {
+    write: async (me, { to, text }) => chat.write(me, await reader(to), text),
+    delete: async (me, { id }) => { await chat.remove(me, id); return {}; },
+    mute: async (me, { name, on }) => { await chat.mute(me, await reader(name ?? ''), on === true); return {}; },
+    seen: async (me, { with: who, id }) => { await chat.seen(me, await reader(who), id); return {}; },
+  };
+
   async function route(req, site) {
     const path = req.url.split('?')[0];
     const reading = req.method === 'GET' || req.method === 'HEAD';
@@ -181,9 +207,18 @@ export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.
 
     const account = await whoIs(cookies);
     const mine = { id: account.playerId, name: account.name };
+    const talking = path.startsWith('/api/chat/') ? path.slice('/api/chat/'.length) : '';
+    if (req.method === 'POST' && Object.hasOwn(talk, talking)) {
+      noChat();
+      const body = await readBody(req);
+      const { host } = await whoIs(cookies); // again, as for a save
+      if (body.as !== mine.name) throw new PlayerError('switched', 'Another account was logged in on this browser.');
+      return [200, await talk[talking]({ ...mine, host: host === true }, body)];
+    }
     switch (`${reading ? 'GET' : req.method} ${path}`) {
       case 'GET /api/me': return [200, mine];
       case 'GET /api/save': return [200, { ...(await players.load(mine.id)), ...mine, now: now() }];
+      case 'GET /api/chat': noChat(); return [200, { name: mine.name, ...chat.news({ ...mine, host: account.host === true }, Number(new URLSearchParams(req.url.split('?')[1]).get('after') ?? 0)) }];
       case 'PUT /api/save': {
         const body = await readBody(req);
         await whoIs(cookies); // again: the body may have taken a while, and the session may have ended
@@ -202,7 +237,7 @@ export async function createApi(dir, { clientIpHeader = '', hashing, now = Date.
       }
       default:
     }
-    if (['/api/me', '/api/save', '/api/password', ...Object.keys(open).map((name) => `/api/${name}`)].includes(path)) throw new PlayerError('method', 'Not allowed.');
+    if (['/api/me', '/api/save', '/api/password', '/api/chat', ...Object.keys(talk).map((name) => `/api/chat/${name}`), ...Object.keys(open).map((name) => `/api/${name}`)].includes(path)) throw new PlayerError('method', 'Not allowed.');
     throw new PlayerError('missing', 'Not found.');
   }
 

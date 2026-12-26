@@ -9,6 +9,7 @@ import { equip, setManual, unequip } from './rules/team.js';
 import { createGearActions } from './gear-actions.js';
 import { playFrame } from './frame.js';
 import { createSaves } from './save.js';
+import { createChatBox } from './ui/chat-box.js';
 import { createBagPage } from './ui/bag-page.js';
 import { createFightView, drawWelcome } from './ui/fight.js';
 import { createHeroPage } from './ui/hero-page.js';
@@ -76,8 +77,8 @@ const kingdomPage = createKingdomPage({
   onLayout(layout) { game.kingdom.layout = layout; save(); },
   onCollect() { const what = collect(game.kingdom); save(); return what; },
   onUpgrade(id) { const started = startUpgrade(game, id, saves.now()); save(); return started; },
-  onSiege() { siegePage.choose('camp'); pages.open('kingdom', 'siege'); },
-  onTest() { siegePage.choose('home'); pages.open('kingdom', 'siege'); },
+  onSiege() { siegePage.choose('camp'); openPage('kingdom', 'siege'); },
+  onTest() { siegePage.choose('home'); openPage('kingdom', 'siege'); },
   isSiegeWaiting: () => siegePage.isWaiting(),
   onRaid(id, level) {
     if (!game || !startRaid(game, id, level)) return;
@@ -93,10 +94,10 @@ const siegePage = createSiegePage({
   onTested: (weak) => kingdomPage.mark(weak),
   onBack: () => pages.back(),
 });
-const heroesPage = createHeroesPage({ onLineup, onHero: (cls) => pages.open('heroes', cls) });
+const heroesPage = createHeroesPage({ onLineup, onHero: (cls) => openPage('heroes', cls) });
 const heroPage = createHeroPage({
   ...gearActions, onLineup,
-  onSwitch: (cls) => pages.open('heroes', cls),
+  onSwitch: (cls) => openPage('heroes', cls),
   onBack: () => pages.back(),
   onEquip(cls, id) { equip(heroOf(cls), id); save(); },
   onManual(cls, id, manual) { setManual(heroOf(cls), id, manual); save(); },
@@ -118,7 +119,9 @@ const pages = createPages({
   },
 });
 const infoCard = createInfoCard(() => game);
-const nav = createNav({ onGo: (name) => (name === 'fight' ? pages.close() : pages.open(name)) });
+const nav = createNav({ onGo: (name) => chat.leave(() => (name === 'fight' ? pages.close() : pages.open(name))) });
+const chat = createChatBox({ fetch: (...args) => window.fetch(...args) });
+const openPage = (...steps) => chat.leave(() => pages.open(...steps));
 
 $('reset').onclick = () => {
   if (!confirm(`Start over as ${playerName}? ${playerName}'s levels, gear, gold, stages and kingdom will be lost.`)) return;
@@ -159,6 +162,7 @@ function showGame() {
   landing.hide();
   $('app').hidden = false;
   pages.start();
+  chat.start(playerName);
   last = performance.now();
   cancelAnimationFrame(nextFrame);
   nextFrame = requestAnimationFrame(frame);
@@ -167,6 +171,7 @@ function showGame() {
 
 function pauseGame() {
   infoCard.hide();
+  chat.stop();
   cancelAnimationFrame(nextFrame);
   $('app').hidden = true;
 }

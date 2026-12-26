@@ -14,8 +14,10 @@ const HELP = `Use: npm run accounts -- <command>
   new-code                        make a new invite code, the old one stops working
   reset <user name>               give an account a temporary password and log it out everywhere
   adopt <user name> <player id>   give an account the progress of a player without an account
+  host <user name>                this account may delete messages of others in the world chat
+  no-host <user name>             take that back
 
-The last three only work while the game server is stopped.`;
+The last five only work while the game server is stopped.`;
 
 const about = (p) => p.problem
   ?? `stage ${stageName(p.stage)}, ${Object.keys(p.levels).map((cls) => `${CLASSES[cls].name} ${p.levels[cls]}`).join(', ')}, last saved ${p.savedAt ?? 'unknown'}`;
@@ -49,13 +51,15 @@ export async function runCommand([command, ...args], { dir, print = console.log,
       print(`Temporary password for ${account.name}: ${password}\nIt is shown only this once. Type it with the capitals and dashes. ${account.name} is logged out everywhere, and can pick a new password under "Change password" in the game.`);
       await sessions.endAll(name);
     },
+    async host(name) { print(`${(await accounts.setHost(name, true)).name} is a host of the chat now.`); },
+    async 'no-host'(name) { print(`${(await accounts.setHost(name, false)).name} is not a host of the chat any more.`); },
     async adopt(name, playerId) {
       const { name: owner, replaced } = await accounts.adopt(name, playerId);
       await sessions.endAll(name);
       print(`${owner} now plays as ${playerId}, and has to log in again.\nThe progress ${owner} had before is still there. To go back: npm run accounts -- adopt ${owner} ${replaced}`);
     },
   };
-  const needs = { reset: 1, adopt: 2 };
+  const needs = { reset: 1, adopt: 2, host: 1, 'no-host': 1 };
 
   const known = [reading, writing].find((group) => Object.hasOwn(group, command ?? ''));
   if (!known || args.length !== (needs[command] ?? 0)) {

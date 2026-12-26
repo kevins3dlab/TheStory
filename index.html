@@ -297,8 +297,25 @@
     <button id="open-bag" type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#2a1530" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke-width="4.500" d="M11 11V8a5 5 0 0 1 10 0v3"/><path fill="none" stroke="#c98a54" stroke-width="1.800" d="M11 11V8a5 5 0 0 1 10 0v3"/><path fill="#b8703f" d="M6 11h20c2 6 3 11 2 15-1 3-23 3-24 0-1-4 0-9 2-15z"/><path fill="#8a4a36" stroke="none" d="M20 12h5.400c2 6 2.600 10 1.700 13.500-.7 1.500-5 2-9 2.200 3-4 3-10 1.900-15.700z"/><path fill="#dc9a58" d="M5.500 11h21l-2 7c-3 3-14 3-17 0z"/><path fill="#ffd96a" d="M13 16h6v6h-6z"/></g></svg><span>Bag <small id="bag-count"></small></span><b id="mark-bag" class="mark" aria-hidden="true" hidden>!</b><span id="why-bag" class="unseen"></span></button>
     <button id="open-map" type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#2a1530" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path fill="#f3dca6" d="M3 7l8-3 10 4 8-3v20l-8 3-10-4-8 3z"/><path fill="#d8ac70" stroke="none" d="M11 4.800 20.500 8.500v18.700L11 23.500z"/><path fill="none" stroke-width="1.200" d="M11 4v20M21 8v20"/><path fill="none" stroke="#c43468" stroke-width="2" stroke-dasharray="2.500 3" d="M6 21c4-6 8 2 12-5"/><path fill="#e4506a" d="M22.500 18c-4-5-3.500-9 0-9s4 4 0 9z"/><circle cx="22.500" cy="12.300" r="1.200" fill="#fff" stroke="none"/></g></svg><span>Map</span></button>
     <button id="open-kingdom" type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#2a1530" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path fill="#a9a3b8" d="M4 13h5v3h14v-3h5v15H4z"/><path fill="#7d7896" stroke="none" d="M20 17h3v-3h4v13.200h-7z"/><path fill="#d2465a" d="M10 12 16 4l6 8z"/><path fill="#ff8a76" stroke="none" d="M11.800 11 16 5.400V11z"/><path fill="#e8dcc4" d="M11 12h10v16H11z"/><path fill="#ffd96a" d="M13.500 28v-5a2.500 2.500 0 0 1 5 0v5z"/><path fill="#ffd96a" stroke-width="1.200" d="M14.700 14.500h2.600v3h-2.600z"/><path fill="none" d="M16 4V1.500"/></g></svg><span>Kingdom</span><b id="mark-kingdom" class="mark" aria-hidden="true" hidden>!</b><span id="why-kingdom" class="unseen"></span></button>
+    <button id="open-chat" type="button" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#2a1530" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path fill="#8fc7e8" d="M12 11h15c2 0 3 1 3 3v8c0 2-1 3-3 3h-1v4.500L21 25h-9c-2 0-3-1-3-3v-8c0-2 1-3 3-3z"/><path fill="#fff3d6" d="M5 3h15c2 0 3 1 3 3v8c0 2-1 3-3 3h-8l-5.500 4.500V17H5c-2 0-3-1-3-3V6c0-2 1-3 3-3z"/><path stroke-width="2.400" d="M8 10h.01M12.500 10h.01M17 10h.01"/></g></svg><span>Chat</span><b id="mark-chat" class="mark" aria-hidden="true" hidden></b><span id="why-chat" class="unseen"></span></button>
     <button id="open-more" type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#2a1530" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path fill="#8fa0c4" d="M13.500 3h5l.8 3.600 2.800 1.200 3.200-2 3.500 3.500-2 3.200 1.200 2.800 3 .8v0 4.800l-3 .8-1.200 2.800 2 3.200-3.500 3.500-3.200-2-2.800 1.200-.8 3.600h-5l-.8-3.600-2.800-1.200-3.200 2-3.500-3.500 2-3.200-1.200-2.800-3-.8V16l3-.7 1.200-2.800-2-3.200 3.500-3.500 3.200 2 2.800-1.200z" transform="translate(1.500 1.300) scale(.9)"/><circle cx="16" cy="17" r="4.600" fill="#1d2b3a"/></g></svg><span>More</span></button>
   </nav>
+
+  <section id="chat" aria-labelledby="chat-title" hidden>
+    <div id="chat-head"><h2 id="chat-title" tabindex="-1">Chat</h2><button id="chat-more" type="button" aria-expanded="false" aria-controls="chat-new">Write to...</button><button id="chat-close" type="button" aria-label="Close the chat">&times;</button></div>
+    <div id="chat-tabs" role="group" aria-label="Chats"></div>
+    <form id="chat-new" hidden>
+      <label for="chat-name">User name of a friend</label>
+      <div><input id="chat-name" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"><button type="submit">Open</button></div>
+      <div id="chat-muted"></div>
+    </form>
+    <p id="chat-note"></p>
+    <p id="chat-none" hidden></p>
+    <ol id="chat-list" role="log" aria-label="Messages" tabindex="0"></ol>
+    <p id="chat-say" role="status"></p>
+    <div id="chat-emojis" role="group" aria-label="Emojis" hidden></div>
+    <form id="chat-form"><button id="chat-smile" type="button" aria-label="Emojis" aria-expanded="false" aria-controls="chat-emojis">😀</button><input id="chat-text" aria-label="Message" placeholder="Message" autocomplete="off" maxlength="200" enterkeyhint="send"><button type="submit" class="primary">Send</button></form>
+  </section>
 </div>
 <div id="info" role="tooltip" hidden></div>
 <script type="module" src="src/main.js"></script>

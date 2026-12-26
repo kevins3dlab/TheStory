@@ -25,6 +25,9 @@ const scryptAsync = promisify(scrypt);
 const sha = (text) => createHash('sha256').update(text).digest();
 export const nameKey = (name) => (typeof name === 'string' && USER_NAME.test(name) ? name.toLowerCase() : null);
 
+// These would look like the game itself in the chat.
+const NOT_A_NAME = ['world', 'you', 'host', 'admin', 'owner', 'server', 'system', 'moderator'];
+
 // For example 7KQM-X2RD-9TWB: about 59 bits for three groups, far too many to guess.
 export const easyCode = (groups) =>
   Array.from({ length: groups }, () => Array.from({ length: 4 }, () => EASY[randomInt(EASY.length)]).join('')).join('-');
@@ -165,6 +168,7 @@ export function createAccounts(dir, players, { hashing = HASHING, rename } = {})
 
   async function create(name, password) {
     checkNewLogin({ name, password });
+    if (NOT_A_NAME.includes(nameKey(name))) throw new PlayerError('name', 'That name is kept for the game. Please choose another one.');
     const checkFree = (accounts) => {
       if (pick(accounts, name)) throw new PlayerError('taken', 'That user name is taken. If you just created it, log in instead.');
       if (accounts.length >= MAX_ACCOUNTS) throw new PlayerError('full', 'This game has no room for more accounts. Ask the owner.');
@@ -206,6 +210,13 @@ export function createAccounts(dir, players, { hashing = HASHING, rename } = {})
     return { name: account.name, replaced };
   });
 
+  // The host may delete messages of others in the world chat.
+  const setHost = (name, on) => update((accounts) => {
+    const account = pickOrFail(accounts, name);
+    if (on) account.host = true; else delete account.host;
+    return account;
+  });
+
   // ---------- invite code ----------
 
   const plainCode = (text) => String(text).toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -224,5 +235,5 @@ export function createAccounts(dir, players, { hashing = HASHING, rename } = {})
 
   const inviteMatches = async (text) => typeof text === 'string' && timingSafeEqual(sha(plainCode(await inviteCode())), sha(plainCode(text)));
 
-  return { prepare, list, find, check, create, setPassword, adopt, inviteCode, newInviteCode, inviteMatches };
+  return { prepare, list, find, check, create, setPassword, adopt, setHost, inviteCode, newInviteCode, inviteMatches };
 }

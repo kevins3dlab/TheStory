@@ -72,7 +72,7 @@ test('passwords: 10 to 128 characters, spaces and emoji count', async () => {
 });
 
 test('too many password checks at once are turned away', async () => {
-  const { accounts } = await setup({ hashing: { N: 1024, r: 8, p: 1 } });
+  const { accounts } = await setup({ hashing: { N: 16384, r: 8, p: 1 } }); // slow enough to pile up, also on a busy computer
   const results = await Promise.allSettled(Array.from({ length: 60 }, () => accounts.check('Ann', PASSWORD)));
   const refused = results.filter((r) => r.status === 'rejected');
   assert.ok(refused.length > 0 && refused.length < 60);

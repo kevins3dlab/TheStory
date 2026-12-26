@@ -29,6 +29,7 @@ Run these on the PC, in the game folder:
 | `npm run accounts -- code` | Shows the invite code to give to a friend |
 | `npm run accounts -- new-code` | Makes a new invite code. The old one stops working |
 | `npm run accounts -- reset <user name>` | Forgotten password: shows a temporary one, once, and logs that account out everywhere |
+| `npm run accounts -- host <user name>` | Makes this account a host of the chat, who may delete messages of others in the world chat. `no-host` takes it back |
 | `npm run accounts -- adopt <user name> <player id>` | Gives an account the progress of a player without an account, such as one from before accounts existed. The progress it had before is kept, and the command shows how to go back |
 
 The last three need the game server to be stopped first, and say so if it is not. Friends who are playing can keep going, their browsers catch up afterwards.
