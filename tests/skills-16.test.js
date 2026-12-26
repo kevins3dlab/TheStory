@@ -36,7 +36,7 @@ const everybody = (level) => Object.fromEntries(Object.keys(CLASSES).map((cls) =
 function facing(id, { kinds = ['mossling'], at = [40, 75, 110, 145], level = 40, friends = false, bar = [id], stage = 10 } = {}) {
   const { cls } = SKILLS[id];
   const others = ['fighter', 'mage', 'archer', 'rogue'].filter((one) => one !== cls).slice(0, 3);
-  const progress = sanitise({ stage, cleared: 20, lineup: [cls, ...others], heroes: everybody(level) });
+  const progress = sanitise({ stage, cleared: 25, lineup: [cls, ...others], heroes: everybody(level) });
   progress.heroes[cls].equipped = [...bar, null, null, null, null].slice(0, SLOTS);
   progress.kingdom.levels.bossGate = 1;
   const game = newGame(progress, () => 0.99);
@@ -363,8 +363,8 @@ test('when a frog falls, the next one is no frog. The lantern works on when the 
 
 test('half an hour of fights with all of them on the bar: every one is used, and no number goes wrong', () => {
   const used = new Set();
-  for (const lineup of [['fighter', 'berserker', 'mage', 'archer'], ['rogue', 'mage', 'witch', 'hunter']]) {
-    const game = newGame(sanitise({ stage: 19, cleared: 20, repeat: true, lineup, heroes: everybody(19) }), seeded(5));
+  for (const lineup of [['fighter', 'berserker', 'mage', 'archer'], ['rogue', 'mage', 'witch', 'hunter'], ['fighter', 'monk', 'mage', 'archer']]) {
+    const game = newGame(sanitise({ stage: 19, cleared: 25, repeat: true, lineup, heroes: everybody(19) }), seeded(5));
     for (let t = 0; t < 900; t += 1 / 20) {
       step(game, 1 / 20);
       for (const e of takeEvents(game)) if (e.type === 'skill') used.add(e.skill);
@@ -379,11 +379,11 @@ test('half an hour of fights with all of them on the bar: every one is used, and
 // ---------- saves ----------
 
 test('a new skill only fills a free place: a full bar stays, and an old save above level 16 gets it once', () => {
-  assert.equal(SAVE_VERSION, 20, 'an older page would throw the new skills off the bar');
+  assert.equal(SAVE_VERSION, 21, 'an older page would throw the new skills off the bar');
   for (const cls of Object.keys(CLASSES)) {
     const mine = NEW.find((id) => SKILLS[id].cls === cls);
     const before = skillsOf(cls).filter((id) => id !== mine);
-    const load = (equipped, level, version) => sanitise({ stage: 21, cleared: 20, heroes: { [cls]: { level, equipped } } }, NaN, version).heroes[cls].equipped;
+    const load = (equipped, level, version) => sanitise({ stage: 21, cleared: 25, heroes: { [cls]: { level, equipped } } }, NaN, version).heroes[cls].equipped;
     assert.deepEqual(load(before.slice(0, 4), 40, 18), before.slice(0, 4), 'a full bar');
     assert.deepEqual(load([before[1], null, before[0], before[2]], 17, 18), [before[1], mine, before[0], before[2]]);
     assert.deepEqual(load([before[1], null, before[0], before[2]], 17), [before[1], null, before[0], before[2]], 'taken off since then: it stays off');
@@ -400,7 +400,7 @@ test('a new skill only fills a free place: a full bar stays, and an old save abo
 test('a save with the new skills on the bar reads back the same', () => {
   const heroes = everybody(30);
   for (const [cls, hero] of Object.entries(heroes)) hero.manual = [NEW.find((id) => SKILLS[id].cls === cls)];
-  const saved = progressOf(newGame(sanitise({ stage: 21, cleared: 20, heroes })));
+  const saved = progressOf(newGame(sanitise({ stage: 21, cleared: 25, heroes })));
   assert.deepEqual(copy(sanitise(copy(saved)).heroes), copy(Object.fromEntries(Object.entries(saved.heroes).map(([cls, h]) => [cls, { cls, ...h }]))));
   assert.ok(Object.values(saved.heroes).every((h) => h.manual.length === 1 && h.equipped.includes(h.manual[0])));
 });

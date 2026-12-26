@@ -101,6 +101,7 @@ const BLOWS = {
     return [{ ...u, target: inTurn(run, marked.length ? marked : near) }];
   },
   bloodMoon: (run, u, near) => [{ ...u.last, target: near[0] }],
+  stormOfFists: (run, u, near, last) => [last ? { ...u.last, target: middleOf(near) } : { ...u, target: inTurn(run, near) }],
   frogRain: (run, u, near, last) => [last ? { ...u.last, target: middleOf(near) } : { ...u, target: inTurn(run, near) }],
   // From one side to the other and back. The first run brings the ice, the others hurt more on it.
   greatBadger(run, u, near) {

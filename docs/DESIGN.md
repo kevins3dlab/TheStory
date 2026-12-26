@@ -1,11 +1,11 @@
 # Design notes
 
 ## Squad and combat
-- Classes: melee fighter, archer, mage (healer and damage), the rogue (all four from the start, and all of them fight), the witch, who joins after 1-10, the hunter, who joins after 2-5, and the berserker, who joins after 2-10. Levels to 60; skills unlock by level.
+- Classes: melee fighter, archer, mage (healer and damage), the rogue (all four from the start, and all of them fight), the witch, who joins after 1-10, the hunter, who joins after 2-5, the berserker, who joins after 2-10, and the monk, who joins after 3-5. Levels to 60; skills unlock by level.
 - Four fight, the others wait on the bench with half of the EXP. A squad hero 3 or more levels behind the best one there gets double EXP (step 3).
 - Critical hits do double damage. The rogue's also heal, with a limit for each hit and for each second.
 - Rage: the less HP the berserker has, the harder the hits, up to 80% more. Blood Thirst gives a part of all damage back as HP, also with a limit for each second.
-- Every class has a passive, a talent that is always on (step 6): Shield Wall, Overflow, Piercing, Open Wounds, Slow Venom, Hunting Together and Blood Thirst. The rogue has a second one from level 14, Shadow Twin (step 14). Four are learned at level 10, Slow Venom, Hunting Together and Blood Thirst are there from the start. The level decides, so nothing is saved. Numbers: src/data/passives.js.
+- Every class has a passive, a talent that is always on (step 6): Shield Wall, Overflow, Piercing, Open Wounds, Slow Venom, Hunting Together, Blood Thirst and Off Balance. The rogue has a second one from level 14, Shadow Twin (step 14). Four are learned at level 10, Slow Venom, Hunting Together, Blood Thirst and Off Balance are there from the start. The level decides, so nothing is saved. Numbers: src/data/passives.js.
   - A small round picture beside the name on the plate shows it. It cannot be pressed. The words are on the Passives tab.
   - Shield Wall is not the "less damage" of the shoes: shoes take a part of every hit, the shield only takes some hits. In the game the word block is not used for either.
   - Shield Wall gives back a part of the missing HP. So a fighter without a healer gets a lot from it, and one with a healer stays mortal.
@@ -14,6 +14,7 @@
 - Helpers (step 10): the witch calls toads who fight along for a while, at most three at once. They have a part of her HP and attack. Monsters attack whoever is closest, helpers too. They are not heroes: no EXP, gear or healing, and a try is lost when all heroes are down. Numbers: src/data/helpers.js, rules: src/rules/helpers.js, also meant for later helpers.
 - Pet (step 12): Burr the badger belongs to the hunter. A helper that stays, does not count towards the three, and comes back 10 seconds after a fall. Its bites leave a scent, and the next bolt there does 40% more.
 - Ice for two (step 12): a normal monster cannot be frozen again for 3 seconds after it thaws, so mage and hunter together cannot hold it for ever. By itself the hunter only freezes what is not in ice already.
+- Off Balance (step 15): the monk fights with fists: punch, punch, kick, and the kick puts a ring under a normal monster. So does a daze by a friend. With 5 rings it topples and lies there for 2 seconds. Then comes **one shared break**: for 2.5 seconds after everything that still held it, no ring, daze, ice, net or pin takes hold. So nobody is held for ever. Without the monk nothing topples, and fights go exactly as before. On a boss a ring fills a part of the stagger bar instead. The monk fills that bar best and pays with less damage. Measured with all 70 squads: at the level of the boss squads with the monk win a little less often than the others, 3 levels later nearly all win, and boss fights take a few percent longer. Numbers: TOPPLE in src/data/effects.js, src/data/passives.js.
 - Poison (step 10): every hit by the witch and her helpers adds one, up to 10. When the monster falls, half of it jumps to the two closest. It works faster on ice. Rules: src/rules/poison.js.
 - 4 places on the skill bar of each hero, and 7 skills to choose from, one of them from level 1.
 - Every class also has a strong hit, such as Heavy Swing. It is a part of the automatic attacks, also on Manual, and never on the skill bar: nothing there may feel like the normal attack (step 4).

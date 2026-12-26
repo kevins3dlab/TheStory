@@ -10,7 +10,7 @@
 // pet: a helper from helpers.js that is always there, see Hunting Together in passives.js.
 // strong: the strong hit, a part of the automatic attacks. It goes off every cd seconds, whenever a monster is in reach.
 //   It is not a skill: it is never on the skill bar or in the skill list, and it also goes off on Manual.
-//   power, hits and speed work as in skills.js. push: how far it pushes a normal monster back. A boss stands firm. Its look is in skill-visuals.js, under its id.
+//   power, hits and speed work as in skills.js. push: how far it pushes a normal monster back. A boss stands firm. rings: see Off Balance in passives.js. Its look is in skill-visuals.js, under its id.
 export const CLASSES = {
   fighter: {
     name: 'Fighter', about: 'Stands up close and soaks up hits.',
@@ -46,6 +46,11 @@ export const CLASSES = {
     name: 'Berserker', about: 'Slow and heavy. Most dangerous when badly hurt.', unlock: 20,
     hp: 118, hpUp: 12, stand: { time: 3, every: 30, heal: 0.15 }, atk: 12, atkUp: 2.3, range: 60, attackEvery: 1.15, luck: { rage: 0.8, drain: 0.05, drainRage: 0.2, healPerSecond: 0.035 },
     strong: { id: 'bigChop', name: 'Big Chop', cd: 5, power: 2.4, about: 'one very heavy hit' },
+  },
+  monk: {
+    name: 'Monk', about: 'Fast fists and kicks that knock monsters off their feet.', unlock: 25,
+    hp: 120, hpUp: 12.9, atk: 10, atkUp: 2.2, range: 60, attackEvery: 0.7,
+    strong: { id: 'beadStrike', name: 'Bead Strike', cd: 4, power: 1.8, rings: 1, about: 'a hard blow that adds a ring' },
   },
 };
 

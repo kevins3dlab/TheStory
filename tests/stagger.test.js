@@ -333,15 +333,16 @@ test('a new boss is a struggle: somebody falls, and not every try is won', () =>
 
 test('no boss is clearly easier than the one before it', () => {
   // The levels of the bosses only go up, and every boss from stage 5 on is as hard as its level says: at that level, with gear of the stage before,
-  // all 35 squads together win about half of their tries.
+  // all 35 squads without the monk together win about half of their tries. The 35 with the monk, who comes after 3-5, are about as good.
   assert.ok(BOSS_ATK.length === MAX_STAGE && BOSS_LEVELS.length === MAX_STAGE);
   assert.ok(BOSS_LEVELS.every((level, i) => !i || level >= BOSS_LEVELS[i - 1]));
   const four = (line, from) => (line.length === 4 ? [line] : from.flatMap((cls, i) => four([...line, cls], from.slice(i + 1))));
   const squads = four([], ['fighter', 'berserker', 'rogue', 'mage', 'witch', 'hunter', 'archer']);
-  assert.equal(squads.length, 35);
-  for (let stage = 5; stage <= MAX_STAGE; stage++) {
-    const won = squads.filter((lineup, i) => bossFight(stage, BOSS_LEVELS[stage - 1], lineup, i + 1, stage <= 20 ? 'rare' : 'epic', stage - 1).won).length / 35;
-    assert.ok(won >= 0.25 && won <= 0.8, `stage ${stage}: ${Math.round(won * 100)}% won`);
+  const withMonk = four([], ['fighter', 'berserker', 'monk', 'rogue', 'mage', 'witch', 'hunter', 'archer']).filter((line) => line.includes('monk'));
+  assert.deepEqual([squads.length, withMonk.length], [35, 35]);
+  for (let stage = 5; stage <= MAX_STAGE; stage++) for (const [who, all] of [['', squads], ...(stage > CLASSES.monk.unlock ? [['with the monk ', withMonk]] : [])]) {
+    const won = all.filter((lineup, i) => bossFight(stage, BOSS_LEVELS[stage - 1], lineup, i + 1, stage <= 20 ? 'rare' : 'epic', stage - 1).won).length / 35;
+    assert.ok(won >= 0.25 && won <= 0.8, `stage ${stage} ${who}: ${Math.round(won * 100)}% won`);
   }
 });
 

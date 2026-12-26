@@ -20,6 +20,9 @@
 // Slow Venom: sip: the part of her max HP that every bite of one of her helpers gives back to the witch.
 // Shadow Twin: share: the part of each of her hits that the shadow repeats. after: seconds later.
 //   solidShare: the part it repeats while it is solid, see Smoke Cloak in skills.js
+// Off Balance: every: each so many normal attacks the kick of the combo adds a ring under a normal monster. How many topple it is in TOPPLE in effects.js.
+//   daze: rings for each daze by somebody else, while the monk stands. boss: what each ring adds to the stagger bar of a boss instead.
+//   heal: part of max HP the monk gets back for each monster that topples. bossHeal: for each ring on a boss. healPerSecond: the most of that within any second
 export const PASSIVES = {
   shieldWall: { cls: 'fighter', name: 'Shield Wall', level: 10, chance: 0.35, block: 0.2, heal: 0.2, healPerSecond: 0.12, about: 'Some hits land on the shield. They hurt less and give HP back.' },
   overflow: { cls: 'mage', name: 'Overflow', level: 10, gift: 0.25, most: 0.15, time: 6, burst: 0.8, burstReach: 90, about: 'Healing above full HP becomes a shield of light. When it goes, it bursts.' },
@@ -30,4 +33,5 @@ export const PASSIVES = {
   bloodThirst: { cls: 'berserker', name: 'Blood Thirst', level: 1, about: 'Dealing damage gives HP back.' },
   huntingTogether: { cls: 'hunter', name: 'Hunting Together', level: 1, more: 0.4, time: 6, heal: 0.03, petHeal: 0.06, about: 'Burr the badger is always there. A bolt on a monster that Burr has bitten does more damage and heals them both.' },
   slowVenom: { cls: 'witch', name: 'Slow Venom', level: 1, perSecond: 0.1, most: 10, time: 10, spread: 0.5, to: 2, reach: 150, faster: 1.5, sip: 0.008, about: 'Hits by the witch and her helpers add poison. It jumps on when a monster falls. Bites of her helpers heal her a little.' },
+  offBalance: { cls: 'monk', name: 'Off Balance', level: 1, every: 3, daze: 1, boss: 0.04, heal: 0.05, bossHeal: 0.015, healPerSecond: 0.1, about: 'Every third blow is a kick that puts a ring under a monster. With 5 rings it topples, and the monk gets HP back.' },
 };

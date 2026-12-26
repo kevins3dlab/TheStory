@@ -24,3 +24,7 @@ export const FROG = { pace: 0.4, less: 0.35 };
 // GROUND: most: by itself nobody lays another field or trap while this many lie there, so a phone screen stays readable. A tap does not mind.
 export const PIN = { slower: 0.3 };
 export const GROUND = { most: 2 };
+// TOPPLE: with this many rings a normal monster falls over. time: seconds it lies there and does nothing.
+//   rest: seconds after that, and after every daze, ice, net or pin it still had, in which it stands firm: no ring, daze, ice, net or pin takes hold.
+//   So all of them together never hold a monster for ever.
+export const TOPPLE = { rings: 5, time: 2, rest: 2.5 };

@@ -9,6 +9,7 @@ export const GEAR = {
   axe: { name: 'Axe', many: 'Axes', slot: 'weapon', cls: 'berserker', weight: 1 }, // after 2-10
   branch: { name: 'Branch', many: 'Branches', slot: 'weapon', cls: 'witch', weight: 1 }, // after 1-10
   crossbow: { name: 'Crossbow', many: 'Crossbows', slot: 'weapon', cls: 'hunter', weight: 1 }, // after 2-5
+  fists: { name: 'Knuckles', many: 'Knuckles', slot: 'weapon', cls: 'monk', weight: 1 }, // after 3-5
   gloves: { name: 'Gloves', many: 'Gloves', slot: 'gloves', weight: 2 },
   hat: { name: 'Hat', many: 'Hats', slot: 'hat', weight: 2 },
   shoes: { name: 'Shoes', many: 'Shoes', slot: 'shoes', weight: 2 },

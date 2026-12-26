@@ -19,6 +19,7 @@ export const fillByDamage = (monster, lost) => fill(monster, (lost / monster.max
 // dazed, iced: true or false. cracks: how many new ones. more: what the skill itself adds.
 export const fillByHit = (monster, { dazed, iced, cracks, more }) =>
   fill(monster, (dazed ? STAGGER.daze : 0) + (iced ? STAGGER.ice : 0) + cracks * STAGGER.crack + more);
+export const fillByRings = (monster, amount) => fill(monster, amount);
 
 // Returns true if the bar was full. Then the boss is down, and the bar starts again.
 export function goesDown(monster) {

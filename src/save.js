@@ -34,8 +34,9 @@ import { SLOTS, canUse, equip, freshHero, freshProgress, growLineup, isValidLine
 // 18: four times the land, and a list of walls. An older page would put every building back to its first place.
 // 19: also the skills of level 16. An older page would throw them off the skill bar.
 // 20: the same for the skills of level 26.
+// 21: also the monk and knuckles. An older page would throw both away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 const CAME = { 16: 19, 26: 20 }; // the skills of this level came with this version
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.

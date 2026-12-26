@@ -70,4 +70,14 @@ export const SKILL_VISUALS = {
   boilOver: { shape: 'boil', color: '96,214,72', accent: '255,250,150', life: 0.8, about: 'Big bubbles swell up and burst.' },
   swampGround: { shape: 'swampGround', color: '62,154,98', accent: '206,240,130', life: 0.8, about: 'Mud jumps up, and a green pool with reeds stays.' },
   oldCroaker: { shape: 'croak', color: '78,160,124', accent: '214,255,170', life: 0.9, shake: 1, about: 'A giant shadow, then the ground jumps in rings of mud.' },
+
+  // Monk: jade light, silk, stone and dust
+  beadStrike: { shape: 'beadStrike', color: '214,168,92', accent: '255,240,200', life: 0.45, about: 'One hard blow, and wooden beads fly around the fist.' },
+  risingFist: { shape: 'risingFist', color: '44,196,168', accent: '200,255,236', life: 0.55, about: 'A fist of jade light shoots up from below.' },
+  lowSweep: { shape: 'lowSweep', color: '216,176,120', accent: '246,226,180', life: 0.5, about: 'A low circle through the dust.' },
+  flyingKick: { shape: 'flyingKick', color: '70,224,150', accent: '242,255,250', life: 0.55, about: 'A long streak of light, foot first.' },
+  echoFist: { shape: 'echoFist', color: '122,190,206', accent: '242,255,250', life: 0.6, about: 'One fist, and pale ones run on behind it.' },
+  deepBreath: { shape: 'deepBreath', color: '110,250,200', accent: '236,255,246', life: 1, about: 'Strength rises out of the ground.' },
+  counterStance: { shape: 'counterStance', color: '18,150,140', accent: '255,226,140', life: 0.6, about: 'Hard air closes around the guard.' },
+  mountainBreaker: { shape: 'mountainBreaker', color: '140,148,172', accent: '204,212,222', life: 0.9, shake: 1, about: 'Thick blocks of stone break out of the ground.' },
 };

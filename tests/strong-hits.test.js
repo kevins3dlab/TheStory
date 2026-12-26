@@ -17,7 +17,7 @@ const run = (game, seconds) => {
 };
 // One hero without skills in front of a tough and harmless monster. The others are out of the way.
 function alone(cls, equipped = []) {
-  const start = sanitise({ stage: 21, cleared: 20, heroes: Object.fromEntries(ALL.map((one) => [one, { level: 30 }])) });
+  const start = sanitise({ stage: 21, cleared: 25, heroes: Object.fromEntries(ALL.map((one) => [one, { level: 30 }])) });
   start.lineup = [cls, ...ALL.filter((one) => one !== cls)].slice(0, 4);
   start.heroes[cls].equipped = [...equipped, null, null, null, null].slice(0, SLOTS);
   const game = newGame(start, () => 0.99);
@@ -48,9 +48,9 @@ test('every class has one: by itself, on its own timer, with its own numbers, on
   }
 });
 
-test('the numbers are the ones these hits had as skills, so nobody got weaker or stronger by the change', () => {
+test('the numbers are the ones these hits had as skills, so nobody got weaker or stronger by the change. The monk came later', () => {
   const numbers = Object.values(CLASSES).map(({ strong: { id, cd, power, hits = 1 } }) => [id, cd, power, hits]);
-  assert.deepEqual(numbers, [['heavySwing', 4, 2, 1], ['emberToss', 5, 2.2, 1], ['twinArrows', 4, 1.1, 2], ['quickCuts', 4, 0.9, 2], ['thornSpit', 5, 2, 1], ['heavyBolt', 5, 2, 1], ['bigChop', 5, 2.4, 1]]);
+  assert.deepEqual(numbers, [['heavySwing', 4, 2, 1], ['emberToss', 5, 2.2, 1], ['twinArrows', 4, 1.1, 2], ['quickCuts', 4, 0.9, 2], ['thornSpit', 5, 2, 1], ['heavyBolt', 5, 2, 1], ['bigChop', 5, 2.4, 1], ['beadStrike', 4, 1.8, 1]]);
 });
 
 test('it cannot be tapped or put on Manual, and is on nobody\'s bar', () => {
@@ -79,7 +79,7 @@ test('it never goes off together with a skill, and a chest gets normal blows onl
 
 // ---------- old saves ----------
 
-const old = (cls, level, equipped, manual = []) => sanitise({ stage: 21, cleared: 20, heroes: { [cls]: { level, equipped, manual } } }).heroes[cls];
+const old = (cls, level, equipped, manual = []) => sanitise({ stage: 21, cleared: 25, heroes: { [cls]: { level, equipped, manual } } }).heroes[cls];
 
 test('an old bar: the strong hit goes, the next free skill takes its place, and the others keep place and mark', () => {
   const { equipped, manual } = old('fighter', 40, ['shieldBump', 'heavySwing', 'wideSweep', 'standFirm'], ['heavySwing', 'wideSweep', 'secondWind']);
@@ -99,7 +99,7 @@ test('an old bar with nothing left to put there keeps a free place, which the ne
 });
 
 test('changing over happens once: the result reads the same again, and a foreign strong hit is just thrown out', () => {
-  const start = { stage: 21, cleared: 20, heroes: Object.fromEntries(ALL.map((cls) => [cls, { level: 25, equipped: [CLASSES[cls].strong.id, ...skillsOf(cls).slice(0, 3)], manual: [CLASSES[cls].strong.id, skillsOf(cls)[1]] }])) };
+  const start = { stage: 21, cleared: 25, heroes: Object.fromEntries(ALL.map((cls) => [cls, { level: 25, equipped: [CLASSES[cls].strong.id, ...skillsOf(cls).slice(0, 3)], manual: [CLASSES[cls].strong.id, skillsOf(cls)[1]] }])) };
   const once = sanitise(start);
   assert.deepEqual(sanitise(JSON.parse(JSON.stringify(once))), once);
   assert.deepEqual(sanitise(JSON.parse(JSON.stringify(progressOf(newGame(once))))).heroes, once.heroes);
