@@ -63,7 +63,7 @@ test('clearing a stage drops one bundle, and uses no luck of the fight', () => {
   const [bundle, ...more] = events.filter((e) => e.type === 'bundle');
   assert.deepEqual([bundle.wood, bundle.stone, more.length, Number.isFinite(bundle.x)], [7, 7, 0, true]);
   assert.ok(events.some((e) => e.type === 'stageclear'));
-  assert.deepEqual([game.kingdom.stock, drawn], [{ wood: 7, stone: 7 }, 1], 'only the roll for the item');
+  assert.deepEqual([game.kingdom.stock, drawn], [{ wood: 7, stone: 7 }, 4], 'only the roll for the find, and three for the item of the first clear');
 });
 
 test('whatever is upgraded first, the next cost fits in the Storehouse, and nobody gets stuck', () => {

@@ -205,7 +205,7 @@ Simple shapes, fine detail inside. Our own designs, nothing copied.
 - **Side menu (built, 2026-12-26):** same buttons and order, a dark bar with a golden edge, and a detailed emblem on a tile of its own colour for each place.
 - **A short reveal for Unique and Legendary finds (built, 2026-12-26):** a glow and a small moment when they drop. Order: first the fight that goes on in a hidden tab, then this. No "unidentified" items that have to be opened one by one, because there are hundreds of finds.
 
-## Rewards of the stages (owner, 2026-12-26, next step)
+## Rewards of the stages (owner, 2026-12-26, built in step 39)
 Players should know why they play a stage and what they can get there.
 - **First clear:** a set reward for every stage: gold, lamp oil and an accessory (the accessory is built, step 36). More for the last stage of an area.
 - **Playing it again:** stays random, but every stage has something it drops more often, so there is a reason to go back to it.

@@ -5,6 +5,7 @@ import { everyone } from './rules/heroes.js';
 import { collect, hireWorker, startUpgrade } from './rules/kingdom.js';
 import { paySiege, setArmy, setSiegeSquad, startSiege, startTest } from './rules/siege-reward.js';
 import { stageName } from './rules/stages.js';
+import { collectRewards } from './rules/stage-rewards.js';
 import { equip, setManual, unequip } from './rules/team.js';
 import { packItem, unpackItem } from './rules/gear-lines.js';
 import { kindle, litOf, withLight } from './rules/kindle.js';
@@ -105,6 +106,7 @@ const rerollPage = createRerollPage({
   onBack: () => pages.back(),
 });
 const mapPage = createMapPage({
+  onCollect() { const got = game && collectRewards(game); save(); return got; },
   onEnter(stage) {
     if (!game || !enterStage(game, stage)) return;
     save();

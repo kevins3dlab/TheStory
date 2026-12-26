@@ -3,12 +3,14 @@
 import { MAX_STAGE } from '../data/monsters.js';
 import { ACCESSORIES, BENCH_WEAPON, DROP_CHANCE, GEAR, GEAR_SLOTS, RANKS, STAGES_PER_TIER, TIERS } from '../data/gear.js';
 import { LANTERNS } from '../data/kindle.js';
+import { BEST_RANK, FAVOURED, STAGE_REWARDS } from '../data/stage-rewards.js';
 import { STARTING_LINEUP } from '../data/classes.js';
 import { everyone } from './everyone.js';
 import { familyOf, gain, goalOf, linesWorth, newItem, specialOf } from './gear-lines.js';
 import { bagSize } from './kingdom.js';
 import { lightBack, litOf, withLight } from './kindle.js';
 import { dustFor } from './reroll.js';
+import { areaOf } from './stages.js';
 
 const SLOT_NAMES = Object.keys(GEAR_SLOTS);
 export const noGear = () => Object.fromEntries(Object.keys(GEAR_SLOTS).map((slot) => [slot, null]));
@@ -58,30 +60,47 @@ function pick(table, key, random) {
   return names.find((name) => (left -= table[name][key]) < 0) ?? names.find((name) => table[name][key] > 0);
 }
 
+// The best rank there is on a stage, and the weights of the ranks as they really are there: what is too good for the area goes to the best one.
+const ORDER = Object.keys(RANKS);
+export const bestRank = (stage) => BEST_RANK[Math.min(Math.max(1, areaOf(stage)), BEST_RANK.length) - 1];
+export function capOdds(stage, odds) {
+  const best = bestRank(stage), out = {};
+  for (const [rank, weight] of Object.entries(odds)) {
+    const is = ORDER.indexOf(rank) > ORDER.indexOf(best) ? best : rank;
+    if (weight) out[is] = (out[is] ?? 0) + weight;
+  }
+  return out;
+}
+// boss: from a boss or a chest.
+export const oddsAt = (stage, boss) => capOdds(stage, Object.fromEntries(ORDER.map((rank) => [rank, RANKS[rank][boss ? 'bossOdds' : 'odds']])));
+export const pickBy = (weights, random) => pick(Object.fromEntries(Object.entries(weights).map(([name, weight]) => [name, { weight }])), 'weight', random);
+
+// Every stage is good for some kinds: they weigh more there. How many finds there are and their ranks stay the same.
+const weightAt = (stage, type) => GEAR[type].weight * (STAGE_REWARDS[stage - 1]?.good.includes(GEAR[type].slot) ? FAVOURED : 1);
+
 // joined: the classes that are here. Weapons for anybody else never drop. squad: those who fight. Weapons for the others drop less often.
-function pickType(random, joined, squad) {
+function pickType(stage, random, joined, squad) {
   const types = Object.entries(GEAR).filter(([, { cls, accessory }]) => !accessory && (!cls || joined.includes(cls)));
-  return pick(Object.fromEntries(types.map(([type, { cls, weight }]) => [type, { weight: !cls || squad.includes(cls) ? weight : weight * BENCH_WEAPON }])), 'weight', random);
+  return pick(Object.fromEntries(types.map(([type, { cls }]) => [type, { weight: weightAt(stage, type) * (!cls || squad.includes(cls) ? 1 : BENCH_WEAPON) }])), 'weight', random);
 }
 
 // What a beaten monster leaves behind, or null. joined and squad: see pickType. more: how much more often, from the lines of the squad.
 export function rollDrop(stage, boss, random, joined = STARTING_LINEUP, squad = joined, more = 0) {
   if (!boss && random() >= DROP_CHANCE * (1 + more)) return null;
-  return newItem({ type: pickType(random, joined, squad), tier: tierAt(stage), rank: pick(RANKS, boss ? 'bossOdds' : 'odds', random) }, random, joined, squad);
+  return newItem({ type: pickType(stage, random, joined, squad), tier: tierAt(stage), rank: pickBy(oddsAt(stage, boss), random) }, random, joined, squad);
 }
 
 const ACCESSORY_TYPES = Object.fromEntries(Object.entries(GEAR).filter(([, { accessory }]) => accessory));
-// What a stage boss leaves on top of its item now and then, or null.
-// first: this stage was never cleared before. Then there always is one, so nobody who pushes on goes without.
-export function rollAccessory(stage, random, joined = STARTING_LINEUP, squad = joined, first = false) {
-  if (stage < ACCESSORIES.from || (!first && random() >= ACCESSORIES.chance)) return null;
-  return newItem({ type: pick(ACCESSORY_TYPES, 'weight', random), tier: tierAt(stage), rank: pick(RANKS, 'bossOdds', random) }, random, joined, squad);
+// What a stage boss leaves on top of its item now and then, or null. The first clear always gives an item, see stage-rewards.js.
+export function rollAccessory(stage, random, joined = STARTING_LINEUP, squad = joined) {
+  if (stage < ACCESSORIES.from || random() >= ACCESSORIES.chance) return null;
+  const here = Object.fromEntries(Object.keys(ACCESSORY_TYPES).map((type) => [type, { weight: weightAt(stage, type) }]));
+  return newItem({ type: pick(here, 'weight', random), tier: tierAt(stage), rank: pickBy(oddsAt(stage, true), random) }, random, joined, squad);
 }
 
 // The accessory of a boss raid. odds: a weight for each rank that is possible.
 export function rollPrize(tier, odds, random, joined, squad = joined) {
-  const ranks = Object.fromEntries(Object.entries(odds).map(([rank, weight]) => [rank, { weight }]));
-  return newItem({ type: pick(ACCESSORY_TYPES, 'weight', random), tier, rank: pick(ranks, 'weight', random) }, random, joined, squad);
+  return newItem({ type: pick(ACCESSORY_TYPES, 'weight', random), tier, rank: pickBy(odds, random) }, random, joined, squad);
 }
 
 // ---------- the bag. Worn items are not in it ----------

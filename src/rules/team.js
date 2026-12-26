@@ -93,6 +93,7 @@ export function freshHero(cls) {
 export const freshProgress = () => ({
   stage: 1, fight: 0, gold: 0, dust: 0, oil: 0, repeat: false, bag: [], nextItem: 1,
   filter: { upTo: 'off', keep: true }, // which finds are dismantled at once, see rules/gear.js
+  rewarded: 0, // the furthest stage whose first clear is paid, see rules/stage-rewards.js
   cleared: 0, best: {}, began: 0, // highest stage cleared, best time per stage, and the clock when this fight began
   auto: true, // the squad button: Auto, or Manual when false
   chest: emptyChest(),

@@ -55,7 +55,7 @@
   - The drop rate bought here counts towards the same highest value of +100% as the one on accessories (docs/BUILDS.md).
   - A page of its own, opened from the More page, in our own look.
 - Map: Normal and Chaos modes, 3 areas of 10 stages, stage 10 is a boss. Stages are named area-stage, such as 2-7.
-  - Built in step 2b, except Chaos mode and first-clear rewards. Areas: Lantern Road, Sunken Meadow, Ember Wood.
+  - Built in step 2b, the rewards of the stages in step 39 (tasks/step39-stage-rewards.md). Chaos mode is not built. Areas: Lantern Road, Sunken Meadow, Ember Wood.
   - A winding path of numbered stages, one area at a time. Shows cleared, next and locked stages, and each first-clear reward.
   - Side panel: selected stage, best clear time, highest stage cleared, and an Enter button that is disabled for locked stages.
   - Any cleared stage can be replayed.

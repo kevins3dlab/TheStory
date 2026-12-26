@@ -335,10 +335,10 @@ test('a berserker without 2-3 cleared is taken out and the gear goes to the bag'
 });
 
 test('axes drop only with a berserker, and nobody else sees any other drop before that', () => {
-  const drops = (joined) => { const luck = seeded(4); return Array.from({ length: 3000 }, () => rollDrop(9, true, luck, joined).type); };
+  const drops = (joined) => { const luck = seeded(4); return Array.from({ length: 3000 }, () => rollDrop(10, true, luck, joined).type); }; // 10 is not good for weapons
   assert.ok(!drops(START).includes('axe') && !drops([...START, 'witch']).includes('axe'));
   const share = drops([...START, 'berserker']).filter((type) => type === 'axe').length / 3000;
-  assert.ok(share > 0.07 && share < 0.11, String(share));
+  assert.ok(share > 0.05 && share < 0.09, String(share));
 });
 
 test('an axe is only weaker gear when the berserker on the bench wears a better one', () => {

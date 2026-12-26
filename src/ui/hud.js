@@ -207,7 +207,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
       return `${name} learned ${SKILLS[e.skill].name}${worn ? '' : '. Put it on the bar in Heroes'}.`;
     }
     if (e.type === 'fall') return `${name} fell over. Back in 8 seconds.`;
-    if (e.type === 'stageclear') return `Stage ${stageName(e.stage)} cleared${e.time === null ? '' : ` in ${timeText(e.time)}`}${e.newBest ? ', a new best time' : ''}.${e.oil ? ` +${e.oil} lamp oil.` : ''}`;
+    if (e.type === 'stageclear') return `Stage ${stageName(e.stage)} cleared${e.time === null ? '' : ` in ${timeText(e.time)}`}${e.newBest ? ', a new best time' : ''}.${e.gold ? ` First clear: +${e.gold.toLocaleString('en')} gold, +${e.oil} lamp oil.` : e.oil ? ` +${e.oil} lamp oil.` : ''}${e.waits ? ' Its reward waits on the Map.' : ''}`;
     if (e.type === 'lineup') return `New line-up: ${game.heroes.map((h) => CLASSES[h.cls].name).join(', ')}. The stage starts again.`;
     if (e.type === 'enter') return `The squad starts stage ${stageName(e.stage)}.`;
     if (e.type === 'raidstart') return `The raid begins: ${raidTitle(e.id, e.level)}.`;

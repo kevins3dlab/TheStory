@@ -1,13 +1,14 @@
 // The Map page: one area at a time, a winding path of ten stages, and what is known about the chosen one.
 // The parts are made once. After that only words, marks and classes change, so buttons stay where they are and keep focus.
 import { AREAS, STAGES_PER_AREA } from '../data/areas.js';
-import { TIERS } from '../data/gear.js';
 import { BOSS_LEVELS } from '../data/monsters.js';
-import { tierAt } from '../rules/gear.js';
+import { waiting } from '../rules/stage-rewards.js';
 import { areaName, areaOf, isOpen, placeOf, stageAt, stageName, timeText } from '../rules/stages.js';
 import { bossWords } from './boss-words.js';
 import { fitOf, showFit } from './fit-words.js';
+import { drawGearIcons } from './gear-parts.js';
 import { drawMapLand } from './hand/map-land.js';
+import { againHtml, firstHtml, unpaidWords } from './reward-words.js';
 import { createSteady } from './steady.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,12 +36,15 @@ const mark = (cls, d, id = '') => `<svg class="${cls}" viewBox="0 0 16 16" aria-
 
 const stateOf = (game, stage) => (stage <= game.cleared ? 'cleared' : isOpen(game.cleared, stage) ? 'next' : 'locked');
 
-export function createMapPage({ onEnter }) {
+// onEnter(stage) goes there. onCollect() pays the first clears that wait, and gives back { gold, oil }.
+export function createMapPage({ onEnter, onCollect = () => null }) {
   const root = $('map-page');
   let chosen = 1; // always in the area on the screen
   let game = null;
   let shown = '';
-  const steady = createSteady(() => [$('map-path'), $('map-enter')]);
+  let got = null; // what was collected on this visit. The button stays until the next one, so nothing moves and the focus stays
+  const made = {}; // the words that are on the page, so the icons are only drawn again when something changed
+  const steady = createSteady(() => [$('map-path'), $('map-enter'), $('map-collect')]);
 
   $('map-areas').innerHTML = AREAS.map((name, i) => `<button type="button" id="map-area-${i + 1}" data-do="area" data-value="${i + 1}">${i + 1}. ${name}</button>`).join('');
   $('map-path').innerHTML = `<canvas id="map-land" aria-hidden="true"></canvas><svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${ROAD}"/><path d="${ROAD}"/><path d="${ROAD}"/></svg>
@@ -70,6 +74,7 @@ export function createMapPage({ onEnter }) {
     if (event.detail && !steady.look()) return; // the page just moved under the finger. The keyboard has no detail
     const { do: action, value } = button.dataset;
     if (action === 'enter') return onEnter(chosen);
+    if (action === 'collect') { if (game.rewarded < game.cleared) got = onCollect(); }
     if (action === 'choose') chosen = stageAt(areaOf(chosen), Number(value));
     if (action === 'area') chosen = startIn(Number(value));
     update(game);
@@ -98,7 +103,6 @@ export function createMapPage({ onEnter }) {
 
     const state = stateOf(game, chosen);
     const about = { cleared: 'Cleared.', next: 'Not cleared yet.', locked: `Locked. Clear stage ${stageName(game.cleared + 1)} first.` }[state];
-    const tier = tierAt(chosen);
     const best = game.best[chosen];
     setText($('map-stage'), `Stage ${stageName(chosen)}, ${areaName(chosen)}`);
     setText($('map-state'), `${about}${chosen === game.stage ? ' The squad is here. Enter starts it again.' : ''}`);
@@ -106,14 +110,29 @@ export function createMapPage({ onEnter }) {
     for (const [part, words] of Object.entries(bossWords(chosen))) setText($(`map-boss-${part}`), words);
     $('map-enter').disabled = state === 'locked';
     setText($('map-best'), best === undefined ? 'None yet' : timeText(best));
-    setText($('map-gear'), `Tier ${tier}, ${TIERS[tier - 1].name}`);
     setText($('map-top'), game.cleared ? stageName(game.cleared) : 'None yet');
+    showRewards();
+  }
+
+  function showRewards() {
+    const unpaid = game.rewarded < game.cleared, button = $('map-collect');
+    $('map-unpaid').hidden = !unpaid && !got;
+    setText(button, unpaid ? 'Collect rewards' : '\u2713 Collected');
+    button.setAttribute('aria-disabled', !unpaid);
+    button.classList.toggle('primary', unpaid);
+    setText($('map-unpaid-words'), unpaid || got ? unpaidWords(unpaid ? waiting(game) : got, !unpaid) : '');
+    const parts = { 'map-first': firstHtml(game, chosen), 'map-again': againHtml(game, chosen) };
+    for (const [id, html] of Object.entries(parts)) {
+      if (made[id] === html) continue;
+      $(id).innerHTML = made[id] = html;
+      drawGearIcons($(id));
+    }
   }
 
   function update(now) {
     game = now;
     if (root.hidden) return steady.reset();
-    const state = [chosen, game.stage, game.cleared, game.best[chosen], ...game.heroes.map((h) => h.level)].join();
+    const state = [chosen, game.stage, game.cleared, game.rewarded, game.heroes[0].cls, game.best[chosen], ...game.heroes.map((h) => h.level)].join();
     if (state !== shown) {
       shown = state;
       show();
@@ -126,6 +145,7 @@ export function createMapPage({ onEnter }) {
   function open(now) {
     chosen = now.stage;
     shown = '';
+    got = null;
     update(now);
   }
 
