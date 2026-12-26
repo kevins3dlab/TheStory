@@ -14,7 +14,7 @@ after(() => fs.rm(base, { recursive: true, force: true }));
 let count = 0;
 function setup(options) {
   const dir = join(base, String(count++));
-  const players = createPlayers(dir, options);
+  const players = createPlayers(dir, { fair: false, ...options }); // most tests here just make up some progress, see guard.test.js
   return {
     dir, players,
     main: (id) => join(dir, id, 'save.json'),

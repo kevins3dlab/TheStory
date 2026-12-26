@@ -16,6 +16,7 @@ import { RAMPS } from './hand/skills.js';
 import { bubble, drop, MORE_RAMPS } from './hand/skills-more.js';
 import { hangLantern, netOver, paintFrog } from './hand/skills-new.js';
 import { paintAside, paintCounter, paintRings } from './hand/skills-monk.js';
+import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse, paintVoice } from './hand/skills-chanter.js';
 import { arrowBurst, FIELDS, paintOath, paintStuck } from './hand/skills-26.js';
 import { drawAmbush, drawStore, PAIRS } from './hand/pairs.js';
 import { drawKindLight, echoes, ULTS } from './hand/ultimates.js';
@@ -67,7 +68,10 @@ const LIGHT = '190,232,255'; // the shield of light, see Overflow in data/passiv
 const ROW = 18; // room for the row of effects above an HP bar, so numbers do not cover it
 const SHIELD_FADES = 1.5; // seconds
 const STILL = 0.4; // the moment at which dazed and beaten monsters are drawn
-const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [42, -34], hunter: [42, -20] }; // where shots leave the bow and the staff
+const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [42, -34], hunter: [42, -20], chanter: [52, -30] }; // where shots leave the bow and the staff
+const ECHO = '#f4b8ff', RUNG = '#ffe28a'; // Second Voice, Bell of Echoes
+const TUNE_RING = { wind: '110,240,170', ember: '255,140,60', stone: '170,195,235' };
+const RING_TIME = 0.5; // the bell of the Chanter swings
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
 
 // What is behind and in front of the fight in each area.
@@ -92,6 +96,8 @@ export function createFightView(canvas) {
   let shake = 0;
   let motion = {}; // per hero or monster: how far through a swing or flash they are
   let banner = null;
+  let music = {}; // the chant that goes on and the seconds left of The Last Verse, as the rules say it. Nothing without a Chanter
+  let wings = 0; // how far the wings of The Last Verse are open
   let ult = null; // the ultimate that goes on: what the view has to remember about it, see runOf
   let dark = null; // the night that falls over the world meanwhile: { color, strength, far }
   let flashing = null; // one flash when a big blow lands: { color, left }
@@ -168,7 +174,7 @@ export function createFightView(canvas) {
     const monster = e.monster && game.monsters.find((m) => m.id === e.monster);
     switch (e.type) {
       case 'attack': // an attack ends the skill pose
-        Object.assign(moving(e.hero), { swing: 1, cast: 0, hits: e.combo ?? 0 });
+        Object.assign(moving(e.hero), { swing: 1, cast: 0, hits: e.combo ?? (moving(e.hero).hits ?? 0) + 1 }); // without a number from the rules they are counted here
         dartOf(game, e.hero, e.toX);
         break;
       case 'bite': Object.assign(moving(e.monster), { swing: 1, away: e.away }); break;
@@ -182,7 +188,33 @@ export function createFightView(canvas) {
         }
         if (SKILLS[e.skill]?.both && e.targets?.length > 1) skillEffect(e.skill, 'hit', { x: e.toX, radius: 40, n: 0 }); // the friend gets it too
         if (SKILLS[e.skill]?.kind === 'field' && !SKILLS[e.skill].ram) skillEffect(e.skill, 'hit', { x: e.toX, radius: SKILLS[e.skill].radius });
+        if (SKILLS[e.skill]?.kind === 'bell') skillEffect(e.skill, 'hit', { x: e.toX, radius: SKILLS[e.skill].radius });
         break;
+      case 'chant': { // the new chant shows on everybody at once
+        const singer = game.heroes.find((h) => h.cls === 'chanter' && !h.fallen);
+        if (singer) for (const h of game.heroes) if (!h.fallen) add({ kind: 'ring', x: h.x, radius: 34, color: TUNE_RING[e.id] ?? '255,226,140', life: 0.5 });
+        break;
+      }
+      case 'rhythm':
+        for (const h of game.heroes) if (!h.fallen) add({ kind: 'ring', x: h.x, radius: 52, color: '255,214,90', life: 0.7 });
+        break;
+      case 'encore': {
+        const [from, to] = [e.from, e.to].map((who) => game.heroes.find((h) => h.cls === who));
+        if (to) add({ kind: 'encore', x: to.x, from: (from ?? to).x - to.x, life: 0.9 });
+        break;
+      }
+      case 'bell': { // a skill has rung it
+        const hung = game.monsters.find((m) => m.id === e.target);
+        moving('bell').rung = 1;
+        if (Number.isFinite(e.x ?? hung?.x)) add({ kind: 'rung', x: e.x ?? hung.x, up: 0, high: bellAt(hung), radius: e.radius, life: 0.6 });
+        break;
+      }
+      case 'echo': {
+        const heard = game.monsters.find((m) => m.id === e.target), x = heard?.x ?? e.x;
+        if (!Number.isFinite(x)) break;
+        add({ kind: 'echo', x, up: heartOf(heard), life: 0.45 });
+        break;
+      }
       case 'heroleap': Object.assign(moving(e.hero), { leap: 1, from: e.x - e.toX }); break;
       case 'trade': Object.assign(moving(e.hero), { trade: 1, to: e.toX - e.x }); break;
       case 'flight': Object.assign(moving(e.hero), { flight: 1, to: e.toX - e.x }); break;
@@ -207,6 +239,7 @@ export function createFightView(canvas) {
       case 'weaken': text(`weak ${e.monster}`, e.x, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 30 : 0, 90), 'Weaker!', '#a8f07a', 20, 1.1); break;
       case 'impact':
         // Who leaps lands a moment later than the rules say, so the ground breaks when the feet touch it.
+        if (visualOf(e.skill).once && effects.some((one) => one.skill === e.skill && one.part === 'hit')) break;
         skillEffect(e.skill, 'hit', { x: e.x, lift: liftOf(monster, e.skill, e.radius), radius: e.radius, n: impacts++, ...(SKILLS[e.skill]?.leaps && !lessMotion.matches && { age: -LEAP_TIME }) });
         if (visualOf(e.skill).shake && !lessMotion.matches) shake = Math.max(shake, visualOf(e.skill).shake);
         break;
@@ -224,6 +257,10 @@ export function createFightView(canvas) {
         if (e.burst) { // the ice of a frozen monster: a number of its own, as big as a critical hit
           text(`burst ${e.monster}`, e.x - 8, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 : 0, 84), e.amount, ICE, 22, 0.9);
           moving(e.monster).flash = 1;
+          break;
+        }
+        if (e.echo || e.bell) { // Second Voice, and a ring of the bell: small numbers of their own beside the others
+          text(`${e.echo ? 'echo' : 'rung'} ${e.monster}`, e.x + (e.echo ? 16 : -16), GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 40 - (suffers(monster) ? ROW : 0), e.amount, e.echo ? ECHO : RUNG, 17, 0.8);
           break;
         }
         if (e.pair) {
@@ -409,7 +446,7 @@ export function createFightView(canvas) {
 
   let impacts = 0; // gives two arrows in a row a different height
   function skillEffect(skill, part, d) {
-    if (partOf(skill, part) || partOf(skill, `${part}Under`)) add({ kind: 'skill', skill, part, life: visualOf(skill).life, ...d });
+    if (partOf(skill, part) || partOf(skill, `${part}Under`)) add({ kind: 'skill', skill, part, tune: music.chant?.id, life: visualOf(skill).life, ...d });
   }
   function drawSkills(under) {
     for (const e of effects) {
@@ -441,6 +478,8 @@ export function createFightView(canvas) {
 
   function draw(game, events, dt) {
     time += dt;
+    music = { chant: game.chant ?? null, verse: game.verse ?? 0 };
+    wings = Math.max(0, Math.min(1, wings + (music.verse > 0 ? dt * 3 : -dt * 3)));
     for (const e of events) onEvent(game, e);
     // Several can join at once, from an old save. They share the words, and more than two names go in the small line, or they would not fit a phone.
     const joined = events.filter((e) => e.type === 'join').map((e) => CLASSES[e.hero].name);
@@ -454,6 +493,7 @@ export function createFightView(canvas) {
       if (motion[key].flight) motion[key].flight = Math.max(0, motion[key].flight - dt / FLIGHT_TIME);
       if (motion[key].leap) motion[key].leap = Math.max(0, motion[key].leap - dt / LEAP_TIME);
       if (motion[key].dash) motion[key].dash = Math.max(0, motion[key].dash - dt / TWIN_TIME);
+      if (motion[key].rung) motion[key].rung = Math.max(0, motion[key].rung - dt / RING_TIME);
       if (motion[key].dart) motion[key].dart = Math.max(0, motion[key].dart - dt / DART_TIME);
       if (motion[key].shove) motion[key].shove = Math.max(0, motion[key].shove - dt / SHOVE_TIME);
       motion[key].cast = Math.max(0, motion[key].cast - dt / CAST_TIME);
@@ -489,13 +529,14 @@ export function createFightView(canvas) {
     // Behind the squad, so it never covers anybody.
     for (const e of effects) if (e.kind === 'chest') drawBroken(e);
     if (game.chest.here) drawStandingChest(game.chest.here);
-    for (const field of game.fields ?? []) drawField(field, true);
-    for (const trap of game.traps ?? []) drawTrap(trap);
+    for (const field of game.fields ?? []) if (field.kind !== 'bell') drawField(field, true);
+    for (const trap of game.traps ?? []) if (trap.kind !== 'bell') drawTrap(trap);
     // Furthest away first. A boss stands behind its helpers.
     const crowd = [...game.monsters].sort((a, b) => lane(a) - lane(b));
     for (const monster of crowd) drawOneMonster(monster);
     for (const e of effects) if (e.kind === 'gone') drawGone(e);
-    for (const field of game.fields ?? []) drawField(field, false);
+    for (const field of game.fields ?? []) if (field.kind !== 'bell') drawField(field, false);
+    for (const one of [...(game.fields ?? []), ...(game.traps ?? [])]) if (one.kind === 'bell') drawBell(one, game.monsters);
     // The giant stands behind the squad, the small ones before it. So everybody can be seen.
     const helpers = game.helpers ?? [];
     for (const helper of helpers) if (helper.kind === 'croaker') drawOneHelper(helper);
@@ -505,9 +546,11 @@ export function createFightView(canvas) {
     // Whoever does the ultimate comes last, in front of everybody. Burr is part of the one of the hunter.
     const busy = run && !lessMotion.matches ? run.who : null;
     if (game.light) for (const { x, fallen } of game.heroes) if (!fallen) shineOn(x, game.light);
+    drawWings(game, run, busy);
     for (const hero of [...game.heroes].reverse()) if (!hero.fallen && hero !== busy) drawOneHero(hero);
     for (const helper of helpers) if (helper.kind !== 'croaker' && !(busy && ULTIMATES[run.id].rides && helper.kind === 'badger')) drawOneHelper(onTop(game, helper));
     if (busy) drawBusy(run);
+    drawChant(game);
     for (const e of effects) if (e.kind === 'block') drawBlock(e, game.heroes.find((h) => h.cls === e.hero));
     for (const shot of game.shots) {
       if (!(shot.wait > 0)) drawOneShot(shot, game.monsters.find((m) => m.id === shot.targetId));
@@ -714,6 +757,7 @@ export function createFightView(canvas) {
     ctx.translate(hero.x + from * leap + to * away + by * out + stay, 0);
     glow(ctx, 0, -28, 62, 0.22);
     drawRage(rageOf(hero).anger);
+    if (music.chant) round(() => paintTune(ctx, music.chant.id, lessMotion.matches ? 0 : time, music.chant.full > 0));
     if (hero.standFor > 0) drawStand();
     if (hero.oathFor > 0) round(() => paintOath(ctx, lessMotion.matches ? 0 : time, hero.oathFor));
     if (hero.counterFor > 0) round(() => paintCounter(ctx, lessMotion.matches ? 0 : time, hero.counterFor / (hero.counterAll || 3)));
@@ -743,6 +787,30 @@ export function createFightView(canvas) {
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });
     if (hero.shield) drawLight(hero.shield);
     ctx.restore();
+  }
+
+  // Which chant goes on, and the beats, small and over the Chanter. Behind numbers and HP bars.
+  function drawChant(game) {
+    const singer = game.chant && game.heroes.find((h) => h.cls === 'chanter' && !h.fallen);
+    if (!singer) return;
+    const calm = lessMotion.matches;
+    round(() => { ctx.translate(singer.x, -108 + (calm ? 0 : Math.sin(time * 2.4) * 2)); paintChant(ctx, game.chant, calm ? 0 : time); if (game.voice > 0) paintVoice(ctx, calm ? 0 : time, game.voice); });
+  }
+  // Behind the whole squad, so nobody is hidden for as long as the verse lasts.
+  function drawWings(game, run, busy) {
+    const singer = wings && game.heroes.find((h) => h.cls === 'chanter' && !h.fallen);
+    if (!singer) return;
+    const { x, y } = busy === singer ? ULTS[run.id].place(run, singer.x) : { x: singer.x, y: 0 };
+    round(() => { ctx.translate(x, y); paintVerse(ctx, lessMotion.matches ? 0 : time, wings); });
+  }
+  // Bell of Echoes hangs over its monster, higher than the HP bar, and goes along with it.
+  const bellAt = (monster) => Math.min(188, (monster ? MONSTERS[monster.kind].size : 44) + 62);
+  function drawBell({ x, target, targetId, left = 1, all = left + 1 }, monsters) {
+    const hung = monsters.find((m) => m.id === (target ?? targetId)), calm = lessMotion.matches;
+    round(() => {
+      ctx.translate(hung?.x ?? x, (hung ? lane(hung) : 0) - bellAt(hung));
+      paintBell(ctx, calm ? 0 : time, Math.max(0, Math.min(1, (all - left) / 0.25, left / 0.3)), calm ? 0 : moving('bell').rung ?? 0);
+    });
   }
 
   // What a skill leaves on the ground, or over the road. under: behind the monsters.
@@ -1006,6 +1074,13 @@ export function createFightView(canvas) {
         ctx.lineWidth = wide * (1 - t) + 1; ctx.strokeStyle = color; ctx.stroke();
       }
     }),
+    rung: (e, t) => at(e, t, () => paintRung(ctx, lessMotion.matches ? 0.4 : t, e.high, e.radius || 90)),
+    echo: (e, t) => at(e, t, () => paintEcho(ctx, lessMotion.matches ? 0.4 : t)),
+    encore: (e, t) => at({ x: e.x, up: 0 }, t, () => { // golden lights run from the Chanter to the friend, and the ring turns there
+      const calm = lessMotion.matches;
+      if (!calm && e.from) for (let i = 0; i < 5; i++) { const q = Math.min(1, Math.max(0, t * 2.6 - i * 0.09)); if (q > 0 && q < 1) drawStar(ctx, e.from * (1 - q), -34 - Math.sin(q * Math.PI) * 58, 9 - i * 1.3, q * 6); }
+      paintEncore(ctx, calm ? 0.4 : Math.max(0, t * 1.25 - 0.25));
+    }),
     arrowburst: (e, t) => at(e, t, () => arrowBurst(ctx, lessMotion.matches ? 0.4 : t, e.radius, e.part)),
     aside: (e, t) => { ctx.save(); ctx.translate(e.x, 0); ctx.scale(e.dir, 1); ctx.lineCap = ctx.lineJoin = 'round'; paintAside(ctx, lessMotion.matches ? 0.3 : t); ctx.restore(); },
     // The kick shakes a boss: rings fly up into its bar. A normal monster falls over in a ring of dust.
@@ -1266,7 +1341,7 @@ function paintPortrait(canvas, cls, look, unknown) {
   if (!unknown) glow(ctx, 42, 46, 42, 0.35);
   ctx.save();
   const strong = look === 'lantern'; // longer weapons need more room
-  const [x, size, y = 80] = (strong && { fighter: [53, 0.76], rogue: [42, 0.84], archer: [39, 0.84, 76], berserker: [52, 0.74], witch: [37, 0.76], hunter: [38, 0.77, 78], monk: [44, 0.76] }[cls]) || { monk: [44, 0.8], witch: [39, 0.8], berserker: [51, 0.82], hunter: [38, 0.9], mage: [36, 0.8], archer: [40, 0.92], rogue: [42, 0.92], fighter: [44, 0.92] }[cls] || [40, 0.88]; // big hats need more room
+  const [x, size, y = 80] = (strong && { fighter: [53, 0.76], rogue: [42, 0.84], archer: [39, 0.84, 76], berserker: [52, 0.74], witch: [37, 0.76], hunter: [38, 0.77, 78], monk: [44, 0.76], chanter: [40, 0.68, 78] }[cls]) || { chanter: [40, 0.76, 78], monk: [44, 0.8], witch: [39, 0.8], berserker: [51, 0.82], hunter: [38, 0.9], mage: [36, 0.8], archer: [40, 0.92], rogue: [42, 0.92], fighter: [44, 0.92] }[cls] || [40, 0.88]; // big hats need more room
   ctx.translate(x, y);
   ctx.scale(size, size);
   drawHero(ctx, cls, { time: 0.5, look });

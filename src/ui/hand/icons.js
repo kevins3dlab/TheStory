@@ -8,6 +8,7 @@ import { bubble, drop, eye, flask, MORE_RAMPS, mushroom } from './skills-more.js
 import { NEW_PICTURES } from './skills-new.js';
 import { LATE_PICTURES } from './skills-26.js';
 import { MONK_PICTURES } from './skills-monk.js';
+import { CHANTER_PICTURES } from './skills-chanter.js';
 import { axe } from './berserker.js';
 import { crossbow, iceBolt } from './hunter.js';
 import { crook } from './witch.js';
@@ -22,7 +23,7 @@ const trail = (ctx, x, y, r, from, to, w, cols, flat) => put(ctx, x, y, 0, 1, ()
 const rays = (ctx, cols, x = 24, y = 24) => burst(ctx, x, y, 34, 9, cols, 0.2, 0.46, 1);
 
 const PICTURES = {
-  ...NEW_PICTURES, ...LATE_PICTURES, ...MONK_PICTURES,
+  ...NEW_PICTURES, ...LATE_PICTURES, ...MONK_PICTURES, ...CHANTER_PICTURES,
   chop: [GOLD, (c) => { trail(c, 18, 28, 25, -2.7, 0.7, 15, GOLD); weapon(c, 'sword', 14, 17, 0.8, 0.5); }],
   shield: [BLUE, (c) => { rays(c, [BLUE[2], BLUE[3], '#ffffff'], 30, 22); shieldShape(c, 19, 25, 0.62, BLUE); burst(c, 39, 12, 7, 5, [SUN[0], SUN[2], SUN[4]], 0.2, 0.45, 1); burst(c, 40, 33, 5, 5, [SUN[0], SUN[2], SUN[4]], 1, 0.45, 1); }],
   bulwark: [IRON, (c) => { shieldShape(c, 11, 22, 0.44, IRON); shieldShape(c, 37, 22, 0.44, IRON); shieldShape(c, 24, 26, 0.64, IRON); twinkle(c, 35, 9, 8, IRON[1], '#ffffff'); }],
@@ -74,6 +75,7 @@ const PICTURES = {
 // The ultimates: one for each class, see data/ultimates.js.
 const ULT_PICTURES = {
   stormOfFists: MONK_PICTURES.stormOfFists,
+  lastVerse: CHANTER_PICTURES.lastVerse,
   skyfallSlam: [GOLD, (c) => { rays(c, [GOLD[1], GOLD[2], GOLD[3]], 24, 40); for (const s of [-1, 1]) { spike(c, 24 + s * 13, 46, 18, 5, s * 5, STEEL); spike(c, 24 + s * 20, 47, 11, 4, s * 5, GOLD); } poly(c, [[24, 45], [15, 32], [17, 10], [31, 10], [33, 32]], GOLD[0]); poly(c, [[24, 42], [17.5, 31], [19, 10], [24, 10]], '#ffffff'); poly(c, [[24, 42], [30.5, 31], [29, 10], [24, 10]], GOLD[3]); poly(c, [[7, 3], [12, 12], [36, 12], [41, 3], [32, 7], [16, 7]], GOLD[0]); poly(c, [[10, 5.5], [13, 10], [35, 10], [38, 5.5], [32, 8.5], [16, 8.5]], GOLD[2]); }],
   thousandShadows: [VIOLET, (c) => { rays(c, [VIOLET[1], VIOLET[2]]); for (let i = 0; i < 6; i++) slit(c, 24, 24, -0.75 + i * 0.52, 24, 3.6, VIOLET); burst(c, 24, 24, 12, 8, [VIOLET[2], VIOLET[4], '#ffffff'], 0.2, 0.34, 1); weapon(c, 'dagger', 12, 38, -0.785, 0.62); }],
   greatLantern: [FIRE, (c) => { for (const [x, h] of [[14, 24], [24, 32], [34, 24]]) put(c, x, 20, 0.35, 1, () => flame(c, 0, 0, h, 8, FIRE)); burst(c, 24, 28, 25, 10, [FIRE[1], FIRE[2], FIRE[3]], 0.2, 0.6, 1); put(c, 24, 28, 0.12, 1.25, () => lantern(c, 0, 0, 1)); }],

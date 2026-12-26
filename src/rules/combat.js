@@ -21,6 +21,13 @@
 //   { type: 'topple', monster, x, time }. monster.toppledFor and toppledAll: seconds left and altogether
 //   { type: 'flight', hero, skill, x, toX }: Flying Kick goes to toX and is back at once: x never changes. Whatever would hit meanwhile sends a dodge event
 //   hero.counterFor, counterAll: seconds left and altogether of Counter Stance. { type: 'aside', hero, x, from, monster }: a hit from there did nothing
+// And of the Chanter. game.chant, game.verse and game.voice are in rules/chant.js. All of this only while the Chanter stands:
+//   { type: 'chant', id, x }: this chant begins. { type: 'beat', beats, x }: the Rhythm has so many now, up to 8. { type: 'rhythm', x, time }: it is full. x: of the Chanter
+//   { type: 'encore', from, to, skill, x, toX }: this skill of the hero to is ready again
+//   { type: 'fans', hero, skill, x, toX, out, back }: Flying Fans go to toX and back. out, back: seconds until each way hits. The hits are impact and damage events
+//   game.fields has the bell too: { id, kind: 'bell', skill, target, x, radius, left, all }. x follows the monster target
+//   { type: 'bell', x, target, radius }: it rings. Its damage events have bell: true
+//   { type: 'echo', x, target, damage }: Second Voice repeats a critical hit. Its damage event has echo: true
 import { CHEST } from '../data/chest.js';
 import { TRICKS } from '../data/bosses.js';
 import { CLASSES } from '../data/classes.js';
@@ -33,6 +40,7 @@ import { SKILLS } from '../data/skills.js';
 import { STAGGER } from '../data/stagger.js';
 import { ULTIMATE, ULTIMATES } from '../data/ultimates.js';
 import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BOSS_HP, MORE_HP, LINES_PAY, BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, FOUR } from '../data/monsters.js';
+import { addBeat, bestChant, changeChant, chantBonus, fadeChant, isHurt, newChant, nextChant, noChant, sounding } from './chant.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { addRings, breaksShell, cannotWalk, crack, daze, fadeEffects, follow, forceOf, freeze, gearChill, getsThrough, hex, hold, iceTakes, isPinned, isToppled, makeFrog, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter, slowDown, standsFirm, topple } from './effects.js';
 import { joinedOf, putInBag, rollDrop, squadOf } from './gear.js';
@@ -49,7 +57,7 @@ import { fillByDamage, fillByHit, fillByRings, getsUp, goesDown, isDown, noStagg
 import { isOpen, kindAt, roundTime } from './stages.js';
 import { goesByItself, isValidLineup, freshProgress } from './team.js';
 import { noTricks, stopSlam, temperOf, trickActs, trickBreaks, trickFalls, trickGoesOn } from './tricks.js';
-import { bigMoment, blowDue, blowsOf, chargeUp, counts, earn, furyOf, goodMoment, inUltimate, isBig, isOver, isReady, isUntouchable, newRun, restUlt, ultimateOf } from './ultimates.js';
+import { bigMoment, blowDue, blowsOf, chargeUp, counts, earn, furyOf, goodMoment, inUltimate, isBig, isOver, isReady, isUntouchable, newRun, restUlt, swell, ultimateOf } from './ultimates.js';
 import { windsUp } from './windup.js';
 
 export const REVIVE_TIME = 8;
@@ -78,8 +86,10 @@ const TOUCH = 24; // a monster walks on until it is this close to a hero
 const AFTER_SKILL = 0.35; // seconds from a skill or a strong hit to the next normal attack, and from a strong hit to the next skill
 const REAR = 20; // and the camera never comes closer than this to whoever stands furthest back
 const IN_VIEW = 410; // this far from the left screen edge a hero can still be seen on every phone
+const FAN_WIDE = 20; // how far past both ends of their way Flying Fans still hit
 const LANDS_BEFORE = 40; // a helper who jumps on a group lands this far before its target
 const PLAIN_HIT = { skill: null, radius: 0, stun: 0, crit: false, critHeal: 0, drain: 0, cracks: 0, stagger: 0 }; // a blow that only hurts
+const ECHO_AFTER = 0.2; // seconds until Second Voice repeats a critical hit
 const BITE_ROWS = 1.9; // how many places back from the front a monster can still lunge from
 
 // The lasting part of a hero, as a copy: what is saved, and all there is of a hero on the bench.
@@ -101,6 +111,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
     heroes: progress.lineup.map((cls) => lasting({ ...progress.heroes[cls], cls })),
     bench: Object.keys(progress.heroes).filter((cls) => !progress.lineup.includes(cls)).map((cls) => lasting({ ...progress.heroes[cls], cls })),
     monsters: [], helpers: [], traps: [], fields: [], bursts: [], answers: [], waves: [], waveIn: 0, shots: [], events: [], nextId: 1,
+    fans: [], voices: [], ...noChant(), // the Chanter: fans in the air, critical hits that will be heard again, and rules/chant.js
     ulting: null, light: null, // the ultimate that goes on and the light after one, see rules/ultimates.js
   };
   resetPositions(game);
@@ -149,6 +160,7 @@ function resetPositions(game) {
   game.fields = [];
   game.bursts = []; // shields of light that are gone and still have to burst
   game.answers = []; // of Counter Stance, which still have to land
+  Object.assign(game, { fans: [], voices: [], ...noChant() });
   game.waves = [];
   game.waveIn = 0;
   game.shots = [];
@@ -158,7 +170,7 @@ function resetPositions(game) {
   game.spawnIn = 0.25;
   game.heroes.forEach((hero, i) => Object.assign(hero, {
     x: LEAD - i * GAP, dir: 1, hp: maxHp(hero), fallen: false, reviveIn: 0, returning: false, leapt: false,
-    moving: false, attackIn: 0, castIn: 0, ult: restUlt(hero.ult), ...rested(),
+    moving: false, attackIn: 0, castIn: 0, ult: restUlt(), ...rested(),
   }));
   for (const hero of game.heroes) bringPet(game, hero, LEAD + HELPER_PLACE.ahead);
 }
@@ -245,6 +257,7 @@ function runRaid(game, dt) {
     if (game.spawnIn > 0) return true;
     raid.spawned = true;
     addMonster(game, kind, game.camera + SPAWN_AHEAD, hp, atk, { ringIn: RING.first, ringing: null });
+    chooseChant(game);
   }
   const boss = game.monsters.find((m) => m.kind === kind);
   const come = helpersNow(raid, boss.hp / boss.maxHp);
@@ -411,6 +424,7 @@ export function step(game, dt) {
 
   for (const hero of game.heroes) if (hero.fallen) waitToRevive(game, hero, dt);
   moveHeroes(game, dt);
+  chantGoesOn(game, dt);
   for (const monster of game.monsters) fadeEffects(monster, dt);
   for (const monster of game.monsters) if (getsUp(monster, dt)) emit(game, { type: 'staggerend', monster: monster.id, x: monster.x });
   for (const monster of game.monsters.filter((m) => m.boss)) for (const event of trickGoesOn(monster, dt)) showTrick(game, monster, event);
@@ -422,6 +436,8 @@ export function step(game, dt) {
   fieldsWork(game, dt);
   shieldsBurst(game);
   answersLand(game);
+  fansFly(game, dt);
+  voicesSound(game, dt);
   for (const monster of game.monsters) bleeds(game, monster, dt);
   for (const monster of game.monsters) poisoned(game, monster, dt);
   arrowsWait(game, dt);
@@ -462,6 +478,7 @@ function bring(game, kinds, more) {
 
 function spawnWave(game) {
   bring(game, game.waves.shift());
+  chooseChant(game);
   game.waveIn = WAVE_EVERY;
 }
 
@@ -592,7 +609,7 @@ function heroActs(game, hero, dt) {
   if (target && !atChest && hero.strongIn <= 0 && hero.castIn <= 0) return strongHit(game, hero, target);
   if (target && ready && hero.attackIn <= 0) {
     // Gloves do not count at a chest, so it takes as long at level 1 as at level 50.
-    hero.attackIn = atChest ? CLASSES[hero.cls].attackEvery : heroStats(hero).attackEvery / (1 + (furyOf(game, hero)?.faster ?? 0) + (hero.oathFor > 0 ? hero.oathFaster : 0));
+    hero.attackIn = atChest ? CLASSES[hero.cls].attackEvery : heroStats(hero).attackEvery / (1 + (furyOf(game, hero)?.faster ?? 0) + (hero.oathFor > 0 ? hero.oathFaster : 0) + chantBonus(game).faster);
     const offBalance = passive(hero, 'offBalance');
     const kick = !!offBalance && hero.combo === offBalance.every - 1;
     emit(game, { type: 'attack', hero: hero.cls, toX: target.x, ...(offBalance && { combo: hero.combo }) });
@@ -651,7 +668,11 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
   const skill = SKILLS[id];
   const used = (at) => {
     emit(game, { type: 'skill', hero: hero.cls, skill: id, x: hero.x, ...at });
-    if (!echo) earns(game, hero.cls, 'skill');
+    if (!echo) {
+      earns(game, hero.cls, 'skill');
+      for (const field of game.fields) if (field.kind === 'bell') field.rings++; // it sounds in this step, see bellHangs
+      beats(game);
+    }
   };
   const hurt = (h) => (tapped ? !!passive(hero, 'overflow') || h.hp <= maxHp(h) - 1 : h.hp / maxHp(h) < skill.below);
   if (skill.both) {
@@ -681,10 +702,19 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
   }
   if (skill.far && !skill.reach) target = farTarget(game, hero, skill);
   if (!target) return false;
-  if (skill.sticks) target = strongestOf(alive(game, hero.x, rangeOf(game, hero))) ?? target;
+  if (skill.kind === 'encore') return encore(game, hero, id, skill, tapped, used);
+  if (skill.kind === 'tune') {
+    const next = game.chant && nextChant(game.chant, squadIsHurt(game), bossIsHere(game), tapped);
+    if (!next) return false;
+    used({ toX: hero.x, targets: [hero.cls] });
+    sing(game, next, skill.old);
+    if (tapped) game.tune = next;
+    return true;
+  }
+  if (skill.sticks || skill.kind === 'bell') target = strongestOf(alive(game, hero.x, rangeOf(game, hero))) ?? target;
   if (skill.group && !tapped && !(skill.kind === 'flight' ? isRow(flightOf(game, hero, target, skill).reached, skill) : isCrowd(game, target.x, skill))) return false;
-  if (skill.worth && !tapped && !isWorth(game, hero, skill.kind === 'pet' || skill.sticks ? null : target.x, skill)) return false;
-  if (['field', 'trap'].includes(skill.kind) && !tapped && game.fields.length + game.traps.length >= GROUND.most) return false;
+  if (skill.worth && !tapped && !isWorth(game, hero, skill.sticks || ['pet', 'bell', 'voice'].includes(skill.kind) ? null : target.x, skill)) return false;
+  if (['field', 'trap'].includes(skill.kind) && !tapped && game.fields.filter((f) => f.kind !== 'bell').length + game.traps.length >= GROUND.most) return false;
   if (skill.seeks) target = nearest(game.monsters.filter((m) => m.hp > 0 && m.markedFor > 0 && Math.abs(m.x - hero.x) <= rangeOf(game, hero)), hero.x) ?? target;
   if (skill.kind === 'trap') {
     const place = trapPlace(game, skill);
@@ -735,6 +765,19 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
     Object.assign(hero, { counterFor: skill.time, counterAll: skill.time });
     return true;
   }
+  if (skill.kind === 'fans') return throwFans(game, hero, target, skill, id, used);
+  if (skill.kind === 'bell') {
+    const { time, radius, power } = skill;
+    used({ toX: target.x, targets: [target.id] });
+    game.fields = game.fields.filter((f) => f.kind !== 'bell');
+    game.fields.push({ id: game.nextId++, kind: 'bell', skill: id, target: target.id, x: target.x, radius, left: time, all: time, rings: 0, damage: heroStats(hero).atk * power });
+    return true;
+  }
+  if (skill.kind === 'voice') {
+    used({ toX: hero.x, targets: standing(game).map((h) => h.cls) });
+    game.voice = skill.time;
+    return true;
+  }
   if (skill.kind === 'flight') {
     const { toX, reached: row } = flightOf(game, hero, target, skill);
     if (!row.length) return false; // too far off the screen
@@ -777,7 +820,7 @@ function castSkill(game, hero, id, target, tapped, echo = false) {
   }
   const turns = skill.turns ? Math.round(skill.turns.most * Math.min(1, Math.max(0, 1 - hero.hp / maxHp(hero)))) : 0; // before the hit gives HP back
   if (skill.trades) emit(game, { type: 'trade', hero: hero.cls, skill: id, x: hero.x, toX: farSide(game, hero, target, skill) });
-  strike(game, hero, target, skill, id);
+  strike(game, hero, target, withChants(game, hero, skill), id);
   if (skill.wave) shockWave(game, hero, skill.wave);
   if (skill.oath) Object.assign(hero, { oathFor: skill.oath.time, oathFaster: skill.oath.faster });
   if (skill.pull) pullIn(game, hero, game.monsters.filter((m) => m.hp > 0 && !m.boss && Math.abs(m.x - target.x) <= skill.radius), skill.pull);
@@ -913,16 +956,18 @@ function launch(game, hero, target, skill, wait = 0, id = null) {
 function hitOf(game, hero, skill, id, ambush = 0) {
   const { atk, critChance, critPower, critHeal, skills, boss, bleed: deeper, frost } = heroStats(hero);
   // Once for each hit, so also once for a whole group. Without any chance no luck is used up, and the same drops follow.
-  const crit = !!skill.crit || ambush > 0 || (critChance > 0 && game.random() < critChance);
+  const chance = critChance + (game.voice > 0 ? SKILLS.secondVoice.luck : 0);
+  const crit = !!skill.crit || ambush > 0 || (chance > 0 && game.random() < chance);
   const { anger, power, drain } = rageOf(hero);
   const fury = 1 + (furyOf(game, hero)?.rage ?? 0) * anger;
+  const { more } = chantBonus(game);
   const learned = skill.ult || Object.hasOwn(SKILLS, id ?? '') ? 1 + skills : 1; // not the strong hit and normal attacks
-  const damage = atk * skill.power * power * fury * (crit ? critPower : 1) * learned;
+  const damage = atk * skill.power * power * fury * (crit ? critPower : 1) * learned * (1 + more);
   const hit = {
     skill: id, damage, radius: skill.radius ?? 0, stun: skill.stun ?? 0, crit, by: hero.cls, drain,
     cracks: skill.cracks ?? 0, marks: !!skill.mark, freezes: !!skill.freeze, shatters: !!skill.shatters, critHeal: crit ? critHeal : 0,
   };
-  hit.venom = venomOf(hero, atk);
+  hit.venom = venomOf(hero, atk) * (1 + more);
   hit.poison = hit.venom ? skill.poison ?? 1 : 0;
   hit.hexes = !!skill.hex;
   const opens = passive(hero, 'openWounds');
@@ -1034,6 +1079,7 @@ function land(game, targetId, x, hit) {
     hardest = Math.max(hardest, through);
     dealt += Math.min(m.hp, through);
     loses(m, through, !hit.sticks);
+    if (crit && game.voice > 0) game.voices.push({ in: ECHO_AFTER, target: m.id, damage: through * SKILLS.secondVoice.share });
     daze(m, stun);
     for (let i = 0; i < wounds; i++) openWound(m, getsThrough(m, own, true), hit.deep);
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }), ...(hit.pair && { pair: hit.pair }), ...(hit.ult && { ult: hit.ult }) });
@@ -1310,7 +1356,10 @@ const inReach = (game, hero) => game.monsters.filter((m) => m.hp > 0 && Math.abs
 
 function ultimates(game, dt) {
   const heroes = standing(game);
-  if (heroes.some((h) => targetOf(game, h)) && !game.chest.here) for (const hero of fillers(game)) chargeUp(hero, dt, rageOf(hero).anger);
+  if (heroes.some((h) => targetOf(game, h)) && !game.chest.here) for (const hero of fillers(game)) {
+    chargeUp(hero, dt, rageOf(hero).anger);
+    if (game.verse > 0 && !passive(hero, 'rhythm')) swell(hero, dt * ULTIMATES.lastVerse.verse.fills);
+  }
   if (game.light) lightHeals(game, dt);
   if (game.ulting) return ultimateGoes(game, dt);
   const next = heroes.filter((h) => h.ult.wanted).sort((a, b) => a.ult.wanted - b.ult.wanted);
@@ -1350,6 +1399,7 @@ function ultimateGoes(game, dt) {
     const near = inReach(game, hero); // again for every blow, because the one before may have beaten somebody
     if (near.length) for (const blow of blowsOf(run, due, near)) ultimateHits(game, hero, run, blow, due);
     if (!due.last) continue;
+    if (u.verse) game.verse = u.verse.time;
     if (u.light) game.light = { left: u.light.time, all: u.light.time, next: 1, part: u.light.part * (1 + heroStats(hero).healing), by: hero.cls };
     if (u.calls) callHelpers(game, hero, near[0], u.calls, null);
   }
@@ -1405,13 +1455,14 @@ function callHelpers(game, hero, target, skill, id) {
 
 function helpersAct(game, dt) {
   const front = Math.max(...standing(game).map((h) => h.x));
+  const more = 1 + chantBonus(game).more;
   game.helpers.forEach((helper, place) => {
     if (isUntouchable(game, helper)) return void (helper.moving = false);
     const target = heldBy(game, helper) ?? nearest(game.monsters.filter((m) => m.hp > 0), helper.x);
     if (!helperActs(helper, target, front, place, dt)) return;
     emit(game, { type: 'helperattack', helper: helper.id, kind: helper.kind, x: helper.x, monster: target.id });
     const owner = game.heroes.find((h) => h.cls === helper.owner);
-    const bitten = land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk, boss: heroStats(owner).boss, by: helper.owner, venom: helper.venom, poison: helper.venom ? 1 : 0, scents: !!HELPERS[helper.kind].scents });
+    const bitten = land(game, target.id, target.x, { ...PLAIN_HIT, damage: helper.atk * more, boss: heroStats(owner).boss, by: helper.owner, venom: helper.venom * more, poison: helper.venom ? 1 : 0, scents: !!HELPERS[helper.kind].scents });
     const sip = passive(owner, 'slowVenom')?.sip;
     if (bitten && sip && !owner.fallen) heal(game, owner, maxHp(owner) * sip * mends(owner));
   });
@@ -1527,6 +1578,10 @@ const shelterOf = (game, one) => Math.max(0, ...game.fields.filter((f) => f.shel
 
 function fieldsWork(game, dt) {
   for (const field of game.fields) {
+    if (field.kind === 'bell') {
+      bellHangs(game, field, dt);
+      continue;
+    }
     if (field.slow) for (const m of alive(game, field.x, field.radius)) slowDown(m, m.boss ? field.bossSlow : field.slow);
     field.left -= dt;
     field.next -= dt;
@@ -1535,6 +1590,130 @@ function fieldsWork(game, dt) {
     if (field.hit) land(game, null, field.x, field.hit);
   }
   game.fields = game.fields.filter((field) => field.left > 1e-9);
+}
+
+// ---------- the Chanter: the rules of the chants are in rules/chant.js ----------
+
+const chanterOf = (game) => standing(game).find((h) => passive(h, 'rhythm'));
+const bossIsHere = (game) => game.monsters.some((m) => m.boss && m.hp > 0);
+const squadIsHurt = (game) => isHurt(standing(game), (h) => h.hp / maxHp(h), game.chant?.id);
+
+function sing(game, id, keep) {
+  changeChant(game.chant, id, keep);
+  emit(game, { type: 'chant', id, x: chanterOf(game).x });
+}
+
+// With every new wave the Chanter begins what fits. Only somebody with Change of Tune on Manual decides alone.
+const playerPicks = (game, hero) => hero.equipped.includes('changeOfTune') && !goesByItself(game, hero, 'changeOfTune');
+function chooseChant(game) {
+  const hero = chanterOf(game);
+  if (!hero || !game.chant || game.chant.old || playerPicks(game, hero)) return; // two at once last as long as they should
+  const id = bestChant(squadIsHurt(game), bossIsHere(game));
+  if (id !== game.chant.id) sing(game, id);
+}
+
+function chantGoesOn(game, dt) {
+  const hero = chanterOf(game);
+  if (!hero) return void Object.assign(game, noChant());
+  if (game.chant) return fadeChant(game, dt);
+  game.chant = newChant(null);
+  // After a fall or on a new stage the player's last choice comes back. game.tune: that one, or not there.
+  sing(game, (playerPicks(game, hero) && game.tune) || bestChant(squadIsHurt(game), bossIsHere(game)));
+}
+
+// Only skills, and each way of Flying Fans that hits. During a full Rhythm the count waits. Never an echo, a ring of the bell, poison or a helper.
+function beats(game) {
+  if (!game.chant || game.chant.full > 0) return;
+  const { x } = chanterOf(game);
+  const beat = game.chant.beats + 1;
+  const full = addBeat(game.chant);
+  emit(game, { type: 'beat', beats: beat, x });
+  earns(game, 'chanter', 'beat');
+  if (!full) return;
+  emit(game, { type: 'rhythm', x, time: PASSIVES.rhythm.time });
+  earns(game, 'chanter', 'rhythm');
+}
+
+// What the chants that sound do to a skill of the Chanter, and more hits during a full Rhythm. The shield goes to the friend in front at once.
+function withChants(game, hero, skill) {
+  if (skill.fullHits && game.chant?.full > 0) return { ...skill, hits: skill.fullHits };
+  if (!skill.chants) return skill;
+  const { shield, ...more } = Object.assign({}, ...sounding(game).map((id) => skill.chants[id]));
+  if (shield) {
+    const friends = standing(game).filter((h) => h !== hero);
+    const first = friends.length ? friends.reduce((a, b) => (b.x > a.x ? b : a)) : hero;
+    const room = Math.max(0, maxHp(first) * shield - (first.shield?.amount ?? 0)); // two of them never add up
+    const gained = room && addShield(first, room, maxHp(first));
+    if (gained > 0) emit(game, { type: 'shield', hero: first.cls, amount: Math.round(gained), x: first.x });
+  }
+  return { ...skill, ...more };
+}
+
+// Never an ultimate, which is no skill, and never one of the Chanter. Its own wait is longer than it takes to help the same skill again.
+function encore(game, hero, id, { least }, tapped, used) {
+  const waits = standing(game).filter((h) => h !== hero).flatMap((friend) => friend.equipped.filter(Boolean).map((skill) => ({ friend, skill, left: friend.cooldowns[skill] ?? 0 })));
+  const longest = waits.reduce((a, b) => (a && a.left >= b.left ? a : b), null);
+  if (!longest || longest.left <= 0 || (!tapped && longest.left < least)) return false;
+  const { friend, skill } = longest;
+  used({ toX: friend.x, targets: [friend.cls] });
+  friend.cooldowns[skill] = 0;
+  emit(game, { type: 'encore', from: hero.cls, to: friend.cls, skill, x: hero.x, toX: friend.x });
+  return true;
+}
+
+// To the last one in reach who can be seen, right through a boss. The luck of both ways is decided now.
+function throwFans(game, hero, target, skill, id, used) {
+  const way = Math.sign(target.x - hero.x) || 1;
+  const ahead = (m) => (m.x - hero.x) * way;
+  const edge = Math.max(ahead(target), way > 0 ? game.camera + IN_VIEW - hero.x : hero.x - game.camera - OFFSCREEN);
+  const row = alive(game, hero.x, skill.far).filter((m) => ahead(m) >= 0 && ahead(m) <= edge);
+  const toX = hero.x + way * Math.max(ahead(target), ...row.map(ahead));
+  const { out, back } = skill;
+  used({ toX, targets: row.map((m) => m.id) });
+  emit(game, { type: 'fans', hero: hero.cls, skill: id, x: hero.x, toX, out, back });
+  for (const after of [out, back]) game.fans.push({ in: after, x: hero.x, toX, hit: hitOf(game, hero, skill, id) });
+  return true;
+}
+
+// Whoever is on the way in that moment is hit, also when the Chanter has fallen meanwhile.
+function fansFly(game, dt) {
+  for (const fan of game.fans) fan.in -= dt;
+  const due = game.fans.filter((fan) => fan.in <= 1e-9);
+  game.fans = game.fans.filter((fan) => fan.in > 1e-9);
+  for (const { x, toX, hit } of due) {
+    const row = alive(game, (x + toX) / 2, Math.abs(toX - x) / 2 + FAN_WIDE);
+    for (const m of row) land(game, m.id, m.x, hit);
+    if (row.length) beats(game);
+  }
+}
+
+// It hangs over its monster and is gone with it. A ring only hurts: no luck, no beat and no echo.
+function bellHangs(game, bell, dt) {
+  const target = game.monsters.find((m) => m.id === bell.target && m.hp > 0);
+  if (target) bell.x = target.x;
+  bell.left = target ? bell.left - dt : 0;
+  for (; bell.rings > 0; bell.rings--) {
+    emit(game, { type: 'bell', x: bell.x, target: bell.target, radius: bell.radius });
+    for (const m of alive(game, bell.x, bell.radius)) {
+      const through = getsThrough(m, bell.damage);
+      loses(m, through);
+      emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, bell: true });
+    }
+  }
+}
+
+// What an echo does has already gone through armor and mark.
+function voicesSound(game, dt) {
+  for (const voice of game.voices) voice.in -= dt;
+  const due = game.voices.filter((voice) => voice.in <= 1e-9);
+  game.voices = game.voices.filter((voice) => voice.in > 1e-9);
+  for (const { target, damage } of due) {
+    const m = game.monsters.find((one) => one.id === target && one.hp > 0);
+    if (!m) continue;
+    loses(m, damage);
+    emit(game, { type: 'echo', x: m.x, target, damage: Math.round(damage) });
+    emit(game, { type: 'damage', monster: target, amount: Math.round(damage), x: m.x, echo: true });
+  }
 }
 
 // ---------- monsters ----------
@@ -1658,7 +1837,7 @@ function hurt(game, close, force, monster) {
   const guarded = close.guardFor > 0;
   const wall = passive(close, 'shieldWall');
   const onShield = !!wall && (guarded || game.random() < wall.chance); // no luck is used up without the passive, or on guard
-  const comes = force * (1 - heroStats(close).block);
+  const comes = force * (1 - heroStats(close).block) * (1 - chantBonus(game).less);
   if (guarded && close.guardBy) storeUp(close, comes * close.guard, SKILLS[close.guardBy], maxHp(close));
   const kept = Math.max(guarded ? close.guard : 0, shelter); // of a guard and a banner only the stronger counts
   const damage = comes * (1 - kept) * (onShield ? 1 - wall.block : 1);
@@ -1771,7 +1950,7 @@ function winFight(game) {
 function freshStart(game) {
   for (const hero of game.heroes) {
     if (hero.fallen) standUp(game, hero);
-    Object.assign(hero, { hp: maxHp(hero), ult: restUlt(hero.ult), ...rested() });
+    Object.assign(hero, { hp: maxHp(hero), ult: restUlt(), ...rested() });
   }
 }
 
@@ -1816,6 +1995,7 @@ function checkFalls(game) {
     // Arrows already flying still land, but a fallen hero cannot let go of any more.
     game.shots = game.shots.filter((shot) => shot.owner !== hero.cls || shot.wait <= 0 || shot.had);
     emit(game, { type: 'fall', hero: hero.cls, x: hero.x });
+    if (passive(hero, 'rhythm')) Object.assign(game, noChant()); // the song is over
   }
   if (!standing(game).length && game.raid) loseRaid(game);
   else if (!standing(game).length) {

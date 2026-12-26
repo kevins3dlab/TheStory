@@ -326,7 +326,7 @@ test('clearing 2-5 brings the monk once, one level under the weakest, with knuck
 });
 
 test('a save from before the monk keeps everything and gets the monk once if it is past 2-5. Before that the monk is taken out', () => {
-  assert.equal(SAVE_VERSION, 26, 'an older page would throw the monk away');
+  assert.equal(SAVE_VERSION, 27, 'an older page would throw the monk away');
   const { monk, ...others } = everybody(30);
   const raw = { stage: 28, cleared: 27, gold: 5, lineup: ['berserker', 'witch', 'hunter', 'mage'], heroes: others, bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 40 };
   const clean = sanitise(copy(raw), NaN, 20);

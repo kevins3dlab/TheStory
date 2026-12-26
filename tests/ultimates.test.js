@@ -129,8 +129,7 @@ test('a knocked down boss fills the bar of everybody who stands, but not while t
   const once = mage.ult.charge;
   bigMoment(mage);
   assert.equal(mage.ult.charge, once, 'what happens in the same moment counts once');
-  mage.ult.wanted = 5;
-  assert.deepEqual([restUlt(mage.ult).wanted, restUlt(mage.ult).charge], [0, once]);
+  assert.deepEqual([restUlt().wanted, restUlt().charge], [0, 0]);
   assert.deepEqual([hero.ult.charge, find(game, 'archer').ult.charge], [0, 0]);
 });
 
@@ -156,24 +155,27 @@ test('nothing to fight, a chest, too low a level or lying on the road: no charge
   assert.ok(before < 1 && !game.ulting);
 });
 
-test('the charge stays for the next stage, after a wipe, in a raid and when others change places. A hero who comes in starts empty', () => {
+test('every fight starts with an empty bar: the next stage, another map, after a wipe, a raid and a new line-up', () => {
   const fresh = () => { const { game } = facing('fighter'); for (const h of game.heroes) h.ult.charge = 0.7; return game; };
   const charges = (game) => game.heroes.map((h) => Number(h.ult.charge.toFixed(2)));
   let game = fresh();
   for (const m of game.monsters) m.hp = 0;
   assert.equal(of(run(game, DT, quiet), 'stageclear').length, 1);
-  assert.deepEqual(charges(game), [0.7, 0.7, 0.7, 0.7]);
+  assert.deepEqual(charges(game), [0, 0, 0, 0]);
+  game = fresh();
   assert.ok(enterStage(game, 3));
-  assert.deepEqual(charges(game), [0.7, 0.7, 0.7, 0.7]);
+  assert.deepEqual(charges(game), [0, 0, 0, 0]);
   game = fresh();
   for (const h of game.heroes) h.hp = 0;
   run(game, WIPE_PAUSE + 0.2, quiet);
-  assert.deepEqual([game.heroes[0].fallen, ...charges(game)], [false, 0.7, 0.7, 0.7, 0.7]);
+  assert.deepEqual([game.heroes[0].fallen, ...charges(game)], [false, 0, 0, 0, 0]);
+  game = fresh();
   game.kingdom.levels.bossGate = 1;
   assert.ok(startRaid(game, 'drownedBell', 1));
-  assert.deepEqual(charges(game), [0.7, 0.7, 0.7, 0.7]);
+  assert.deepEqual(charges(game), [0, 0, 0, 0]);
+  for (const h of game.heroes) h.ult.charge = 0.7;
   assert.ok(changeLineup(game, ['fighter', 'witch', 'mage', 'archer']));
-  assert.deepEqual(charges(game), [0.7, 0, 0.7, 0.7]);
+  assert.deepEqual(charges(game), [0, 0, 0, 0]);
 });
 
 test('nothing of it is saved: the save is the same with and without a charge, and it starts empty after loading', () => {

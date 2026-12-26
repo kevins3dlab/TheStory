@@ -81,7 +81,7 @@ test('clearing 1-5 brings the witch once: one level under the weakest, in Rare g
 });
 
 test('an old save that has cleared 1-5 gets her at the next start, and nobody loses anything', () => {
-  assert.equal(SAVE_VERSION, 26);
+  assert.equal(SAVE_VERSION, 27);
   const old = { stage: 9, cleared: 8, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'witch' }]);
@@ -456,6 +456,7 @@ test('the words have the real numbers and fit a phone', (t) => {
 // And when their bar began to fill by fighting instead of in 50 seconds.
 // And for the skills of level 16 (step 14, part 2), which are on the bar of everybody here. With the bars from before, the old ones still came out.
 // Three with the berserker once more, when the camera learned to keep whoever stands furthest back in view after a leap. Without Leap nothing changed.
+// And when every stage began to start with an empty bar of the ultimate. With a bar that stays, the old ones still came out.
 // All of them once more when a find got bonus lines: it takes one more number from the luck. Without that number the old ones still came out.
 const BEFORE = {
   'fighter,rogue,mage,archer': '8e6502d0fe277bce', 'fighter,berserker,rogue,mage': '3e10d6db4a1488a7', 'berserker,rogue,mage,archer': 'b0ca1cb182126652',

@@ -8,16 +8,22 @@
 //   items: what can still be thrown. zones: where something thrown works now, { kind, x, y, radius, left, all, next }. next: seconds until it heals again
 //   levels: how many times as much HP and damage each level gives. wallLevel: of all walls
 //   firsts: what fell first, { wall: { x, y, time }, building: { id, kind, x, y, time } }, each null until then
+//   chant, verse, voice: of the Chanter, see chant.js. bell: null, or { to, by, x, y, radius, power, left, all } while it hangs over the building to
+//     Events: { type: 'chant', id, x, y }, { type: 'beat', beats, x, y }, { type: 'rhythm', x, y }, { type: 'encore', from, to, skill, x, y, toX, toY },
+//     { type: 'bell', target, x, y, radius } for each ring, { type: 'echo', target, damage, x, y }
 //   log: every command that worked, with the step it came in. falls: how many buildings and walls are gone
 // Until the first group is down, time stands still.
 import { CLASSES } from '../data/classes.js';
 import { BUILDINGS, LAND } from '../data/kingdom.js';
+import { SKILLS } from '../data/skills.js';
+import { ULTIMATES } from '../data/ultimates.js';
 import { HALL_POWER, HEROES, LEVELS, RAID_ITEMS, SHOOTS, SIEGE, SIEGE_ULTIMATES, TOUGH, WARRIORS } from '../data/siege.js';
 import { CHILL } from '../data/effects.js';
 import { SPECIALS } from '../data/gear-lines.js';
+import { bestChant, fadeChant, newChant, noChant } from './chant.js';
 import { heroStats } from './levels.js';
 import { canReach, farFrom, isClear, isOutside, keepIn, meetsWall, moveTo, nextStep, ownPlace } from './siege-path.js';
-import { bringPet, castSkill, castUltimate, siegeSkill, siegeSkillsFor, ultimateAt } from './siege-skills.js';
+import { atHall, beatIn, bringPet, castSkill, castUltimate, chanterOf, chantFor, siegeSkill, siegeSkillsFor, sing, squadIsHurt, ultimateAt } from './siege-skills.js';
 
 const { step: STEP } = SIEGE;
 const NEARLY = 1e-9; // adding up many small steps is never exact
@@ -58,7 +64,7 @@ export function newSiege({ camp, heroes, army, items = [], seed }) {
   const wallLevel = camp.wallLevel ?? hallLevel(camp);
   const toughness = (kind, level, table = levels.hp) => Math.round((TOUGH[kind] ?? TOUGH.other) * table[level - 1] * (camp.tough ?? 1));
   return {
-    camp: camp.id, sharp: camp.sharp ?? 1, levels, wallLevel, firsts: { wall: null, building: null }, tick: 0, time: 0, left: SIEGE.time, rest: 0, luck: seed | 0, auto: true, falls: 0, share: 0, lanterns: 0, over: null, log: [], events: [], due: [], zones: [],
+    camp: camp.id, sharp: camp.sharp ?? 1, levels, wallLevel, firsts: { wall: null, building: null }, tick: 0, time: 0, left: SIEGE.time, rest: 0, luck: seed | 0, auto: true, falls: 0, share: 0, lanterns: 0, over: null, log: [], events: [], due: [], zones: [], ...noChant(), bell: null,
     items: Object.fromEntries(Object.keys(RAID_ITEMS).map((item) => [item, items.includes(item) ? 1 : 0])),
     units: [],
     buildings: camp.buildings.map(({ kind, x, y, level, from }, i) => ({
@@ -209,7 +215,7 @@ function hurtBuilding(siege, one, damage, { crit = false, radius = 0 } = {}) {
 function hurtUnit(siege, unit, damage, radius) {
   const { dodge = 0, stand } = unit.cls ? CLASSES[unit.cls] : {};
   if (dodge && random(siege) < dodge) return emit(siege, { type: 'hit', id: unit.id, amount: 0, x: unit.x, y: unit.y, crit: false, radius, dodged: true });
-  const amount = damage * (1 - (unit.block ?? 0)) * (1 - (unit.guard?.amount ?? 0));
+  const amount = damage * (1 - (unit.block ?? 0)) * (1 - (unit.guard?.amount ?? 0)) * (1 - chantFor(siege, unit).less);
   unit.hp -= amount;
   emit(siege, { type: 'hit', id: unit.id, amount: Math.round(amount), x: unit.x, y: unit.y, crit: false, radius });
   if (unit.hp > 0) return;
@@ -229,13 +235,15 @@ function heal(siege, unit, part) {
 }
 
 // The damage of one hit. Rage, critical hits and healing by damage work as in the stages.
-// learned: it comes from a skill or an ultimate. A wound of a Bleed line hurts at once here.
-function strikeWith(siege, unit, power, { sure = false, learned = false } = {}) {
-  if (!unit.cls) return { damage: unit.atk * power, crit: false };
+// learned: it comes from a skill or an ultimate. A wound of a Bleed line hurts at once here. plain: a ring of the bell, which has nothing of all that.
+function strikeWith(siege, unit, power, { sure = false, learned = false, plain = false } = {}) {
+  if (plain) return { damage: unit.atk * power, crit: false };
+  const song = 1 + chantFor(siege, unit).more;
+  if (!unit.cls) return { damage: unit.atk * power * song, crit: false };
   const missing = 1 - unit.hp / unit.maxHp;
-  const crit = random(siege) < unit.critChance || sure || unit.sure;
+  const crit = random(siege) < unit.critChance + (siege.voice > 0 ? SKILLS.secondVoice.luck : 0) || sure || unit.sure;
   unit.sure = false;
-  const damage = unit.atk * power * (learned ? 1 + unit.stronger : 1) * (1 + (unit.rage + (unit.hot?.rage ?? 0)) * missing) * (crit ? unit.critPower : 1);
+  const damage = unit.atk * power * (learned ? 1 + unit.stronger : 1) * (1 + (unit.rage + (unit.hot?.rage ?? 0)) * missing) * song * (crit ? unit.critPower : 1);
   const back = damage * (unit.drain + unit.drainRage * missing) + (crit ? Math.min(damage * unit.critHeal, unit.maxHp * unit.critHealMost) : 0);
   const healed = unit.down ? 0 : Math.max(0, Math.min(back * (1 + unit.healed) * (1 + unit.healing), unit.room * unit.maxHp, unit.maxHp - unit.hp));
   unit.hp += healed;
@@ -250,6 +258,15 @@ function hitBuilding(siege, unit, one, damage, how) {
     one.chillRest = time + rest;
   }
   hurtBuilding(siege, one, damage * (one.kind === 'hall' ? 1 + (unit.boss ?? 0) : 1), how);
+}
+// One hit on a building. During Second Voice a critical one is heard twice.
+function strikeOn(siege, unit, one, { damage, crit }, radius = 0) {
+  hitBuilding(siege, unit, one, damage, { crit, radius });
+  if (!crit || !(siege.voice > 0) || one.fallen) return;
+  const echo = damage * SKILLS.secondVoice.share;
+  const { size = 1 } = one;
+  emit(siege, { type: 'echo', target: one.id, damage: Math.round(echo), x: one.x + size / 2, y: one.y + size / 2 });
+  hurtBuilding(siege, one, echo);
 }
 
 // ---------- what is on its way ----------
@@ -292,11 +309,13 @@ function land(siege, blow) {
     const { x, y } = blow.spread && targets[0] ? targets[0] : blow;
     emit(siege, { type: 'ulthit', cls: unit.cls, id: blow.ult, x, y, radius: blow.radius, n: blow.n, last: blow.last });
   }
+  if (blow.plain) emit(siege, { type: 'bell', target: blow.to, x: blow.x, y: blow.y, radius: blow.radius });
+  if (blow.beat && targets.length) beatIn(siege, (event) => emit(siege, event));
   for (const one of targets) {
-    const { damage, crit } = strikeWith(siege, unit, blow.power, { sure: blow.crit, learned: blow.learned });
+    const strike = strikeWith(siege, unit, blow.power, { sure: blow.crit, learned: blow.learned, plain: blow.plain });
     if (blow.still) one.still = Math.max(one.still, blow.still);
     for (const what of ['more', 'less', 'slow']) if (blow[what] && !(one[what]?.part > blow[what].part)) one[what] = { ...blow[what] };
-    hitBuilding(siege, unit, one, damage, { crit, radius: blow.radius });
+    strikeOn(siege, unit, one, strike, blow.radius);
   }
 }
 
@@ -401,12 +420,9 @@ function attack(siege, unit, one) {
   unit.face = Math.atan2(one.y + size / 2 - unit.y, one.x + size / 2 - unit.x); // only for the screen
   if (unit.cd > NEARLY) return;
   if (WARRIORS[unit.kind]?.breaks) return blowUp(siege, unit, one);
-  unit.cd = unit.every / (1 + (unit.hot?.faster ?? 0));
+  unit.cd = unit.every / (1 + (unit.hot?.faster ?? 0) + chantFor(siege, unit).faster);
   const by = unit.cls ?? unit.kind;
-  if (unit.range <= SIEGE.reach) {
-    const { damage, crit } = strikeWith(siege, unit, 1);
-    return hitBuilding(siege, unit, one, damage, { crit });
-  }
+  if (unit.range <= SIEGE.reach) return strikeOn(siege, unit, one, strikeWith(siege, unit, 1));
   const [toX, toY] = [one.x + size / 2, one.y + size / 2];
   siege.due.push({ in: 0.25, by: unit.id, from: { x: unit.x, y: unit.y }, to: one.id, x: toX, y: toY, radius: 0, power: 1 });
   emit(siege, { type: 'shot', from: unit.id, to: one.id, x: unit.x, y: unit.y, toX, toY, by, time: 0.25 });
@@ -425,7 +441,7 @@ function runUnit(siege, unit) {
     unit.room = Math.min(unit.healPerSecond, unit.room + unit.healPerSecond * STEP);
     for (const one of unit.skills) one.left = Math.max(0, one.left - STEP);
     unit.pause = Math.max(0, unit.pause - STEP);
-    if (unit.ult.open) unit.ult.charge = Math.min(1, unit.ult.charge + (STEP / SIEGE_ULTIMATES.fill) * (1 + unit.fills));
+    if (unit.ult.open) unit.ult.charge = Math.min(1, unit.ult.charge + (STEP / SIEGE_ULTIMATES.fill + (siege.verse > 0 && unit.cls !== 'chanter' ? STEP * ULTIMATES.lastVerse.verse.fills : 0)) * (1 + unit.fills));
   }
   let target = unit.target && byId(siege.buildings, unit.target);
   const { breaks } = WARRIORS[unit.kind] ?? {};
@@ -460,6 +476,22 @@ function runUnit(siege, unit) {
   moveTo(siege, unit, unit.x + (dx / far) * go, unit.y + (dy / far) * go);
 }
 
+// The chant goes on while the Chanter stands. With every new building to go for the Chanter begins what fits, on Manual only without Change of Tune.
+function runChant(siege) {
+  const { bell } = siege;
+  if (bell && ((bell.left -= STEP) <= NEARLY || byId(bell.to[0] === 'w' ? siege.walls : siege.buildings, bell.to).fallen)) siege.bell = null;
+  const chanter = chanterOf(siege);
+  if (!chanter) return void Object.assign(siege, noChant());
+  const starts = !siege.chant;
+  if (starts) siege.chant = newChant(null);
+  else fadeChant(siege, STEP);
+  const same = chanter.target === chanter.sangAt;
+  chanter.sangAt = chanter.target;
+  if (!starts && (same || (!siege.auto && chanter.skills.some(({ id }) => id === 'changeOfTune')))) return;
+  const id = bestChant(squadIsHurt(siege), atHall(siege, chanter));
+  if (id !== siege.chant.id) sing(siege, id, (event) => emit(siege, event));
+}
+
 // Whoever stands too close to somebody else moves apart a little.
 function spread(siege) {
   const up = siege.units.filter((unit) => !unit.down);
@@ -486,6 +518,7 @@ function tick(siege) {
   siege.left = Math.max(0, SIEGE.time - siege.time);
   runDue(siege);
   runZones(siege);
+  runChant(siege);
   for (const one of siege.buildings) runBuilding(siege, one);
   for (const unit of siege.units) if (!unit.down) runUnit(siege, unit);
   spread(siege);

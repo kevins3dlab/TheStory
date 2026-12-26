@@ -20,10 +20,12 @@ export function ultimateOf(hero) {
   return id && hero.level >= ULTIMATES[id].level ? id : null;
 }
 
-// How a hero starts a stage: the charge stays, a tap is forgotten.
-export const restUlt = (ult) => ({ charge: ult?.charge ?? 0, wanted: 0, held: 0, room: CHARGE.most * CHARGE.saved, pause: 0 });
+// How a hero starts a stage or a raid, and goes on after an ultimate: with an empty bar.
+export const restUlt = () => ({ charge: 0, wanted: 0, held: 0, room: CHARGE.most * CHARGE.saved, pause: 0 });
 
 const fill = (hero, amount) => { if (ultimateOf(hero)) hero.ult.charge = Math.min(1, hero.ult.charge + amount * (1 + heroStats(hero).ult)); }; // ult: a line on gear
+// The Last Verse of the Chanter, for everybody else.
+export const swell = fill;
 // For every moment in the fight. anger: from 0 to 1, how badly a hero with rage is hurt.
 export function chargeUp(hero, dt, anger = 0) {
   fill(hero, dt / CHARGE.slow);

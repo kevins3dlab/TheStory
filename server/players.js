@@ -5,6 +5,7 @@ import * as fs from 'node:fs/promises';
 import { join } from 'node:path';
 import { SAVE_VERSION, isObject, looksLikeProgress, sanitise } from '../src/save.js';
 import { createFiles } from './files.js';
+import { cleanBudget, judge } from './guard.js';
 
 export const PLAYER_ID = /^p-[0-9a-f]{16}$/;
 const TAB_ID = /^[\w-]{8,64}$/;
@@ -48,11 +49,12 @@ function parseSave(text, now) {
     ? { tab: raw.writer.tab, seq: raw.writer.seq } : null;
   const movedFrom = typeof raw.movedFrom === 'string' ? raw.movedFrom : undefined;
   const savedAt = typeof raw.savedAt === 'string' ? raw.savedAt : null;
-  return { text, save: { version: SAVE_VERSION, name, revision: raw.revision, savedAt, writer, movedFrom, progress: sanitise(raw.progress, now, raw.version) } };
+  return { text, save: { version: SAVE_VERSION, name, revision: raw.revision, savedAt, writer, movedFrom, budget: cleanBudget(raw.budget), progress: sanitise(raw.progress, now, raw.version) } };
 }
 
 // rename can be swapped by tests to act like a busy disk, and now to act like another time.
-export function createPlayers(dir, { rename, now = Date.now } = {}) {
+// fair: refuse saves that cannot be true, see guard.js.
+export function createPlayers(dir, { rename, now = Date.now, fair = true } = {}) {
   const { inTurn, readText, replaceFile } = createFiles({ rename });
   const mainFile = (id) => join(dir, id, 'save.json');
   const previousFile = (id) => join(dir, id, 'save.previous.json');
@@ -82,8 +84,8 @@ export function createPlayers(dir, { rename, now = Date.now } = {}) {
   // The time is part of the revision, so a number is not used twice even after falling back to an older copy.
   const nextRevision = (last) => Math.max(last + 1, Date.now());
   // movedFrom: some step 1b players have it. Nothing uses it any more, but it is kept as it was.
-  const envelope = (name, last, writer, movedFrom, progress) => ({
-    version: SAVE_VERSION, name, revision: nextRevision(last), savedAt: new Date().toISOString(), writer, movedFrom, progress: sanitise(progress, now()),
+  const envelope = (name, last, writer, movedFrom, progress, budget) => ({
+    version: SAVE_VERSION, name, revision: nextRevision(last), savedAt: new Date(now()).toISOString(), writer, movedFrom, budget: budget ?? undefined, progress: sanitise(progress, now()),
   });
   const toText = (save) => `${JSON.stringify(save, null, 2)}\n`;
 
@@ -124,7 +126,7 @@ export function createPlayers(dir, { rename, now = Date.now } = {}) {
 
   async function load(id) {
     checkId(id);
-    const { save, recovered } = await inTurn(id, () => readPlayer(id));
+    const { save: { budget, ...save }, recovered } = await inTurn(id, () => readPlayer(id));
     return { id, ...save, recovered };
   }
 
@@ -147,6 +149,16 @@ export function createPlayers(dir, { rename, now = Date.now } = {}) {
         throw new PlayerError('conflict', 'This save was changed from another tab or browser.');
       }
       const next = envelope(save.name, save.revision, { tab, seq }, save.movedFrom, progress);
+      const { budget, problem } = judge(save.progress, next.progress, save.budget, Date.parse(save.savedAt), now());
+      if (problem && fair) {
+        console.error(`Game server: a save of ${id} (${save.name}) cannot be true: ${problem}. It was put aside.`);
+        const aside = join(dir, id, 'save.refused.json'); // the last five, the newest one last
+        let list = [];
+        try { list = JSON.parse(await fs.readFile(aside, 'utf8')); } catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; }
+        await replaceFile(aside, toText([...(Array.isArray(list) ? list : []), { why: problem, before: save.budget, ...next }].slice(-5)));
+        throw new PlayerError('impossible', 'The game server did not take the latest progress, because it cannot have happened in that time. Reload the page to go on from the last good save. If you played as always, tell the owner of the game: nothing is lost.');
+      }
+      next.budget = problem ? save.budget : budget;
       if (!recovered) await replaceFile(previousFile(id), text); // a damaged file never replaces the good copy
       await replaceFile(mainFile(id), toText(next));
       return { revision: next.revision, savedAt: next.savedAt };

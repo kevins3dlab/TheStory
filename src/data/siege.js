@@ -43,6 +43,8 @@ export const HERO_SKILLS = { most: 2, pause: 0.6 };
 // kind: strike (one target), area (around the target), line (everything from the hero to behind the target), field (the same place again and again),
 //       heal, guard, helpers. Anything else written here goes before skills.js.
 // A daze, ice, a net or a frog stops a tower from shooting for that time. Cracks and marks make a building take more damage. A hex makes a tower do less.
+// Of the Chanter: tune, encore, bell and voice work as in skills.js, the bell on a building. chants: what each chant adds to Fan Wave, instead of skills.js.
+//   beats: each hit that lands is a beat
 // friends: a guard for everybody this close, in world units. spread: each hit goes to the next building this close, or to the same one if it is alone.
 // pet: calls Burr back if away. later: does not fit yet, and why. Such a skill cannot be chosen.
 export const SIEGE_SKILLS = {
@@ -71,7 +73,13 @@ export const SIEGE_SKILLS = {
 
   risingFist: { kind: 'strike' }, lowSweep: { kind: 'area' }, flyingKick: { kind: 'line' }, echoFist: { kind: 'line' }, deepBreath: { kind: 'heal' },
   counterStance: { kind: 'guard', amount: 1 }, mountainBreaker: { kind: 'area' },
+
+  fanWave: { kind: 'area', chants: { wind: { stun: 0.8 }, ember: { cracks: 1 }, stone: { shelters: 0.15, time: 4 } } }, changeOfTune: { kind: 'tune' }, encore: { kind: 'encore' },
+  flyingFans: { kind: 'line', beats: true }, bellOfEchoes: { kind: 'bell' }, secondVoice: { kind: 'voice' }, danceOfSilk: { kind: 'area' },
 };
+// The chants and the Rhythm work on the heroes, and this part of them on warriors this close to the Chanter, in places.
+// The Chanter begins what fits with every new building to go for: Ember for the Lantern Hall, as for a boss.
+export const SIEGE_CHANT = { near: 4, warriors: 0.5 };
 // fill: seconds a hero has to stand on the land until the ultimate is ready. skill: what each skill adds.
 // reach: blows without a radius of their own go around between the buildings this close. radius: goes before ultimates.js, in world units.
 export const SIEGE_ULTIMATES = { fill: 45, skill: 0.05, reach: 4, radius: { greatBadger: 150 } };

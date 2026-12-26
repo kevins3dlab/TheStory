@@ -7,6 +7,7 @@ All names and numbers are first guesses. Measuring decides.
 ## How it works
 - A fifth button of its own, bigger than the others. The four places on the skill bar stay as they are.
 - From level 15, for every hero, so it comes early.
+- **Every map starts with an empty bar** (owner, 2026-12-25): also a restart, a new line-up and a raid. Nothing can be saved up for the next fight.
 - **A bar that fills by fighting** (owner, 2026-12-25, instead of a flat 50 seconds), so playing well is rewarded. Usually 40 to 55 seconds, near 35 when a squad works well together, 80 when a hero only stands there. What fills it: `CHARGE` in src/data/ultimates.js. A new class needs a line for its own job there. The button fills up and glows when it is ready. The charge stays when the next stage begins, and walking between fights does not count.
 - **Just as good against a single boss** (owner, 2026-12-25): when there are fewer monsters, everything lands on the ones that are there. All ten cuts, all frogs and the whole rain hit the boss.
 - The fight slows down for half a second, the hero lights up, the name appears, then it goes off. It can be made shorter in the settings, and is with less motion.

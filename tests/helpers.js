@@ -10,11 +10,12 @@ export const PASSWORD = 'correct horse';
 
 export const tempFolder = () => mkdtemp(join(tmpdir(), 'story-test-'));
 
+// fair: the check of guard.js. Off here, because most tests just make up some progress.
 export async function startWorld(options = {}) {
   const dir = await tempFolder();
   const world = { dir, port: 0, time: Date.now() };
   world.start = async () => {
-    world.server = await createGameServer(dir, { hashing: CHEAP, now: () => world.time, ...options });
+    world.server = await createGameServer(dir, { hashing: CHEAP, now: () => world.time, fair: false, ...options });
     await new Promise((done) => { world.server.listen(world.port, '127.0.0.1', done); });
     world.port = world.server.address().port;
   };

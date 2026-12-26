@@ -90,7 +90,7 @@ test('by hand each goes off for a single small monster, a boss alone is always w
     if (SKILLS[id].worth) assert.equal(used(facing(id, { kinds: ['oldStump'], hp: 5 }).cast(0, false), id), 0, `${id} is not wasted by itself`);
     const boss = facing(id, { kinds: ['oldStump'] });
     assert.equal(used(boss.cast(1.5, false), id), 1, `${id} for a boss`);
-    if (id !== 'counterStance') assert.ok(boss.first.hp < boss.first.maxHp && boss.first.stagger.fill > 0, `${id} hurts it and fills its bar`);
+    if (!['counterStance', 'secondVoice'].includes(id)) assert.ok(boss.first.hp < boss.first.maxHp && boss.first.stagger.fill > 0, `${id} hurts it and fills its bar`);
     const far = facing(id, { at: [600] });
     assert.equal(used(far.cast(0.2), id), 0, `${id} without a target`);
     assert.deepEqual(far.hero.wanted, [id], 'the tap waits');
@@ -420,7 +420,7 @@ test('a death, a wipe, a new line-up, a restart and a raid leave nothing behind'
 
 test('long random runs with all of them on the bar: every one is used, everybody stays on the screen, nobody is stuck, no number goes wrong', () => {
   const seen = new Set();
-  const lineups = [['fighter', 'berserker', 'mage', 'archer'], ['rogue', 'mage', 'witch', 'hunter'], ['fighter', 'rogue', 'archer', 'hunter'], ['berserker', 'rogue', 'witch', 'archer'], ['fighter', 'monk', 'mage', 'hunter']];
+  const lineups = [['fighter', 'berserker', 'mage', 'archer'], ['rogue', 'mage', 'witch', 'hunter'], ['fighter', 'rogue', 'archer', 'hunter'], ['berserker', 'rogue', 'witch', 'archer'], ['fighter', 'monk', 'mage', 'hunter'], ['berserker', 'chanter', 'witch', 'archer']];
   for (const [i, lineup] of lineups.entries()) for (const stage of [27, 30]) {
     const game = newGame(sanitise({ stage, cleared: 30, repeat: true, lineup, heroes: everybody(32, true) }), seeded(i + stage));
     const taps = seeded(i + 50);
@@ -448,7 +448,7 @@ test('long random runs with all of them on the bar: every one is used, everybody
 // ---------- saves ----------
 
 test('a new skill only fills a free place, and older saves get what they have missed once', () => {
-  assert.equal(SAVE_VERSION, 26, 'an older page would throw the new skills off the bar');
+  assert.equal(SAVE_VERSION, 27, 'an older page would throw the new skills off the bar');
   for (const cls of Object.keys(CLASSES)) {
     const mine = newOf(cls);
     const older = skillsOf(cls).find((id) => SKILLS[id].level === 16);

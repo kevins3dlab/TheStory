@@ -53,6 +53,11 @@ export const CLASSES = {
     hp: 120, hpUp: 12.9, atk: 11, atkUp: 2.42, range: 60, attackEvery: 0.7,
     strong: { id: 'beadStrike', name: 'Bead Strike', cd: 4, power: 1.8, rings: 1, about: 'a hard blow that adds a ring' },
   },
+  chanter: {
+    name: 'Chanter', family: 'cloth', about: 'Sings and makes the whole squad stronger. Does little damage alone.', unlock: 17,
+    hp: 120, hpUp: 12.9, atk: 8.8, atkUp: 1.9, range: 83, attackEvery: 1.1, shot: 'fan',
+    strong: { id: 'fanSnap', name: 'Fan Snap', cd: 4, power: 0.9, hits: 2, about: 'a quick cut with both fans' },
+  },
 };
 
 // Critical hits, rage and healing by damage, for everybody. heroStats and rageOf in rules/levels.js work out the numbers of one hero.

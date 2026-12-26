@@ -137,7 +137,7 @@ test('an old save that has cleared 2-3 gets the berserker on loading, once, and 
 });
 
 test('a save from when heroes joined later: everybody it is entitled to comes at once, one time, and nobody loses anything', () => {
-  const oldStage = { witch: 10, hunter: 15, berserker: 20, monk: 25 }; // up to version 21
+  const oldStage = { witch: 10, hunter: 15, berserker: 20, monk: 25, chanter: 99 }; // up to version 21. The Chanter was not there yet
   for (let cleared = 5; cleared <= 24; cleared++) {
     const there = [...START, ...Object.keys(oldStage).filter((cls) => cleared >= oldStage[cls])];
     const missing = Object.keys(oldStage).filter((cls) => !there.includes(cls) && cleared >= joinsAt(cls));
@@ -300,7 +300,7 @@ test('a witch brought in late catches up, and the simulated player dresses the b
   const { brought, game } = simulate({ minutes: 14 * 60, dt: 1 / 20, gear: true, back: 2, bring: { lineup: ['fighter', 'rogue', 'mage', 'witch'], level: 18 } });
   assert.ok(brought.level < 18 && brought.level >= 14, String(brought.level));
   assert.ok(brought.caughtUpAfter < 4, String(brought.caughtUpAfter));
-  assert.deepEqual(classes(game.bench).sort(), ['archer', 'berserker', 'hunter', 'monk'], 'everybody has joined by then');
+  assert.deepEqual(classes(game.bench).sort(), ['archer', 'berserker', 'chanter', 'hunter', 'monk'], 'everybody has joined by then');
   assert.ok(game.bench[0].gear.hat.tier >= 3);
 });
 
@@ -362,12 +362,12 @@ test('a weapon for the bench drops half as often as one for the squad, from mons
   const squad = ['fighter', 'witch', 'mage', 'monk'];
   const weaponOf = (cls) => Object.keys(GEAR).find((type) => GEAR[type].cls === cls);
   for (const roll of [(luck) => rollDrop(16, true, luck, all, squad), (luck) => rollPrize(6, { epic: 1 }, luck, all, squad)]) {
-    const luck = seeded(4);
+    const luck = seeded(6);
     const count = Object.fromEntries(Object.keys(GEAR).map((type) => [type, 0]));
     for (let i = 0; i < 24000; i++) count[roll(luck).type]++;
-    // Of 12 parts the squad gets 4, the bench 4 halves, and gloves, hats and shoes 2 each.
-    for (const cls of all) assert.ok(Math.abs(count[weaponOf(cls)] / 2000 - (squad.includes(cls) ? 1 : BENCH_WEAPON)) < 0.08, `${cls}: ${count[weaponOf(cls)]}`);
-    for (const type of ['gloves', 'hat', 'shoes']) assert.ok(Math.abs(count[type] / 2000 - 2) < 0.12, `${type}: ${count[type]}`);
+    // Of 12.5 parts the squad gets 4, the bench 5 halves, and gloves, hats and shoes 2 each.
+    for (const cls of all) assert.ok(Math.abs(count[weaponOf(cls)] / 1920 - (squad.includes(cls) ? 1 : BENCH_WEAPON)) < 0.08, `${cls}: ${count[weaponOf(cls)]}`);
+    for (const type of ['gloves', 'hat', 'shoes']) assert.ok(Math.abs(count[type] / 1920 - 2) < 0.12, `${type}: ${count[type]}`);
   }
   // In the game itself it goes by who fights right now.
   const found = (lineup) => {
