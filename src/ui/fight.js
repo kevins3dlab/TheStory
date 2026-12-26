@@ -58,6 +58,7 @@ const TWIN_TIME = 0.3; // the shadow at the monster
 // The numbers of what works together, see hand/pairs.js.
 const PAIR_NUMBERS = { shockwave: ['#ffd765', 23], shieldburst: ['#c8ecff', 18], twin: ['#c9a8ff', 14] };
 const FLIGHT_TIME = 0.5; // the flying kick, there and back
+const DART_TIME = 0.34; // out of the second row to the monster, a cut, and back
 const TRADE_TIME = 0.5; // the rogue on the far side and back
 const LEAP_TIME = 0.32; // Burr in the air, and a hero who leaps
 const SHOVE_TIME = 0.22; // pushed back by a heavy bolt
@@ -151,16 +152,36 @@ export function createFightView(canvas) {
 
   const say = (words, small = '', life = 1.8) => { banner = { words, small, life, age: 0 }; };
 
+  // Close-up heroes behind the first one reach further in the rules. Here they jump to the monster, cut, and are back at once, so nobody hits the air.
+  // Gives back how far. toX: whom they hit, or the nearest one.
+  function dartOf(game, cls, toX = null) {
+    const hero = game.heroes.find((h) => h.cls === cls);
+    if (!hero || CLASSES[cls].shot || hero.storm || lessMotion.matches) return 0;
+    const at = toX ?? game.monsters.reduce((best, m) => (best === null || Math.abs(m.x - hero.x) < Math.abs(best - hero.x) ? m.x : best), null);
+    if (at === null) return 0;
+    const far = Math.abs(at - hero.x) - CLASSES[cls].range;
+    if (far < 10) return 0;
+    const by = Math.sign(at - hero.x) * Math.min(150, far + 24);
+    Object.assign(moving(cls), { dart: 1, by });
+    return by;
+  }
+
   function onEvent(game, e) {
     const monster = e.monster && game.monsters.find((m) => m.id === e.monster);
     switch (e.type) {
-      case 'attack': Object.assign(moving(e.hero), { swing: 1, cast: 0, hits: e.combo ?? 0 }); break; // an attack ends the skill pose
+      case 'attack': // an attack ends the skill pose
+        Object.assign(moving(e.hero), { swing: 1, cast: 0, hits: e.combo ?? 0 });
+        dartOf(game, e.hero);
+        break;
       case 'bite': Object.assign(moving(e.monster), { swing: 1, away: e.away }); break;
       case 'strong':
       case 'skill':
         Object.assign(moving(e.hero), { swing: 0, cast: 1, skill: e.skill });
         // No name over the hero: the icon under the fight and the effect already show which skill it was.
-        skillEffect(e.skill, 'cast', { x: e.x, dir: Math.sign(e.toX - e.x) || 1, far: Math.abs(e.toX - e.x) });
+        { // in the second row the cut happens where the monster is
+          const by = Math.abs(e.toX - e.x) > 1 && ['strike', 'area', undefined].includes(SKILLS[e.skill]?.kind) && !SKILLS[e.skill]?.trades && !SKILLS[e.skill]?.leaps ? dartOf(game, e.hero, e.toX) : 0;
+          skillEffect(e.skill, 'cast', { x: e.x + by, dir: Math.sign(e.toX - e.x) || 1, far: Math.abs(e.toX - e.x - by) });
+        }
         if (SKILLS[e.skill]?.both && e.targets?.length > 1) skillEffect(e.skill, 'hit', { x: e.toX, radius: 40, n: 0 }); // the friend gets it too
         if (SKILLS[e.skill]?.kind === 'field' && !SKILLS[e.skill].ram) skillEffect(e.skill, 'hit', { x: e.toX, radius: SKILLS[e.skill].radius });
         break;
@@ -433,6 +454,7 @@ export function createFightView(canvas) {
       if (motion[key].flight) motion[key].flight = Math.max(0, motion[key].flight - dt / FLIGHT_TIME);
       if (motion[key].leap) motion[key].leap = Math.max(0, motion[key].leap - dt / LEAP_TIME);
       if (motion[key].dash) motion[key].dash = Math.max(0, motion[key].dash - dt / TWIN_TIME);
+      if (motion[key].dart) motion[key].dart = Math.max(0, motion[key].dart - dt / DART_TIME);
       if (motion[key].shove) motion[key].shove = Math.max(0, motion[key].shove - dt / SHOVE_TIME);
       motion[key].cast = Math.max(0, motion[key].cast - dt / CAST_TIME);
     }
@@ -681,9 +703,10 @@ export function createFightView(canvas) {
     const swing = place?.swing ?? (place?.cast ? 0 : pose.swing);
     const cast = place?.cast ?? (place?.swing ? 0 : pose.cast);
     ctx.save();
-    const { leap = 0, from = 0, trade = 0, to = 0, flight = 0 } = lessMotion.matches ? {} : pose;
+    const { leap = 0, from = 0, trade = 0, to = 0, flight = 0, dart = 0, by = 0 } = lessMotion.matches ? {} : place ? { ...pose, dart: 0 } : pose;
+    const out = Math.min(1, (1 - dart) / 0.18, dart / 0.4); // there in a flash, back a little slower
     const away = flight ? Math.min(1, (1 - flight) / 0.4, flight / 0.35) : trade > 0.35 ? 1 : trade / 0.35; // at once on the far side, and back in a dash
-    ctx.translate(hero.x + from * leap + to * away, 0);
+    ctx.translate(hero.x + from * leap + to * away + by * out, 0);
     glow(ctx, 0, -28, 62, 0.22);
     drawRage(rageOf(hero).anger);
     if (hero.standFor > 0) drawStand();
@@ -695,6 +718,7 @@ export function createFightView(canvas) {
     if (place) ctx.translate(0, place.y);
     if (leap) ctx.translate(0, -Math.sin(leap * Math.PI) * 62);
     if (flight) ctx.translate(0, -Math.sin(away * Math.PI * 0.5) * 12);
+    if (dart) ctx.translate(0, -out * 24);
     ctx.scale(trade > 0.35 ? -hero.dir : hero.dir, 1); // looks back at whom she cut
     if (place) { ctx.rotate(place.turn ?? 0); ctx.scale(place.size ?? 1, place.size ?? 1); }
     if (hero.storm && !lessMotion.matches && Math.sin(time * 20) < 0) ctx.scale(-1, 1); // goes on spinning
