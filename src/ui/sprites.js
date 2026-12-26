@@ -6,6 +6,7 @@
 import { blob, burst, dart, poly } from './hand/brushes.js';
 import { lightFan } from './hand/chanter.js';
 import { drawSpark, paintChestBox, paintChestLid } from './hand/props.js';
+import { BURNS_FROM, fireOf, FLAMES, GLOWS_FROM, paintFlame, paintGlow, paintSpark, REACH, stillPose } from './hand/kindled.js';
 import { lifeOf, liven } from './hand/life.js';
 import { BEASTS, BEAST_POSES, beastPoseAt, paintBeast } from './hand/beasts.js';
 import { HELPER_POSES, helperPoseAt, HELPERS, paintHelper } from './hand/helpers.js';
@@ -20,7 +21,8 @@ const GLOW = { amber: '255,184,72', violet: '176,120,255', cyan: '84,228,240', e
 const pick = (n) => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; return v - Math.floor(v); };
 
 // ---------- Keeping painted parts ----------
-const parts = {}; // name: { paint(ctx), room }. room: how far it may reach to the sides (110 if not given)
+const parts = {}; // name: { paint(ctx), room, around }. room: how far it may reach to the sides (110 if not given)
+// around: [part, more]. It is as big as that part and a bit more, so it does not have to be measured
 function addPart(name, part) {
   if (name in parts) throw new Error(`Two parts are called ${name}`);
   parts[name] = part;
@@ -55,6 +57,10 @@ function keep(map, key, canvas) {
 
 // Paints the part small and looks which pixels were used.
 function measure(name) {
+  if (parts[name].around) {
+    const [other, more] = parts[name].around, { x, y, w, h } = (boxes[other] ??= measure(other));
+    return { x: x - more, y: y - more, w: w + more * 2, h: h + more * 2 };
+  }
   const half = parts[name].room ?? 110;
   const canvas = blank(half, half * 1.5);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -155,24 +161,38 @@ const between = (a, b, t) => a + (b - a) * t;
 const HAND_SIZE = 0.8; // their size next to the others
 for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys(heroes)) for (const pose of posesOf(cls)) {
   addPart(`${cls} ${look} ${pose}`, { paint: (c) => paintPose(c, cls, look, pose), room: 130 });
+  addPart(`${cls} ${look} ${pose} kindled`, { paint: (c) => paintGlow(c, cls, look, pose), around: [`${cls} ${look} ${pose}`, REACH] });
 }
 for (const cls of Object.keys(TRAILS)) for (const part of [1, 2, 3]) addPart(`${cls} trail ${part}`, { paint: (c) => paintTrail(c, cls, part) });
-function handHero(ctx, cls, look, pose, flash, trail = 0, sharp = sharpness(ctx, HAND_SIZE)) {
+for (let part = 0; part < FLAMES; part++) addPart(`kindled ${part}`, { paint: (c) => paintFlame(c, part) });
+addPart('kindled spark', { paint: paintSpark });
+// lit: the lanterns that burn on the weapon, see hand/kindled.js. The flames stand behind the hero, the light lies around the weapon.
+function handHero(ctx, cls, look, pose, flash, trail = 0, sharp = sharpness(ctx, HAND_SIZE), { lit = 0, time = 0, calm = false } = {}) {
   ctx.save();
   ctx.scale(HAND_SIZE, HAND_SIZE);
   const k = puppet(ctx, flash, sharp * 0.6);
+  if (lit >= BURNS_FROM) {
+    const fire = puppet(ctx, 0, k.sharp);
+    for (const [part, x, y, size] of fireOf(cls, look, pose, time, calm)) fire.at(x, y, 0, () => fire.put(`kindled ${part}`), size, size);
+  }
   k.put(`${cls} ${look} ${pose}`);
+  if (lit >= GLOWS_FROM) {
+    const before = ctx.globalAlpha;
+    ctx.globalAlpha = before * ((lit >= BURNS_FROM ? 0.9 : 0.75) + (calm ? 0 : Math.sin(time * 3) * 0.1));
+    puppet(ctx, 0, k.sharp * 0.5).put(`${cls} ${look} ${stillPose(pose)} kindled`); // it is soft, so half as sharp is enough
+    ctx.globalAlpha = before;
+  }
   if (trail) puppet(ctx, 0, k.sharp).put(`${cls} trail ${trail}`);
   ctx.restore();
 }
 
 // swing (normal attack) and cast (skill): 1 just started, 0 finished. look: what they wear, from looks.js.
-// calm: for people who asked for less motion.
-export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast = 0, flash = 0, look = 'simple', calm = false, skill, hits, move }) {
+// calm: for people who asked for less motion. lit: the lanterns that burn on the weapon, 0 to 10.
+export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast = 0, flash = 0, look = 'simple', calm = false, skill, hits, move, lit = 0 }) {
   const sharp = sharpness(ctx, HAND_SIZE); // before it is stretched, or one picture would be painted in several sizes
   ctx.save();
   liven(ctx, lifeOf({ time, swing, flash, walking, calm }), 1);
-  handHero(ctx, cls, look, poseAt({ time, walking, swing, cast, cls, skill, hits, move }), flash, trailAt(cls, swing, hits), sharp);
+  handHero(ctx, cls, look, poseAt({ time, walking, swing, cast, cls, skill, hits, move }), flash, trailAt(cls, swing, hits), sharp, { lit, time, calm });
   ctx.restore();
 }
 
