@@ -502,7 +502,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
     setText($('kingdom-siege'), !open ? `Raid a camp: opens after stage ${stageName(SIEGE_OPENS.stage)}` : isSiegeWaiting() ? 'Back to the fight' : 'Raid a camp');
     $('kingdom-test').hidden = !open;
     if ($('kingdom-test').disabled !== isSiegeWaiting()) $('kingdom-test').disabled = isSiegeWaiting();
-    for (const e of events) if (e.type === 'built') { panel.tell(builtWords(e)); setText($('kingdom-walls'), `Walls: ${wallsLeft()} left`); }
+    for (const e of events) if (e.type === 'built') { panel.tell(builtWords(e), true); setText($('kingdom-walls'), `Walls: ${wallsLeft()} left`); }
     const width = canvas.clientWidth, height = heightOf(width, window.innerHeight);
     if (!width) return;
     if (view?.width !== width || view.height !== height) {

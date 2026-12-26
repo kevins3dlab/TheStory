@@ -2,9 +2,11 @@
 // The parts are made once. After that only words, marks and classes change, so buttons stay where they are and keep focus.
 import { AREAS, STAGES_PER_AREA } from '../data/areas.js';
 import { TIERS } from '../data/gear.js';
+import { BOSS_LEVELS } from '../data/monsters.js';
 import { tierAt } from '../rules/gear.js';
 import { areaName, areaOf, isOpen, placeOf, stageAt, stageName, timeText } from '../rules/stages.js';
 import { bossWords } from './boss-words.js';
+import { fitOf, showFit } from './fit-words.js';
 import { drawMapLand } from './hand/map-land.js';
 import { createSteady } from './steady.js';
 
@@ -100,6 +102,7 @@ export function createMapPage({ onEnter }) {
     const best = game.best[chosen];
     setText($('map-stage'), `Stage ${stageName(chosen)}, ${areaName(chosen)}`);
     setText($('map-state'), `${about}${chosen === game.stage ? ' The squad is here. Enter starts it again.' : ''}`);
+    showFit($('map-fit'), fitOf(game.heroes, BOSS_LEVELS[chosen - 1]));
     for (const [part, words] of Object.entries(bossWords(chosen))) setText($(`map-boss-${part}`), words);
     $('map-enter').disabled = state === 'locked';
     setText($('map-best'), best === undefined ? 'None yet' : timeText(best));
@@ -110,7 +113,7 @@ export function createMapPage({ onEnter }) {
   function update(now) {
     game = now;
     if (root.hidden) return steady.reset();
-    const state = [chosen, game.stage, game.cleared, game.best[chosen]].join();
+    const state = [chosen, game.stage, game.cleared, game.best[chosen], ...game.heroes.map((h) => h.level)].join();
     if (state !== shown) {
       shown = state;
       show();

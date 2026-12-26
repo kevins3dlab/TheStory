@@ -15,6 +15,7 @@ import { ultimateOf } from '../rules/ultimates.js';
 import { ARMY_HURDLE, ITEMS, armyWords, clockWords, endWords, giftWords, gotWords, groupWords, hurdleWords, testWords, weakWords } from './siege-words.js';
 import { drawPortrait } from './fight.js';
 import { paintItem } from './hand/camp.js';
+import { fitOf } from './fit-words.js';
 import { createSiegeView } from './siege-view.js';
 import { drawHero, drawWarrior } from './sprites.js';
 import { drawSkillIcon, drawUltIcon, keepDrawn } from './skill-icons.js';
@@ -68,10 +69,11 @@ export function createSiegePage({ onSquad = () => {}, onArmy = () => {}, onStart
     if (looks === list) return;
     list = looks;
     const last = CAMPS.findLastIndex(({ id }) => isCampOpen(game, id)); // everything that is open, and the next one
+    const chosen = everyone(game).filter(({ cls }) => team.includes(cls)), fit = chosen.length && ((level) => fitOf(chosen, level));
     $('siege-camps').innerHTML = CAMPS.slice(0, last + 2).map(({ id, name, about, level }) => {
       const open = isCampOpen(game, id);
       return `<li><button type="button" id="siege-camp-${id}" data-camp="${id}" aria-pressed="${id === camp}" ${open ? '' : 'disabled'}><strong>${name}</strong>${open ? lanterns(best[id] ?? 0) : ''}
-        <small>${open ? `For heroes around level ${level}.${id === camp ? ` ${about}` : ''}` : hurdleWords(game, id)}</small></button></li>`;
+        <small>${open ? `For heroes around level ${level}.${id === camp ? ` ${about}` : ''}` : hurdleWords(game, id)}</small>${open && fit ? `<small class="fit ${fit(level).kind}">${fit(level).words}</small>` : ''}</button></li>`;
     }).join('');
     const open = isOpen(camp), home = isHome();
     for (const id of ['siege-camps', 'siege-robbers']) $(id).hidden = home;

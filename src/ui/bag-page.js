@@ -83,7 +83,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
       : !now ? '▲ Better: slot empty' : more ? `${more > 0 ? '▲' : '▼'} ${Math.abs(howMuch(more))}% ${more > 0 ? 'better' : 'weaker'}` : '= Same';
     return `<li class="item" id="item-${item.id}" data-info="item ${chosen} ${item.id}" tabindex="-1" aria-label="${nameOf(item)}, tier ${item.tier}${family && `, ${family} armor`}">${iconOf(item)}
       <span class="words"><strong>${TIERS[item.tier - 1].name} ${name}</strong><span class="rank rank-${item.rank}">${RANKS[item.rank].name}${family && ` · ${family}`}</span>
-        <small>${effectOf(item)}</small><small class="${fits && more > 0 ? 'better' : ''}">${versus}</small></span>
+        <small>${effectOf(item)}</small><small class="${!fits || !more ? '' : more > 0 ? 'better' : 'worse'}">${versus}</small></span>
       <span class="actions"><button type="button" id="wear-${item.id}" data-do="wear" data-value="${item.id}" aria-label="Wear ${nameOf(item)}"${fits ? '' : ' disabled'}${fits && more > 0 ? ' class="primary"' : ''}>Wear</button>
       <button type="button" id="dismantle-${item.id}" data-do="dismantle" data-value="${item.id}" aria-label="Dismantle ${nameOf(item)} for ${goldText([item])}">Dismantle</button></span>${linesInShort(item)}</li>`;
   }

@@ -4,11 +4,11 @@ import { TIERS } from '../data/gear.js';
 import { RAIDS } from '../data/raids.js';
 import { rewardOf } from '../rules/raid.js';
 import { timeText } from '../rules/stages.js';
+import { fitOf } from './fit-words.js';
 import { nameOf as itemName } from './gear-parts.js';
 import { goodsWords, timeWords } from './kingdom-words.js';
 
 export const raidTitle = (id, level) => `${RAIDS[id].name}, level ${level}`;
-export const FAR = 5; // so many levels under the ones a raid is made for is far too low
 
 // What a win gives right now, and when it gives more.
 export function givesWords(raids, id, level) {
@@ -24,11 +24,8 @@ export function readyWords({ wait, owed }, bagFull) {
   return `The full reward is ready.${bagFull ? ' But the bag is full: the item has to wait until you make room.' : ''}`;
 }
 
-export const tooLow = (heroes, id, level) => heroes.filter((h) => h.level <= RAIDS[id].levels[level - 1].heroes - FAR);
-export function squadWords(heroes, id, level) {
-  const low = tooLow(heroes, id, level).length;
-  return `Your squad: ${heroes.map((h) => `${CLASSES[h.cls].name} ${h.level}`).join(', ')}.${low ? ' Far too low for this level.' : ''}`;
-}
+export const squadWords = (heroes) => `Your squad: ${heroes.map((h) => `${CLASSES[h.cls].name} ${h.level}`).join(', ')}.`;
+export const raidFit = (heroes, id, level) => fitOf(heroes, RAIDS[id].levels[level - 1].heroes);
 
 // What came home, after a win.
 export function gainedWords({ full, wood, stone, gold, waits, left, item, kept }) {
@@ -45,7 +42,7 @@ export const lostWords = ({ part }) => `Lost. The bell had ${Math.max(1, Math.ce
 // After a loss: the one thing that would have helped the most.
 const times = (n) => (n === 1 ? 'once' : `${n} times`);
 export function tipWords({ level, part = 0, rings, stopped, shells, broken }, heroes, id) {
-  if (tooLow(heroes, id, level).length) return `This level is made for heroes around level ${RAIDS[id].levels[level - 1].heroes}. Come back stronger, or try a lower level.`;
+  if (raidFit(heroes, id, level).kind === 'far') return `This level is made for heroes around level ${RAIDS[id].levels[level - 1].heroes}. Come back stronger, or try a lower level.`;
   if (rings && rings >= stopped) return `It rang ${times(rings)}. A daze or ice stops it. Keep such a skill on Manual for that moment.`;
   if (shells > broken) return `Its shell stayed whole ${times(shells - broken)}. Cracks break it, poison and bleeding go through.`;
   if (part > 0.4) return 'It was still too strong. Better gear, more levels or a healer will help.';

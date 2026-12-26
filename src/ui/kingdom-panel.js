@@ -35,7 +35,8 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, say }) {
   let chosen = 'hall';
   let costs = '';
   let worked = null; // the building that was in work a moment ago
-  const tell = (words) => setText($('kingdom-news'), words);
+  // big: worth a look, so black on yellow.
+  const tell = (words, big = false) => { setText($('kingdom-news'), words); $('kingdom-news').classList.toggle('look', big); };
   const collectNow = () => tell(cameWords(onCollect()));
 
   $('kingdom-collect').onclick = collectNow;
@@ -60,7 +61,7 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, say }) {
   function showCosts({ kingdom, gold }, next) {
     const html = Object.entries({ ...kingdom.stock, gold }).map(([what, have]) => {
       const enough = have >= next[what];
-      return `<li${enough ? '' : ' class="warning"'}>${enough ? '&#10003;' : '&#10007;'} ${what[0].toUpperCase()}${what.slice(1)} ${amount(have)}/${amount(next[what])}${enough ? '' : ' (not enough)'}</li>`;
+      return `<li class="${enough ? 'enough' : 'warning'}">${enough ? '&#10003;' : '&#10007;'} ${what[0].toUpperCase()}${what.slice(1)} ${amount(have)}/${amount(next[what])}${enough ? '' : ' (not enough)'}</li>`;
     }).join('');
     if (html !== costs) $('kingdom-costs').innerHTML = costs = html;
   }

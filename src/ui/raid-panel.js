@@ -3,8 +3,9 @@ import { RAIDS } from '../data/raids.js';
 import { bagFull } from '../rules/gear.js';
 import { isRaidOpen, openLevels } from '../rules/raid.js';
 import { timeText } from '../rules/stages.js';
+import { showFit } from './fit-words.js';
 import { nameOf } from './kingdom-words.js';
-import { givesWords, raidTitle, readyWords, squadWords } from './raid-words.js';
+import { givesWords, raidFit, raidTitle, readyWords, squadWords } from './raid-words.js';
 
 const $ = (id) => document.getElementById(id);
 const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
@@ -45,7 +46,9 @@ export function createRaidPanel({ onStart }) {
     setText($('raid-best'), wins ? `${best === undefined ? '' : `Best time ${timeText(best)}. `}Won ${wins === 1 ? 'once' : `${wins} times`}.` : 'Not won yet.');
     setText($('raid-gives'), givesWords(game.raids, ID, level));
     setText($('raid-ready'), readyWords(mine, bagFull(game)));
-    setText($('raid-squad'), squadWords(game.heroes, ID, level));
+    $('raid-ready').classList.toggle('look', !!mine.owed || !(mine.wait > 0)); // something is waiting for the player
+    setText($('raid-squad'), squadWords(game.heroes));
+    showFit($('raid-fit'), raidFit(game.heroes, ID, level));
     setText($('raid-now'), game.raid ? `The squad is in a raid now: ${raidTitle(game.raid.id, game.raid.level)}.` : '');
     const off = !can || !!game.raid;
     if ($('raid-start').disabled !== off) $('raid-start').disabled = off;

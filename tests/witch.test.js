@@ -458,9 +458,10 @@ test('the words have the real numbers and fit a phone', (t) => {
 // Three with the berserker once more, when the camera learned to keep whoever stands furthest back in view after a leap. Without Leap nothing changed.
 // And when every stage began to start with an empty bar of the ultimate. With a bar that stays, the old ones still came out.
 // All of them once more when a find got bonus lines: it takes one more number from the luck. Without that number the old ones still came out.
+// Made again for step 33: second passives, better skills, bosses and monsters with more HP.
 const BEFORE = {
-  'fighter,rogue,mage,archer': '9f31cc5eb688833a', 'fighter,berserker,rogue,mage': '75557eabe844a020', 'berserker,rogue,mage,archer': '976ac80291d77461',
-  'fighter,archer,rogue,berserker': '9d72fa64ccea30e5', 'mage,archer,fighter,berserker': 'b61b6615d1d14b7e',
+  'fighter,rogue,mage,archer': 'ec6a7c2d40547cfe', 'fighter,berserker,rogue,mage': '3c0796aa9dabcbc1', 'berserker,rogue,mage,archer': 'f08946fc4572e8e1',
+  'fighter,archer,rogue,berserker': '5ac11de7387e4766', 'mage,archer,fighter,berserker': '9ae776bb2085c295',
 };
 test('squads without the witch play exactly as before: same luck, same fights', () => {
   for (const [line, was] of Object.entries(BEFORE)) {

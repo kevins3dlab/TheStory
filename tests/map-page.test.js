@@ -34,6 +34,14 @@ test('it opens on the squad, and shows cleared, next, locked and boss', (t) => {
   assert.deepEqual(['map-stage', 'map-best', 'map-gear', 'map-top'].map(text), ['Stage 2-2, Sunken Meadow', '1:32.4', 'Tier 3, Copper', '2-3']);
 });
 
+test('it says whether the squad is strong enough, and a new level changes that at once', (t) => {
+  const { part, press, text, page, game } = setup(t, { stage: 12, cleared: 29 });
+  assert.deepEqual([text('map-fit'), [...part('map-fit').marks]], ['Far too low for this level', ['far']]);
+  for (const h of game.heroes) h.level = 60;
+  page.update(game);
+  assert.deepEqual([text('map-fit'), [...part('map-fit').marks]], ['OK for this level', ['ok']]);
+});
+
 test('a locked stage can be looked at but not entered', (t) => {
   const { part, press, text } = setup(t, { stage: 3 });
   press('choose', 5);

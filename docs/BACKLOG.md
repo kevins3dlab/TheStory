@@ -76,7 +76,7 @@ Everything else keeps its place in the list below.
 6. **Gear worth hunting for:** bonus lines on every item, three armor families, and the first effects (bleed, freeze, armor break). With it the two drop-downs for a build on every hero. See DESIGN.md, "Armor and bonus stats".
 7. **Small bosses, and a stagger bar for them and the big ones:** small bosses are new: a strong monster in the middle of a stage. Dazes and freezing do not stop a boss. They slow it, make it take a little more damage, and fill a bar. When the bar is full, the boss is dazed for a set time and everybody hits hard. Every class gets something that fills it. Today a daze stops a boss completely, for example the archer's Pinning Shot, so this has to be measured.
 8. **Gear levels:** an item can be levelled up with gold and materials (idea from the owner's friends). Proposed: it never breaks and never fails, and a new item can take over most of the levels of the old one, so finding something better is always good news.
-9. **Rerolls:** change one bonus line and keep the rest, with materials that can be farmed.
+9. **Rerolls for the top and the bottom lines** (owner, 2026-12-25; plan at the end of this file, numbers need an OK), with materials that can be farmed.
 10. **Themed dungeons** to farm those materials. Every region a world of its own, with its own monsters, light and weather.
 11. **Boss dungeons** (boss raids, opened by upgrading the kingdom; owner, 2026-12-25) with accessories as rewards: two rings, earrings, something for the face. Each boss tests something else. First ideas, agreed 2026-12-24: thick armor (bring armor break), very fast attacks (freeze), heals itself (bleed or poison), calls lots of helpers (skills that hit groups). A boss asks for an effect, never for one certain hero, so another squad can be the best one on every boss.
 12. **The new look** (owner again, 2026-12-25: armor a little more serious, cool rather than cute, but still our own mix of both; may wait, must not be skipped). Step by step: first one hero, before and after side by side, for an OK. Then the others, a few at a time: sharper outlines, armor in layers, worn metal and cloth, slightly longer bodies, smaller round shapes. Faces and big heads stay. Then heroes, monsters, menus and icons. Worn gear changes how a hero looks. Feedback on the first sample (owner, 2026-12-25): a bit more real and less cartoon, a good balance between goofy and cool, and never like the cheap phone games from commercials. So: smaller heads and longer legs, thin lines, soft light on worn metal, smaller eyes, little gold and no plastic shine. Second round: cute enough for kids, cool enough for adults, so between the look of today and the more real sample (sample C, approved for everybody, done). Attacks: the arm gets an elbow and the whole upper body turns with the swing, so nothing comes apart. Check every hero for this.
@@ -158,6 +158,33 @@ The squad goes on farming while the browser is closed, for as long as there is e
 - **The server decides:** it knows when somebody left and came back, by its own clock, so changing the clock of a phone does nothing. It counts the farming instead of playing it, and only tries each new boss once in a quick fight without a picture, so it costs the computer little.
 - **One new number in the save**, and the cheat check has to know it.
 - Open: 30 minutes or an hour for each energy, how many fit in, and half or less.
+
+## Workers in the kingdom (idea of the owner, 2026-12-25, levels and prices need an OK)
+More than one building can be upgraded at the same time. Every worker does one building.
+- Everybody starts with 1 worker, and 3 is the most.
+- The Lantern Hall opens the places: the second at Hall level 3, the third at Hall level 5. A worker is then hired with a good amount of gold, so it is a goal to save for.
+- The page shows it at a glance: 1 of 2 workers busy, green when one is free.
+- Wood and stone stay the limit, so camps and raids matter more and not less. Needs a new save version, the cheat check has to know it, and the time to a full kingdom has to be measured again.
+
+## Rerolls on gear (wish of the owner, 2026-12-25, numbers need an OK)
+Two parts of an item, two kinds of reroll. Every chance is written on the page before anybody pays.
+- **Top line, the main number** (attack, HP, speed or block): gets a grade. A reroll gives a new one.
+
+  | Grade | Chance | Main number |
+  |---|---|---|
+  | Plain | 40% | as now |
+  | Good | 30% | +3% |
+  | Great | 18% | +6% |
+  | Superb | 9% | +9% |
+  | Perfect | 3% | +12% |
+
+- **Bottom lines, the bonus lines:** a reroll gives new lines and new rolls. One line can be locked for double the price, so a good one is never lost by bad luck.
+- **Chance of each line** (there are 15): the ones that suit the armor come twice as often. Heavy: 11.8% each for HP and block, 5.9% each for the rest. Light: 11.1% and 5.6%. Cloth: 10.5% and 5.3%.
+- **Old or new:** both are shown side by side, green for better and red for worse, and the player keeps one. So a reroll never makes an item worse.
+- **Never unlucky for ever:** after 40 rerolls of a top line without Perfect, the next one is Perfect. The page shows how many are left.
+- **Price:** gold and dust. Dust comes from dismantled gear, and later from the dungeons.
+- **The server decides** what comes out, or else a changed page could always roll Perfect.
+- Needs a new save version. Monsters get a little more HP for it, measured, and no skill gets weaker.
 
 ## Fine detail in the art (wish of the owner, 2026-12-25, sample first)
 Simple shapes, fine detail inside. Our own designs, nothing copied.

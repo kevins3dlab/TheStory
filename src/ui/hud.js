@@ -338,7 +338,10 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     const joined = events.filter((e) => e.type === 'join').map((e) => CLASSES[e.hero].name);
     if (joined.length > 2) words.splice(0, words.length, `The ${listed(joined)} joined. Open Heroes to meet them.`);
     else if (joined.length) words.splice(0, words.length, `The ${joined.join(' and the ')} joined. Open Heroes to bring them into the squad.`);
-    if (words.length) setText($('news'), words.join(' '));
+    if (words.length) {
+      setText($('news'), words.join(' '));
+      $('news').classList.toggle('look', !!built || joined.length > 0); // black on yellow until the next news
+    }
   }
 
   return { update, reset };

@@ -19,7 +19,7 @@ import { sanitise } from '../src/save.js';
 import { createHud } from '../src/ui/hud.js';
 import { createNav } from '../src/ui/nav.js';
 import { createRaidPanel } from '../src/ui/raid-panel.js';
-import { tipWords } from '../src/ui/raid-words.js';
+import { raidFit, tipWords } from '../src/ui/raid-words.js';
 
 const ID = 'drownedBell';
 const DT = 1 / 30;
@@ -460,9 +460,13 @@ test('the block on the Kingdom page', (t) => {
   assert.equal(part('raid').hidden, true);
   panel.show(game, 'bossGate', false);
   assert.deepEqual([part('raid').hidden, text('best'), text('ready')], [false, 'Best time 2:11.4. Won 3 times.', 'Full reward in 24 min of play.']);
-  assert.match(text('squad'), /^Your squad: Fighter 18, Rogue 18, Mage 18, Archer 18\. Far too low/);
+  assert.equal(text('squad'), 'Your squad: Fighter 18, Rogue 18, Mage 18, Archer 18.');
+  assert.deepEqual([text('fit'), [...part('raid-fit').marks]], ['Far too low for this level', ['far']]);
+  const fit = (...levels) => raidFit(levels.map((level) => ({ level })), ID, 2).kind;
+  assert.deepEqual([fit(25, 30), fit(30, 24), fit(30, 20), fit(30, 19)], ['ok', 'low', 'low', 'far'], 'the lowest hero counts');
   assert.deepEqual([part('raid-start').disabled, part('raid-lock-2').hidden, part('raid-lock-3').hidden], [false, true, false]);
   assert.equal(part('raid-level-3').attributes['aria-label'], 'Level 3, opens with Boss Gate level 3');
+  assert.equal(part('raid-ready').marks.has('look'), false, 'still waiting');
   part('raid-start').onclick();
   assert.deepEqual(started, [[ID, 2]]);
   const pick = Object.defineProperty(new Event('click'), 'target', { value: { closest: () => ({ dataset: { level: '3' } }) } });
@@ -473,6 +477,7 @@ test('the block on the Kingdom page', (t) => {
   game.bag = hats(80);
   panel.show(game, 'bossGate', false);
   assert.match(text('ready'), /ready\. But the bag is full/);
+  assert.ok(part('raid-ready').marks.has('look'), 'black on yellow');
   panel.show(game, 'bossGate', true);
   assert.equal(part('raid').hidden, true, 'not while something is moved');
   game.kingdom.levels.bossGate = 0;
