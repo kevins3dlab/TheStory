@@ -193,13 +193,13 @@ export const MORE_SHAPES = {
       if (t < 0.6) burst(ctx, 58, -17, 18 + out(held(t)) * 26, 7, [STEEL[1], BRASS[2], BRASS[3], BRASS[4]], 0.2, 0.34);
       cloud(ctx, [[52 + t * 22, -26 - t * 8, 8], [66 + t * 30, -16, 9], [54 + t * 20, -7 + t * 6, 7]].map(([x, y, r]) => [x, y, r * (1 - t) + 0.5]), ['#5a6480', '', '#b4c0d6', '#eaf0fa']);
     },
-    shot({ ctx, time }) {
+    shot({ ctx, time, tail = 1 }) {
       const k = Math.floor(time * 14) % 2;
-      poly(ctx, [[-112 - k * 10, 0], [-18, -9], [-18, 9]], STEEL[1]); poly(ctx, [[-92, 0], [-18, -6], [-18, 6]], STEEL[3]);
+      poly(ctx, [[-18 - (94 + k * 10) * tail, 0], [-18, -9], [-18, 9]], STEEL[1]); poly(ctx, [[-18 - 74 * tail, 0], [-18, -6], [-18, 6]], STEEL[3]);
       stroke(ctx, [[-28, 0], [8, 0]], '#22152a', 9.5); stroke(ctx, [[-27, 0], [8, 0]], WOOD[2], 6); stroke(ctx, [[-27, -1.500], [8, -1.500]], WOOD[3], 2);
       poly(ctx, [[-20, 0], [-28, -10], [-38, -10], [-31, 0], [-38, 10], [-28, 10]], RUST[0]); poly(ctx, [[-22, 0], [-28.500, -7.500], [-34, -7.500], [-28, 0], [-34, 7.500], [-28.500, 7.500]], RUST[2]);
       poly(ctx, [[33, 0], [3, -13], [9, 0], [3, 13]], STEEL[0]); poly(ctx, [[29, 0], [7, -9.500], [11, 0]], '#ffffff'); poly(ctx, [[29, 0], [7, 9.500], [11, 0]], STEEL[2]);
-      hoop(ctx, -46, 0, 5, 14, 3, STEEL);
+      if (tail > 0.4) hoop(ctx, -46, 0, 5, 14, 3, STEEL);
     },
     hit({ ctx, t }) { // like a hammer
       const p = out(held(t, 6));
@@ -220,7 +220,7 @@ export const MORE_SHAPES = {
   powder: {
     sky: true, // it flies its own arc, see shot
     shot({ ctx, t, far, time }) {
-      const at = (q) => [-far * (1 - q), -46 - Math.sin(q * Math.PI) * 58 + q * 30];
+      const at = (q) => [-far * (1 - q), -78 - Math.sin(q * Math.PI) * 40 + q * 62];
       cloud(ctx, [5, 4, 3, 2, 1].map((i) => { const [a, b] = at(Math.max(0, t - i * 0.05)); return [a, b - 8, 7 - i]; }), SOOT);
       ctx.translate(...at(t));
       ctx.save(); ctx.rotate(held(t, 9) * 7);
@@ -252,15 +252,15 @@ export const MORE_SHAPES = {
       ctx.save(); ctx.translate(6, -36);
       for (let i = 0; i < 3; i++) swoosh(ctx, 30 + i * 18 + p * 36, -0.700, 0.700, (15 - i * 3) * (1 - t * 0.7), BRASS, 1, 0);
       ctx.restore();
-      for (const s of [-1, 0, 1]) slit(ctx, 16 + p * 14, -66 + s * 9, -0.55 + s * 0.5, 13 * (1 - t), 3, BRASS);
+      for (const s of [-1, 0, 1]) slit(ctx, 38 + p * 14, -60 + s * 9, -0.55 + s * 0.5, 13 * (1 - t), 3, BRASS);
       cloud(ctx, [0, 1, 2, 3].map((i) => [-10 + i * 12 - p * 18, 3 - (i % 2) * 6, 9 * (1 - t) + 0.500]), ['#6a5038', '', '#d0ac78', '#f2dcb0']);
     },
   },
   barbs: {
     cast({ ctx, t }) { for (const s of [-1, 0, 1]) slit(ctx, 60 + out(t) * 24, -17 + s * (5 + t * 9), s * 0.24, 25 * (1 - t), 4.500 * (1 - t), RUST); },
-    shot({ ctx, n }) {
-      ctx.translate(0, ((n % 3) - 1) * 9);
-      poly(ctx, [[-78, 0], [-14, -5], [-14, 5]], RUST[1]); poly(ctx, [[-62, 0], [-14, -3], [-14, 3]], RUST[3]);
+    shot({ ctx, n, t, tail = 1 }) {
+      ctx.translate(0, ((n % 3) - 1) * 9 * t); // all three from the crossbow, then apart
+      poly(ctx, [[-14 - 64 * tail, 0], [-14, -5], [-14, 5]], RUST[1]); poly(ctx, [[-14 - 48 * tail, 0], [-14, -3], [-14, 3]], RUST[3]);
       stroke(ctx, [[-22, 0], [8, 0]], RUST[0], 6.500); stroke(ctx, [[-21, 0], [8, 0]], WOOD[3], 3);
       poly(ctx, [[26, 0], [0, -13], [6, -3], [6, 3], [0, 13]], RUST[0]); poly(ctx, [[22, 0], [4, -9], [9, 0]], '#ffffff'); poly(ctx, [[22, 0], [4, 9], [9, 0]], STEEL[2]);
       for (const x of [-4, -13]) for (const s of [-1, 1]) { poly(ctx, [[x + 7, 0], [x - 5, s * 9], [x, 0]], RUST[0]); poly(ctx, [[x + 5, 0], [x - 2.500, s * 6], [x + 1, 0]], RUST[2]); } // hooks

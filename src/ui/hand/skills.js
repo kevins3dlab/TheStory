@@ -265,10 +265,10 @@ export const STARTER_SHAPES = {
       const p = clamp(held(t) * 2.2);
       if (p < 1) { hoop(ctx, 28, -22, 30 * (1 - p), 34 * (1 - p), 4, PEARL); burst(ctx, 28, -22, 26 * p, 4, [PEARL[2], PEARL[4]], 0, 0.2, 1); }
     },
-    shot({ ctx, time }) {
+    shot({ ctx, time, tail = 1 }) {
       const k = Math.floor(time * 14) % 2;
-      poly(ctx, [[-150, 0], [-10, -11], [-10, 11]], PEARL[1]); poly(ctx, [[-138, 0], [-10, -8.5], [-10, 8.5]], PEARL[3]); poly(ctx, [[-110, 0], [-8, -4], [-8, 4]], '#ffffff');
-      for (const x of [-34, -68]) hoop(ctx, x - k * 7, 0, 5, 16 + x / 9, 3, PEARL);
+      poly(ctx, [[-150 * tail - 10, 0], [-10, -11], [-10, 11]], PEARL[1]); poly(ctx, [[-138 * tail - 10, 0], [-10, -8.5], [-10, 8.5]], PEARL[3]); poly(ctx, [[-110 * tail - 8, 0], [-8, -4], [-8, 4]], '#ffffff');
+      for (const x of [-34, -68]) if (-x < 150 * tail) hoop(ctx, x - k * 7, 0, 5, 16 + x / 9, 3, PEARL);
       shard(ctx, 6, 0, 0, 24, 10, PEARL);
     },
     hit({ ctx, t }) {
@@ -298,8 +298,9 @@ export const STARTER_SHAPES = {
     },
   },
   pin: {
-    shot({ ctx, time }) {
-      const rope = Array.from({ length: 9 }, (_, i) => [-24 - i * 7, Math.sin(time * 25 + i) * (2 + i * 0.6)]);
+    grounded: true, // its ropes hold on to the ground
+    shot({ ctx, time, tail = 1 }) {
+      const rope = Array.from({ length: 9 }, (_, i) => [-24 - i * 7 * Math.min(1, tail * 2), Math.sin(time * 25 + i) * (2 + i * 0.6)]);
       stroke(ctx, rope, PEARL[0], 5); stroke(ctx, rope, PEARL[2], 2.6);
       dart(ctx, 10, 0, 0, 26, ROPE, 0);
     },
@@ -330,11 +331,11 @@ export const STARTER_SHAPES = {
   },
   moon: {
     castUnder({ ctx, t }) { glow(ctx, -4, -56, 80, 0.6 * (1 - t), '165,190,255'); moon(ctx, -4, -56, 44 + out(held(t)) * 10, 2.6, MOON); },
-    shot({ ctx, time }) {
+    shot({ ctx, time, tail = 1 }) {
       const k = Math.floor(time * 14) % 2;
       glow(ctx, 0, 0, 48, 0.7, '165,190,255');
-      poly(ctx, [[-108 - k * 10, 0], [-6, -21], [4, 0], [-6, 21]], MOON[1]); poly(ctx, [[-84, 0], [-6, -14], [2, 0], [-6, 14]], MOON[2]);
-      for (let i = 1; i < 5; i++) twinkle(ctx, -14 - i * 19, Math.sin(time * 14 + i * 2) * 11, 9 - i, MOON[0], '#ffffff');
+      poly(ctx, [[-8 - (100 + k * 10) * tail, 0], [-6, -21], [4, 0], [-6, 21]], MOON[1]); poly(ctx, [[-8 - 76 * tail, 0], [-6, -14], [2, 0], [-6, 14]], MOON[2]);
+      for (let i = 1; i < 5; i++) if (i * 19 < 110 * tail) twinkle(ctx, -14 - i * 19, Math.sin(time * 14 + i * 2) * 11, 9 - i, MOON[0], '#ffffff');
       moon(ctx, 0, 0, 25, 0, MOON);
     },
     hitUnder({ ctx, t }) { if (t < 0.62) burst(ctx, 0, -36, 40 + out(held(t, 9)) * 62, 12, [MOON[2], MOON[3], MOON[4]], 0.13, 0.4, 0.95); },
@@ -419,7 +420,7 @@ export const STARTER_SHAPES = {
     },
   },
   dark: {
-    cast({ ctx, t }) {
+    castUnder({ ctx, t }) { // behind the rogue, so it never hides the face
       const p = out(clamp(held(t, 9) * 2));
       for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + p, far = 62 - p * 48; shard(ctx, Math.cos(a) * far, -34 + Math.sin(a) * far, a + Math.PI, 12 * (1 - t) + 1, 3.6, NIGHT); } // the light is drawn in
     },

@@ -188,7 +188,7 @@ export function createFightView(canvas) {
       case 'weaken': text(`weak ${e.monster}`, e.x, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 30 : 0, 90), 'Weaker!', '#a8f07a', 20, 1.1); break;
       case 'impact':
         // Who leaps lands a moment later than the rules say, so the ground breaks when the feet touch it.
-        skillEffect(e.skill, 'hit', { x: e.x, radius: e.radius, n: impacts++, ...(SKILLS[e.skill]?.leaps && !lessMotion.matches && { age: -LEAP_TIME }) });
+        skillEffect(e.skill, 'hit', { x: e.x, lift: liftOf(monster, e.skill, e.radius), radius: e.radius, n: impacts++, ...(SKILLS[e.skill]?.leaps && !lessMotion.matches && { age: -LEAP_TIME }) });
         if (visualOf(e.skill).shake && !lessMotion.matches) shake = Math.max(shake, visualOf(e.skill).shake);
         break;
       case 'damage':
@@ -394,7 +394,7 @@ export function createFightView(canvas) {
     for (const e of effects) {
       if (e.kind !== 'skill' || e.age < 0) continue;
       ctx.save();
-      ctx.translate(e.x + ((e.toX ?? e.x) - e.x) * (lessMotion.matches ? 1 : Math.min(1, (e.age / e.life) * 2.5)), 0);
+      ctx.translate(e.x + ((e.toX ?? e.x) - e.x) * (lessMotion.matches ? 1 : Math.min(1, (e.age / e.life) * 2.5)), -(e.lift ?? 0));
       drawPart(ctx, e.skill, under ? `${e.part}Under` : e.part, { ...e, t: e.age / e.life, time }, lessMotion.matches);
       ctx.restore();
     }
@@ -483,7 +483,7 @@ export function createFightView(canvas) {
     if (busy) drawBusy(run);
     for (const e of effects) if (e.kind === 'block') drawBlock(e, game.heroes.find((h) => h.cls === e.hero));
     for (const shot of game.shots) {
-      if (!(shot.wait > 0)) drawOneShot(shot);
+      if (!(shot.wait > 0)) drawOneShot(shot, game.monsters.find((m) => m.id === shot.targetId));
       else if (shot.had && !lessMotion.matches) drawReturn(shot);
     }
     drawSkills(false);
@@ -893,7 +893,8 @@ export function createFightView(canvas) {
     ctx.translate(wound && !lessMotion.matches ? Math.sin(time * 40) * wound * 2.5 : 0, -lunge * Math.min(16, away * 0.2) - wound * 16);
     ctx.scale(-monster.dir, hiding > 0 ? 0.72 : 1);
     lying[down ? 'add' : 'delete'](monster.id);
-    if (down) tipOver(size, Math.min(1, (down.downAll - down.downFor) / 0.3, down.downFor / 0.4)); // lies there, and gets up in the last moment
+    const lies = down ? Math.min(1, (down.downAll - down.downFor) / 0.3, down.downFor / 0.4) : 0;
+    if (down) tipOver(size, lies); // lies there, and gets up in the last moment
     if (monster.frogFor > 0) {
       const jump = lessMotion.matches || dazed ? 0 : Math.max(0, Math.sin(time * 5 + monster.id));
       ctx.scale(1.25, 1.25); // it looks to the hero, like everybody
@@ -919,7 +920,7 @@ export function createFightView(canvas) {
     if (monster.poison?.stacks) drawPoison(size, monster.poison.stacks, monster.id);
     if (monster.frozenFor > 0) drawIce(size, monster.id);
     if (dazed && !(monster.frozenFor > 0)) {
-      const [stars, wide, big, x, y] = down ? [5, 34, 9, monster.dir * -size * 0.3, -size * 0.86] : [3, 18, 6, 0, -size - 4]; // where the head is
+      const [stars, wide, big, x, y] = down ? [5, 34, 9, monster.dir * -size * 0.3 * lies, -size * (1 - 0.14 * lies)] : monster.boss ? [4, 34, 8, 0, -size * 0.94] : [3, 18, 6, 0, -size - 4]; // where the head is
       for (let i = 0; i < stars; i++) {
         const a = (lessMotion.matches ? 0 : time * 5) + (i * Math.PI * 2) / stars;
         drawStar(ctx, x + Math.cos(a) * wide, y + Math.sin(a) * 5, big * (1 + Math.sin(a) * 0.2), Math.cos(a) * 0.3);
@@ -955,6 +956,8 @@ export function createFightView(canvas) {
   }
 
   // What lands on a monster besides the damage. up: how high its middle is.
+  // A big one is hit in the body, not at its feet, by whatever flies at it alone. Everything that hits a crowd stays on the ground.
+  const liftOf = (monster, skill, radius) => (!monster?.boss || radius || (skill && (!partOf(skill, 'shot') || fromSky(skill) || partOf(skill, 'grounded'))) ? 0 : Math.max(0, Math.min(36, heartOf(monster) - 28)));
   const heartOf = (monster) => (monster ? MONSTERS[monster.kind].size * 0.5 : 25);
   const at = (e, t, paint) => {
     ctx.save();
@@ -1129,7 +1132,7 @@ export function createFightView(canvas) {
     ctx.restore();
   }
 
-  function drawOneShot(shot) {
+  function drawOneShot(shot, aimedAt) {
     const way = Math.sign(shot.aimX - shot.fromX) || 1;
     const far = Math.abs(shot.aimX - shot.fromX);
     const trip = Math.min(1, Math.abs(shot.x - shot.fromX) / Math.max(1, far));
@@ -1144,14 +1147,14 @@ export function createFightView(canvas) {
       return;
     }
     const [startX, startY] = shot.pierced || shot.had ? [0, -28] : MUZZLE[shot.owner] ?? [20, -28];
-    ctx.translate(shot.x + way * startX * (1 - trip), startY + (-28 - startY) * trip - Math.sin(trip * Math.PI) * 6);
+    ctx.translate(shot.x + way * startX * (1 - trip), startY + (-28 - liftOf(aimedAt, skill, shot.hit.radius) - startY) * trip - Math.sin(trip * Math.PI) * 6);
     ctx.scale(way, 1);
     if (shot.pierced) { // a bright trail, so it can be seen that the arrow flies on
       ctx.strokeStyle = 'rgba(170,255,150,.85)';
       ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(-Math.min(46, trip * far), 0); ctx.lineTo(0, 0); ctx.stroke();
     }
-    if (skill) drawPart(ctx, skill, 'shot', { t: trip, far, n: shot.id, time }, calm);
+    if (skill) drawPart(ctx, skill, 'shot', { t: trip, far, n: shot.id, time, tail: shot.pierced || shot.had ? 1 : Math.min(1, trip * far / 150) /* a trail never reaches back through the one who shot */ }, calm);
     else drawShot(ctx, shot, time);
     ctx.restore();
   }

@@ -12,15 +12,20 @@ export const STANCE={
  strike:{body:[9,3],lean:.34,head:[1,1,-.2],back:[[0,-6],[-4,0],.2],front:[[21,-10],[21,0],0],wind:5,mood:'shout'},
  hold:{body:[8,3],lean:.24,head:[1,1,-.12],back:[[0,-6],[-4,0],.15],front:[[20,-9],[20,0],0],wind:6,mood:'shout'},
  cast:{body:[0,-1],lean:-.08,head:[0,0,-.05],back:[[-7,-8],[-8,0],0],front:[[9,-8],[9,0],0],wind:4,mood:'shout'},
+ // for skills
+ bash:{body:[4,2],lean:.3,head:[1,1,-.18],back:[[0,-6],[-5,0],.2],front:[[22,-10],[21,0],0],wind:6,mood:'shout'},
+ fling:{body:[6,1],lean:.2,head:[1,1,-.1],back:[[-3,-6],[-7,0],.15],front:[[18,-10],[17,0],0],wind:5,mood:'shout'},
+ slam:{body:[6,6],lean:.34,head:[1,2,-.18],back:[[-6,-6],[-9,0],.15],front:[[19,-9],[17,0],0],wind:-3,mood:'shout'},
  fallen:{body:[-5,5],lean:.12,head:[2,2,.2],back:[[2,-13],[12,-1],-.5],front:[[10,-13],[25,-1],-.7],wind:-3,mood:'out'},
 };
 export const lengths=[]; // the length of every bone drawn, for the test
+const fist=(p,[x,y],s)=>p.cel(`M${x-3.500} ${y} a3.500 3.400 0 1 0 7 0 a3.500 3.400 0 1 0 -7 0 Z`,s.hand,{sh:`M${x-5} ${y+1} H${x+5} V${y+5} H${x-5} Z`});
 export function arm(p,a,[mid,want,turn],s,near,pull){const[e,h]=reach(a,mid,want,BONE,BONE);lengths.push(['arm',Math.hypot(e[0]-a[0],e[1]-a[1]),Math.hypot(h[0]-e[0],h[1]-e[1])]);
  const l=limb(a,e,h,s.w||[3.800,3.500,3.200]),t=Math.atan2(h[1]-e[1],h[0]-e[0]);
  // from the back to the front: the arm with its shoulder, what the hand holds, and the fingers around it
  p.cel(l.d,s.sleeve,{sh:l.back});s.cuff?.(p,e[0],e[1],t,BONE);if(near)s.shoulder?.(p,a[0],a[1]);s.weapon?.(p,h[0],h[1],turn,pull);
- p.cel(`M${h[0]-3.500} ${h[1]} a3.500 3.400 0 1 0 7 0 a3.500 3.400 0 1 0 -7 0 Z`,s.hand,{sh:`M${h[0]-5} ${h[1]+1} H${h[0]+5} V${h[1]+5} H${h[0]-5} Z`});
- s.over?.(p,h[0],h[1],turn,pull)}
+ fist(p,h,s);
+ s.over?.(p,h[0],h[1],turn,pull);return h}
 export function leg(p,hip,[mid,want,t],s){const[k,an]=reach(hip,mid,[want[0],want[1]-5],SHIN,SHIN);lengths.push(['leg',Math.hypot(k[0]-hip[0],k[1]-hip[1]),Math.hypot(an[0]-k[0],an[1]-k[1])]);
  const l=limb(hip,k,an,s.wide||[4.500,4,3.500]);p.cel(l.d,s.trousers,{sh:l.back});
  const high=Math.abs(t)>.8;p.at(an[0],an[1]+(high?0:5),t,()=>{if(high)p.ctx.translate(0,5);/* a kicking foot turns around its ankle */p.cel('M-3.800 -8 L3.400 -8 L3.600 -4.600 C7 -4.500 9 -2.500 8.800 0 L-4.200 0 C-4.600 -3 -4 -6 -3.800 -8 Z',s.boot,{sh:'M-5 -2 H12 V2 H-5 Z M-5 -9 H-1.500 V0 H-5 Z',hi:'M4 -4 L6.500 -3.200 L4.500 -2.800 Z'});p.cel('M-4.600 -9.600 L4 -9.600 L4.200 -6.800 L-4.400 -6.800 Z',s.top,{sh:'M-5 -8.200 H5 V-5 H-5 Z'})})}
@@ -51,9 +56,11 @@ export function figure(ctx,hero,name,opt={}){const p=pen(ctx,opt),o={...STANCE[n
   upper(()=>hero.back?.(p,w));
   leg(p,[-3,-14],[un(o.back[0]),un(o.back[1]),o.back[2]],hero);leg(p,[5,-14],[un(o.front[0]),un(o.front[1]),o.front[2]],hero);
   upper(()=>{const far=local(a.far),near=local(a.near);
-   if(!hero.farOver)arm(p,[9,-28],far,hero.far,false,a.pull);
+   const over=hero.farOver||a.both;let other;// both: two hands on one weapon, so the far arm comes around the chest and its fingers close over the handle
+   const hand=a.empty?{...hero.far,over:null,weapon:null}:hero.far;// empty: what it held flies through the air
+   if(!over)arm(p,[9,-28],far,hand,false,a.pull);
    hero.torso(p,w);
-   if(hero.farOver)arm(p,[9,-27],far,hero.far,false,a.pull);
+   if(over)other=arm(p,[9,-27],far,hand,false,a.pull);
    p.at(3+o.head[0],-33+o.head[1],o.head[2],()=>p.at(-3*HEAD,32*HEAD,0,()=>hero.head(p,w,o.mood),HEAD));
-   arm(p,[-6,-28],near,hero.near,true,a.pull)})});
+   arm(p,[-6,-28],near,hero.near,true,a.pull);if(a.both)fist(p,other,hero.far)})});
 }

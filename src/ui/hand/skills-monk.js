@@ -136,14 +136,15 @@ export const MONK_SHAPES = {
     hitUnder({ ctx, t, radius }) {
       const p = out(clamp(held(t, 12) * 2.2));
       glow(ctx, 0, -30, radius * 1.3, 0.85 * (1 - t), '120,240,210'); hoop(ctx, 0, 6, radius * 1.1 * p, 22 * p, 12 * (1 - t) + 0.5, JADE); cracks(ctx, t, radius * 1.15);
-    },
-    hit({ ctx, t, radius }) { // the ground breaks open in thick blocks
+      // the ground breaks open in thick blocks, behind everybody, so no face is hidden
       const up = out(clamp(held(t, 14) * 3.4)) * (1 - clamp(t * 2.6 - 1.5));
       for (const [k, h, w, lean] of [[-0.84, 34, 17, -13], [0.86, 38, 17, 13], [-0.42, 58, 21, -9], [0.44, 62, 21, 10], [0, 84, 26, 3]]) {
         const x = k * radius, y = 9 - h * up; if (up < 0.03) continue;
         const block = (g, color) => poly(ctx, [[x - w - g, 9], [x - w * 0.9 + lean - g, y + 7], [x - w * 0.2 + lean, y - 2 - g * 1.5], [x + w * 0.8 + lean + g, y + 4], [x + w + g, 9]], color);
         block(2, PEAK[0]); block(0, PEAK[2]); poly(ctx, [[x - w + 1, 9], [x - w * 0.9 + lean + 1, y + 7], [x - w * 0.2 + lean, y], [x - w * 0.1 + lean * 0.5, 9]], PEAK[3]); stroke(ctx, [[x + w * 0.4 + lean, y + 12], [x + w * 0.2, y + 24 * up + 8]], JADE[2], 2 * up);
       }
+    },
+    hit({ ctx, t, radius }) {
       dust(ctx, t, radius, 5);
       scatter(6, t, radius * 1.1, 96, (x, y, a, i, s) => shard(ctx, x, y - 12, a, 10 * s, 6 * s, i % 3 ? PEAK : SAND));
     },
