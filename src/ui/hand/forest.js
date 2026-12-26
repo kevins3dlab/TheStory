@@ -64,7 +64,7 @@ const LAYERS = {
         p.line(`M${x - 1} ${y - tall + 5} L${x - w * 0.5} ${y - tall * 0.42}`, FAR[3], 1.2);
       });
     }
-    for (let i = 0; i < 19; i++) bunch(p, i * (LOOP / 19) + q() * 16, 176 - q() * 20, 27 + q() * 11, 20 + q() * 8, FAR, i + 3, { leaf: 6, many: 0.8, bright: -0.05 });
+    for (let i = 0; i < 19; i++) bunch(p, i * (LOOP / 19) + q() * 16, 176 - q() * 20, 27 + q() * 11, 20 + q() * 8, FAR, i + 3, { leaf: 6, many: 0.7, bright: -0.05, edge: false });
   },
   woods(p) {
     const floor = p.ctx.createLinearGradient(0, 190, 0, 236);
@@ -74,19 +74,19 @@ const LAYERS = {
     for (let i = 0; i < 17; i++) { // slim trunks in the half dark
       const at = i * (LOOP / 17) + q() * 26;
       const w = 2.4 + q() * 2.6;
-      around(at, 12, (x) => { p.fill(`M${x - w * 0.8} 170 L${x - w * 1.3} 246 H${x + w * 1.4} L${x + w * 0.7} 170 Z`, '#6f9a88'); p.line(`M${x - w * 0.6} 172 L${x - w} 244`, '#93b79a', 0.9); });
+      around(at, 12, (x) => { p.fill(`M${x} 176 L${x - w * 0.9} 200 L${x - w * 1.3} 246 H${x + w * 1.4} L${x + w * 0.8} 200 Z`, '#6f9a88'); p.line(`M${x - w * 0.6} 200 L${x - w} 244`, '#93b79a', 0.9); });
     }
     for (let i = 0; i < 15; i++) {
       const [x, y, r] = [i * (LOOP / 15) + q() * 20, 188 - q() * 20, 24 + q() * 11];
-      bunch(p, x + r * 0.55, y + 8, r * 0.8, r * 0.58, WOODS, i + 60, { leaf: 4.3, bright: -0.2 });
-      bunch(p, x - r * 0.3, y - 2, r, r * 0.72, WOODS, i + 40, { leaf: 4.3 });
+      bunch(p, x + r * 0.55, y + 8, r * 0.8, r * 0.58, WOODS, i + 60, { leaf: 4.5, many: 0.8, bright: -0.2, edge: false });
+      bunch(p, x - r * 0.3, y - 2, r, r * 0.72, WOODS, i + 40, { leaf: 4.5, many: 0.85 });
     }
-    hut(p, 212, 222, 0.95, false); hut(p, 690, 223, 1.05, true);
-    for (let i = 0; i < 18; i++) bunch(p, i * (LOOP / 18) + q() * 24, 233 - q() * 7, 17 + q() * 9, 11 + q() * 5, BUSH, i + 80, { leaf: 3.6, bright: -0.08 });
+    hut(p, 212, 229, 0.95, false); hut(p, 690, 231, 1.05, true);
+    for (let i = 0; i < 18; i++) bunch(p, i * (LOOP / 18) + q() * 24, 233 - q() * 7, 17 + q() * 9, 11 + q() * 5, BUSH, i + 80, { leaf: 3.9, many: 0.85, bright: -0.08 });
     over(p, () => across(p, ['rgba(214,238,214,0)', 'rgba(214,238,214,0)', 'rgba(210,236,212,.34)'], 0, 246)); // mist near the ground
   },
   trees(p) { // the near trees, whose tops are above the picture
-    for (const [mid, y, reach, up] of [[76, 74, -34, 40], [66, 62, 36, 44], [262, 66, 27, 40], [455, 72, 38, 46], [446, 60, -32, 40], [672, 82, 44, 50], [664, 70, -38, 46], [861, 68, -26, 38]]) around(mid, 60, (x) => p.cel(`M${x} ${y + 9} C${x + reach * 0.3} ${y} ${x + reach * 0.7} ${y - up * 0.5} ${x + reach} ${y - up} L${x + reach * 0.8} ${y - up} C${x + reach * 0.5} ${y - up * 0.5} ${x + reach * 0.2} ${y - 8} ${x} ${y - 7} Z`, BARK, { w: 0.7, sh: `M${x} ${y + 12} C${x + reach * 0.3} ${y + 2} ${x + reach * 0.7} ${y - up * 0.4} ${x + reach} ${y - up} L${x + reach * 0.8} ${y - up} C${x + reach * 0.5} ${y - up * 0.4} ${x + reach * 0.2} ${y - 1} ${x} ${y + 1} Z` }));
+    for (const [mid, y, reach, up] of [[72, 88, -46, 52], [66, 70, 40, 50], [262, 66, 27, 40], [455, 72, 38, 46], [446, 60, -32, 40], [672, 82, 44, 50], [664, 76, -44, 50], [861, 84, -32, 66]]) around(mid, 60, (x) => p.cel(`M${x} ${y + 9} C${x + reach * 0.3} ${y} ${x + reach * 0.7} ${y - up * 0.5} ${x + reach} ${y - up} L${x + reach * 0.8} ${y - up} C${x + reach * 0.5} ${y - up * 0.5} ${x + reach * 0.2} ${y - 8} ${x} ${y - 7} Z`, BARK, { w: 0.7, sh: `M${x} ${y + 12} C${x + reach * 0.3} ${y + 2} ${x + reach * 0.7} ${y - up * 0.4} ${x + reach} ${y - up} L${x + reach * 0.8} ${y - up} C${x + reach * 0.5} ${y - up * 0.4} ${x + reach * 0.2} ${y - 1} ${x} ${y + 1} Z` }));
     trunk(p, 70, 38, { lean: -8, seed: 5, knots: [[-0.2, 118, 1.1]], ivy: true });
     trunk(p, 262, 26, { lean: 9, seed: 6, knots: [[0.1, 92, 0.75]], moss: 0.8, shelf: true });
     trunk(p, 452, 34, { lean: 6, seed: 7, hollow: [-0.1, 128], moss: 1.2 });
@@ -208,23 +208,21 @@ function life(ctx, width, camera, time, calm) {
       const high = 6.4 + Math.sin(time * 7 + i * 2) * 0.7 + Math.sin(time * 11.3 + i) * 0.5;
       const lean = Math.sin(time * 5 + i * 3) * 0.8;
       const y = G + 2 + FLAME[1] + 4.5;
-      for (const [s, color] of [[1, '#fff3b4'], [0.55, '#fffdf0']]) {
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.moveTo(x + lean * s, y - high * s); ctx.quadraticCurveTo(x + 3.6 * s, y - 2 * s, x, y); ctx.quadraticCurveTo(x - 3.6 * s, y - 2 * s, x + lean * s, y - high * s); ctx.fill();
-      }
+      ctx.fillStyle = '#fffad0';
+      ctx.beginPath(); ctx.moveTo(x + lean, y - high); ctx.quadraticCurveTo(x + 3.4, y - 2, x, y); ctx.quadraticCurveTo(x - 3.4, y - 2, x + lean, y - high); ctx.fill();
     }
   });
   if (calm) return; // for people who asked for less motion
-  ctx.save();
-  ctx.fillStyle = '#fffbd2';
-  for (let i = 0; i < 8; i++) { // dust in the light
+  ctx.fillStyle = 'rgba(255,251,210,.5)'; // dust in the light, all in one go
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
     const x = wrap(i * 131 - camera * 0.6 + Math.sin(time * 0.4 + i) * 14, width + 20) - 10;
     const y = 60 + (i * 47) % 130 + Math.sin(time * 0.55 + i * 1.7) * 12;
-    ctx.globalAlpha = 0.3 + Math.sin(time * 1.1 + i * 2.3) * 0.25;
-    ctx.beginPath(); ctx.arc(x, y, 0.9 + (i % 3) * 0.35, 0, 6.283); ctx.fill();
+    const r = 1 + Math.sin(time * 1.1 + i * 2.3) * 0.5;
+    ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.283);
   }
-  ctx.restore();
-  for (let i = 0; i < 7; i++) {
+  ctx.fill();
+  for (let i = 0; i < 6; i++) {
     const fall = (time * (0.05 + (i % 3) * 0.012) + i * 0.37) % 1;
     ctx.save();
     ctx.translate(wrap(i * 173 - camera * 0.9 + Math.sin(time * 0.9 + i * 2) * 16 - fall * 70, width + 60) - 30, 20 + fall * 215);

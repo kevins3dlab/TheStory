@@ -22,7 +22,7 @@ function through(points) {
 }
 
 // One bunch of leaves, laid like roof tiles: the upper ones lie on the lower ones. cols: from the shadow to the light.
-export function bunch(p, mid, y, rx, ry, cols, seed, { leaf = 4.6, many = 1, bright = 0, veins = false } = {}) {
+export function bunch(p, mid, y, rx, ry, cols, seed, { leaf = 4.6, many = 1, bright = 0, veins = false, edge = true } = {}) {
   around(mid, rx * 1.4, (x) => {
     const q = random(seed);
     p.fill(dot(x, y, rx * 0.93, ry * 0.9), cols[0]);
@@ -36,7 +36,7 @@ export function bunch(p, mid, y, rx, ry, cols, seed, { leaf = 4.6, many = 1, bri
       const tone = Math.min(cols.length - 1, light < -0.42 ? 1 : light < 0.2 ? 2 : light < 0.66 ? 3 : 4);
       const s = leaf * (0.75 + r2 * 0.5);
       p.at(x + dx * rx, y + dy * ry, Math.atan2(dy + 0.75, dx * 1.3) + (r1 - 0.5) * 1.1, () => {
-        if (tone > 1) p.at(0.1, 0.16, 0, () => p.fill(LEAF, cols[tone - 2]), 1.1);
+        if (edge && tone > 1) p.at(0.1, 0.16, 0, () => p.fill(LEAF, cols[tone - 2]), 1.1);
         p.fill(LEAF, cols[tone]);
         if (veins && tone > 2) p.line('M-.8 0 Q0 -.14 .8 0', cols[tone - 1], 0.09);
       }, s);
