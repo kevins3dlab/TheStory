@@ -2,12 +2,12 @@
 // 1. Checking: anything odd in a save is replaced with a safe value. The server uses this part too.
 // 2. createSaves: logs in, talks to the server and keeps a backup of each player in the browser.
 import { CHEST } from './data/chest.js';
-import { GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
+import { ACCESSORIES, GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
 import { CLASSES, SQUAD, STARTING_LINEUP } from './data/classes.js';
 import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
-import { FILTERS, canWear, noGear, slotsFor } from './rules/gear.js';
-import { cleanGlow, cleanLines, cleanTurns, familyOf, isArmor, isFamily, ownFamily, packItem, unpackItem } from './rules/gear-lines.js';
+import { FILTERS, canWear, noGear, slotsFor, tierAt } from './rules/gear.js';
+import { cleanGlow, cleanLines, cleanTurns, familyOf, isArmor, isFamily, ownFamily, packItem, unpackItem, withLines } from './rules/gear-lines.js';
 import { RAIDS, REWARD } from './data/raids.js';
 import { LANTERNS, OIL } from './data/kindle.js';
 import { DUST_GIFT } from './data/reroll.js';
@@ -72,7 +72,7 @@ export const looksLikeProgress = (v) => isObject(v) && Number.isFinite(v.stage) 
 // version: of the save, if it can be an older one.
 export function sanitise(raw, now = NaN, version = SAVE_VERSION) {
   const out = freshProgress();
-  if (!isObject(raw)) return out;
+  if (!isObject(raw)) return starterSet(out);
   out.stage = whole(raw.stage, 1, MAX_STAGE, 1);
   out.fight = whole(raw.fight, 0, 9, 0);
   out.gold = whole(raw.gold, 0, Number.MAX_SAFE_INTEGER, 0);
@@ -96,6 +96,7 @@ export function sanitise(raw, now = NaN, version = SAVE_VERSION) {
   out.kingdom = cleanKingdom(raw.kingdom, now, Array.isArray(raw.bag) ? raw.bag.length : 0); // before the bag, because the Storehouse says how big that is
   out.raids = cleanRaids(raw.raids, out.kingdom);
   cleanGear(raw, out);
+  if (version < 30) giveAccessories(out);
   out.chest = cleanChest(raw.chest, out);
   return out;
 }
@@ -203,6 +204,23 @@ export function cleanItem(from) {
   return withAllLines({ id, type, tier, rank, ...(isArmor(type) && { family }) }, from);
 }
 
+// Somebody new: everybody wears simple Common gear, so nobody has to begin with bare hands.
+function starterSet(out) {
+  for (const [cls, hero] of Object.entries(out.heroes)) for (const slot of ['weapon', 'gloves', 'hat', 'shoes']) {
+    const type = Object.keys(GEAR).find((one) => GEAR[one].slot === slot && canWear(cls, { type: one }));
+    hero.gear[slot] = withLines({ id: out.nextItem++, type, tier: 1, rank: 'common' }, familyOf(cls) ?? undefined);
+  }
+  return out;
+}
+// Whoever got far before there were accessories gets the usual ones, one tier behind. Without them the monsters would be too strong all of a sudden.
+function giveAccessories(out) {
+  const count = ACCESSORIES.usual.find(({ cleared }) => out.cleared >= cleared)?.count ?? 0;
+  const places = Object.keys(GEAR_SLOTS).filter((slot) => GEAR[typeIn(slot)].accessory).slice(0, count);
+  for (const [cls, hero] of Object.entries(out.heroes)) for (const slot of places) {
+    hero.gear[slot] ??= withLines({ id: out.nextItem++, type: typeIn(slot), tier: Math.max(1, tierAt(out.cleared) - 1), rank: 'rare' }, familyOf(cls) ?? undefined);
+  }
+}
+const typeIn = (slot) => Object.keys(GEAR).find((type) => GEAR[type].slot === (GEAR_SLOTS[slot].like ?? slot));
 function cleanGear(raw, out) {
   const seen = new Set();
   const came = new Map(); // with their lines, as they came. Only what is kept is worked out, see below

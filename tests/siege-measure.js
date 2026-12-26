@@ -4,7 +4,7 @@
 // The same army in each camp, only the last four groups are of another kind: node tests/siege-measure.js armies
 import { pathToFileURL } from 'node:url';
 import { CLASSES } from '../src/data/classes.js';
-import { MAIN } from './kit.js';
+import { MAIN, finish } from './kit.js';
 import { GEAR } from '../src/data/gear.js';
 import { BUILDINGS } from '../src/data/kingdom.js';
 import { CAMPS, RAID_ITEMS, START_ARMY, WARRIORS } from '../src/data/siege.js';
@@ -26,9 +26,10 @@ export const SQUADS = [['fighter', 'rogue', 'mage', 'archer'], ['fighter', 'mage
 
 export function squadOf(classes, level, stage, rank = 'rare') {
   const tier = tierAt(stage);
+  let id = 1000;
   return classes.map((cls, n) => ({
     cls, level, // with the first two skills it has learned. Every item has its bonus lines
-    gear: Object.fromEntries(MAIN.map((slot, i) => [slot, withLines({ id: n * 4 + i + 1, type: Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t })), tier, rank }, familyOf(cls) ?? undefined)])),
+    gear: finish(cls, Object.fromEntries(MAIN.map((slot, i) => [slot, withLines({ id: n * 4 + i + 1, type: Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t })), tier, rank }, familyOf(cls) ?? undefined)])), stage, () => id++),
   }));
 }
 

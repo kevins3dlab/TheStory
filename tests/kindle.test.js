@@ -5,10 +5,10 @@ import { ACCESSORIES, GEAR, GEAR_SLOTS } from '../src/data/gear.js';
 import { LANTERNS, MINUTES, MINUTE_GOLD, OIL } from '../src/data/kindle.js';
 import { heroStats } from '../src/rules/levels.js';
 import { newGame, progressOf, step, takeEvents } from '../src/rules/combat.js';
-import { betterFor, bonusOf, dismantle, helpsToKindle, isUnwanted, noGear, putInBag, rollAccessory, rollPrize, weakerItems, wear, wearBest } from '../src/rules/gear.js';
+import { betterFor, bonusOf, canWear, compare, dismantle, helpsToKindle, isUnwanted, noGear, putInBag, rollAccessory, rollDrop, rollPrize, weakerItems, wear, wearBest } from '../src/rules/gear.js';
 import { packItem, unpackItem, valueOf, withLines } from '../src/rules/gear-lines.js';
 import { costBetween, kindle, kindlePrice, lightBack, litOf } from '../src/rules/kindle.js';
-import { itemOf } from '../src/rules/reroll.js';
+import { canPay, itemOf } from '../src/rules/reroll.js';
 import { freshProgress } from '../src/rules/team.js';
 import { cleanItem, packed, sanitise } from '../src/save.js';
 import { judge } from '../server/guard.js';
@@ -104,7 +104,7 @@ test('twelve places: two different rings, and wear best fills both with the best
   for (const is of [false, false, true]) { const ring = same(); assert.equal(isUnwanted(wants, ring), is); if (!is) putInBag(wants, ring); }
 });
 
-test('accessories: from stage bosses and boss raids only, everybody can wear them, and their lines are half as strong', () => {
+test('accessories: from stage bosses and boss raids only, everybody can wear them, and their lines are weaker', () => {
   const luck = dice(5);
   assert.equal(rollAccessory(ACCESSORIES.from - 1, luck), null);
   const seen = {};
@@ -115,10 +115,30 @@ test('accessories: from stage bosses and boss raids only, everybody can wear the
   assert.ok(GEAR[rollPrize(3, { epic: 1 }, luck).type].accessory);
   assert.ok(!('family' in rollPrize(3, { epic: 1 }, luck)));
   const line = { id: 'atk', roll: 1 };
-  assert.equal(valueOf(make('ring', 3), line) * 2, valueOf(make('hat', 3), line));
+  assert.equal(valueOf(make('ring', 3), line), valueOf(make('hat', 3), line) * ACCESSORIES.lines);
   const full = Object.fromEntries(Object.keys(GEAR_SLOTS).filter((slot) => GEAR_SLOTS[slot].each < 0.06 && !['gloves', 'shoes'].includes(slot)).map((slot) => [slot, { ...make(slot === 'face' ? 'mask' : slot === 'ring2' ? 'ring' : slot, 4), lines: [], glow: [] }]));
   const [bare, dressed] = [noGear(), { ...noGear(), ...full }].map((gear) => heroStats({ cls: 'rogue', level: 20, gear }));
   assert.ok(dressed.atk > bare.atk && dressed.maxHp > bare.maxHp && dressed.attackEvery < bare.attackEvery);
+});
+
+test('somebody new starts in Common gear without lines, which never drops and cannot be rerolled', () => {
+  const start = sanitise(undefined);
+  for (const [cls, { gear }] of Object.entries(start.heroes)) {
+    const worn = Object.values(gear).filter(Boolean);
+    assert.deepEqual(worn.map(({ rank, tier, lines, glow }) => [rank, tier, lines.length, glow.length]), Array(4).fill(['common', 1, 0, 0]), cls);
+    assert.ok(worn.every((item) => canWear(cls, item)));
+  }
+  assert.deepEqual(sanitise(JSON.parse(JSON.stringify(packed(start)))), start);
+  assert.equal(judge(sanitise(undefined), start, null, 0, 1000).problem, null);
+  const luck = dice(3), item = start.heroes.mage.gear.hat;
+  for (let i = 0; i < 5000; i++) assert.notEqual(rollDrop(1, i % 2 === 0, luck)?.rank, 'common');
+  assert.equal(canPay({ gold: 1e9, dust: 1e9 }, item, 'glow'), 0);
+  assert.ok(compare(start.heroes.mage, make('hat', 1)) > 0, 'the first Rare find is better');
+});
+
+test('from before accessories: whoever got far has some, and nobody else', () => {
+  const at = (cleared, version) => Object.values(sanitise({ ...freshProgress(), cleared, stage: cleared + 1 }, NaN, version).heroes.mage.gear).filter(Boolean).map(({ type }) => type);
+  assert.deepEqual([at(3, 29), at(8, 29), at(14, 29).length, at(25, 29).length, at(25, 30)], [[], ['ring', 'ring'], 4, 6, []]);
 });
 
 test('clearing a stage gives lamp oil, and the cheat check wants every lantern paid', () => {

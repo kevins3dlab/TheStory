@@ -17,8 +17,10 @@ export function priceOf(item, kind, locks = []) {
   const { gold, dust } = basePrice(item, kind);
   return { gold: gold * timesOf(kind, locks), dust: dust * timesOf(kind, locks) };
 }
+export const hasLines = (item) => item.glow.length > 0; // a Common item has none, so there is nothing to reroll
 // How many rerolls somebody can pay for.
 export function canPay({ gold, dust }, item, kind, locks = []) {
+  if (!hasLines(item)) return 0;
   const price = priceOf(item, kind, locks);
   return Math.min(MOST_TRIES, Math.floor(gold / price.gold), price.dust ? Math.floor(dust / price.dust) : Infinity);
 }

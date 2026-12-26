@@ -4,7 +4,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import { join } from 'node:path';
 import { luckFrom, packItem, unpackItem } from '../src/rules/gear-lines.js';
-import { cleanWish, itemOf, mostHits, reroll } from '../src/rules/reroll.js';
+import { cleanWish, hasLines, itemOf, mostHits, reroll } from '../src/rules/reroll.js';
 import { cleanItem } from '../src/save.js';
 
 const FILE = 'reroll-secret.txt';
@@ -41,7 +41,7 @@ export function createRolls(dir) {
       // Only what is in the save, so nobody gets a signature for an item that they never found. The page saves first.
       // An item that was rerolled has its signature, and may be some rerolls further than the save. Any other one is exactly as it was saved.
       const saved = itemOf({ bag: save.bag, heroes: Object.values(save.heroes), bench: [] }, item.id);
-      if (!saved || saved.type !== item.type || saved.tier !== item.tier) return null;
+      if (!saved || !hasLines(saved) || saved.type !== item.type || saved.tier !== item.tier) return null;
       if (item.turns ? !this.isSigned(player, item) : packItem({ ...saved, lit: 0 }) !== packItem({ ...item, lit: 0 })) return null;
       if (asked.want.length && asked.least > mostHits(item, asked.kind, asked.locks, asked.want)) return null; // would only burn gold
       const { keep, fresh, up, tries } = reroll(item, asked, (kind, paid) => luckFrom(hash('luck', player, item.id, kind, paid)));

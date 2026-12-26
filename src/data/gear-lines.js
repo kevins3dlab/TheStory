@@ -12,6 +12,7 @@ export const LEAN = 2;
 
 // How many bonus stats each rank has.
 export const LINE_RANKS = {
+  common: { lines: 0, power: 1 },
   rare: { lines: 1, power: 1 },
   epic: { lines: 2, power: 1 },
   unique: { lines: 3, power: 1 },

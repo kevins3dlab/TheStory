@@ -96,7 +96,7 @@ export function putInBag(state, drop) {
 
 // ---------- finds that are dismantled by themselves ----------
 
-export const FILTERS = { off: [], rare: ['rare'], epic: ['rare', 'epic'] }; // never better ones
+export const FILTERS = { off: [], rare: ['common', 'rare'], epic: ['common', 'rare', 'epic'] }; // never better ones
 
 // Whether it would help a hero who is here more than what they wear and more than anything that already waits for them in the bag.
 const isNeeded = (state, item) => everyone(state).some((hero) => canWear(hero.cls, item) && compare(hero, item) > 0

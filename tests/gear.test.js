@@ -39,8 +39,8 @@ const duel = (game, extra = {}) => {
   return hero(game, 'fighter');
 };
 
-test('data: 19 types, 12 slots, 8 tiers, 4 ranks, and a higher tier or rank is always stronger', () => {
-  assert.deepEqual([Object.keys(GEAR).length, Object.keys(GEAR_SLOTS).length, TIERS.length, Object.keys(RANKS).length], [19, 12, 8, 4]);
+test('data: 19 types, 12 slots, 8 tiers, 5 ranks, and a higher tier or rank is always stronger', () => {
+  assert.deepEqual([Object.keys(GEAR).length, Object.keys(GEAR_SLOTS).length, TIERS.length, Object.keys(RANKS).length], [19, 12, 8, 5]);
   for (const cls of Object.keys(CLASSES)) assert.equal(Object.values(GEAR).filter((g) => g.cls === cls && g.slot === 'weapon').length, 1);
   for (const key of ['odds', 'bossOdds']) assert.equal(Object.values(RANKS).reduce((sum, r) => sum + r[key], 0), 100);
   for (let tier = 1; tier <= 8; tier++) {

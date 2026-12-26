@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { seeded } from './simulate.js';
 import { STAGE_BOSSES, TRICKS } from '../src/data/bosses.js';
 import { CLASSES } from '../src/data/classes.js';
-import { MAIN } from './kit.js';
+import { MAIN, finish } from './kit.js';
 import { GEAR } from '../src/data/gear.js';
 import { BOSS_ATK, BOSS_LEVELS, LEVEL_GAP, MAX_STAGE, MONSTERS } from '../src/data/monsters.js';
 import { SKILLS } from '../src/data/skills.js';
@@ -301,6 +301,7 @@ function bossFight(stage, level, lineup, seed, rank = 'epic', gearOf = stage) {
     const type = Object.keys(GEAR).find((t) => GEAR[t].slot === slot && canWear(cls, { type: t }));
     hero.gear[slot] = geared(cls, { type, tier: tierAt(gearOf), rank }, () => progress.nextItem++);
   }
+  for (const [cls, hero] of Object.entries(progress.heroes)) finish(cls, hero.gear, gearOf, () => progress.nextItem++);
   const game = newGame(progress, seeded(seed));
   game.fight = 9;
   const result = { won: false, falls: 0, downs: 0, first: Infinity, lying: 0, time: 0 };

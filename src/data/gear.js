@@ -25,7 +25,8 @@ export const GEAR = {
 };
 // The boss of a stage leaves one this often, on top of its other item, from this stage on. The full reward of a boss raid always is one.
 // lines: how strong every line on one is, compared with a weapon or armor. There are eight places for them, so each one alone gives less.
-export const ACCESSORIES = { from: 5, chance: 0.3, lines: 0.5 };
+// usual: how many a hero has who got this far. The HP of the monsters counts on it (LINES_PAY), and heroes from before there were any got that many as a gift.
+export const ACCESSORIES = { from: 5, chance: 0.3, lines: 0.35, usual: [{ cleared: 20, count: 6 }, { cleared: 12, count: 4 }, { cleared: 7, count: 2 }] };
 
 // each: what one point of strength adds, as a part of the hero's own number. Strength is tier power times rank power.
 // most: the limit, however strong the item is. like: the same as another slot, so whatever fits there fits here too.
@@ -58,7 +59,9 @@ export const TIERS = [
 export const STAGES_PER_TIER = 4;
 
 // odds: out of 100 drops, from normal monsters and from bosses.
+// Common is what the first heroes start with. It never drops and has no lines.
 export const RANKS = {
+  common: { name: 'Common', power: 0.6, odds: 0, bossOdds: 0 },
   rare: { name: 'Rare', power: 1, odds: 78, bossOdds: 50 },
   epic: { name: 'Epic', power: 1.2, odds: 17, bossOdds: 32 },
   unique: { name: 'Unique', power: 1.4, odds: 4.5, bossOdds: 14 },

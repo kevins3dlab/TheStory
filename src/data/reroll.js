@@ -21,6 +21,6 @@ export const REROLL_GOLD = {
   bonus: [100, 400, 1000, 4000, 10000, 32000, 160000, 800000],
 };
 export const REROLL_DUST = { glow: 3, bonus: 0 };
-export const DUST = { name: 'Glow dust', rare: 1, epic: 2, unique: 5, legendary: 12 }; // from dismantling an item of this rank
+export const DUST = { name: 'Glow dust', common: 0, rare: 1, epic: 2, unique: 5, legendary: 12 }; // from dismantling an item of this rank
 export const DUST_GIFT = 60; // for everybody who played before there was any
 export const MOST_TRIES = 100; // in one go

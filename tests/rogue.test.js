@@ -248,7 +248,7 @@ test('the news: a new game names nobody, and clearing a stage that brings nobody
   takeEvents(game);
   step(game, DT);
   hud.update(game, takeEvents(game));
-  assert.match(part('news').textContent, /^Stage 1-9 cleared[^.]*\. \+15 wood, \+15 stone\.( \+\d+ lamp oil\.)? Found (Rare|Epic|Unique|Legendary) \w+ \w+( with \w+)?\.$/);
+  assert.match(part('news').textContent, /^Stage 1-9 cleared[^.]*\. \+1 lamp oil\. \+15 wood, \+15 stone\. Found (Rare|Epic|Unique|Legendary) \w+ \w+( with \w+)?\.$/);
 });
 
 // The list of heroes and the page of one hero, both on the stand-in page, so one test can look at both.

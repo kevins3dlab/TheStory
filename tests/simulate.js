@@ -5,7 +5,9 @@ import { pathToFileURL } from 'node:url';
 import { CLASSES } from '../src/data/classes.js';
 import { changeGear, changeLineup, enterStage, newGame, progressOf, step, takeEvents, maxHp } from '../src/rules/combat.js';
 import { callChest } from '../src/rules/chest.js';
-import { dismantle, isWeaker, wearBest } from '../src/rules/gear.js';
+import { dismantle, helpsToKindle, isWeaker, wearBest } from '../src/rules/gear.js';
+import { canKindle, kindle, kindlePrice } from '../src/rules/kindle.js';
+import { sanitise } from '../src/save.js';
 import { everyone } from '../src/rules/heroes.js';
 import { MAX_LEVEL, expNeeded } from '../src/rules/levels.js';
 import { MAX_STAGE } from '../src/data/monsters.js';
@@ -34,6 +36,12 @@ export function seeded(seed) {
 // A player who gives everybody the best item found, the squad first, and clears the bag when it is full.
 function useGear(game) {
   for (const { cls } of everyone(game)) changeGear(game, (g) => wearBest(g, cls));
+  // Lanterns on what the squad wears, the cheapest first, as long as there is gold for ten more like it. Saving some is what most people do.
+  for (;;) {
+    const next = game.heroes.flatMap(({ gear }) => Object.values(gear)).filter((item) => item && helpsToKindle(item) && canKindle(game, item) && kindlePrice(item).gold * 10 <= game.gold)
+      .sort((a, b) => kindlePrice(a).gold - kindlePrice(b).gold)[0];
+    if (!next || !changeGear(game, (g) => kindle(g, next.id))) break;
+  }
   if (game.bag.length > 35) dismantle(game, game.bag.filter((item) => isWeaker(game, item)).map((item) => item.id)); // also with a special line, as if asked
 }
 
@@ -69,7 +77,7 @@ function bestFarm(game, dt) {
 // fell: how often each hero fell.
 // levelAt: the hours after which the whole squad had each level.
 // inReach: % of the time with an enemy in reach. monsters and most: beaten in that last try, and at once on the field.
-export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed = 1, back = 0, train = false, farm = false, chests = true, until = Infinity, untilCleared = Infinity, bring = null, uneven = false, progress = freshProgress() } = {}) {
+export function simulate({ minutes = 30, lineup, dt = 1 / 30, gear = false, seed = 1, back = 0, train = false, farm = false, chests = true, until = Infinity, untilCleared = Infinity, bring = null, uneven = false, progress = gear ? sanitise(undefined) : freshProgress() } = {}) {
   if (lineup) progress.lineup = lineup;
   const game = newGame(progress, seeded(seed));
   const rows = [];

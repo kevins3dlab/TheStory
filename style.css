@@ -230,6 +230,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 
 /* Gear. A rank has a colour and its own kind of border, and is always written out too. */
 :root { --gold-line: #ffcf4d; } /* special lines on gear */
+.rank-common { --rank: #b4bcc4; }
 .rank-rare { --rank: #7fb2e6; }
 .rank-epic { --rank: #c39bf0; }
 .rank-unique { --rank: #f2b84b; }
@@ -920,7 +921,8 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 #bag-filter .check { margin: 0; }
 #bag-filter .check:has(:disabled) { opacity: .55; }
 /* What a hero wears: small tiles, and the open one below them. */
-.worn { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.worn { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (min-width: 1100px) { .worn { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
 .worn .tile { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 7px 2px 5px; color: var(--soft); }
 .worn .tile[aria-pressed="true"] { color: var(--night); }
 .worn .tile small { font-size: .8rem; line-height: 1.1; }
@@ -959,6 +961,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 .item-card .lanterns i { flex-basis: 19px; }
 #kindle-box { display: grid; gap: 10px; }
 #kindle-box p { margin: 0; }
+#kindle-box .better { color: var(--good, #7fe07a); }
 .kindle-row { padding: 12px 10px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); }
 .kindle-row .lanterns { justify-content: center; gap: 4px; }
 .kindle-gives { font-size: 1.15rem; text-align: center; }

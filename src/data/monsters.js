@@ -77,8 +77,10 @@ export const BOSS_HP = { 5: 1.15, 10: 1.5, 20: 1.1, 30: 1.1 };
 export const MORE_HP = [{ after: 10, boss: 1.03, small: 1.18, beside: 1.03 }, { after: 15, boss: 1.15, small: 1.24, beside: 1.03 }, { after: 16, boss: 1.74, small: 1.45, beside: 1.03 }, { after: 18, boss: 2.18, small: 1.72, beside: 1.03 }, { after: 20, boss: 1.96, small: 1.69, beside: 1.03 }, { after: 22, boss: 1.75, small: 1.64, beside: 1.03 }, { after: 23, boss: 1.68, small: 1.67, beside: 1.03 }];
 // And they pay for the bonus lines on gear, see gear-lines.js, again on top. hp: of everything. bossAtk: only the boss, because lines also keep a squad alive.
 // The bonus stats alone were worth 1.04 and 1.12 HP. The rest is for the three glow lines (step 35): a script searched, for 16 bosses, the numbers with which a fight takes
-// as long and is won as often as before them. Only the first stage stays as it is, because nobody has gear there.
-export const LINES_PAY = [{ after: 1, hp: 1.08, bossAtk: 1 }, { after: 4, hp: 1.18, bossAtk: 1.04 }, { after: 10, hp: 1.3, bossAtk: 1.07 }, { after: 20, hp: 1.55, bossAtk: 1.31 }];
+// as long and is won as often as before them. After 7 they also pay for lanterns and accessories (step 36), found the same way with 2 to 4 lanterns on the main gear
+// and 2 to 6 Rare accessories, one tier behind. That is about half of what there is: a full set, or ten lanterns, makes a squad feel strong. Only the first stage stays as it is, because nobody has gear there.
+export const LINES_PAY = [{ after: 1, hp: 1.08, bossAtk: 1 }, { after: 4, hp: 1.18, bossAtk: 1.04 }, { after: 7, hp: 1.36, bossAtk: 1.04 },
+  { after: 10, hp: 1.5, bossAtk: 1.07 }, { after: 12, hp: 1.69, bossAtk: 1.12 }, { after: 14, hp: 1.92, bossAtk: 1.12 }, { after: 18, hp: 2.08, bossAtk: 1.12 }, { after: 20, hp: 2.82, bossAtk: 1.63 }];
 // How many times its attack in bosses.js the boss of each stage has. A script found these with all 35 squads: at the level of the boss (below), in gear
 // of the stage before, about half of the tries are won. The first four are easier on purpose. So the numbers go up and down with the tricks, but how hard the bosses are only goes up.
 export const BOSS_ATK = [

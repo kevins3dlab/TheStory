@@ -75,6 +75,7 @@ export function rollGlowLine(item, first, luck, had = []) {
   return { id: choose(special ? Object.fromEntries(left.map((id) => [id, 1])) : poolOf(item), luck), rank };
 }
 function rollGlow(item, luck, had = []) {
+  if (!LINE_RANKS[item.rank].lines) return []; // Common
   const glow = [...had];
   while (glow.length < GLOW.lines) glow.push(rollGlowLine(item, !glow.length, luck, glow));
   return glow;
@@ -121,6 +122,7 @@ export function cleanLines(item, raw) {
 }
 // The same for the glow lines. raw: all three, or anything else for an item from before version 29. Up to then a special line was the last one of lines, and it stays.
 export function cleanGlow(item, raw, lines) {
+  if (!LINE_RANKS[item.rank].lines) return [];
   const at = RANK_ORDER.indexOf(item.rank);
   const good = (Array.isArray(raw) ? raw : []).slice(0, GLOW.lines).filter((line) => has(RANKS, line?.rank) && RANK_ORDER.indexOf(line.rank) <= at && (has(LINES, line.id) || (has(SPECIALS, line.id) && GLOW.special[line.rank] > 0)));
   if (good.length === GLOW.lines && good.every((line, i) => !isSpecial(line) || good.findIndex(({ id }) => id === line.id) === i)) return good.map(({ id, rank }) => ({ id, rank }));

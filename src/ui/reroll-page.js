@@ -6,7 +6,7 @@ import { BONUS_TIERS, GLOW, RANK_ORDER } from '../data/reroll.js';
 import { canWear, worthOf } from '../rules/gear.js';
 import { isSpecial } from '../rules/gear-lines.js';
 import { everyone } from '../rules/heroes.js';
-import { canPay, chancesOf, itemOf, mostHits, priceOf, rankUpOf, turnsOf } from '../rules/reroll.js';
+import { canPay, hasLines, chancesOf, itemOf, mostHits, priceOf, rankUpOf, turnsOf } from '../rules/reroll.js';
 import { litOf, withLight } from '../rules/kindle.js';
 import { kindlePanel } from './kindle-panel.js';
 import { drawGearIcons, effectOf, exact, howMuch, iconOf, lineWords, nameOf } from './gear-parts.js';
@@ -198,8 +198,14 @@ export function createRerollPage({ onReroll, onTake, onKindle, onBack }) {
     for (const part of ['reroll-lines', 'reroll-do', 'reroll-auto', 'reroll-chances']) $(part).hidden = lanterns;
     $('reroll-up').hidden = kind !== 'glow';
     $('kindle-box').hidden = !lanterns;
+    $('reroll-say').classList.toggle('unseen', lanterns);
     if ($('reroll-say').textContent !== words) $('reroll-say').textContent = words;
-    if (lanterns) return put($('kindle-box'), kindlePanel(game, item, flare));
+    if (lanterns) return put($('kindle-box'), kindlePanel(game, item, flare, words));
+    if (!hasLines(item)) {
+      for (const part of ['reroll-lines', 'reroll-do', 'reroll-auto', 'reroll-chances', 'reroll-up']) $(part).hidden = true;
+      $('kindle-box').hidden = false;
+      return put($('kindle-box'), '<p class="hint">Common gear has no glow lines and no bonus stats. Every find from a monster is Rare or better and has both.</p>');
+    }
     put($('reroll-now'), rows(item, item));
     put($('reroll-new'), fresh ? rows(item, fresh) : waiting(kind === 'glow' ? GLOW.lines : item.lines.length));
     root.classList.toggle('rolling', rolling);
