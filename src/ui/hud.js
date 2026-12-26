@@ -10,6 +10,7 @@ import { hasPassive, passivesOf } from '../rules/passives.js';
 import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
 import { inUltimate, isBig, isReady, ultimateOf, ultimateOfClass } from '../rules/ultimates.js';
+import { createFindReveal } from './find-reveal.js';
 import { found, nameOf } from './gear-parts.js';
 import { builtWords, bundleWords, listed } from './kingdom-words.js';
 import { expOf } from './heroes-page.js';
@@ -44,6 +45,7 @@ const chestReply = (state, percent) => ({
 // onLeave() leaves a raid. onAgain and onBack: see raid-result.js.
 export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, onLeave, onAgain, onBack }) {
   const result = createRaidResult({ onAgain, onBack });
+  const reveal = createFindReveal();
   $('gauge').innerHTML = '<li></li>'.repeat(9) + '<li class="boss">Boss</li>';
   const pips = [...$('gauge').children];
   $('repeat').onclick = onRepeat;
@@ -258,6 +260,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
   // A different player's game starts: nothing from the last one may linger.
   function reset() {
     result.reset();
+    reveal.reset();
     drops = [];
     chestShown = '';
     delete $('chest').dataset.state;
@@ -268,6 +271,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
   function update(game, events, seen = true) {
     setText($('gold'), game.gold.toLocaleString('en'));
     result.update(game, events);
+    reveal.update(events, seen);
     if (seen) showFight(game, events);
     showNews(game, events);
   }

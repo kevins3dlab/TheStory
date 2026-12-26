@@ -872,3 +872,43 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 #away li b { text-align: right; }
 #away[hidden], #energy[hidden] { display: none; }
 #away li[class] { color: var(--rank); font-weight: bold; }
+/* A Unique or Legendary find, see find-reveal.js. It lies on the picture of the fight, takes no clicks and moves nothing. */
+#find { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity .25s; }
+#find.leaves { opacity: 0; }
+#find .beam { position: absolute; top: 0; }
+.find-card { position: absolute; top: 24px; left: 50%; width: 14.5rem; max-width: calc(100% - 40px); margin-left: -7.25rem; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 3px 11px; padding: 11px 14px 10px; line-height: 1.25; animation: find-in .4s .3s cubic-bezier(.2, 1.5, .5, 1) both; }
+.find-card .frame { position: absolute; left: -16px; top: -16px; width: calc(100% + 32px); height: calc(100% + 32px); }
+.find-card > :not(.frame, em) { position: relative; }
+.find-card .rank { font-size: .78rem; font-weight: bold; letter-spacing: .09em; text-transform: uppercase; }
+.find-card strong { display: block; }
+.find-card ul { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; font-size: .82rem; }
+.find-card li { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; animation: find-line .3s both; }
+.find-card li span { overflow: hidden; text-overflow: ellipsis; }
+.find-card li b { color: var(--rank); }
+.find-card li:nth-child(1) { animation-delay: .7s; }
+.find-card li:nth-child(2) { animation-delay: .95s; }
+.find-card li:nth-child(3) { animation-delay: 1.2s; }
+.find-card em { position: absolute; right: 14px; bottom: -11px; padding: 1px 9px; border: 2px solid #2c1636; border-radius: 10px; background: var(--rank); color: #2c1636; font-size: .78rem; font-style: normal; font-weight: bold; }
+.find-card.rank-legendary { width: 17rem; margin-left: -8.5rem; }
+.find-card.rank-legendary strong { font-size: 1.15rem; }
+@media (min-width: 900px) and (min-height: 600px) { /* room for more */
+  .find-card { width: 18rem; margin-left: -9rem; padding: 14px 18px 13px; }
+  .find-card .gear-icon { width: 54px; height: 54px; }
+  .find-card strong { font-size: 1.15rem; }
+  .find-card ul { font-size: .95rem; }
+  .find-card.rank-legendary { width: 22rem; margin-left: -11rem; padding: 18px 22px 17px; }
+  .find-card.rank-legendary .gear-icon { width: 68px; height: 68px; }
+  .find-card.rank-legendary strong { font-size: 1.45rem; }
+  .find-card.rank-legendary ul { font-size: 1.05rem; }
+}
+@media (max-width: 359px) { /* the picture is low here, and the squad stays in sight */
+  .find-card { width: 11.8rem; margin-left: -5.9rem; padding: 7px 12px 6px; gap: 0 9px; line-height: 1.15; }
+  .find-card.rank-legendary { width: 13.4rem; margin-left: -6.7rem; }
+  .find-card .gear-icon { width: 34px; height: 34px; }
+  .find-card .rank { font-size: .68rem; }
+  .find-card strong, .find-card.rank-legendary strong { font-size: .92rem; }
+  .find-card ul { font-size: .72rem; }
+}
+@keyframes find-in { from { opacity: 0; transform: translateY(-14px) scale(.8); } }
+@keyframes find-line { from { opacity: 0; transform: translateX(-10px); } }
+@media (prefers-reduced-motion: reduce) { #find { transition: none; } #find .beam { display: none; } .find-card, .find-card li { animation: none; } }
