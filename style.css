@@ -522,7 +522,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 
 /* ---------- how things are painted ----------
    Like the drawings: a dark plum line around everything, a light edge at the top, a calm middle and a shade below. No soft fades. */
-:root { --ink: #1a1230; --wood-light: #c98a54; --wood: #96583c; --wood-deep: #6e3c34; --paper: #24364a; }
+:root { --ink: #1a1230; --wood: #b8863f; --paper: #24364a; }
 button, select {
   border: 2px solid var(--ink); border-radius: 11px;
   background: radial-gradient(ellipse 130% 100% at 40% 0, #456787 0 72%, #3a5877 72.6%);
@@ -537,10 +537,16 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
   background: radial-gradient(ellipse 130% 100% at 40% 0, #ffc64e 0 72%, #f0a23c 72.6%);
   box-shadow: inset 0 2px #fff0a8, 0 2px var(--ink);
 }
-#nav { background: linear-gradient(var(--ink) 0 2px, var(--wood-light) 2px 5px, var(--wood) 5px 62%, #854b38 62%); border: 0; }
-#nav button { box-shadow: none; background: none; color: #ffeccb; filter: none; text-shadow: 0 1px var(--ink), 0 0 2px var(--ink); }
-#nav svg { width: 29px; height: 29px; }
-#nav [aria-current] { color: #ffe07a; background: var(--wood-deep); box-shadow: inset 0 4px #ffc64e; }
+/* The menu: dark and calm, with a thin golden edge, so the seven emblems are what shines. */
+#nav { background: linear-gradient(#ffd98a, #a8692c) top / 100% 2px no-repeat, linear-gradient(#263052, #141a33 60%, #0d1124); border: 0; box-shadow: 0 0 14px #0009; }
+.nav-defs { position: absolute; }
+#nav button { box-shadow: none; background: none; color: #cdd6ee; filter: none; text-shadow: 0 1px 2px #000; }
+#nav button svg { width: 35px; height: 35px; filter: drop-shadow(0 2px 2px #0008); transition: filter .15s; }
+#nav button:hover svg { filter: brightness(1.15) drop-shadow(0 0 5px #9fc4ff); }
+#nav .rim { transition: stroke .15s; }
+#nav [aria-current] { color: #ffe08a; background: radial-gradient(ellipse 70% 80% at 50% 38%, #ffc64e4d, #ffc64e00); box-shadow: inset 0 3px #ffc64e; }
+#nav [aria-current] .rim { stroke: #ffe08a; stroke-opacity: 1; stroke-width: 2.400; }
+#nav [aria-current] svg { filter: drop-shadow(0 0 6px #ffc64ecc); }
 #nav .mark { border: 2px solid var(--ink); width: 21px; height: 21px; line-height: 17px; background: #d42f45; color: #fff; }
 .meter { height: 11px; border: 2px solid var(--ink); border-radius: 7px; background: #35304e; }
 .meter i { background: linear-gradient(#c8f59a 0 35%, #6fd06a 35% 72%, #3f9e5c 72%); }
@@ -594,7 +600,8 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 #kingdom-signs b { border-color: var(--ink); background: #ffc64e; color: #2b1430; }
 #kingdom-signs .busy { background: var(--cream); }
 @media (max-width: 370px) { .counts canvas { width: 20px; height: 20px; border-width: 1px; } .counts { gap: 6px 5px; } }
-@media (min-width: 900px), (min-width: 560px) and (max-height: 500px) { #nav { background: linear-gradient(90deg, var(--wood) 0 72%, #854b38 72% calc(100% - 5px), var(--wood-light) calc(100% - 5px) calc(100% - 2px), var(--ink) calc(100% - 2px)); } #nav [aria-current] { box-shadow: inset 4px 0 #ffc64e; } }
+@media (min-width: 900px), (min-width: 560px) and (max-height: 500px) { #nav { background: linear-gradient(#ffd98a, #a8692c 60%, #5d3a22) right / 2px 100% no-repeat, linear-gradient(90deg, #141a33, #222b4b); } #nav [aria-current] { box-shadow: inset 3px 0 #ffc64e; } }
+@media (min-width: 900px) and (min-height: 600px) { #nav button svg { width: 46px; height: 46px; } }
 @media (min-width: 560px) and (max-height: 500px) { #plates { background: none; } #gauge { gap: 2px; min-width: 0; } #gauge li { border-width: 1px; } #gauge li.boss { padding: 0 5px; font-size: .7rem; } #stage { font-size: 1.1rem; } .plate { border-bottom-color: var(--ink); } }
 
 /* Raids on camps: the choice before, the fight from above, and what it brought. */

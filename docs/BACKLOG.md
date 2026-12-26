@@ -208,5 +208,5 @@ Simple shapes, fine detail inside. Our own designs, nothing copied.
   5. The menus: frames, buttons, bag and gear pictures in the same look.
 
 ## Side menu and finds (owner, 2026-12-26)
-- **Side menu:** same buttons and order, but a more modern look with sharper icons that fit the heroes and their skills.
-- **A short reveal for Unique and Legendary finds:** a glow and a small moment when they drop. No "unidentified" items that have to be opened one by one, because there are hundreds of finds.
+- **Side menu (built, 2026-12-26):** same buttons and order, a dark bar with a golden edge, and a detailed emblem on a tile of its own colour for each place.
+- **A short reveal for Unique and Legendary finds (decided by the owner, 2026-12-26):** a glow and a small moment when they drop. Order: first the fight that goes on in a hidden tab, then this. No "unidentified" items that have to be opened one by one, because there are hundreds of finds.
