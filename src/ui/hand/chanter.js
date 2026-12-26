@@ -30,7 +30,9 @@ export function fan(p, x, y, turn, open = 1, look = DAWN_FAN) {
   const all = Array.from({ length: RIBS + 1 }, (_, i) => i), folds = Array.from({ length: RIBS * 2 + 1 }, (_, i) => i / 2);
   p.at(x, y, turn, () => {
     // the sharp metal edge, one blade for each rib
-    p.cel(`${to([at(-0.12, long - 7), ...all.flatMap((i) => [at(i - 0.3, long - 1), at(i, long + sharp), at(i + 0.3, long - 1)]), at(RIBS + 0.12, long - 7)])} Z`, tip, { w: 1.1, sh: `${to([at(RIBS / 2, 0), ...all.filter((i) => i >= RIBS / 2).map((i) => at(i, long + 12)), at(RIBS + 1, long + 12)])} Z` });
+    // shut, all blades lie on top of each other and are one point
+    if (open < 0.05) p.cel(`M${long - 6} -4.600 L${long + sharp} -2 L${long + sharp - 2} 2.500 L${long - 6} 4.600 Z`, tip, { w: 1.1, sh: `M${long - 8} .5 H${long + 12} V6 H${long - 8} Z` });
+    else p.cel(`${to([at(-0.12, long - 7), ...all.flatMap((i) => [at(i - 0.3, long - 1), at(i, long + sharp), at(i + 0.3, long - 1)]), at(RIBS + 0.12, long - 7)])} Z`, tip, { w: 1.1, sh: `${to([at(RIBS / 2, 0), ...all.filter((i) => i >= RIBS / 2).map((i) => at(i, long + 12)), at(RIBS + 1, long + 12)])} Z` });
     // the leaf with its folds: every second half fold lies in the shade
     p.cel(`${to([at(0, 11), ...folds.map((i) => at(i, long - (i % 1 ? 3.4 : 1.6))), ...folds.map((i) => at(RIBS - i, 11))])} Z`, leaf, { w: 1.1, inside() {
       for (const i of all.slice(0, RIBS)) p.fill(`${to([at(i + 0.5, 6), at(i + 0.5, long + 1), at(i + 1, long + 1), at(i + 1, 6)])} Z`, leaf[2]);
@@ -146,20 +148,20 @@ const poses = {
   strike: { far: [[30, -22], [40, -24], -0.42], near: [[-17, -22], [-21, -15], -2.7], pull: [0.9, 0.6] },
   hold: { far: [[28, -20], [37, -19], -0.24], near: [[-17, -22], [-21, -14], -2.65], pull: [0.75, 0.7] },
   cast: { far: [[24, -30], [32, -35], -0.56], near: [[-18, -29], [-23, -30], -2.5], pull: [0.9, 0.9] },
-  fallen: { far: [[17, -16], [23, -14], -0.45], near: [[-15, -14], [-18, -8], -2.5], pull: [0, 0.45] },
+  fallen: { far: [[18, -18], [19, -19], -0.3], near: [[-15, -14], [-18, -8], -2.5], pull: [0, 0.45] },
   // moves of their own, see MOVES
   gather: { far: [[17, -14], [21, -13], 0.1], near: [[-14, -14], [-9, -9], 3.02], pull: [0, 0] }, // both fans shut
-  cross: { far: [[28, -22], [38, -26], -0.95], near: [[8, -10], [33, -13], -0.08], pull: [0.5, 0.42] },
-  snap: { far: [[28, -22], [40, -26], -0.5], near: [[8, -10], [31, -12], 0.02], pull: [0.28, 0.28] }, // like the jaws of scissors
+  cross: { far: [[28, -22], [38, -26], -0.95], near: [[8, -10], [33, -12], 0.06], pull: [0.6, 0.28] },
+  snap: { far: [[28, -22], [40, -26], -0.5], near: [[8, -10], [31, -11], 0.12], pull: [0.28, 0.2] }, // like the jaws of scissors
   windup: { far: [[13, -14], [18, -15], 0.2], near: [[-21, -30], [-26, -31], -2.4], pull: [0.2, 1] },
-  gust: { far: [[28, -22], [39, -25], -0.6], near: [[8, -10], [31, -12], -0.08], pull: [0.9, 0.4] },
+  gust: { far: [[28, -22], [39, -25], -0.6], near: [[8, -10], [31, -11], 0.05], pull: [0.9, 0.28] },
   swap: { far: [[25, -32], [31, -37], -0.75], near: [[-18, -18], [-22, -11], 3], pull: [1, 0] },
   twirl: { far: [[24, -32], [31, -37], -0.62], near: [[-20, -24], [-25, -23], -2.95], pull: [1, 1] },
   sing: { far: [[26, -24], [34, -27], -0.42], near: [[-19, -27], [-26, -27], -2.72], pull: [1, 1] },
   throw: { far: [[30, -26], [40, -29], -0.1], near: [[12, -14], [35, -15], 0], pull: [-1, -1] },
   beat: { far: [[26, -33], [33, -39], -0.9], near: [[-18, -20], [-20, -13], -2.75], pull: [0, 0.6] },
   whirl: { far: [[28, -22], [39, -21], -0.36], near: [[-19, -26], [-27, -27], -2.75], pull: [0.85, 0.9] },
-  spin: { far: [[25, -24], [34, -29], -0.62], near: [[8, -12], [27, -16], 0.04], pull: [1, 0.46] },
+  spin: { far: [[25, -24], [34, -29], -0.62], near: [[8, -12], [27, -15], 0.18], pull: [1, 0.32] },
 };
 const stance = {
   idle: { back: [[-5, -8], [-9, 0], 0], front: [[9, -8], [9, 0], 0], wind: 1 }, idle2: { back: [[-5.5, -7.5], [-9, 0], 0], front: [[9.5, -7.5], [9, 0], 0], wind: 2.4 },

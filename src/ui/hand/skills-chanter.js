@@ -107,7 +107,7 @@ export function paintVerse(ctx, time, far = 1) {
     ribbon(ctx, (u) => [side * (3 + Math.cos(a) * long * u), -31 + Math.sin(a) * long * u - Math.sin(u * 2.4) * 20 * far + u ** 3 * 34 * far + Math.sin(u * 6 - time * 5 + i) * 3.4 * u], (9.5 + i * 0.8) * far, i ? (i % 2 ? SILK : GILT) : WINE, 12);
   }
   hoop(ctx, 0, 4, 40 * far, 9 * far, 3, SILK);
-  ['wind', 'ember', 'stone'].forEach((id, i) => { const a = time * 1.1 + i * TAU / 3; sign(ctx, id, Math.cos(a) * 74 * far, -70 + Math.sin(a) * 40 * far, 0.98 * far); });
+  ['wind', 'ember', 'stone'].forEach((id, i) => { const a = time * 1.1 + i * TAU / 3; sign(ctx, id, Math.cos(a) * 80 * far, -66 + Math.sin(a) * 24 * far, 0.98 * far); });
 }
 // Bell of Echoes, over its monster. The origin is where it hangs. rung: 1 just rung, 0 quiet. grown: 0 to 1.
 export function paintBell(ctx, time, grown, rung = 0) {

@@ -287,6 +287,7 @@ export function createSiegeView(canvas) {
 
   function ringUnder(unit) {
     const at = places.get(unit.id);
+    if (unit.cls === 'chanter' && camp.verse > 0) put2(at.x, at.y, 0, view.half * HERO, () => paintVerse(ctx, calm() ? 0 : time, Math.min(1, camp.verse * 2))); // under everybody, so nobody is hidden
     put2(at.x, at.y, 0, view.half * 0.03, () => {
       if (unit.hot || moving(unit.id).big) glow(ctx, 0, -20, 70, 0.75, unit.hot ? '255,70,60' : '255,220,120');
       ctx.beginPath(); ctx.ellipse(0, 0, 25, 12, 0, 0, 7);
@@ -305,7 +306,6 @@ export function createSiegeView(canvas) {
       const look = lookAt(cleared).id;
       if (unit.down) { ctx.globalAlpha = 0.75; drawFallen(ctx, unit.cls, at.since, 0, look); ctx.globalAlpha = 1; return; }
       if (unit.cls) {
-        if (unit.cls === 'chanter' && camp.verse > 0) paintVerse(ctx, calm() ? 0 : time, Math.min(1, camp.verse * 2));
         drawHero(ctx, unit.cls, { ...d, look, cast: m.big > 0 ? 0.5 : m.cast, skill: m.skill, hits: m.hits, calm: calm() });
         if (unit.guard) { ctx.scale(0.8, 0.8); const { id } = unit.guard; if (id && partOf(id, 'aura')) drawPart(ctx, id, 'aura', { t: 0, time: calm() ? 0 : time }); else hoop(ctx, 0, -32, 34, 40, 4, ['#1a4c8a', '#4aa0e8', '#a8dcff', '#d8f2ff', '#ffffff']); }
       } else if (unit.owner) drawHelper(ctx, unit.kind, d);
