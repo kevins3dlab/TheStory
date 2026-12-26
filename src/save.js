@@ -10,6 +10,7 @@ import { canWear, noGear, slotOf } from './rules/gear.js';
 import { cleanLines, familyOf, isArmor, isFamily, ownFamily, packItem, unpackItem } from './rules/gear-lines.js';
 import { RAIDS, REWARD } from './data/raids.js';
 import { SKILLS } from './data/skills.js';
+import { WORKERS } from './data/kingdom.js';
 import { GOODS, WORKING, bagSize, buildingOf, campHolds, freshKingdom, mendLayout, nextOf, startLevel, storeHolds, wallsAllowed } from './rules/kingdom.js';
 import { MAX_LEVEL, expNeeded } from './rules/levels.js';
 import { mayJoin } from './rules/heroes.js';
@@ -43,8 +44,9 @@ import { SLOTS, canUse, equip, freshHero, freshProgress, growLineup, isValidLine
 // 25: also levels for the towers, the cannon and the walls, two more towers and a second cannon, and a free edge. An older page would throw them away.
 // 26: also the Chanter and fans. An older page would throw both away.
 // 27: also bonus lines on gear and families of armor. An older page would throw the lines away.
+// 28: also workers in the kingdom, and a list of upgrades (works) instead of one (work). An older page would throw them away.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 27;
+export const SAVE_VERSION = 28;
 const CAME = { 16: 19, 26: 20 }; // the skills of this level came with this version
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
@@ -115,7 +117,12 @@ function cleanKingdom(saved, now, items) {
     out.stock[good] = whole(saved.stock?.[good], 0, storeHolds(out), 0);
     out.camps[good] = whole(saved.camps?.[good], 0, campHolds(out, good), 0);
   }
-  out.work = cleanWork(saved.work, out, now);
+  out.workers = whole(saved.workers, 1, WORKERS.filter(({ hall }) => hall <= out.levels.hall).length, 1);
+  const works = Array.isArray(saved.works) ? saved.works : [saved.work]; // up to version 27 there was one at most
+  for (const one of works.slice(0, out.workers)) {
+    const work = cleanWork(one, out, now);
+    if (work && !out.works.some(({ id }) => id === work.id)) out.works.push(work);
+  }
   out.layout = mendLayout(saved.layout, wallsAllowed(Number.isInteger(levels.hall) ? out.levels : { hall: buildingOf('hall').levels.length })); // a lost level must not cost walls
   return out;
 }

@@ -159,7 +159,7 @@ test('an army is chosen in groups: only open kinds, no more than the Camp holds,
 });
 
 test('the save keeps a good army and throws bad ones away, and an older kingdom gets level 1', () => {
-  assert.equal(SAVE_VERSION, 27, 'an older page would throw the new levels away');
+  assert.equal(SAVE_VERSION, 28, 'an older page would throw the new levels away');
   const saved = JSON.parse(JSON.stringify(progressOf(game())));
   const clean = (army) => sanitise({ ...saved, kingdom: { ...saved.kingdom, sieges: { ...saved.kingdom.sieges, army } } }).kingdom.sieges.army;
   assert.deepEqual(clean({ militia: 2, wallbreaker: 1 }), { militia: 2, slinger: 0, shieldbearer: 0, wallbreaker: 1 });

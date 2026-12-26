@@ -92,7 +92,7 @@ test('clearing 1-10 brings the hunter once: one level under the weakest, in Rare
 });
 
 test('an old save past 1-10 gets the hunter right away, once. Before 1-10 the hunter is taken out, and the gear goes to the bag', () => {
-  assert.equal(SAVE_VERSION, 27, 'an older page would throw the hunter away');
+  assert.equal(SAVE_VERSION, 28, 'an older page would throw the hunter away');
   const old = { stage: 12, cleared: 11, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13, witch: 13 }) };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'hunter' }]);

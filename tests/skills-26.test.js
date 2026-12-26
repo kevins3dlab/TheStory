@@ -449,7 +449,7 @@ test('long random runs with all of them on the bar: every one is used, everybody
 // ---------- saves ----------
 
 test('a new skill only fills a free place, and older saves get what they have missed once', () => {
-  assert.equal(SAVE_VERSION, 27, 'an older page would throw the new skills off the bar');
+  assert.equal(SAVE_VERSION, 28, 'an older page would throw the new skills off the bar');
   for (const cls of Object.keys(CLASSES)) {
     const mine = newOf(cls);
     const older = skillsOf(cls).find((id) => SKILLS[id].level === 16);

@@ -2,7 +2,7 @@
 import { newGame, changeLineup, enterStage, leaveRaid, progressOf, startRaid, tapSkill, tapUltimate } from './rules/combat.js';
 import { callChest, chestPercent } from './rules/chest.js';
 import { everyone } from './rules/heroes.js';
-import { collect, startUpgrade } from './rules/kingdom.js';
+import { collect, hireWorker, startUpgrade } from './rules/kingdom.js';
 import { paySiege, setArmy, setSiegeSquad, startSiege, startTest } from './rules/siege-reward.js';
 import { stageName } from './rules/stages.js';
 import { equip, setManual, unequip } from './rules/team.js';
@@ -77,6 +77,7 @@ const kingdomPage = createKingdomPage({
   now: saves.now,
   onLayout(layout) { game.kingdom.layout = layout; save(); },
   onCollect() { const what = collect(game.kingdom); save(); return what; },
+  onHire() { const hired = hireWorker(game); save(); return hired; },
   onUpgrade(id) { const started = startUpgrade(game, id, saves.now()); save(); return started; },
   onSiege() { siegePage.choose('camp'); openPage('kingdom', 'siege'); },
   onTest() { siegePage.choose('home'); openPage('kingdom', 'siege'); },

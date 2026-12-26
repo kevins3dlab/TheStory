@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { BUILDINGS, EDGE, LAND, WALL } from '../src/data/kingdom.js';
 import { CAMPS, OWN_LEVELS, SHOOTS, SIEGE, TOUGH } from '../src/data/siege.js';
 import { newGame, progressOf } from '../src/rules/combat.js';
-import { WORKING, buildWalls, freshKingdom, hurdle, isLayout, keepOnLand, mendLayout, move, moveWalls, nextOf, onLand, readyToUpgrade, runKingdom, startLayout, startUpgrade, storeHolds, workOf } from '../src/rules/kingdom.js';
+import { WORKING, buildWalls, freshKingdom, hurdle, isLayout, keepOnLand, mendLayout, move, moveWalls, nextOf, onLand, readyToUpgrade, runKingdom, startLayout, startUpgrade, storeHolds, worksOf } from '../src/rules/kingdom.js';
 import { isBlocked } from '../src/rules/siege-path.js';
 import { homeCamp, paySiege, startSiege, startTest } from '../src/rules/siege-reward.js';
 import { deploy, mayDeploy, newSiege, replay, stepSiege, takeSiegeEvents } from '../src/rules/siege.js';
@@ -62,7 +62,7 @@ test('the new towers and the cannon are built from nothing, and the walls get on
     const level = state.kingdom.levels[id];
     assert.ok(startUpgrade(state, id, NOW));
     assert.equal(state.kingdom.stock.stone, storeHolds(state.kingdom) - stone);
-    assert.equal(workOf(state.kingdom, NOW).left, seconds * 1000);
+    assert.equal(worksOf(state.kingdom, NOW)[0].left, seconds * 1000);
     assert.deepEqual(runKingdom(state.kingdom, 0.1, NOW + seconds * 1000), [{ type: 'built', building: id, level: level + 1 }]);
   }
   assert.deepEqual([state.kingdom.levels.watchtower3, state.kingdom.levels.wall], [1, 2]);
@@ -129,13 +129,15 @@ test('a save of version 24 loses nothing, and a tampered one is repaired', () =>
   const state = { ...freshProgress(), cleared: 9, stage: 10, gold: 777 };
   const { watchtower2, watchtower3, cannon2, ...layout } = startLayout();
   const levels = { hall: 4, lumber: 3, quarry: 3, store: 4, bossGate: 2, barracks: 3, yard: 2, camp: 4 };
-  const saved = { ...state, kingdom: { ...state.kingdom, layout, levels, stock: { wood: 5000, stone: 11 }, work: { id: 'yard', until: NOW + 5000 } } };
+  const { workers, works, ...older } = state.kingdom;
+  const saved = { ...state, kingdom: { ...older, layout, levels, stock: { wood: 5000, stone: 11 }, work: { id: 'yard', until: NOW + 5000 } } };
   const now = sanitise(copy(saved), NOW, 24);
-  assert.deepEqual(now, { ...saved, kingdom: { ...saved.kingdom, layout: startLayout(), levels: { ...levels, watchtower: 1, watchtower2: 0, watchtower3: 0, cannon: 1, cannon2: 0, wall: 1 } } });
+  const { work, ...rest } = saved.kingdom;
+  assert.deepEqual(now, { ...saved, kingdom: { ...rest, workers: 1, works: [work], layout: startLayout(), levels: { ...levels, watchtower: 1, watchtower2: 0, watchtower3: 0, cannon: 1, cannon2: 0, wall: 1 } } });
   assert.deepEqual(sanitise(copy(now), NOW), now);
   const odd = sanitise({ ...saved, kingdom: { ...saved.kingdom, levels: { ...levels, wall: 'x', watchtower: 0, watchtower2: -3, watchtower3: 2.7, cannon: null, cannon2: {} }, work: { id: 'wall', until: 1e300 } } }, NOW).kingdom;
   assert.deepEqual(defence.map((id) => odd.levels[id]), [1, 0, 2, 1, 0, 1]);
-  assert.deepEqual(odd.work, { id: 'wall', until: NOW + WALL.levels[1].seconds * 1000 });
+  assert.deepEqual(odd.works, [{ id: 'wall', until: NOW + WALL.levels[1].seconds * 1000 }]);
   const high = sanitise({ ...saved, kingdom: { ...saved.kingdom, levels: { ...levels, wall: 99 } } }, NOW).kingdom.levels;
   assert.deepEqual([high.wall, high.hall], [5, 5], 'no level above the hall, as for every building');
 });

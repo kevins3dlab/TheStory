@@ -2,7 +2,7 @@
 import { CLASSES } from '../data/classes.js';
 import { maxHp } from '../rules/combat.js';
 import { bagFull, isWeaker } from '../rules/gear.js';
-import { bagSize, readyToUpgrade } from '../rules/kingdom.js';
+import { bagSize, hireHurdle, readyToUpgrade } from '../rules/kingdom.js';
 import { stageName } from '../rules/stages.js';
 import { builtWords, listed, namesOf } from './kingdom-words.js';
 import { PAGES } from './pages.js';
@@ -56,7 +56,7 @@ export function createNav({ onGo }) {
     mark('bag', full ? 'Full: new finds are left behind.' : '');
     built = open === 'kingdom' ? [] : [...built, ...events.filter((e) => e.type === 'built').map(builtWords)];
     const ready = readyToUpgrade(game);
-    mark('kingdom', [...built, ready.length && `You can upgrade: ${namesOf(ready)}.`].filter(Boolean).join(' '));
+    mark('kingdom', [...built, ready.length && `You can upgrade: ${namesOf(ready)}.`, !hireHurdle(game) && 'You can hire a worker.'].filter(Boolean).join(' '));
     if (open !== 'fight') showStrip(game);
   }
 

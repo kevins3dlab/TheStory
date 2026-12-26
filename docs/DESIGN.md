@@ -68,8 +68,9 @@
   - Called ones give EXP and drops like others and must be beaten before the stage ends. Those of Bogmaw give nothing, or it would pay to leave it alone. Calling and mending have an end, so no fight goes on for ever.
 - Kingdom: small and real (step 11, part 1). Five buildings work, with levels 1 to 5: Lantern Hall, Lumber Camp, Stone Quarry, Storehouse and the Boss Gate, which has to be built first. The others can be moved and are marked "Later". Costs, times and texts: src/data/kingdom.js, rules: src/rules/kingdom.js.
   - The hall limits the others and needs only wood, stone and gold itself. The size of the Storehouse slows down whoever only upgrades the hall.
-  - Camps work only while the game is played, one upgrade at a time goes on while away. Finish times use the clock of the server.
-  - Measured: first upgrade after about 2 minutes, level 2 everywhere after 15, level 3 after 1 to 2 hours, everything at level 5 after 18 to 23 hours of play (up to 25 for somebody who looks once an hour).
+  - Camps work only while the game is played, upgrades go on while away. Finish times use the clock of the server.
+  - Workers (step 34): each does one upgrade at a time. Everybody has one, and hires a second (Lantern Hall level 3, 25,000 gold) and a third (Hall level 5, 1,000,000 gold). WORKERS in src/data/kingdom.js.
+  - Measured with all 14 parts of the kingdom, without camp raids: the hall is at level 3 after 1 to 2 hours of play, everything at level 5 after 33 to 37 hours with workers, and 46 to 55 with only one. At the end wood and stone are the limit, not the workers.
   - Own defence (step 24, part 3): three Watchtowers, two Ember Cannons and the wall, five levels each, never above the Lantern Hall. The outer 2 places of the land stay free for attackers. Test my kingdom: your own army against your own kingdom, it costs, brings and breaks nothing. Numbers: OWN_LEVELS in src/data/siege.js, tested by tests/defence-balance.test.js.
   - In a raid every hero has two skills and the ultimate (step 27). On Auto the two come one after the other, never at once.
 - Boss raid (step 11, part 2): the Drowned Bell, five levels, opened by the level of the Boss Gate. Numbers: src/data/raids.js, rules: src/rules/raid.js, the armor of the shell: src/rules/effects.js.

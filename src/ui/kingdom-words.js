@@ -35,10 +35,16 @@ export const builtWords = ({ building, level }) => `${nameOf(building)} is now l
 // The news when the boss of a cleared stage leaves something.
 export const bundleWords = ({ wood, stone, waits, left }) => `+${amount(wood)} wood, +${amount(stone)} stone.${left ? ` Storehouse and camps are full: ${amount(left)} left behind.` : waits ? ' Storehouse full: the rest waits at the camps.' : ''}`;
 
-// Why a building cannot be upgraded, see hurdle in rules/kingdom.js. work: { id, left }, the upgrade that is going on.
-export function whyWords({ kind, level, missing }, work) {
+const COUNT = ['', 'first', 'second', 'third'];
+export const freeWords = (workers, free) => (workers === 1 ? `Your worker is ${free ? 'free' : 'busy'}.` : free ? `${free} of ${workers} workers ${free === 1 ? 'is' : 'are'} free.` : `${workers === 2 ? 'Both' : `All ${workers}`} workers are busy.`);
+export const hireWords = (workers, gold) => `Hire a ${COUNT[workers + 1]} worker: ${amount(gold)} gold`;
+export const hiredWords = (workers) => `A ${COUNT[workers]} worker has moved in. Now ${workers} buildings can be upgraded at the same time.`;
+export const opensWords = (workers, level) => `A ${COUNT[workers + 1]} worker can be hired with ${nameOf('hall')} level ${level}.`;
+
+// Why a building cannot be upgraded, see hurdle in rules/kingdom.js. works: [{ id, left }], the upgrades that are going on, the first to be ready first.
+export function whyWords({ kind, level, missing }, works = []) {
   if (kind === 'top') return 'This is the highest level.';
-  if (kind === 'busy') return `The ${nameOf(work.id)} is being upgraded: ${timeWords(work.left)} left.`;
+  if (kind === 'busy') return works.length > 1 ? `All workers are busy. The ${nameOf(works[0].id)} is ready first: ${timeWords(works[0].left)} left.` : `The ${nameOf(works[0].id)} is being upgraded: ${timeWords(works[0].left)} left.`;
   if (kind === 'hall') return `Needs ${nameOf('hall')} level ${level}.`;
   if (kind === 'store') return `Needs ${nameOf('store')} level ${level}, to hold that much.`;
   return `Needs ${listed(Object.entries(missing).map(([what, n]) => `${amount(Math.ceil(n))} more ${what}`))}.`;

@@ -118,10 +118,10 @@ export function createPainter(canvas, onLost) {
   }
 
   // view: see kingdom-view.js. calm: nothing is being zoomed or changed right now, so there is time to paint everything sharp again.
-  // work: null or { id, part }. grid: something is being placed, so the places are seen, and the buildings let them through.
+  // works: a list of { id, part }. grid: something is being placed, so the places are seen, and the buildings let them through.
   // leaving(one): this one is being moved. chosen: places with light around them, [{ x, y, size }].
   // spots: places something would go to, [{ x, y, size, good }].
-  function paint({ view, dots, kingdom: { layout, levels }, work, calm, grid, leaving, chosen, spots }) {
+  function paint({ view, dots, kingdom: { layout, levels }, works, calm, grid, leaving, chosen, spots }) {
     const size = { width: Math.round(view.width * dots), height: Math.round(view.height * dots) };
     if (canvas.width !== size.width || canvas.height !== size.height) Object.assign(canvas, size);
     ctx.setTransform(dots, 0, 0, dots, 0, 0);
@@ -139,7 +139,8 @@ export function createPainter(canvas, onLost) {
       const b = buildingOf(one.id);
       const [x, y] = toScreen(view, one.x, one.y);
       if (x < -(b.size + 1) * half || x > view.width + (b.size + 1) * half || y > view.height + 6 * half || y < -(b.size + 1) * half) continue;
-      const picture = pictureOf(b, b.wall ? { level: levels.wall ?? 1, joins: joinsOf(layout, one) } : { level: levels[one.id] ?? 1, later: !!b.later, work: work?.id === one.id ? Math.floor(work.part * 50) / 50 : null });
+      const work = works.find(({ id }) => id === one.id);
+      const picture = pictureOf(b, b.wall ? { level: levels.wall ?? 1, joins: joinsOf(layout, one) } : { level: levels[one.id] ?? 1, later: !!b.later, work: work ? Math.floor(work.part * 50) / 50 : null });
       ctx.globalAlpha = leaving(one) ? 0.35 : grid && !b.wall ? 0.7 : 1;
       const snap = (n) => Math.round(n * dots) / dots; // on whole dots, so it stays sharp
       ctx.drawImage(picture.el, snap(x - picture.wide * half), snap(y - picture.high * half), picture.w * half, picture.h * half);

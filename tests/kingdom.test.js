@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { fakePage } from './fake-page.js';
 import { fakeCanvas } from './fake-canvas.js';
 import { BUILDINGS, GROUPS, LAND, START_WALLS, WALL } from '../src/data/kingdom.js';
-import { WORKING, backToFront, buildWalls, buildingAt, collect, freshKingdom, hasWall, inTheWay, isFree, isLayout, keepOnLand, lineOf, mendLayout, move, moveWalls, onLand, rowOf, runKingdom, startLayout, startUpgrade, takeWalls, wallsAllowed } from '../src/rules/kingdom.js';
+import { hireWorker, WORKING, backToFront, buildWalls, buildingAt, collect, freshKingdom, hasWall, inTheWay, isFree, isLayout, keepOnLand, lineOf, mendLayout, move, moveWalls, onLand, rowOf, runKingdom, startLayout, startUpgrade, takeWalls, wallsAllowed } from '../src/rules/kingdom.js';
 import { tallOf } from '../src/ui/hand/town.js';
 import { createKingdomPage } from '../src/ui/kingdom-page.js';
 import { CLOSEST, WORLD, farthest, heightOf, middleOf, panned, placeLabels, startHalf, thingUnder, toLand, toScreen, viewOf, zoomed } from '../src/ui/kingdom-view.js';
@@ -198,6 +198,7 @@ function setup(t) {
     onLayout(layout) { game.kingdom.layout = layout; },
     onCollect: () => collect(game.kingdom),
     onUpgrade: (id) => startUpgrade(game, id, clock.now),
+    onHire: () => hireWorker(game),
   });
   page.open(game);
   const send = (to, type, more) => {
@@ -367,6 +368,30 @@ test('a sign shows what can be upgraded and how long the work still takes, and t
   play(0);
   assert.deepEqual(signs(), [], 'nothing hides the free places');
   assert.equal(text('say').length > 0, true);
+});
+
+test('workers: the page says how many are free, hires one, and shows two upgrades at once', (t) => {
+  const { part, page, game, play, text } = setup(t);
+  assert.deepEqual([text('free'), part('kingdom-hire').hidden, text('hire-why')], ['Your worker is free.', true, 'A second worker can be hired with Lantern Hall level 3.']);
+  Object.assign(game.kingdom.levels, { hall: 3, store: 3 });
+  Object.assign(game.kingdom.stock, { wood: 2000, stone: 2000 });
+  game.gold = 24_000;
+  play(0);
+  assert.deepEqual([part('kingdom-hire').hidden, part('kingdom-hire').disabled, text('hire'), text('hire-why')], [false, true, 'Hire a second worker: 25,000 gold', 'Needs 1,000 more gold.']);
+  game.gold = 1e6;
+  play(0);
+  part('kingdom-hire').onclick();
+  play(0);
+  assert.deepEqual([game.kingdom.workers, game.gold, text('free'), part('kingdom-hire').hidden], [2, 975_000, '2 of 2 workers are free.', true]);
+  page.open(game);
+  part('kingdom-upgrade').onclick();
+  play(0);
+  assert.equal(text('free'), '1 of 2 workers is free.');
+  page.open(game);
+  part('kingdom-upgrade').onclick();
+  play(0);
+  assert.equal(text('free'), 'Both workers are busy.');
+  assert.equal(WORKING.filter((id) => part(`kingdom-sign-${id}`).className === 'busy' && !part(`kingdom-sign-${id}`).hidden).length, 2);
 });
 
 test('dragging: the land goes along with the finger, and a chosen building can be dragged to its new place', (t) => {

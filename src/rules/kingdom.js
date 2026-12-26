@@ -1,10 +1,10 @@
 // The rules of the kingdom: placing buildings, collecting and upgrading. No drawing and no clock: the time comes in as a number.
 // A layout says where each building stands, and has a list of all pieces of wall: { hall: { x: 4, y: 4 }, ..., walls: [[3, 4], ...] }.
-// A kingdom is { stock, camps, levels, work, layout, sieges }. sieges: see siege-progress.js. stock: the wood and stone in the Storehouse. camps: what waits to be collected.
-// work: null, or the one upgrade that is going on, { id, until }. until: when it is ready, in milliseconds on the clock of the server.
+// A kingdom is { stock, camps, levels, workers, works, layout, sieges }. sieges: see siege-progress.js. stock: the wood and stone in the Storehouse. camps: what waits to be collected.
+// workers: how many there are. works: the upgrades that are going on, one for each busy worker, { id, until }. until: when it is ready, in milliseconds on the clock of the server.
 // A "state" here needs kingdom and gold, so a running game fits.
 import { BAG_SIZE } from '../data/gear.js';
-import { BUILDINGS, BUNDLE, EDGE, LAND, START_WALLS, WALL, WALLS } from '../data/kingdom.js';
+import { BUILDINGS, BUNDLE, EDGE, LAND, START_WALLS, WALL, WALLS, WORKERS } from '../data/kingdom.js';
 import { copySieges, freshSieges, runSieges } from './siege-progress.js';
 
 const BY_ID = Object.fromEntries([...BUILDINGS, WALL].map((b) => [b.id, b]));
@@ -155,13 +155,13 @@ const each = (count) => Object.fromEntries(Object.keys(GOODS).map((good) => [goo
 
 export const startLevel = (id) => BY_ID[id].start ?? 1; // 0: it has to be built first
 export const freshKingdom = () => ({
-  stock: each(() => 0), camps: each(() => 0), levels: Object.fromEntries(WORKING.map((id) => [id, startLevel(id)])), work: null, layout: startLayout(), sieges: freshSieges(),
+  stock: each(() => 0), camps: each(() => 0), levels: Object.fromEntries(WORKING.map((id) => [id, startLevel(id)])), workers: 1, works: [], layout: startLayout(), sieges: freshSieges(),
 });
 
 const copyLayout = ({ walls, ...places }) => ({ ...Object.fromEntries(Object.entries(places).map(([id, place]) => [id, { ...place }])), walls: walls.map((at) => [...at]) });
 // A copy to save or to play on. The camps are kept in whole numbers.
-export const copyKingdom = ({ stock, camps, levels, work, layout, sieges }) => ({
-  stock: { ...stock }, camps: each((good) => Math.floor(camps[good])), levels: { ...levels }, work: work && { ...work },
+export const copyKingdom = ({ stock, camps, levels, workers, works, layout, sieges }) => ({
+  stock: { ...stock }, camps: each((good) => Math.floor(camps[good])), levels: { ...levels }, workers, works: works.map((work) => ({ ...work })),
   layout: copyLayout(layout), sieges: copySieges(sieges),
 });
 
@@ -218,12 +218,14 @@ export function takeBundle(kingdom, stage) {
 // What the next level costs and does, or null at the highest level and for buildings that do nothing yet.
 export const nextOf = ({ levels }, id) => BY_ID[id].levels?.[levels[id]] ?? null;
 
-// Why this building cannot be upgraded right now, or null if it can. kind is 'later', 'top', 'busy', 'hall', 'store' or 'short'.
+export const freeWorkers = ({ workers, works }) => Math.max(0, workers - works.length);
+
+// Why this building cannot be upgraded right now, or null if it can. kind is 'later', 'top', 'busy' (it is in work, or no worker is free), 'hall', 'store' or 'short'.
 // level: which level the hall or the Storehouse needs. missing: how much more wood, stone and gold it takes.
 export function hurdle({ kingdom, gold }, id) {
   const next = nextOf(kingdom, id);
   if (!next) return { kind: BY_ID[id].later ? 'later' : 'top' };
-  if (kingdom.work) return { kind: 'busy' };
+  if (!freeWorkers(kingdom) || kingdom.works.some((work) => work.id === id)) return { kind: 'busy' };
   if (id !== 'hall' && kingdom.levels[id] >= kingdom.levels.hall) return { kind: 'hall', level: kingdom.levels[id] + 1 };
   const most = Math.max(next.wood, next.stone);
   if (most > storeHolds(kingdom)) return { kind: 'store', level: BY_ID.store.levels.findIndex((one) => one.holds >= most) + 1 };
@@ -234,7 +236,7 @@ export function hurdle({ kingdom, gold }, id) {
 
 // The buildings that could be upgraded now, also counting what waits at the camps: opening the page brings it in.
 export function readyToUpgrade({ kingdom, gold }) {
-  if (kingdom.work) return [];
+  if (!freeWorkers(kingdom)) return [];
   const came = comesIn(kingdom);
   const state = { gold, kingdom: { ...kingdom, stock: each((good) => kingdom.stock[good] + came[good]) } };
   return WORKING.filter((id) => !hurdle(state, id));
@@ -247,26 +249,38 @@ export function startUpgrade(state, id, now) {
   const { gold, seconds } = nextOf(kingdom, id);
   for (const good of Object.keys(GOODS)) kingdom.stock[good] -= nextOf(kingdom, id)[good];
   state.gold -= gold;
-  kingdom.work = { id, until: Math.round(now) + seconds * 1000 };
+  kingdom.works.push({ id, until: Math.round(now) + seconds * 1000 });
   return true;
 }
 
-// How far the upgrade is, or null: left in milliseconds, and part from 0 to 1.
-export function workOf(kingdom, now) {
-  if (!kingdom.work) return null;
-  const all = nextOf(kingdom, kingdom.work.id).seconds * 1000;
-  const left = Math.min(all, Math.max(0, kingdom.work.until - now));
-  return { id: kingdom.work.id, left, part: 1 - left / all };
+// How far every upgrade is, the first to be ready first: left in milliseconds, and part from 0 to 1.
+export const worksOf = (kingdom, now) => kingdom.works.map(({ id, until }) => {
+  const all = nextOf(kingdom, id).seconds * 1000;
+  const left = Math.min(all, Math.max(0, until - now));
+  return { id, left, part: 1 - left / all };
+}).sort((a, b) => a.left - b.left);
+
+// Why the next worker cannot be hired, or null. kind is 'top', 'hall' (level) or 'short' (missing).
+export function hireHurdle({ kingdom, gold }) {
+  const next = WORKERS[kingdom.workers];
+  if (!next) return { kind: 'top' };
+  if (kingdom.levels.hall < next.hall) return { kind: 'hall', level: next.hall };
+  return gold < next.gold ? { kind: 'short', missing: { gold: next.gold - gold } } : null;
+}
+export function hireWorker(state) {
+  if (hireHurdle(state)) return false;
+  state.gold -= WORKERS[state.kingdom.workers].gold;
+  state.kingdom.workers++;
+  return true;
 }
 
-// One moment of play: the camps work, and an upgrade that is ready is finished, also one that got ready while the player was away.
+// One moment of play: the camps work, and upgrades that are ready are finished, also those that got ready while the player was away.
 // Gives back events, like the fight does.
 export function runKingdom(kingdom, dt, now) {
   gather(kingdom, dt);
   runSieges(kingdom.sieges, dt);
-  if (!kingdom.work || !(now >= kingdom.work.until)) return [];
-  const { id } = kingdom.work;
-  kingdom.levels[id]++;
-  kingdom.work = null;
-  return [{ type: 'built', building: id, level: kingdom.levels[id] }];
+  const done = kingdom.works.filter(({ until }) => now >= until);
+  if (!done.length) return [];
+  kingdom.works = kingdom.works.filter((work) => !done.includes(work));
+  return done.sort((a, b) => a.until - b.until).map(({ id }) => ({ type: 'built', building: id, level: ++kingdom.levels[id] }));
 }

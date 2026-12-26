@@ -10,7 +10,7 @@ import { callChest } from '../src/rules/chest.js';
 import { changeGear, enterStage, newGame, progressOf, step, takeEvents } from '../src/rules/combat.js';
 import { everyone } from '../src/rules/everyone.js';
 import { dismantle, weakerItems, wearBest } from '../src/rules/gear.js';
-import { WORKING, buildingOf, collect, readyToUpgrade, runKingdom, startUpgrade } from '../src/rules/kingdom.js';
+import { WORKING, buildingOf, collect, hireWorker, readyToUpgrade, runKingdom, startUpgrade } from '../src/rules/kingdom.js';
 import { payRaid, runRewards } from '../src/rules/raid.js';
 import { paySiege } from '../src/rules/siege-reward.js';
 import { isCampOpen } from '../src/rules/siege-progress.js';
@@ -39,8 +39,8 @@ function play(progress, hours, { every = 10, seed = 1, raids = true } = {}) {
     for (const { cls } of everyone(game)) changeGear(game, (g) => wearBest(g, cls));
     if (game.bag.length > 30) dismantle(game, weakerItems(game).map((item) => item.id));
     collect(game.kingdom);
-    const [ready] = readyToUpgrade(game);
-    if (ready) startUpgrade(game, ready, now);
+    hireWorker(game);
+    for (const id of readyToUpgrade(game)) startUpgrade(game, id, now); // as many as there are workers for
     if (raids && Math.round(t / every) % Math.ceil(60 / every) === 0) {
       const top = Math.max(...everyone(game).map((h) => h.level));
       const camp = CAMPS.filter((one) => isCampOpen(game, one.id) && one.level <= top).at(-1);
@@ -115,6 +115,25 @@ const problemOf = (change, seconds = 10, from = base) => {
   change(after);
   return judge(from, sanitise(after, T0 + seconds * 1000), null, T0, T0 + seconds * 1000).problem;
 };
+
+test('several workers: honest upgrades at once pass, but not for free, too fast, or by somebody nobody hired', () => {
+  const before = sanitise({ ...best(20), gold: 5e6 }, T0);
+  for (const id of WORKING) before.kingdom.levels[id] = 3;
+  Object.assign(before.kingdom.levels, { hall: 5, store: 5 });
+  Object.assign(before.kingdom.stock, { wood: 15000, stone: 15000 });
+  const after = (change, seconds = 10) => {
+    const game = newGame(structuredClone(before));
+    change(game);
+    return judge(before, sanitise(progressOf(game), T0 + seconds * 1000), null, T0, T0 + seconds * 1000).problem;
+  };
+  const start = (game, ids) => ids.forEach((id) => assert.ok(startUpgrade(game, id, T0), id));
+  const three = ['lumber', 'quarry', 'yard'];
+  assert.equal(after((game) => { hireWorker(game); hireWorker(game); start(game, three); }), null);
+  assert.equal(after((game) => { hireWorker(game); hireWorker(game); start(game, three); runKingdom(game.kingdom, 0, T0 + 2700_000); }, 2700), null, 'all three ready after the time of one');
+  assert.match(after((game) => { hireWorker(game); hireWorker(game); start(game, three); runKingdom(game.kingdom, 0, T0 + 2700_000); }, 1000), /built too fast/);
+  assert.match(after((game) => { start(game, ['lumber']); for (const id of ['quarry', 'yard']) game.kingdom.levels[id] = 4; runKingdom(game.kingdom, 0, T0 + 2700_000); }, 2700), /built too fast/, 'one worker cannot do three at once');
+  assert.match(after((game) => { game.kingdom.workers = 3; }), /gold/, 'a worker costs something');
+});
 
 test('made up progress is refused', () => {
   assert.equal(problemOf(() => {}), null);

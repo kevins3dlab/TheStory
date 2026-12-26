@@ -431,9 +431,9 @@ test('both answers about a save tell the time of the server, and an upgrade neve
   const loaded = (await kim.call('GET', '/api/save')).data;
   assert.equal(loaded.now, world.time);
   const body = save(id, loaded.revision, 5);
-  body.progress.kingdom.work = { id: 'hall', until: world.time + 1e12 };
+  body.progress.kingdom.works = [{ id: 'hall', until: world.time + 1e12 }];
   assert.equal((await kim.call('PUT', '/api/save', body)).data.now, world.time);
-  assert.deepEqual((await kim.call('GET', '/api/save')).data.progress.kingdom.work, { id: 'hall', until: world.time + 30_000 });
+  assert.deepEqual((await kim.call('GET', '/api/save')).data.progress.kingdom.works, [{ id: 'hall', until: world.time + 30_000 }]);
 });
 
 test('a full bag and full gear fit in a save with plenty of room', async () => {

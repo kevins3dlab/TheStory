@@ -3,7 +3,7 @@
 // earns (measured with everybody on level 55 and perfect gear). START: how much there is at first, for a full chest or a lucky moment.
 import { CAMPS, SIEGE_AGAIN } from '../src/data/siege.js';
 import { MONSTERS, BOSS_LEVELS, MAX_STAGE, STAGE_GROWTH } from '../src/data/monsters.js';
-import { BUNDLE } from '../src/data/kingdom.js';
+import { BUNDLE, WORKERS } from '../src/data/kingdom.js';
 import { RAIDS, REWARD } from '../src/data/raids.js';
 import { mostExp } from '../src/rules/chest.js';
 import { goldFor, tierAt } from '../src/rules/gear.js';
@@ -32,30 +32,37 @@ export function cleanBudget(raw) {
   return Object.fromEntries(['at', ...Object.keys(RATES)].map((kind) => [kind, Number.isFinite(raw[kind]) ? raw[kind] : START[kind]]));
 }
 
-// What was built, and what it cost. Gives back { cost, problem }.
+// What was built, who was hired, and what it cost. Gives back { cost, problem }. needed: seconds of work for each building. One after the
+// other for each, and all together no more than the workers can do.
 function building(before, after, seconds, now) {
   const cost = { wood: 0, stone: 0, gold: 0 };
   const pay = (level) => { for (const what of Object.keys(cost)) cost[what] += level[what]; };
   const [was, is] = [before.kingdom, after.kingdom];
-  let needed = 0;
+  let all = 0;
+  let problem = null;
+  for (const { gold } of WORKERS.slice(was.workers, is.workers)) cost.gold += gold;
   for (const id of WORKING) {
+    let needed = 0;
+    const [went, work] = [was, is].map(({ works }) => works.find((one) => one.id === id));
     for (let level = was.levels[id] + 1; level <= is.levels[id]; level++) {
-      if (was.work?.id === id && level === was.levels[id] + 1) needed += Math.max(0, was.work.until - (now - seconds * 1000)) / 1000; // it was going on, and is paid
+      if (went && level === was.levels[id] + 1) needed += Math.max(0, went.until - (now - seconds * 1000)) / 1000; // it was going on, and is paid
       else {
         needed += levelOf(id, level).seconds;
         pay(levelOf(id, level));
       }
     }
+    const goesOn = went && work && is.levels[id] === was.levels[id];
+    if (goesOn && work.until < went.until - 1000) problem = 'an upgrade got faster';
+    if (work && !goesOn) {
+      const next = levelOf(id, is.levels[id] + 1);
+      pay(next);
+      needed += Math.max(0, next.seconds - Math.max(0, work.until - now) / 1000);
+    }
+    if (needed > seconds + CLOCK) problem ??= 'built too fast';
+    all += needed;
   }
-  const { work } = is;
-  const goesOn = was.work && work?.id === was.work.id && is.levels[work.id] === was.levels[work.id];
-  if (goesOn && work.until < was.work.until - 1000) return { cost, problem: 'an upgrade got faster' };
-  if (work && !goesOn) {
-    const next = levelOf(work.id, is.levels[work.id] + 1);
-    pay(next);
-    needed += Math.max(0, next.seconds - Math.max(0, work.until - now) / 1000);
-  }
-  return { cost, problem: needed > seconds + CLOCK ? 'built too fast' : null };
+  if (all > is.workers * (seconds + CLOCK)) problem ??= 'built too fast';
+  return { cost, problem };
 }
 
 // How many times an hour of waiting can have started again, if this much of the last one was left.
@@ -111,7 +118,7 @@ export function judge(was, after, budget, since, now, older = false) {
   // Somebody who started fresh has less than before. Then everything counts from the beginning.
   // Then their items have the same numbers as other ones before.
   const known = new Map(itemsOf(was).map((item) => [item.id, sign(item)]));
-  const less = after.cleared < was.cleared || after.nextItem < was.nextItem || WORKING.some((id) => after.kingdom.levels[id] < was.kingdom.levels[id])
+  const less = after.cleared < was.cleared || after.nextItem < was.nextItem || after.kingdom.workers < was.kingdom.workers || WORKING.some((id) => after.kingdom.levels[id] < was.kingdom.levels[id])
     || itemsOf(after).some((item) => known.has(item.id) && known.get(item.id) !== sign(item));
   const before = less ? sanitise(undefined) : was;
   const from = budget?.at ?? since;

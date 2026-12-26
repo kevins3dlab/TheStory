@@ -1,6 +1,7 @@
 // The part of the Kingdom page with words and numbers: what there is, what waits, and the upgrade of the chosen building.
-import { GOODS, WORKING, buildingOf, hurdle, nextOf, readyToUpgrade, storeHolds, workOf } from '../rules/kingdom.js';
-import { amount, doesWords, goodsWords, nameOf, namesOf, timeWords, whyWords } from './kingdom-words.js';
+import { WORKERS } from '../data/kingdom.js';
+import { GOODS, WORKING, buildingOf, freeWorkers, hireHurdle, hurdle, nextOf, readyToUpgrade, storeHolds, worksOf } from '../rules/kingdom.js';
+import { amount, doesWords, freeWords, goodsWords, hireWords, hiredWords, listed, nameOf, namesOf, opensWords, timeWords, whyWords } from './kingdom-words.js';
 
 const $ = (id) => document.getElementById(id);
 const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
@@ -14,8 +15,11 @@ function cameWords({ came, stays }) {
 }
 
 // The one line that says what to do next.
-function nextWords(game, work) {
-  if (work) return `Now working on: ${nameOf(work.id)}, ${timeWords(work.left)} left. It goes on while you are away.`;
+function nextWords(game, works) {
+  const going = works.length ? `Now working on: ${listed(works.map(({ id, left }) => `${nameOf(id)} (${timeWords(left)} left)`))}. ${works.length > 1 ? 'They go' : 'It goes'} on while you are away.` : '';
+  return [going, freeWorkers(game.kingdom) && adviceWords(game)].filter(Boolean).join(' ');
+}
+function adviceWords(game) {
   const ready = readyToUpgrade(game);
   const now = ready.filter((id) => !hurdle(game, id));
   if (now.length) return `You can upgrade: ${namesOf(now)}.`;
@@ -29,12 +33,14 @@ function nextWords(game, work) {
   return `Next: ${nameOf(id)}, level ${kingdom.levels[id] + 1}. ${whyWords(why)}`;
 }
 
-// now(): the clock of the server. onCollect() gives back what came in, onUpgrade(id) whether it has started.
+// now(): the clock of the server. onCollect() gives back what came in, onUpgrade(id) whether it has started, onHire() whether a worker came.
 // say: the line beside the chosen building. News about the whole kingdom has its own line at the top.
-export function createKingdomPanel({ now, onCollect, onUpgrade, say }) {
+export function createKingdomPanel({ now, onCollect, onUpgrade, onHire, say }) {
   let chosen = 'hall';
   let costs = '';
-  let worked = null; // the building that was in work a moment ago
+  let workers = 1;
+  let hats = '';
+  let worked = []; // the buildings that were in work a moment ago
   // big: worth a look, so black on yellow.
   const tell = (words, big = false) => { setText($('kingdom-news'), words); $('kingdom-news').classList.toggle('look', big); };
   const collectNow = () => tell(cameWords(onCollect()));
@@ -45,6 +51,23 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, say }) {
     $('kingdom-name').focus({ preventScroll: true }); // the button is switched off now and cannot keep the focus
     say(`The work on the ${nameOf(chosen)} has started.`);
   };
+
+  $('kingdom-hire').onclick = () => { if (onHire()) tell(hiredWords(workers), true); };
+
+  // One little helmet for each place: green is free, yellow is at work, and an empty one can still be hired.
+  function showWorkers(game) {
+    const { kingdom } = game, free = freeWorkers(kingdom), why = hireHurdle(game), all = why?.kind === 'top';
+    workers = kingdom.workers;
+    const html = WORKERS.map((_, i) => `<svg class="${i >= workers ? 'none' : i < workers - free ? 'busy' : 'free'}" viewBox="0 0 24 24"><path d="M4.500 15.500V13a7.500 7.500 0 0 1 15 0v2.500zM1.500 15.500h21v2.500q-10.500 2.500-21 0zM9.500 15.500V5h5v10.500"/></svg>`).join('');
+    if (html !== hats) $('kingdom-hats').innerHTML = hats = html;
+    setText($('kingdom-free'), freeWords(workers, free));
+    $('kingdom-free').classList.toggle('enough', free > 0);
+    $('kingdom-hire').hidden = all || why?.kind === 'hall';
+    $('kingdom-hire').disabled = !!why;
+    $('kingdom-hire').classList.toggle('primary', !why);
+    if (!all) setText($('kingdom-hire'), hireWords(workers, WORKERS[workers].gold));
+    setText($('kingdom-hire-why'), !why || all ? '' : why.kind === 'hall' ? opensWords(workers, why.level) : whyWords(why));
+  }
 
   function showStock({ kingdom, gold }) {
     const most = storeHolds(kingdom);
@@ -66,12 +89,13 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, say }) {
     if (html !== costs) $('kingdom-costs').innerHTML = costs = html;
   }
 
-  function showUpgrade(game, work, ready) {
+  function showUpgrade(game, works, ready) {
     const { kingdom } = game;
     const level = kingdom.levels[chosen]; // undefined: comes later. 0: not built yet
     const later = level === undefined;
     const next = nextOf(kingdom, chosen);
-    const busy = work?.id === chosen;
+    const work = works.find(({ id }) => id === chosen);
+    const busy = !!work;
     setText($('kingdom-level'), later ? 'Later' : level ? `Level ${level} of ${buildingOf(chosen).levels.length}` : 'Not built yet');
     $('kingdom-level').classList.toggle('later', !level);
     $('kingdom-now').hidden = !level;
@@ -84,7 +108,7 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, say }) {
       $('kingdom-part').style.transform = `scaleX(${Math.round(work.part * 100) / 100})`;
     }
     const why = hurdle(game, chosen);
-    setText($('kingdom-why'), busy || later || !why ? '' : ready.includes(chosen) ? 'Collect first. Enough is waiting at the camps.' : whyWords(why, work));
+    setText($('kingdom-why'), busy || later || !why ? '' : ready.includes(chosen) ? 'Collect first. Enough is waiting at the camps.' : whyWords(why, works));
     $('kingdom-upgrade').disabled = !!why;
     if (!next) return;
     setText($('kingdom-gives'), `${level ? 'Next' : 'Then'}: ${doesWords(chosen, level + 1)}.`);
@@ -97,14 +121,15 @@ export function createKingdomPanel({ now, onCollect, onUpgrade, say }) {
   // Called on every frame while the page is open. Only what has changed is touched.
   function show(game, id) {
     chosen = id;
-    const work = workOf(game.kingdom, now());
+    const works = worksOf(game.kingdom, now());
     showStock(game);
-    setText($('kingdom-next'), nextWords(game, work));
+    showWorkers(game);
+    setText($('kingdom-next'), nextWords(game, works));
     const ready = readyToUpgrade(game);
-    showUpgrade(game, work, ready);
-    if (worked && !work) say(''); // "has started" is old news now
-    worked = work?.id ?? null;
-    for (const one of WORKING) setText($(`kingdom-tag-${one}`), `${game.kingdom.levels[one] ? `Level ${game.kingdom.levels[one]}` : 'Not built'}${work?.id === one ? ', in work' : ready.includes(one) ? ', ready ▲' : ''}`);
+    showUpgrade(game, works, ready);
+    if (worked.some((id) => !works.some((work) => work.id === id))) say(''); // "has started" is old news now
+    worked = works.map(({ id }) => id);
+    for (const one of WORKING) setText($(`kingdom-tag-${one}`), `${game.kingdom.levels[one] ? `Level ${game.kingdom.levels[one]}` : 'Not built'}${worked.includes(one) ? ', in work' : ready.includes(one) ? ', ready ▲' : ''}`);
   }
 
   return { show, tell, collectNow };

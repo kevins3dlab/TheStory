@@ -2,7 +2,7 @@
 // Where things are in the picture: kingdom-view.js. How it is painted: kingdom-paint.js.
 import { BUILDINGS, EDGE, GROUPS, LAND, WALL } from '../data/kingdom.js';
 import { CAMPS, SIEGE_OPENS } from '../data/siege.js';
-import { WORKING, buildWalls, buildingOf, hasWall, inTheWay, isFree, keepOnLand, lineOf, move, moveWalls, readyToUpgrade, rowOf, startLayout, takeWalls, wallsAllowed, workOf } from '../rules/kingdom.js';
+import { WORKING, buildWalls, buildingOf, hasWall, inTheWay, isFree, keepOnLand, lineOf, move, moveWalls, readyToUpgrade, rowOf, startLayout, takeWalls, wallsAllowed, worksOf } from '../rules/kingdom.js';
 import { isCampOpen } from '../rules/siege-progress.js';
 import { stageName } from '../rules/stages.js';
 import { createKingdomPanel } from './kingdom-panel.js';
@@ -28,7 +28,7 @@ const pieces = (n) => `${n} ${n === 1 ? 'piece' : 'pieces'}`;
 // now(): the clock of the server. What the player does goes to the game through the others: onLayout(layout) keeps the places,
 // onCollect and onUpgrade are explained in kingdom-panel.js, onRaid(id, level) starts a boss raid,
 // onSiege() opens the raids on camps, and onTest() the test of this kingdom.
-export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid, onSiege, onTest, isSiegeWaiting = () => false }) {
+export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onHire, onRaid, onSiege, onTest, isSiegeWaiting = () => false }) {
   const root = $('kingdom-page');
   const canvas = $('kingdom-view');
   const painter = createPainter(canvas, () => { drawn = ''; });
@@ -58,7 +58,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
   $('kingdom-signs').innerHTML = WORKING.map((id) => `<b id="kingdom-sign-${id}" hidden></b>`).join('');
 
   const say = (words) => setText($('kingdom-say'), words);
-  const panel = createKingdomPanel({ now, onCollect, onUpgrade, say });
+  const panel = createKingdomPanel({ now, onCollect, onUpgrade, onHire, say });
   const raids = createRaidPanel({ onStart: onRaid });
   $('kingdom-siege').onclick = onSiege;
   $('kingdom-test').onclick = onTest;
@@ -440,7 +440,7 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
 
   // The signs lie over the picture, so they can move without drawing it again.
   // A building whose name does not fit still gets its sign, right above the roof.
-  function showSigns(work, signs) {
+  function showSigns(works, signs) {
     for (const id of WORKING) {
       const el = $(`kingdom-sign-${id}`);
       el.hidden = !signs.includes(id);
@@ -451,9 +451,9 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
       if (x === undefined) { el.hidden = true; continue; } // no piece of wall stands
       const middle = buildingOf(id).size / 2;
       const [cx, cy] = label ? [label.left + label.w / 2, label.top] : toScreen(view, x + middle, y + middle, tallNow(buildingOf(id), game.kingdom.levels));
-      const busy = work?.id === id;
+      const busy = works.find((work) => work.id === id);
       el.className = busy ? 'busy' : 'ready';
-      setText(el, busy ? timeWords(work.left) : '▲');
+      setText(el, busy ? timeWords(busy.left) : '▲');
       Object.assign(el.style, { left: `${cx}px`, top: `${cy - SIGN}px` });
     }
   }
@@ -473,22 +473,22 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
     return shifted(ghost).map(([x, y]) => ({ x, y, size: 1, good: !inTheWay(rest, 'wall', x, y) }));
   }
 
-  function draw(dots, calm, work, signs) {
+  function draw(dots, calm, works, signs) {
     const { layout, levels } = game.kingdom;
     const grid = !!mode || !!ghost;
     const own = chosen === 'wall' ? picked.map(([x, y]) => ({ x, y, size: 1 })) : [{ ...layout[chosen], size: buildingOf(chosen).size }];
     painter.paint({
-      view, dots, kingdom: game.kingdom, work, calm, grid,
+      view, dots, kingdom: game.kingdom, works, calm, grid,
       leaving: (one) => !!ghost && mode !== 'walls' && one.id === chosen && (chosen !== 'wall' || picked.some((at) => same(at, [one.x, one.y]))), // it has not left yet
       chosen: grid ? [] : own,
       spots: spotsNow(),
     });
     labels = []; // names would hide the free places
-    if (grid) return showSigns(work, []);
+    if (grid) return showSigns(works, []);
     ctx.font = `bold ${view.width < 420 ? 12 : 13}px "Trebuchet MS", "Segoe UI", sans-serif`;
     labels = placeLabels(view, layout, chosen, (words) => ctx.measureText(words).width, levels, signs);
     drawLabels(ctx, labels, chosen);
-    showSigns(work, signs);
+    showSigns(works, signs);
   }
 
   // Called on every frame. It only draws when something changed: the scaffold grows in 50 steps. The time on the sign goes on every second.
@@ -502,7 +502,8 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
     setText($('kingdom-siege'), !open ? `Raid a camp: opens after stage ${stageName(SIEGE_OPENS.stage)}` : isSiegeWaiting() ? 'Back to the fight' : 'Raid a camp');
     $('kingdom-test').hidden = !open;
     if ($('kingdom-test').disabled !== isSiegeWaiting()) $('kingdom-test').disabled = isSiegeWaiting();
-    for (const e of events) if (e.type === 'built') { panel.tell(builtWords(e), true); setText($('kingdom-walls'), `Walls: ${wallsLeft()} left`); }
+    const built = events.filter((e) => e.type === 'built');
+    if (built.length) { panel.tell(built.map(builtWords).join(' '), true); setText($('kingdom-walls'), `Walls: ${wallsLeft()} left`); }
     const width = canvas.clientWidth, height = heightOf(width, window.innerHeight);
     if (!width) return;
     if (view?.width !== width || view.height !== height) {
@@ -512,14 +513,14 @@ export function createKingdomPage({ now, onLayout, onCollect, onUpgrade, onRaid,
       changed = -Infinity;
     }
     const dots = Math.min(3, window.devicePixelRatio || 1);
-    const work = workOf(game.kingdom, now());
-    const signs = work ? [work.id] : readyToUpgrade(game);
+    const works = worksOf(game.kingdom, now());
+    const signs = [...works.map(({ id }) => id), ...readyToUpgrade(game)];
     const calm = !fingers.size && performance.now() - changed > CALM;
     const sharp = calm && !painter.isFresh(view, dots, layoutNow()); // it is time to paint it sharp again
-    const looks = [view.width, view.height, view.half, view.middle, view.top, dots, signs, JSON.stringify(ghost), ...Object.values(game.kingdom.levels), work && `${work.id} ${Math.floor(work.part * 50)}`].join(' ');
-    const second = work && Math.ceil(work.left / 1000);
-    if (looks !== drawn || sharp) draw(dots, calm, work, signs);
-    else if (second !== shown) showSigns(work, mode || ghost ? [] : signs);
+    const looks = [view.width, view.height, view.half, view.middle, view.top, dots, signs, JSON.stringify(ghost), ...Object.values(game.kingdom.levels), ...works.map(({ id, part }) => `${id} ${Math.floor(part * 50)}`)].join(' ');
+    const second = works.map(({ left }) => Math.ceil(left / 1000)).join();
+    if (looks !== drawn || sharp) draw(dots, calm, works, signs);
+    else if (second !== shown) showSigns(works, mode || ghost ? [] : signs);
     [drawn, shown] = [looks, second];
   }
 

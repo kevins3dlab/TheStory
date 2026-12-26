@@ -332,8 +332,8 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     if (fresh.length) words.push(found(drops));
     const chest = events.find((e) => e.type === 'chestopen');
     if (chest) words.push(`Chest: ${chest.exp.toLocaleString('en')} EXP for each hero${game.bench.length ? ', half on the bench' : ''}. ${found([chest])}`);
-    const built = events.find((e) => e.type === 'built');
-    if (built) words.push(builtWords(built));
+    const built = events.filter((e) => e.type === 'built');
+    words.push(...built.map(builtWords));
     // The biggest news there is, and long enough to fill the line alone.
     // With an old save up to four can join at once. Then it is said shorter, because a phone only shows two lines.
     const joined = events.filter((e) => e.type === 'join').map((e) => CLASSES[e.hero].name);
@@ -341,7 +341,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     else if (joined.length) words.splice(0, words.length, `The ${joined.join(' and the ')} joined. Open Heroes to bring them into the squad.`);
     if (words.length) {
       setText($('news'), words.join(' '));
-      $('news').classList.toggle('look', !!built || joined.length > 0); // black on yellow until the next news
+      $('news').classList.toggle('look', built.length > 0 || joined.length > 0); // black on yellow until the next news
     }
   }
 

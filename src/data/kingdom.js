@@ -2,6 +2,9 @@
 export const LAND = 24; // the land is LAND x LAND places
 export const EDGE = 2; // nothing may stand in the outer places all around, so attackers always find room to go in
 
+// Every worker does one upgrade at a time. The first one is there from the start. hall: the level of the Lantern Hall that opens the place. gold: what it takes to hire.
+export const WORKERS = [{ hall: 1, gold: 0 }, { hall: 3, gold: 25000 }, { hall: 5, gold: 1000000 }];
+
 export const GROUPS = {
   center: { name: 'Center', color: '#e0a03c' },
   resources: { name: 'Resources', color: '#5f9a62' },

@@ -160,14 +160,14 @@ The squad goes on farming while the browser is closed, for as long as there is e
 - **One new number in the save**, and the cheat check has to know it.
 - Open: 30 minutes or an hour for each energy, how many fit in, and half or less.
 
-## Workers in the kingdom (approved by the owner, 2026-12-25, build after step 33 is live; gold prices get measured)
+## Workers in the kingdom (built, step 34)
 More than one building can be upgraded at the same time. Every worker does one building.
 - Everybody starts with 1 worker, and 3 is the most.
 - The Lantern Hall opens the places: the second at Hall level 3, the third at Hall level 5. A worker is then hired with a good amount of gold, so it is a goal to save for.
 - The page shows it at a glance: 1 of 2 workers busy, green when one is free.
 - Wood and stone stay the limit, so camps and raids matter more and not less. Needs a new save version, the cheat check has to know it, and the time to a full kingdom has to be measured again.
 
-## Three layers on every item, and rerolls (wish of the owner, 2026-12-25, second version, numbers need an OK)
+## Three layers on every item, and rerolls (approved by the owner, 2026-12-25, build after the workers)
 It takes the place of the first version, where the main number had a grade. The words "glow lines" are our own working title.
 
 | Layer | What it is | How it gets better |
