@@ -41,10 +41,10 @@ export function createInfoCard(getGame) {
     if (!info) return;
     on = el;
     words = el.dataset.info;
-    const { icon, name, sub, rank, about, rows, hint } = info;
-    card.className = rank ? `rank-${rank}` : '';
+    const { icon, name, sub, rank, gives, lines, about, rows, hint } = info;
+    card.className = rank ? `item-card rank-${rank}` : '';
     card.innerHTML = `<div class="head">${icon ? '<canvas aria-hidden="true"></canvas>' : ''}<div><strong>${name}</strong><small>${sub}</small></div></div>
-      ${about ? `<p>${about}</p>` : ''}${rows.length ? `<ul>${rows.map(([what, much, how]) => `<li><span>${what}</span> <b${how ? ` class="${how}"` : ''}>${much}${how ? `<span class="unseen">, ${how}</span>` : ''}</b></li>`).join('')}</ul>` : ''}${hint ? `<p class="hint">${hint}</p>` : ''}`;
+      ${gives ? `<div class="gives"><p>${gives}</p>${lines ? `<ul>${lines}</ul>` : ''}</div>` : ''}<div class="versus">${about ? `<p>${about}</p>` : ''}${rows.length ? `<ul>${rows.map(([what, much, how]) => `<li><span>${what}</span> <b${how ? ` class="${how}"` : ''}>${much}${how ? `<span class="unseen">, ${how}</span>` : ''}</b></li>`).join('')}</ul>` : ''}${hint ? `<p class="hint">${hint}</p>` : ''}</div>`;
     if (icon) DRAW[icon[0]](card.querySelector('canvas'), icon[1]);
     described = undefined;
     if (spoken) {

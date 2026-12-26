@@ -1,5 +1,6 @@
 # Step 30: Bonus lines on gear, armor families, builds and the hunt
-Status: OK of the owner 2026-12-25. Part 1 is being built.
+Status: OK of the owner 2026-12-25. Part 1 is built and waits for its check. Part 2 comes next.
+Chosen while building: a special line comes on top of the lines of the rank. The EXP line is smaller than the others, and monsters of the last area teach a little less, so level 30 still takes 48 to 72 hours.
 Goal: a drop is exciting again, because the same hat can be a different hat every time.
 
 All names and numbers are first guesses. Measuring decides.

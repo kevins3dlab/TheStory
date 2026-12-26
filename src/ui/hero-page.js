@@ -4,8 +4,10 @@ import { CLASSES } from '../data/classes.js';
 import { PASSIVES } from '../data/passives.js';
 import { ULTIMATES } from '../data/ultimates.js';
 import { SKILLS } from '../data/skills.js';
-import { rangeIn } from '../rules/combat.js';
+import { cooldownOf, rangeIn } from '../rules/combat.js';
 import { bagFull, betterFor } from '../rules/gear.js';
+import { FAMILIES } from '../data/gear-lines.js';
+import { familyOf, squadSums } from '../rules/gear-lines.js';
 import { heroStats } from '../rules/levels.js';
 import { everyone } from '../rules/heroes.js';
 import { hasPassive, passivesOf } from '../rules/passives.js';
@@ -13,7 +15,7 @@ import { ultimateOf } from '../rules/ultimates.js';
 import { canUse, placeInLineup, skillsOf } from '../rules/team.js';
 import { createSteady } from './steady.js';
 import { drawPortrait } from './fight.js';
-import { drawGearIcons, percent, wornGear } from './gear-parts.js';
+import { drawGearIcons, lineTotals, percent, wornGear } from './gear-parts.js';
 import { PLACES, expOf } from './heroes-page.js';
 import { FILLS, PASSIVE_WORDS } from './info-words.js';
 import { drawPassiveIcon, drawSkillIcon, drawUltIcon, keepDrawn } from './skill-icons.js';
@@ -42,18 +44,19 @@ const ultimatesOf = (cls) => Object.keys(ULTIMATES).filter((id) => ULTIMATES[id]
 export const TABS = {
   gear: {
     name: 'Gear',
-    key: (game, hero) => [hero.gear, betterFor(game, hero.cls).length, bagFull(game)],
+    key: (game, hero) => [hero.gear, betterFor(game, hero.cls).length, bagFull(game), squadSums(game.heroes), game.heroes.includes(hero)],
     html(game, hero) {
       const better = betterFor(game, hero.cls).length;
       const full = bagFull(game);
       return `<div class="gear-head"><button type="button" id="hero-best" data-do="best"${better ? ' class="primary"' : ' disabled'}>${better ? `Wear best (${better} better in the bag)` : 'Nothing better in the bag'}</button></div>
         ${full ? '<p class="warning">The bag is full, so nothing can be taken off.</p>' : ''}
-        ${wornGear(hero, 'hero', full)}`;
+        ${wornGear(hero, 'hero', full)}
+        ${lineTotals(game, hero)}`;
     },
   },
   skills: {
     name: 'Skills',
-    key: (game, hero) => [hero.level, hero.equipped, hero.manual],
+    key: (game, hero) => [hero.level, hero.equipped, hero.manual, hero.gear],
     html(game, hero) {
       const full = !hero.equipped.includes(null);
       return `<div class="columns">
@@ -68,7 +71,7 @@ export const TABS = {
           const action = !open ? `<span class="tag">From level ${skill.level}</span>`
             : hero.equipped.includes(id) ? '<span class="tag">On the bar</span>'
               : `<button type="button" id="equip-${id}" data-do="equip" data-value="${id}" aria-label="Equip ${skill.name}"${full ? ' disabled' : ' class="primary"'}>${full ? 'Bar full' : 'Equip'}</button>`;
-          return `<li class="skill${open ? '' : ' locked'}">${skillIcon(id)}<div class="grow"><strong>${skill.name}</strong><p>${skill.about} Every ${skill.cd}s.</p></div>${action}</li>`;
+          return `<li class="skill${open ? '' : ' locked'}">${skillIcon(id)}<div class="grow"><strong>${skill.name}</strong><p>${skill.about} Every ${Number(cooldownOf(hero, id).toFixed(1))}s.</p></div>${action}</li>`;
         }).join('')}</ul></div>
       </div>`;
     },
@@ -99,10 +102,10 @@ function aboutText(game, hero) {
   const { about, strong, dodge, stand } = CLASSES[hero.cls];
   const stats = heroStats(hero);
   return [
-    `${about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, one attack every ${stats.attackEvery.toFixed(2)}s, ${percent(stats.block)} less damage taken, range ${rangeIn(game.heroes, hero)}.`,
+    `${about} HP ${stats.maxHp}, attack ${Math.round(stats.atk)}, one attack every ${stats.attackEvery.toFixed(2)}s, ${percent(stats.block)} less damage taken, range ${rangeIn(game.heroes, hero)}.${familyOf(hero.cls) ? ` Wears ${FAMILIES[familyOf(hero.cls)].name.toLowerCase()} armor.` : ''}`,
     `Every ${strong.cd} seconds comes a strong hit by itself, ${strong.name}: ${strong.about}.`,
     dodge && `Dodges ${percent(dodge)} of all hits.`,
-    stats.critChance && `${percent(stats.critChance)} of hits are critical. They do ${stats.critPower} times the damage${stats.critHeal ? ' and heal a little' : ''}.`,
+    stats.critChance && `${percent(stats.critChance)} of hits are critical. They do ${Number(stats.critPower.toFixed(2))} times the damage${stats.critHeal ? ' and heal a little' : ''}.`,
     stats.rage && `Rage: up to ${percent(stats.rage)} more damage, the less HP is left.`,
     stand && `Last stand: a hit that would be the last gives ${percent(stand.heal)} of max HP back instead, and nothing can beat this hero for ${stand.time} seconds. At most every ${stand.every} seconds.`,
   ].filter(Boolean).join(' ');

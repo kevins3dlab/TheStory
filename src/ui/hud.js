@@ -3,7 +3,7 @@ import { CLASSES } from '../data/classes.js';
 import { PASSIVES } from '../data/passives.js';
 import { SKILLS } from '../data/skills.js';
 import { ULTIMATES } from '../data/ultimates.js';
-import { maxHp, raidOver } from '../rules/combat.js';
+import { cooldownOf, maxHp, raidOver } from '../rules/combat.js';
 import { chestPercent, chestState } from '../rules/chest.js';
 import { rageOf } from '../rules/levels.js';
 import { hasPassive, passivesOf } from '../rules/passives.js';
@@ -140,7 +140,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
       const slot = plate.slots[i];
       if (slot.id !== id) fillSlot(slot, id);
       if (!id) return;
-      const left = Math.ceil(((h.cooldowns[id] ?? 0) / SKILLS[id].cd) * 60) / 60;
+      const left = Math.ceil(Math.min(1, (h.cooldowns[id] ?? 0) / cooldownOf(h, id)) * 60) / 60;
       if (left > slot.left && slot.left >= 0) slot.lit = performance.now() + 450; // just used
       if (left !== slot.left) slot.button.style.setProperty('--left', slot.left = left);
       const used = slot.lit > performance.now();

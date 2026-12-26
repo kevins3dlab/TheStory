@@ -87,3 +87,28 @@ test('every change of gear is saved at once', (t) => {
   actions.onDismantle([3]);
   assert.deepEqual([last().gold, last().bag.map((item) => item.id), saved.length], [500, [1], 4]);
 });
+
+test('gear with a special line has a question of its own, together and alone', (t) => {
+  const { game, page, press } = setup(t, 1);
+  for (const h of game.heroes) h.gear.hat = { id: 90, ...hat(8), lines: [] };
+  const echo = { ...hat(1), rank: 'unique', family: 'heavy', lines: [{ id: 'echo', roll: 0.5 }] };
+  putInBag(game, echo);
+  putInBag(game, echo);
+  page.update(game);
+  const asked = [];
+  let answers = [];
+  globalThis.confirm = (question) => { asked.push(question); return answers.shift(); };
+  t.after(() => { delete globalThis.confirm; });
+  const left = () => game.bag.map((item) => item.id);
+  answers = [true, false];
+  press('weaker', undefined, 0);
+  assert.deepEqual([left(), asked.length], [[2, 3], 2], 'yes to the first question never takes one with a special line');
+  assert.match(asked[1], /2 items with a special line are weaker too: .*\(Echo\)/);
+  answers = [false];
+  press('dismantle', 2, 0);
+  assert.match(asked[2], /has a special line, Echo/);
+  assert.deepEqual(left(), [2, 3]);
+  answers = [true];
+  press('weaker', undefined, 0);
+  assert.deepEqual([left(), asked.length], [[], 4], 'nothing else to ask for');
+});

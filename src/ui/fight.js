@@ -32,7 +32,7 @@ const GROUND = 246;
 const MIN_WIDTH = 460; // narrow phones still see this much
 const MAX_WIDTH = 760;
 const MOST_DOTS = 2400; // across the picture. On a very large, very sharp screen more would only cost speed
-const SWING_TIME = { usual: 0.32, rogue: 0.24, berserker: 0.5 }; // short enough to end before the next attack, also with the best gloves
+const SWING_TIME = { usual: 0.32, rogue: 0.24, monk: 0.28, berserker: 0.5 }; // short enough to end before the next attack, also with the best gloves and lines
 export const swingTime = (id) => SWING_TIME[id] ?? SWING_TIME.usual;
 const FLASH_TIME = 0.16;
 const SLIP_TIME = 0.35; // a quick step back and forward again
@@ -311,6 +311,8 @@ export function createFightView(canvas) {
         moving(e.monster).flash = 1;
         break;
       case 'block': add({ kind: 'block', hero: e.hero, x: e.x, life: 0.4 }); break;
+      case 'chill': add({ kind: 'ring', x: e.x, radius: 34, color: '120,205,255', life: 0.5 }); break; // a Frost line
+      case 'again': text(`again ${e.hero}`, e.x, GROUND - 96, 'Echo!', '#ffd86a', 17, 0.9); break; // an Echo line
       case 'crack': add({ kind: 'crack', x: e.x, up: heartOf(monster), size: monster?.boss ? 1.6 : 1, life: 0.6 }); break;
       case 'mark': add({ kind: 'mark', x: e.x, up: heartOf(monster), life: 0.6 }); break;
       case 'shatter': add({ kind: 'shatter', x: e.x, up: heartOf(monster), radius: e.radius, life: 0.7 }); break;

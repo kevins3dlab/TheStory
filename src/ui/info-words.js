@@ -8,17 +8,21 @@ import { PASSIVES } from '../data/passives.js';
 import { WARRIORS } from '../data/siege.js';
 import { SKILLS } from '../data/skills.js';
 import { ULTIMATES } from '../data/ultimates.js';
-import { bonusOf, canWear, goldFor, slotOf } from '../rules/gear.js';
+import { LINES, SPECIALS } from '../data/gear-lines.js';
+import { cooldownOf } from '../rules/combat.js';
+import { canWear, compare, goldFor, slotOf } from '../rules/gear.js';
+import { isUseless, lineSums } from '../rules/gear-lines.js';
 import { everyone } from '../rules/heroes.js';
 import { heroStats } from '../rules/levels.js';
 import { hasPassive } from '../rules/passives.js';
 import { groupSize, newWarrior } from '../rules/siege.js';
 import { ultimateOf } from '../rules/ultimates.js';
+import { effectOf, exact, familyName, howMuch, lineList, percent, wearersOf } from './gear-parts.js';
+import { listed } from './kingdom-words.js';
 import { ITEMS } from './siege-words.js';
 
 const number = (n) => Math.round(n).toLocaleString('en');
-const percent = (part) => `${Math.round(part * 100)}%`;
-export const exact = (part) => `${Math.round(part * 1000) / 10}%`; // 3.5%
+const short = (n, digits) => Number(n.toFixed(digits)); // 1.5, not 1.50
 
 
 // What fills the ultimate of each class faster, see CHARGE.jobs in data/ultimates.js.
@@ -48,12 +52,13 @@ export const PASSIVE_WORDS = {
 };
 
 
-// ---------- cards: { icon: [kind, id], name, sub, rank, about, rows: [[what, how much, 'better' or 'worse']], hint } ----------
+// ---------- cards: { icon: [kind, id], name, sub, rank, about, rows: [[what, how much, 'better' or 'worse']], hint }
+// An item also has gives: its main number, and lines: the list of its bonus lines. ----------
 
-// The damage of one use against no armor, without luck and rage. A skill that is always critical counts as such.
+// The damage of one use against no armor, with the lines on the gear, without luck and rage. A skill that is always critical counts as such.
 function hitRows(hero, { power, hits = 1, crit, kind, every, turns, ram, bounces }) {
-  const { atk, critPower } = heroStats(hero);
-  const one = (times) => number(atk * times * (crit ? critPower : 1));
+  const { atk, critPower, skills } = heroStats(hero);
+  const one = (times) => number(atk * times * (crit ? critPower : 1) * (kind ? 1 + skills : 1)); // a strong hit has no kind
   const rows = [];
   if (ram) rows.push(['Damage', one(ram.power)]);
   if (kind === 'field') {
@@ -66,16 +71,16 @@ function hitRows(hero, { power, hits = 1, crit, kind, every, turns, ram, bounces
 function skillCard(hero, id) {
   const strong = CLASSES[hero.cls].strong.id === id;
   const skill = strong ? CLASSES[hero.cls].strong : SKILLS[id];
-  const { maxHp, atk } = heroStats(hero);
+  const { maxHp, atk, healed, healing } = heroStats(hero);
   const rows = hitRows(hero, skill);
-  if (skill.kind === 'heal' && skill.self) rows.push(['Heals', `${number(maxHp * skill.amount)} HP`]);
-  else if (['heal', 'healAll'].includes(skill.kind)) rows.push(['Heals', `${percent(skill.amount)} of max HP`]);
+  if (skill.kind === 'heal' && skill.self) rows.push(['Heals', `${number(maxHp * skill.amount * (1 + healing) * (1 + healed))} HP`]);
+  else if (['heal', 'healAll'].includes(skill.kind)) rows.push(['Heals', `${percent(skill.amount * (1 + healing))} of max HP`]);
   if (skill.cost) rows.push(['Costs', `${number(maxHp * skill.cost)} HP`]);
   if (skill.helper) {
     const { hp, atk: part } = HELPERS[skill.helper];
     rows.push([skill.count > 1 ? 'Each has' : 'It has', `${number(maxHp * hp)} HP, ${number(atk * part)} attack`]);
   }
-  rows.push(['Ready again', `every ${skill.cd}s`]);
+  rows.push(['Ready again', `every ${strong ? skill.cd : short(cooldownOf(hero, id), 1)}s`]);
   const locked = !strong && hero.level < skill.level;
   return {
     icon: ['skill', id], name: skill.name, sub: `${CLASSES[hero.cls].name}, ${strong ? 'strong hit' : 'skill'}`, about: strong ? `By itself, on Auto and on Manual: ${skill.about}.` : skill.about, rows,
@@ -85,7 +90,8 @@ function skillCard(hero, id) {
 
 function ultimateCard(hero, id) {
   const { name, about, level, power, count, last } = ULTIMATES[id];
-  const { atk } = heroStats(hero);
+  const stats = heroStats(hero);
+  const atk = stats.atk * (1 + stats.skills);
   const rows = [];
   if (count) rows.push(['Damage', count > 1 ? `${count} × ${number(atk * power)}` : number(atk * power)]);
   if (last) rows.push(['Last blow', `${number(atk * last.power)}${last.each ? ' for each cut' : ''}`]);
@@ -111,7 +117,7 @@ function heroCard(hero) {
     icon: null, name, sub: `Level ${hero.level}`, about,
     rows: [
       ['HP', number(maxHp)], ['Attack', number(atk)], ['One attack every', `${attackEvery.toFixed(2)}s`], block && ['Damage taken', `${percent(block)} less`],
-      dodge && ['Dodges', percent(dodge)], critChance && ['Critical hits', `${percent(critChance)}, ${critPower} × damage`], [strong.name, `${hitRows(hero, strong)[0][1]} every ${strong.cd}s`],
+      dodge && ['Dodges', percent(dodge)], critChance && ['Critical hits', `${percent(critChance)}, ${short(critPower, 2)} × damage`], [strong.name, `${hitRows(hero, strong)[0][1]} every ${strong.cd}s`],
     ].filter(Boolean),
     hint: '',
   };
@@ -121,24 +127,35 @@ const wornBy = (game, item) => everyone(game).find((h) => Object.values(h.gear).
 const STATS = [ // what changes on a hero, and how to write it. less: smaller is better
   ['HP', (s) => s.maxHp, number], ['Attack', (s) => s.atk, (n) => n.toFixed(1)], ['One attack every', (s) => s.attackEvery, (n) => `${n.toFixed(2)}s`, true], ['Less damage taken', (s) => s.block, exact],
 ];
+// The lines that are not in there already, and the special ones.
+const MORE = Object.entries(LINES).filter(([id]) => !['atk', 'speed', 'hp', 'block'].includes(id)).map(([id, { name }]) => [name, (s) => s[id], (n) => `+${exact(n)}`]);
+const SPECIAL = Object.entries(SPECIALS).map(([id, { name }]) => [name, (s) => s[id], exact]);
+
 // hero: whom it is compared with. What they wear now against how they would be with this item.
 function itemCard(game, hero, item) {
-  const slot = slotOf(item), { cls } = GEAR[item.type], { name, about, stat } = GEAR_SLOTS[slot];
+  const slot = slotOf(item), { cls } = GEAR[item.type], { name } = GEAR_SLOTS[slot];
   const by = wornBy(game, item), now = hero.gear[slot];
-  const rows = [['Gives', `${stat === 'block' ? '' : '+'}${exact(bonusOf(item))} ${about}`]];
+  const rows = [];
   const fits = canWear(hero.cls, item);
   if (fits) {
-    const before = heroStats(by ? { ...hero, gear: { ...hero.gear, [slot]: null } } : hero), after = heroStats({ ...hero, gear: { ...hero.gear, [slot]: item } });
-    for (const [what, read, write, less] of STATS) {
+    const without = { ...hero.gear, [slot]: null }, withIt = { ...hero.gear, [slot]: item };
+    const all = (gear) => ({ ...lineSums(gear), ...heroStats({ ...hero, gear }) });
+    const before = all(by ? without : hero.gear), after = all(withIt);
+    // Everything in one number, see worthOf. The words below say where it comes from.
+    const more = howMuch(compare(hero, item));
+    if (!by) rows.push(['Overall', more ? `${Math.abs(more)}%` : 'the same', more ? (more > 0 ? 'better' : 'worse') : '']);
+    // What it adds by itself is in its lines already.
+    for (const [what, read, write, less] of by ? STATS : [...STATS, ...MORE, ...SPECIAL]) {
       const [a, b] = [read(before), read(after)].map(write);
       if (a !== b) rows.push([what, `${a} → ${b}`, read(after) > read(before) !== !!less ? 'better' : 'worse']);
     }
   }
   if (!by) rows.push(['Dismantle', `${number(goldFor([item]))} gold`]);
   return {
-    icon: ['gear', item.type], rank: item.rank, name: `${TIERS[item.tier - 1].name} ${GEAR[item.type].name}`, sub: `${RANKS[item.rank].name}, tier ${Number(item.tier)}, ${name.toLowerCase()}`,
-    about: by ? `Worn by the ${CLASSES[by.cls].name}. This is what it adds:` : !fits ? `Only for the ${CLASSES[cls].name}.` : now ? `On the ${CLASSES[hero.cls].name}, instead of ${RANKS[now.rank].name} ${TIERS[now.tier - 1].name} ${GEAR[now.type].name}:` : `On the ${CLASSES[hero.cls].name}, where nothing is worn yet:`,
-    rows, hint: '',
+    icon: ['gear', item.type], rank: item.rank, name: `${TIERS[item.tier - 1].name} ${GEAR[item.type].name}`, sub: `${RANKS[item.rank].name}, tier ${Number(item.tier)}, ${item.family ? `${familyName(item).toLowerCase()} armor` : name.toLowerCase()}`,
+    gives: effectOf(item), lines: lineList(item),
+    about: by ? `Worn by the ${CLASSES[by.cls].name}. This is what it adds:` : !fits ? (cls ? `Only for the ${CLASSES[cls].name}.` : `${familyName(item)} armor, for the ${listed(wearersOf(item.family))}.`) : now ? `On the ${CLASSES[hero.cls].name}, instead of ${RANKS[now.rank].name} ${TIERS[now.tier - 1].name} ${GEAR[now.type].name}:` : `On the ${CLASSES[hero.cls].name}, where nothing is worn yet:`,
+    rows, hint: fits ? (item.lines ?? []).filter((line) => isUseless(hero.cls, line)).map(({ id }) => `${LINES[id].name} does nothing for the ${CLASSES[hero.cls].name}.`).join(' ') : '',
   };
 }
 

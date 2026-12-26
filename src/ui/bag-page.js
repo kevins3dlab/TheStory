@@ -1,13 +1,17 @@
 // The Bag page: everything found, compared with what one hero wears.
 import { CLASSES } from '../data/classes.js';
 import { GEAR, RANKS, TIERS } from '../data/gear.js';
-import { bagFull, betterFor, bonusOf, byBest, canWear, compare, goldFor, isWeaker, slotOf, weakerItems } from '../rules/gear.js';
+import { SPECIALS } from '../data/gear-lines.js';
+import { bagFull, betterFor, byBest, canWear, compare, goldFor, isWeaker, slotOf, weakerItems, weakerSpecials } from '../rules/gear.js';
+import { specialOf } from '../rules/gear-lines.js';
 import { everyone } from '../rules/heroes.js';
 import { bagSize, nextOf } from '../rules/kingdom.js';
 import { SETTLE, createSteady } from './steady.js';
-import { drawGearIcons, effectOf, iconOf, nameOf, percent, wornGear } from './gear-parts.js';
+import { drawGearIcons, effectOf, familyName, howMuch, iconOf, linesInShort, nameOf, wornGear } from './gear-parts.js';
 
 const $ = (id) => document.getElementById(id);
+const MOST_NAMES = 5; // in one question
+const withSpecial = (item) => `${nameOf(item)} (${SPECIALS[specialOf(item).id].name})`;
 const goldText = (items) => `${goldFor(items).toLocaleString('en')} gold`;
 
 // The handlers get what the player chose. onDismantle returns { count, gold }.
@@ -35,15 +39,25 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     if (action === 'wear' && item && onWear(chosen, item.id)) words = `The ${CLASSES[chosen].name} now wears ${nameOf(item)}.`;
     if (action === 'takeOff' && onTakeOff(chosen, value)) words = 'Taken off. It is in the bag.';
     if (action === 'best') words = `The ${CLASSES[chosen].name} put on ${countOf(onWearBest(chosen))}.`;
-    if (action === 'dismantle' && item) words = dismantle([item], isWeaker(game, item) ? '' : `${nameOf(item)} is better than what somebody wears now. Dismantle it for ${goldText([item])}?`);
+    if (action === 'dismantle' && item) words = dismantle([item], doubts(item));
     if (action === 'weaker') {
       const items = weakerItems(game);
-      words = dismantle(items, `Dismantle ${countOf(items.length)} for ${goldText(items)}?\n\nEverybody who could use them already wears something at least as good. Worn gear stays.`);
+      const specials = weakerSpecials(game); // asked for by themselves, so a yes to the others never takes one
+      words = [
+        dismantle(items, `Dismantle ${countOf(items.length)} for ${goldText(items)}?\n\nEverybody who could use them already wears something that helps at least as much. Worn gear and items with a special line stay.`),
+        dismantle(specials, `${countOf(specials.length)} with a special line ${specials.length === 1 ? 'is' : 'are'} weaker too: ${specials.slice(0, MOST_NAMES).map(withSpecial).join(', ')}${specials.length > MOST_NAMES ? ` and ${specials.length - MOST_NAMES} more` : ''}.\n\nDismantle for ${goldText(specials)}?`),
+      ].filter(Boolean).join(' ');
       if (words) sort();
     }
     $('bag-note').textContent = words;
     update(game);
   });
+
+  // Why it is better to ask before this one goes. '': no reason.
+  function doubts(item) {
+    const reason = !isWeaker(game, item) ? 'helps somebody more than what they wear now' : specialOf(item) ? `has a special line, ${SPECIALS[specialOf(item).id].name}` : '';
+    return reason && `${nameOf(item)} ${reason}. Dismantle it for ${goldText([item])}?`;
+  }
 
   function dismantle(items, question) {
     if (!items.length || (question && !confirm(question))) return '';
@@ -61,16 +75,17 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
 
   function row(hero, item) {
     const { cls, name } = GEAR[item.type];
+    const family = familyName(item);
     const fits = canWear(chosen, item);
     const more = compare(hero, item);
     const now = hero.gear[slotOf(item)];
-    const versus = !fits ? `${CLASSES[cls].name} only`
-      : `${more > 0 ? '▲ Better' : more < 0 ? '▼ Weaker' : '= Same'}: ${now ? `wears ${percent(bonusOf(now))}` : 'slot empty'}`;
-    return `<li class="item" id="item-${item.id}" data-info="item ${chosen} ${item.id}" tabindex="-1" aria-label="${nameOf(item)}, tier ${item.tier}">${iconOf(item)}
-      <span class="words"><strong>${TIERS[item.tier - 1].name} ${name}</strong><span class="rank rank-${item.rank}">${RANKS[item.rank].name}</span>
+    const versus = !fits ? `${cls ? CLASSES[cls].name : family} only`
+      : !now ? '▲ Better: slot empty' : more ? `${more > 0 ? '▲' : '▼'} ${Math.abs(howMuch(more))}% ${more > 0 ? 'better' : 'weaker'}` : '= Same';
+    return `<li class="item" id="item-${item.id}" data-info="item ${chosen} ${item.id}" tabindex="-1" aria-label="${nameOf(item)}, tier ${item.tier}${family && `, ${family} armor`}">${iconOf(item)}
+      <span class="words"><strong>${TIERS[item.tier - 1].name} ${name}</strong><span class="rank rank-${item.rank}">${RANKS[item.rank].name}${family && ` · ${family}`}</span>
         <small>${effectOf(item)}</small><small class="${fits && more > 0 ? 'better' : ''}">${versus}</small></span>
       <span class="actions"><button type="button" id="wear-${item.id}" data-do="wear" data-value="${item.id}" aria-label="Wear ${nameOf(item)}"${fits ? '' : ' disabled'}${fits && more > 0 ? ' class="primary"' : ''}>Wear</button>
-      <button type="button" id="dismantle-${item.id}" data-do="dismantle" data-value="${item.id}" aria-label="Dismantle ${nameOf(item)} for ${goldText([item])}">Dismantle</button></span></li>`;
+      <button type="button" id="dismantle-${item.id}" data-do="dismantle" data-value="${item.id}" aria-label="Dismantle ${nameOf(item)} for ${goldText([item])}">Dismantle</button></span>${linesInShort(item)}</li>`;
   }
 
   function rebuild() {
@@ -86,7 +101,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle }) {
     const here = Object.keys(CLASSES).filter((cls) => everyone(game).some((h) => h.cls === cls));
     const kinds = Object.entries(GEAR).filter(([type, { cls }]) => !cls || here.includes(cls) || game.bag.some((item) => item.type === type));
     const hero = everyone(game).find((h) => h.cls === chosen);
-    const weaker = weakerItems(game);
+    const weaker = [...weakerItems(game), ...weakerSpecials(game)];
     const better = betterFor(game, chosen).length;
     const full = bagFull(game);
     $('bag-full').textContent = full ? `Full: new finds are left behind.${nextOf(game.kingdom, 'store') ? ' A better Storehouse in the Kingdom gives more places.' : ''}` : '';

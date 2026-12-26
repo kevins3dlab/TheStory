@@ -109,7 +109,8 @@
 4. A new look, see below.
 5. A small passive tree for each hero, dungeons with materials, very strong end bosses, and then the kingdom.
 
-## Armor and bonus stats (owner, 2026-12-24, not planned in detail yet)
+## Armor and bonus stats (owner, 2026-12-24)
+Built (step 30, part 1): bonus lines, four special lines and the three families. All numbers are in src/data/gear-lines.js. An item only keeps which lines it has and how good each roll is, so numbers can change later without touching a save. Still to come: a build for each hero and the hunt (part 2). The points below are the direction.
 - Each family leans one way: heavy to HP and blocking, light to speed and critical hits, cloth to healing and stronger skills.
 - Items also roll random bonus stats. Heavy can roll attack and critical hits too, so a berserker gets something out of it, and a fighter can be a tank, a damage dealer or a mix.
 - Every family can roll every kind of bonus: tank, damage or control. It only leans one way, so a tanky mage or a bleeding rogue is possible.
