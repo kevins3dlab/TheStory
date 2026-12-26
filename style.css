@@ -912,3 +912,9 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled), #hero-tab
 @keyframes find-in { from { opacity: 0; transform: translateY(-14px) scale(.8); } }
 @keyframes find-line { from { opacity: 0; transform: translateX(-10px); } }
 @media (prefers-reduced-motion: reduce) { #find { transition: none; } #find .beam { display: none; } .find-card, .find-card li { animation: none; } }
+
+/* Which finds are dismantled at once. */
+#bag-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0; font-size: .95rem; }
+#bag-filter select { min-height: 40px; }
+#bag-filter .check { margin: 0; }
+#bag-filter .check:has(:disabled) { opacity: .55; }

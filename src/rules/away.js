@@ -20,6 +20,7 @@ export function farmAway(progress, minutes, random = Math.random) {
   game.auto = true;
   const left = [];
   let found = 0;
+  const melted = { count: 0, dust: 0 };
   let back = 0; // seconds of farming until the squad returns to the stage that was too hard
   let hard = home;
   for (let time = minutes * 60 * ENERGY.speed; time > 0; time -= MAX_DT) {
@@ -29,6 +30,7 @@ export function farmAway(progress, minutes, random = Math.random) {
         found++;
         if (event.left) left.push(event.item);
       }
+      if (event.type === 'melt') { melted.count++; melted.dust += event.dust; }
     }
     if (back > 0 && game.wipes < LOST) {
       back -= MAX_DT;
@@ -49,7 +51,7 @@ export function farmAway(progress, minutes, random = Math.random) {
   return {
     progress: progressOf(game),
     report: {
-      gold: game.gold - before.gold, from: home, stage: game.stage, cleared: game.cleared - before.cleared, found, lost, ranks,
+      gold: game.gold - before.gold, from: home, stage: game.stage, cleared: game.cleared - before.cleared, found, lost, ranks, melted,
       levels: Object.entries(now).filter(([cls, level]) => level > (before.levels[cls] ?? level)).map(([cls, level]) => [cls, before.levels[cls], level]),
     },
   };

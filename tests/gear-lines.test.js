@@ -401,7 +401,7 @@ test('the card of an item: the main number apart, every line with its mark, and 
   assert.match(card.lines, /special.*Echo.*chance that a skill/s);
   assert.match(card.lines, /roll 5 of 5.*roll 1 of 5.*roll 3 of 5/s);
   assert.deepEqual(card.rows.find(([what]) => what === 'Overall').at(-1), 'better');
-  assert.match(infoOf(game, 'item mage 7').about, /Heavy armor, for the Fighter and Berserker/);
+  assert.match(infoOf(game, 'item mage 7').about, /Heavy armor, for the Fighter\.$/, 'the Berserker is not here yet');
   assert.match(infoOf(game, 'item archer 8').hint, /does nothing for the Archer/);
   assert.deepEqual([0, 0.19, 0.2, 0.5, 0.99, 1].map(pipsOf), [1, 1, 2, 3, 5, 5]);
   assert.deepEqual(lineSums(null).atk, 0);

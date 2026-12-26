@@ -75,7 +75,11 @@ const hud = createHud({
 const gearActions = createGearActions(() => game, save);
 const onLineup = (change) => { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); };
 const toReroll = (id, cls, ...from) => { rerollPage.choose(id, cls); openPage(...from, 'reroll'); };
-const bagPage = createBagPage({ ...gearActions, onReroll: (id, cls) => toReroll(id, cls, 'bag') });
+const bagPage = createBagPage({
+  ...gearActions,
+  onFilter(filter) { game.filter = filter; save(); },
+  onReroll: (id, cls) => toReroll(id, cls, 'bag'),
+});
 const rerollPage = createRerollPage({
   // The server says what comes out, for an item it has in the save. It is paid at once, and the current lines stay on until onTake.
   async onReroll(item, wish) {

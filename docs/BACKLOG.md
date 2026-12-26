@@ -153,7 +153,8 @@ Details are in DESIGN.md, BUILDS.md and KINGDOM.md.
 The squad goes on farming while the browser is closed, for as long as there is energy. A hidden tab or a small window is online and costs none.
 How it works is in tasks/step37-energy-and-hidden-tab.md, and the numbers are in src/data/energy.js.
 - Watch: whether half speed, 30 minutes for each energy and 16 at most feel fair.
-- **Next: dismantle finds by themselves (owner, 2026-12-26).** Beside "Dismantle weaker gear" in the bag: off, Rare, or Rare and Epic, with "keep it if it is better for any of my heroes". Never Unique or Legendary. Also while away. A filter for glow lines may come later.
+- **Finds that are dismantled at once (built, 2026-12-26).** On the Bag page: Off, Rare, or Rare and Epic, with "Keep what is better for a hero". Never Unique or Legendary, and not what comes from a chest or a raid. Also while away. A filter for glow lines may come later.
+- The light and card for a Unique or Legendary find stay as they are. Hiding the lines until a tap in the bag was tried and dropped (owner, 2026-12-26). The light stands where the monster fell.
 
 ## Workers in the kingdom (built, step 34)
 More than one building can be upgraded at the same time. Every worker does one building.

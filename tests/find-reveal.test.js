@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { putInBag } from '../src/rules/gear.js';
 import { withLines } from '../src/rules/gear-lines.js';
 import { newGame, step, takeEvents } from '../src/rules/combat.js';
-import { createFindReveal, createFinds, LIFE, MOST } from '../src/ui/find-reveal.js';
+import { createFindReveal, createFinds, lightAt, LIFE, MOST } from '../src/ui/find-reveal.js';
 import { fakePage } from './fake-page.js';
 
 const item = (rank, type = 'hat', tier = 4) => withLines({ id: 7, rank, type, tier }, 'light');
@@ -149,4 +149,18 @@ test('another game starts: the card and everything that waits are forgotten', (t
   assert.equal(card(), '');
   run(500);
   assert.equal(card(), '');
+});
+
+test('the light stands where the monster fell, however far the squad has walked', () => {
+  const find = { x: 5400, from: 5000 }; // 400 from the left edge when it fell
+  assert.equal(lightAt(find, 5000, 760), 400);
+  assert.equal(lightAt(find, 5150, 760), 250, 'it stays on its spot while the squad walks on');
+  assert.equal(lightAt(find, 5900, 760), 24, 'never off the picture');
+  assert.equal(lightAt(find, 0, 760), 400, 'a new stage begins at the start of the road');
+  assert.equal(lightAt({ from: 5000 }, 5000, 760), 380, 'from a raid: the middle');
+  const finds = createFinds();
+  finds.add([drop('unique', 'hat', { x: 5400 })], 5000);
+  const { more, ...first } = finds.next();
+  finds.back({ ...first, more });
+  assert.equal(finds.next().from, 5000);
 });

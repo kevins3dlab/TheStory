@@ -271,7 +271,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
   function update(game, events, seen = true) {
     setText($('gold'), game.gold.toLocaleString('en'));
     result.update(game, events);
-    reveal.update(events, seen);
+    reveal.update(events, seen, game.camera);
     if (seen) showFight(game, events);
     showNews(game, events);
   }

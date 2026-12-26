@@ -183,7 +183,7 @@ test('no saved field gets lost between the game and the save', () => {
     gear: { weapon: item(id, weapon), gloves: item(id + 1, 'gloves', cls), hat: item(id + 2, 'hat', cls), shoes: item(id + 3, 'shoes', cls) },
   });
   const full = {
-    stage: 7, fight: 3, gold: 99, dust: 7, repeat: true, bag: [item(50, 'hat')], nextItem: 60, cleared: 20, best: { 3: 61.5 }, began: 42.5, auto: false, chest: { count: 260, exp: 900, stage: 5 },
+    stage: 7, fight: 3, gold: 99, dust: 7, repeat: true, bag: [item(50, 'hat')], nextItem: 60, filter: { upTo: 'epic', keep: false }, cleared: 20, best: { 3: 61.5 }, began: 42.5, auto: false, chest: { count: 260, exp: 900, stage: 5 },
     kingdom: { sieges: { best: { woodcutters: 2 }, again: 1, wait: 120, army: { militia: 5, slinger: 1, shieldbearer: 1, wallbreaker: 1 } }, stock: { wood: 5, stone: 6 }, camps: { wood: 7, stone: 8 }, levels: { hall: 3, lumber: 2, quarry: 2, store: 2, bossGate: 2, barracks: 3, yard: 2, camp: 3, watchtower: 2, watchtower2: 1, watchtower3: 3, cannon: 2, cannon2: 1, wall: 3 }, workers: 2, works: [{ id: 'store', until: 1e12 }, { id: 'yard', until: 2e12 }], layout: { ...startLayout(), watchtower: { x: 21, y: 21 } } },
     raids: { drownedBell: { wait: 120, owed: 2, best: { 1: 99.5 }, wins: { 1: 4 } } },
     lineup: ['archer', 'mage', 'fighter', 'rogue'], heroes: { fighter: hero('fighter', 'sword', 1), mage: hero('mage', 'staff', 5), archer: hero('archer', 'bow', 9), rogue: hero('rogue', 'dagger', 13), witch: hero('witch', 'branch', 21), hunter: hero('hunter', 'crossbow', 25), berserker: hero('berserker', 'axe', 17), monk: hero('monk', 'fists', 29), chanter: hero('chanter', 'fans', 33) },

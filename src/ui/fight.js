@@ -398,6 +398,7 @@ export function createFightView(canvas) {
       case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
       case 'defeat': delete motion[e.monster]; add({ kind: 'puff', lay: lying.delete(e.monster), size: MONSTERS[e.kind].size, x: e.x, monster: e.kind, dir: e.dir, life: 0.6 }); break;
       case 'chesthit': moving('chest').flash = 1; break;
+      case 'melt': text(`melt ${e.item.type}`, e.x, GROUND - 60, `+${e.dust} dust`, '#9fe8ff', 13, 0.8); break;
       case 'chestopen':
         delete motion.chest;
         add({ kind: 'chest', x: e.x, life: 1.1 });

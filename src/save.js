@@ -6,7 +6,7 @@ import { GEAR, GEAR_SLOTS, RANKS, TIERS } from './data/gear.js';
 import { CLASSES, SQUAD, STARTING_LINEUP } from './data/classes.js';
 import { MAX_STAGE } from './data/monsters.js';
 import { emptyChest, mostExp } from './rules/chest.js';
-import { canWear, noGear, slotOf } from './rules/gear.js';
+import { FILTERS, canWear, noGear, slotOf } from './rules/gear.js';
 import { cleanGlow, cleanLines, cleanTurns, familyOf, isArmor, isFamily, ownFamily, packItem, unpackItem } from './rules/gear-lines.js';
 import { RAIDS, REWARD } from './data/raids.js';
 import { DUST_GIFT } from './data/reroll.js';
@@ -234,6 +234,7 @@ function cleanGear(raw, out) {
     next = kept.length + 1;
   }
   out.nextItem = raw.nextItem <= RENUMBER ? whole(raw.nextItem, next, RENUMBER, next) : next;
+  if (isObject(raw.filter)) out.filter = { upTo: typeof raw.filter.upTo === 'string' && Object.hasOwn(FILTERS, raw.filter.upTo) ? raw.filter.upTo : 'off', keep: raw.filter.keep !== false };
 }
 
 const newName = (id) => (id === 'hotSoup' ? 'bloodFeast' : id); // up to version 8

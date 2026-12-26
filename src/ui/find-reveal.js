@@ -38,8 +38,8 @@ export function createFinds() {
     }
   }
   return {
-    add(events) {
-      waiting.push(...events.map(findOf).filter((find) => find?.item && Object.hasOwn(LIFE, find.item.rank)));
+    add(events, from = 0) {
+      waiting.push(...events.map(findOf).filter((find) => find?.item && Object.hasOwn(LIFE, find.item.rank)).map((find) => ({ ...find, from })));
       trim();
     },
     // The next one to show, or null. The last one says how many more there were.
@@ -51,8 +51,8 @@ export function createFinds() {
       return last;
     },
     // It was hardly seen, so it comes first again.
-    back({ item, x, more: rest }) {
-      waiting.unshift({ item, x });
+    back({ item, x, from, more: rest }) {
+      waiting.unshift({ item, x, from });
       more += rest;
       trim();
     },
@@ -61,6 +61,10 @@ export function createFinds() {
 }
 
 // ---------- the page ----------
+
+// Where on the picture the light stands. A find has its place on the road, and the camera moves along that road.
+// from: the camera when it fell. A camera further back than that belongs to a new stage, so the light stays where it fell. No x: from a raid, in the middle.
+export const lightAt = ({ x, from }, camera, width) => Math.min(width - 24, Math.max(24, x === undefined ? width / 2 : x - Math.max(from, camera)));
 
 const shortName = ({ tier, type }) => `${TIERS[tier - 1].name} ${GEAR[type].name}`;
 
@@ -108,16 +112,15 @@ export function createFindReveal() {
     const canvas = box.querySelector('.beam');
     const dots = Math.min(2, window.devicePixelRatio || 1);
     const tall = ground + 20;
-    const x = Math.min(width - 24, Math.max(24, find.x ?? width / 2));
     canvas.width = Math.round(wide * scale * dots);
     canvas.height = Math.round(tall * scale * dots);
-    Object.assign(canvas.style, { width: `${wide * scale}px`, height: `${tall * scale}px`, left: `${(x - wide / 2) * scale}px` });
-    beam = { ctx: canvas.getContext('2d'), size: scale * dots, wide, tall, ground, rank };
+    Object.assign(canvas.style, { width: `${wide * scale}px`, height: `${tall * scale}px` });
+    beam = { canvas, scale, width, ctx: canvas.getContext('2d'), size: scale * dots, wide, tall, ground, rank };
   }
 
-  // Called on every frame. seen: the fight is on the screen.
-  function update(events, seen) {
-    finds.add(events);
+  // Called on every frame. seen: the fight is on the screen. camera: where the left edge of the picture is on the road.
+  function update(events, seen, camera = 0) {
+    finds.add(events, camera);
     const now = performance.now();
     const step = Math.min(100, now - last); // a tab that slept did not show it meanwhile
     last = now;
@@ -138,6 +141,7 @@ export function createFindReveal() {
     if (!shown) return;
     const left = LIFE[shown.item.rank] - age;
     if (left < LEAVES) $('find').classList.toggle('leaves', true);
+    beam.canvas.style.left = `${(lightAt(shown, camera, beam.width) - beam.wide / 2) * beam.scale}px`;
     drawBeam(beam, age / 1000, left / 1000);
   }
 

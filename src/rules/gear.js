@@ -76,6 +76,25 @@ export function putInBag(state, drop) {
   return item;
 }
 
+// ---------- finds that are dismantled by themselves ----------
+
+export const FILTERS = { off: [], rare: ['rare'], epic: ['rare', 'epic'] }; // never better ones
+
+// Whether it would help a hero who is here more than what they wear and more than anything that already waits for them in the bag.
+const isNeeded = (state, item) => everyone(state).some((hero) => canWear(hero.cls, item) && compare(hero, item) > 0
+  && !state.bag.some((one) => slotOf(one) === slotOf(item) && canWear(hero.cls, one) && worthOf(one, hero.cls) >= worthOf(item, hero.cls)));
+// Whether the player wants this find dismantled at once. keep: not if somebody needs it.
+export const isUnwanted = (state, item) => !!FILTERS[state.filter?.upTo]?.includes(item.rank) && !(state.filter.keep && isNeeded(state, item));
+
+// It never was in the bag, so this also works with a full one. It still gets a number, so the cheat check knows that there was a find.
+export function melt(state, item) {
+  state.nextItem++;
+  const [gold, dust] = [goldFor([item]), dustFor([item])];
+  state.gold += gold;
+  state.dust += dust;
+  return { gold, dust };
+}
+
 export const joinedOf = (state) => everyone(state).map((h) => h.cls);
 export const squadOf = (state) => state.heroes.map((h) => h.cls);
 const heroOf = (state, cls) => everyone(state).find((h) => h.cls === cls); // undefined for somebody who has not joined

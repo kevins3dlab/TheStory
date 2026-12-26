@@ -51,7 +51,7 @@ import { MONSTERS, FIGHTS, MAX_STAGE, STAGE_GROWTH, LATE_GROWTH, LAST_GROWTH, BO
 import { addBeat, bestChant, changeChant, chantBonus, fadeChant, isHurt, newChant, nextChant, noChant, sounding } from './chant.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { addRings, breaksShell, cannotWalk, crack, daze, fadeEffects, follow, forceOf, freeze, gearChill, getsThrough, hex, hold, iceTakes, isPinned, isToppled, makeFrog, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter, slowDown, standsFirm, topple } from './effects.js';
-import { joinedOf, putInBag, rollDrop, squadOf } from './gear.js';
+import { isUnwanted, joinedOf, melt, putInBag, rollDrop, squadOf } from './gear.js';
 import { squadSums } from './gear-lines.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
 import { helperActs, makeRoom, newHelper, refit } from './helpers.js';
@@ -109,7 +109,7 @@ const lasting = ({ cls, level, exp, equipped, manual, gear }) => ({ cls, level, 
 export function newGame(progress = freshProgress(), random = Math.random) {
   const game = {
     random, stage: progress.stage, fight: progress.fight, gold: progress.gold, dust: progress.dust, repeat: progress.repeat,
-    bag: [...progress.bag], nextItem: progress.nextItem,
+    bag: [...progress.bag], nextItem: progress.nextItem, filter: { ...progress.filter },
     cleared: progress.cleared, best: { ...progress.best },
     // Seconds since fight 1 of this try, and what that was when the current fight began. null: not known.
     clock: progress.began, began: progress.began,
@@ -137,7 +137,7 @@ function welcome(game) {
 // the fight began. The running clock would also make every autosave look like news.
 export const progressOf = (game) => ({
   stage: game.stage, fight: game.fight, gold: game.gold, dust: game.dust, repeat: game.repeat,
-  bag: [...game.bag], nextItem: game.nextItem,
+  bag: [...game.bag], nextItem: game.nextItem, filter: { ...game.filter },
   cleared: game.cleared, best: { ...game.best }, began: game.began,
   auto: game.auto, chest: savedChest(game.chest), kingdom: copyKingdom(game.kingdom), raids: copyRaids(game.raids),
   lineup: game.heroes.map((h) => h.cls),
@@ -2087,7 +2087,8 @@ function clearDefeated(game) {
 // The item goes in the bag. Nobody puts it on by themselves. With a full bag it stays on the road.
 function dropFrom(game, monster, more) {
   const drop = rollDrop(game.stage, monster.boss, game.random, joinedOf(game), squadOf(game), more);
-  if (drop) emit(game, { type: 'drop', item: drop, left: !putInBag(game, drop), x: monster.x });
+  if (drop && isUnwanted(game, drop)) emit(game, { type: 'melt', item: drop, ...melt(game, drop), x: monster.x });
+  else if (drop) emit(game, { type: 'drop', item: drop, left: !putInBag(game, drop), x: monster.x });
 }
 
 // Heroes on the bench gain levels and skills quietly: they are not in the fight, and the news is about the fight.

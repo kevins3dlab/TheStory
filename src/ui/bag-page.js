@@ -16,7 +16,7 @@ const withSpecial = (item) => `${nameOf(item)} (${SPECIALS[specialOf(item).id].n
 const goldText = (items) => `${goldFor(items).toLocaleString('en')} gold and ${dustFor(items).toLocaleString('en')} dust`;
 
 // The handlers get what the player chose. onDismantle returns { count, gold, dust }. onReroll(id, cls) opens the Reroll page.
-export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle, onReroll }) {
+export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle, onReroll, onFilter }) {
   const root = $('bag-page');
   let chosen = Object.keys(CLASSES)[0];
   // Ids as shown. Nothing may move under a finger: new finds go last, and an item that left the bag
@@ -54,6 +54,7 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle, onRe
     $('bag-note').textContent = words;
     update(game);
   });
+  $('bag-filter').onchange = () => { if (game) onFilter({ upTo: $('filter-up').value, keep: $('filter-keep').checked }); };
 
   // Why it is better to ask before this one goes. '': no reason.
   function doubts(item) {
@@ -135,6 +136,10 @@ export function createBagPage({ onWear, onTakeOff, onWearBest, onDismantle, onRe
     game = now;
     if (root.hidden) return steady.reset();
     if (!everyone(game).some((h) => h.cls === chosen)) chosen = game.heroes[0].cls; // another player, or a new start
+    const { upTo, keep } = game.filter;
+    if ($('filter-up').value !== upTo) $('filter-up').value = upTo;
+    if ($('filter-keep').checked !== keep) $('filter-keep').checked = keep;
+    $('filter-keep').disabled = upTo === 'off';
     const state = JSON.stringify([chosen, bagSize(game), [...game.bag, ...everyone(game).flatMap((h) => Object.values(h.gear))].map((item) => item && [item.id, item.turns, item.sig]), game.bag.length]);
     if (state !== shown) {
       shown = state;
