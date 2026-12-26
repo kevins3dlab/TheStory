@@ -1,7 +1,7 @@
 // The Lantern Road by day, painted by hand: a forest in layers. Far layers move slower than near ones.
 // The further away, the paler and the simpler. What is behind the fighters stays calm, so the fight is what you look at.
 // How a tree or a lantern is painted: fine-forest.js.
-import { around, G, HEIGHT, LOOP, random, scenery } from './scenery.js';
+import { across, around, cloud, G, HEIGHT, LOOP, n, over, random, round, scenery } from './scenery.js';
 import { dot, groove, pits, tufts } from './fine.js';
 import { BARK, bunch, fern, FLAME, hut, lantern, LEAVES, MOSS, mushroom, stone, trunk } from './fine-forest.js';
 
@@ -15,30 +15,6 @@ const SLAB = ['#6d5548', '#8c7460', '#a58c73', '#bda68a', '#d8c6a6'];
 const TINTS = [SLAB, ['#6d5548', '#8a7160', '#9f8872', '#b5a089', '#cfbf9f'], ['#6d5548', '#907560', '#ab8f72', '#c2a888', '#dac6a2']];
 const RED = ['#5a2a30', '#8c3e3a', '#b25a48', '#cf7a5c', '#eda983'];
 const TAN = ['#5a4030', '#8f6a48', '#b38a5c', '#d0ab78', '#ecd3a2'];
-
-function across(p, colors, from, to) { // a soft change from top to bottom
-  const g = p.ctx.createLinearGradient(0, from, 0, to);
-  colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
-  p.fill(`M0 0 H${LOOP} V${HEIGHT} H0 Z`, g);
-}
-const over = (p, paint) => { p.ctx.globalCompositeOperation = 'source-atop'; paint(); p.ctx.globalCompositeOperation = 'source-over'; }; // only where something is painted already
-
-// a closed shape through points, with soft corners
-function round(points) {
-  const mid = (i) => { const [a, b] = [points[i % points.length], points[(i + 1) % points.length]]; return `${n((a[0] + b[0]) / 2)} ${n((a[1] + b[1]) / 2)}`; };
-  return `M${mid(0)} ${points.map((_, i) => { const c = points[(i + 1) % points.length]; return `Q${n(c[0])} ${n(c[1])} ${mid(i + 1)}`; }).join(' ')} Z`;
-}
-
-function cloud(p, x, y, s, seed) {
-  const q = random(seed);
-  const puffs = Array.from({ length: 7 }, (_, i) => [(i - 3) * 11 + q() * 5, -4 - (3 - Math.abs(i - 3)) * 3.4 - q() * 4, 9 + (3 - Math.abs(i - 3)) * 2 + q() * 3]);
-  p.at(x, y, 0, () => {
-    for (const [a, b, r] of puffs) p.fill(dot(a, b + 2, r, r * 0.8), '#cfe9e2');
-    p.fill('M-44 2 C-20 9 24 9 46 1 C30 -6 -30 -6 -44 2 Z', '#cfe9e2');
-    for (const [a, b, r] of puffs) p.fill(dot(a - 1, b, r * 0.88, r * 0.68), '#e8f6ea');
-    for (const [a, b, r] of puffs) p.fill(dot(a - 2.5, b - r * 0.2, r * 0.6, r * 0.42), '#fbfdf0');
-  }, s);
-}
 
 const LAYERS = {
   sky(p) {
@@ -185,7 +161,6 @@ const LAYERS = {
     }));
   },
 };
-function n(v) { return Math.round(v * 10) / 10; }
 
 const { lay, forget } = scenery({
   sky: [LAYERS.sky, 0, 0.02, 0.6], far: [LAYERS.far, 90, 0.1, 0.6], woods: [LAYERS.woods, 130, 0.25], trees: [LAYERS.trees, 0, 0.6], road: [LAYERS.road, 140, 1], front: [LAYERS.front, 245, 1.3],

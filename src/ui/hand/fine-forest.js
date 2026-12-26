@@ -1,6 +1,6 @@
 // The brushes for the Lantern Road: one tree, one fern, one stone, one lantern. Where they stand is in forest.js.
 // Big plain shapes first, the fine detail inside them. The light comes from the upper left.
-import { around, G, random } from './scenery.js';
+import { around, G, n, random } from './scenery.js';
 import { dot, groove, pits, rivet, shine, tufts } from './fine.js';
 
 export const BARK = ['#2f2134', '#4f3540', '#745149', '#98704f', '#c79c70'];
@@ -10,11 +10,10 @@ const STONE = ['#4c3a44', '#77646a', '#9a8784', '#bda998', '#dccdb4'];
 const IRON = ['#262640', '#40445e', '#5f6680', '#878fa6', '#c2cad8'];
 const GLASS = ['#6a3a24', '#b8702c', '#eaa040', '#f9cb68', '#fff0b8'];
 
-const n = (v) => Math.round(v * 10) / 10;
 const LEAF = 'M-1 0 C-.5 -.62 .35 -.6 1 0 C.35 .5 -.5 .52 -1 0 Z';
 
 // A soft line through points.
-function through(points) {
+export function through(points) {
   let d = `M${n(points[0][0])} ${n(points[0][1])}`;
   for (let i = 1; i < points.length - 1; i++) d += ` Q${n(points[i][0])} ${n(points[i][1])} ${n((points[i][0] + points[i + 1][0]) / 2)} ${n((points[i][1] + points[i + 1][1]) / 2)}`;
   const last = points[points.length - 1];
@@ -44,8 +43,9 @@ export function bunch(p, mid, y, rx, ry, cols, seed, { leaf = 4.6, many = 1, bri
   });
 }
 
-// A big old trunk. Its top is above the picture. knots: [across -1 to 1, y, size]
-export function trunk(p, mid, w, { lean = 0, seed = 1, knots = [], moss = 1, ivy = false, shelf = false, hollow = null } = {}) {
+// A big old trunk. Its top is above the picture. knots: [across -1 to 1, y, size].
+// more(at): painted last on the bark. at(across, y) is a place on it.
+export function trunk(p, mid, w, { lean = 0, seed = 1, knots = [], moss = 1, ivy = false, shelf = false, hollow = null, bark = BARK, green = MOSS, more = null } = {}) {
   around(mid, w * 2 + 20, (x) => {
     const q = random(seed);
     const base = G + 5;
@@ -53,33 +53,34 @@ export function trunk(p, mid, w, { lean = 0, seed = 1, knots = [], moss = 1, ivy
     const side = (f, wild = 0) => Array.from({ length: 18 }, (_, i) => at(f + (q() - 0.5) * wild, -10 + i * (base + 10) / 17));
     const area = (f1, f2, wild) => `${through(side(f1, wild))} ${through(side(f2, wild).reverse()).replace('M', 'L')} Z`;
     if (shelf) for (const [f, y, s] of [[1, 172, 1], [1, 184, 0.7], [0.98, 195, 0.9]]) p.at(...at(f, y), 0.05, () => p.cel('M-6 1 C-6 -5 8 -6 11 0 C8 3.500 -2 4 -6 1 Z', ['#5a3a30', '#93603f', '#bb8456', '#dbab78', '#f3d9a8'], { w: 0.7, sh: 'M-7 1 C0 2 8 1 12 -1 V5 H-7 Z', inside: () => p.line('M-4 -1 C0 -4 6 -3.500 9 -.5', '#f3d9a8', 0.8) }), s);
-    p.cel(area(-1, 1, 0.07), BARK, { w: 0.8, sh: area(0.12, 1.3, 0.16), deep: area(0.62, 1.3, 0.12), hi: area(-1.2, -0.86, 0.08), inside() {
+    p.cel(area(-1, 1, 0.07), bark, { w: 0.8, sh: area(0.12, 1.3, 0.16), deep: area(0.62, 1.3, 0.12), hi: area(-1.2, -0.86, 0.08), inside() {
       const rows = Math.round(w / 3.6);
       for (let i = 0; i < rows; i++) { // the bark: long grooves that break off and begin again
         const f = -0.92 + 1.84 * (i + 0.5) / rows;
         for (let y = -16 + q() * 20; y < base;) {
           const long = 16 + q() * 44;
           const [f1, f2, f3] = [f + (q() - 0.5) * 0.1, f + (q() - 0.5) * 0.24, f + (q() - 0.5) * 0.1];
-          groove(p, [...at(f1, y), ...at(f2, y + long / 2), ...at(f3, Math.min(base + 4, y + long)), 0.6 + q() * 0.9].map(n), f < 0.2 ? BARK[1] : BARK[0], f < 0.15 ? BARK[4] : BARK[f < 0.6 ? 3 : 2]);
-          if (q() < 0.4) groove(p, [...at(f, y + long * 0.4), ...at(f + 0.1, y + long * 0.46), ...at(f + 1.7 / rows, y + long * 0.38), 0.5].map(n), BARK[1]);
+          groove(p, [...at(f1, y), ...at(f2, y + long / 2), ...at(f3, Math.min(base + 4, y + long)), 0.6 + q() * 0.9].map(n), f < 0.2 ? bark[1] : bark[0], f < 0.15 ? bark[4] : bark[f < 0.6 ? 3 : 2]);
+          if (q() < 0.4) groove(p, [...at(f, y + long * 0.4), ...at(f + 0.1, y + long * 0.46), ...at(f + 1.7 / rows, y + long * 0.38), 0.5].map(n), bark[1]);
           y += long * (0.8 + q() * 0.4);
         }
       }
       for (const [f, y, s] of knots) p.at(...at(f, y), 0.12, () => { // where a branch once was
-        p.fill('M-6 1 C-7 -7 5 -10 7 -2 C9 7 -4 11 -6 1 Z', BARK[1]);
-        p.fill('M-5 .5 C-5.500 -6 4 -8 5.500 -1.500 C7 5.500 -3 9 -5 .5 Z', BARK[3]);
-        p.line('M-3.500 .5 C-3.600 -4 3 -5.500 4 -1 C5 4 -2 6 -3.500 .5 Z M-9 -7 C-4 -12 6 -12 10 -5 M-9 6 C-5 11 5 12 10 6', BARK[1], 0.7);
-        p.fill('M-1.800 .3 C-2 -2.200 1.800 -2.800 2.200 -.4 C2.500 2.200 -1.200 3 -1.800 .3 Z', BARK[0]);
-        p.line('M-4.500 -3 C-3 -6.500 2 -7 4 -4.500', BARK[4], 0.6);
+        p.fill('M-6 1 C-7 -7 5 -10 7 -2 C9 7 -4 11 -6 1 Z', bark[1]);
+        p.fill('M-5 .5 C-5.500 -6 4 -8 5.500 -1.500 C7 5.500 -3 9 -5 .5 Z', bark[3]);
+        p.line('M-3.500 .5 C-3.600 -4 3 -5.500 4 -1 C5 4 -2 6 -3.500 .5 Z M-9 -7 C-4 -12 6 -12 10 -5 M-9 6 C-5 11 5 12 10 6', bark[1], 0.7);
+        p.fill('M-1.800 .3 C-2 -2.200 1.800 -2.800 2.200 -.4 C2.500 2.200 -1.200 3 -1.800 .3 Z', bark[0]);
+        p.line('M-4.500 -3 C-3 -6.500 2 -7 4 -4.500', bark[4], 0.6);
       }, s);
+      more?.(at);
       if (hollow) p.at(...at(...hollow), 0, () => { // a dry hole where somebody small could live
-        p.fill('M-8 14 C-11 2 -8 -13 1 -14 C10 -12 10 4 7 14 C3 18 -4 18 -8 14 Z', BARK[1]);
-        p.line('M-8 14 C-11 2 -8 -13 1 -14', BARK[4], 0.8);
-        p.fill('M-5.500 13 C-8 2 -5 -10 1 -11 C7 -9 7 4 5 13 C2 15 -3 15 -5.500 13 Z', BARK[0]);
+        p.fill('M-8 14 C-11 2 -8 -13 1 -14 C10 -12 10 4 7 14 C3 18 -4 18 -8 14 Z', bark[1]);
+        p.line('M-8 14 C-11 2 -8 -13 1 -14', bark[4], 0.8);
+        p.fill('M-5.500 13 C-8 2 -5 -10 1 -11 C7 -9 7 4 5 13 C2 15 -3 15 -5.500 13 Z', bark[0]);
       });
     } });
-    const cover = (many, from, up) => tufts(p, Array.from({ length: many }, () => [...at(from + q() * 0.75, base - Math.pow(q(), 1.6) * up), 0.7 + q() * 0.5, (q() - 0.5) * 0.5]).sort((a, b) => a[1] - b[1]), MOSS);
-    if (moss) p.fill(`${through(Array.from({ length: 9 }, (_, i) => at(-1.02, base - 38 * moss + i * 38 * moss / 8)))} ${through(Array.from({ length: 9 }, (_, i) => at(-0.98 + i * 0.13 + (q() - 0.5) * 0.16, base - 38 * moss + i * 38 * moss / 8)).reverse()).replace('M', 'L')} Z`, MOSS[1]);
+    const cover = (many, from, up) => tufts(p, Array.from({ length: many }, () => [...at(from + q() * 0.75, base - Math.pow(q(), 1.6) * up), 0.7 + q() * 0.5, (q() - 0.5) * 0.5]).sort((a, b) => a[1] - b[1]), green);
+    if (moss) p.fill(`${through(Array.from({ length: 9 }, (_, i) => at(-1.02, base - 38 * moss + i * 38 * moss / 8)))} ${through(Array.from({ length: 9 }, (_, i) => at(-0.98 + i * 0.13 + (q() - 0.5) * 0.16, base - 38 * moss + i * 38 * moss / 8)).reverse()).replace('M', 'L')} Z`, green[1]);
     if (moss) { cover(Math.round(w * 1.1 * moss), -1, 34 * moss); cover(6, 0.25, 9); }
     if (ivy) { // it climbs around the trunk, and its leaves get smaller towards the end
       const way = Array.from({ length: 30 }, (_, i) => at(-0.75 + Math.sin(i * 0.27) * 0.85 + i * 0.012, base - 6 - i * 5.6));

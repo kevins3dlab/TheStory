@@ -1,5 +1,6 @@
 // What the painted backgrounds share. Each is made of layers, and far layers move slower than near ones.
 // A layer is painted once as a strip that fits onto its own end, and then only moved.
+import { dot } from './fine.js';
 import { pen } from './pen.js';
 
 export const LOOP = 960; // how long a strip is
@@ -14,23 +15,31 @@ export function around(x, wide, paint) {
   for (const by of [-LOOP, 0, LOOP]) if (x + by > -wide && x + by < LOOP + wide) paint(x + by);
 }
 
-// A cloud of leaves: many small dabs from dark to light. The light comes from the upper left.
-export function leaves(p, mid, y, r, cols, seed, many = 1) {
-  around(mid, r * 1.5, (x) => {
-    const q = random(seed);
-    cols.forEach((color, i) => {
-      const wide = r * (1 - i * 0.17);
-      const cx = x - r * 0.13 * i;
-      const cy = y - r * 0.15 * i;
-      if (i === 0) p.fill(`M${cx - wide * 0.95} ${cy} a${wide * 0.95} ${wide * 0.74} 0 1 0 ${wide * 1.9} 0 a${wide * 0.95} ${wide * 0.74} 0 1 0 ${-wide * 1.9} 0 Z`, color);
-      for (let j = 0; j < r * (1.5 - i * 0.2) * many; j++) {
-        const a = q() * 6.283;
-        const d = Math.sqrt(q()) * wide * (i ? 1 : 1.05);
-        const s = (i ? 3.4 : 5) * (0.7 + q() * 0.6) * Math.min(1.3, r / 26);
-        p.at(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.78, a * 0.4 + 0.6 + q() * 0.7, () => p.fill(`M${-s} 0 Q${-s * 0.2} ${-s * 0.8} ${s} 0 Q${-s * 0.2} ${s * 0.8} ${-s} 0 Z`, color));
-      }
-    });
-  });
+export const n = (v) => Math.round(v * 10) / 10; // short numbers for paths
+
+export function across(p, colors, from, to) { // a soft change from top to bottom
+  const g = p.ctx.createLinearGradient(0, from, 0, to);
+  colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
+  p.fill(`M0 0 H${LOOP} V${HEIGHT} H0 Z`, g);
+}
+export const over = (p, paint) => { p.ctx.globalCompositeOperation = 'source-atop'; paint(); p.ctx.globalCompositeOperation = 'source-over'; }; // only where something is painted already
+
+// a closed shape through points, with soft corners
+export function round(points) {
+  const mid = (i) => { const [a, b] = [points[i % points.length], points[(i + 1) % points.length]]; return `${n((a[0] + b[0]) / 2)} ${n((a[1] + b[1]) / 2)}`; };
+  return `M${mid(0)} ${points.map((_, i) => { const c = points[(i + 1) % points.length]; return `Q${n(c[0])} ${n(c[1])} ${mid(i + 1)}`; }).join(' ')} Z`;
+}
+
+// cols: the shadow below, the body, the light
+export function cloud(p, x, y, s, seed, cols = ['#cfe9e2', '#e8f6ea', '#fbfdf0'], flat = s) {
+  const q = random(seed);
+  const puffs = Array.from({ length: 7 }, (_, i) => [(i - 3) * 11 + q() * 5, -4 - (3 - Math.abs(i - 3)) * 3.4 - q() * 4, 9 + (3 - Math.abs(i - 3)) * 2 + q() * 3]);
+  p.at(x, y, 0, () => {
+    for (const [a, b, r] of puffs) p.fill(dot(a, b + 2, r, r * 0.8), cols[0]);
+    p.fill('M-44 2 C-20 9 24 9 46 1 C30 -6 -30 -6 -44 2 Z', cols[0]);
+    for (const [a, b, r] of puffs) p.fill(dot(a - 1, b, r * 0.88, r * 0.68), cols[1]);
+    for (const [a, b, r] of puffs) p.fill(dot(a - 2.5, b - r * 0.2, r * 0.6, r * 0.42), cols[2]);
+  }, s, flat);
 }
 
 // layers: name -> [paint, top, speed, detail]. top: where a strip begins, so no memory is spent on air. detail: less for what is soft and far away.
