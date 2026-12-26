@@ -27,7 +27,7 @@ export function poseAt({ time = 0, walking = false, swing = 0, cast = 0, cls = '
   if (move) return move;
   const p = 1 - swing, own = MOVES[cls];
   if (own?.combo && swing > 0 && p < 0.72) return own.combo[hits % own.combo.length][p < 0.1 ? 0 : p < 0.42 ? 1 : 2];
-  if (own?.[skill] && swing <= 0 && cast > 0.1) return own[skill][Math.min(own[skill].length - 1, cast > 0.86 ? 0 : cast > 0.55 ? 1 : cast > 0.28 ? 2 : 3)];
+  if (own?.[skill] && swing <= 0 && cast > 0.1) return own[skill][Math.min(own[skill].length - 1, cast > 0.86 ? 0 : cast > 0.62 ? 1 : cast > 0.4 ? 2 : 3)];
   if (swing > 0 && p < 0.1) return 'ready';
   if (swing > 0 && p < 0.42) return 'strike';
   if (swing > 0 && p < 0.72) return 'hold';
@@ -47,13 +47,18 @@ export function paintPose(ctx, cls, look, pose) {
 
 // The trail of a blade: a big one, then a thin rest of it. Only for heroes who hit close by.
 export const TRAILS = { fighter: ['#a24a12', '#ffb03c', '#ffe58a', '#ffffff'], rogue: [R.rose[1], '#f0406e', '#ff9ab0', '#ffffff'], berserker: ['#24406c', '#6fb4e0', '#d4efff', '#ffffff'], monk: ['#0f5560', '#2ab4ae', '#a4ffe4', '#ffffff'] };
-export const trailAt = (cls, swing, hits = 0) => { const p = 1 - swing; return !(cls in TRAILS) || !swing || p < 0.1 || p > 0.42 ? 0 : p < 0.27 ? 1 : 2; };
+export const trailAt = (cls, swing, hits = 0) => { const p = 1 - swing; return !(cls in TRAILS) || !swing || p < 0.1 || p > 0.42 ? 0 : cls === 'fighter' && hits % 3 === 1 ? 3 : p < 0.27 ? 1 : 2; }; // 3: straight ahead
 export function paintTrail(ctx, cls, part) {
   const p = pen(ctx), [line, base, light, white] = TRAILS[cls];
   if (cls === 'monk') { // fists go straight ahead, two in a row
     const y = part === 1 ? 0 : 5;
     p.cel(`M28 ${y - 42} L62 ${y - 38} L58 ${y - 33} L88 ${y - 25} L58 ${y - 17} L62 ${y - 12} L30 ${y - 10} L42 ${y - 18} L26 ${y - 25} L42 ${y - 33} Z`, [line, base, base, light, white], { w: 0.9, sh: `M22 ${y - 24} H92 V${y - 6} H22 Z` });
     p.fill(`M44 ${y - 30} L80 ${y - 25} L44 ${y - 20} L54 ${y - 25} Z`, white);
+    return;
+  }
+  if (part === 3) {
+    p.cel('M34 -31 L66 -34 L98 -24 L66 -13 L36 -16 L52 -20 L30 -24 L52 -28 Z', [line, base, base, light, white], { w: 0.9, sh: 'M28 -23 H100 V-10 H30 Z' });
+    p.fill('M50 -27 L92 -24 L50 -20 L60 -24 Z', white);
     return;
   }
   if (part === 2) {

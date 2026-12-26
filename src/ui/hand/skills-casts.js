@@ -83,7 +83,7 @@ export const CASTS = {
     const n = Math.floor(held(t, 8) * 8);
     for (let i = 0; i < 3; i++) slit(ctx, 56 + pick(n * 3 + i) * 34, -46 + pick(n + i * 7) * 40, -0.9 + pick(n * 5 + i) * 1.8, 25, 4.500, i % 2 ? ROSE : RAMPS.PEACH);
   } },
-  dark: { cast({ ctx, t }) { const p = from(t, 0.5, 0.5); if (p) { swoosh(ctx, 66, -1.7, -1.7 + out(p) * 2.7, 24 * (1 - p), NIGHT); twinkle(ctx, 54, 6, 16 * (1 - p), NIGHT[2], '#ffffff'); } } },
+  dark: { cast({ ctx, t }) { const p = from(t, 0.4, 0.6); if (p) { swoosh(ctx, 66, -1.7, -1.7 + out(p) * 2.7, 24 * (1 - p), NIGHT); twinkle(ctx, 54, 6, 16 * (1 - p), NIGHT[2], '#ffffff'); } } },
   // hunter
   powder: { cast({ ctx, t }) {
     const p = from(t, 0.14, 0.86);

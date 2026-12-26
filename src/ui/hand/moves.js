@@ -103,7 +103,7 @@ const archer = {
   },
   moves: {
     combo: [['ready', 'strike', 'hold'], ['ready', 'strike', 'nock'], ['kneel', 'kneelShot', 'hold']],
-    twinArrows: ['ready', 'strike', 'ready', 'strike'], longShot: ['kneel', 'kneelShot', 'kneelShot', 'hold'], pinningShot: ['hop', 'hopShot', 'hopShot', 'kneelShot'], arrowRain: ['sky', 'skyShot', 'skyShot', 'nock'],
+    twinArrows: ['strike', 'ready', 'strike', 'hold'], longShot: ['kneel', 'kneelShot', 'kneelShot', 'hold'], pinningShot: ['hop', 'hopShot', 'hopShot', 'kneelShot'], arrowRain: ['sky', 'skyShot', 'skyShot', 'nock'],
     netArrow: ['kneel', 'kneelShot', 'kneelShot', 'nock'], fireflyVolley: ['sky', 'skyShot', 'sky', 'skyShot'], whistlingArrow: ['ready', 'strike', 'strike', 'nock'], moonArrow: ['hop', 'hop', 'hopShot', 'hopShot'],
   },
 };

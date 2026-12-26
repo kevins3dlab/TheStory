@@ -145,7 +145,7 @@ export const ULTS = {
   // ---------- mage: a paper lantern as big as a tower falls down ----------
   greatLantern: {
     color: '#ff9a3c', size: 34, night: ['30,14,34', 0.55], life: 1.1, shake: 1,
-    place: ({ at: now }, x) => ({ x, y: -6 * Math.sin(between(now, 0, 1.1) * Math.PI), cast: now < 1.15 ? 0.5 : 0 }),
+    place: ({ at: now }, x) => ({ x, y: -6 * Math.sin(between(now, 0, 1.1) * Math.PI), cast: now < 1.15 ? 0.5 : 0, move: now < 1.15 ? 'float' : undefined }),
     sky(ctx, { at: now, middle }, { x }) {
       glow(ctx, x, -40, 60, 0.7, '255,190,90');
       for (let i = 0; i < 9; i++) { const up = (now * 0.7 + i * 0.23) % 1; at(ctx, middle + (i - 4) * 46, -20 - up * 210, 0.55 * Math.sin(up * Math.PI), () => lantern(ctx, 0, 0, 1)); }
@@ -172,7 +172,7 @@ export const ULTS = {
   // ---------- archer: the moon opens, and its arrows find everybody ----------
   moonfall: {
     color: '#b8f27a', size: 28, night: ['8,24,40', 0.55], life: 0.42, shake: 0.25,
-    place: ({ at: now }, x) => ({ x, y: 0, cast: now < 2.9 ? 0.5 : 0, turn: now < 2.9 ? -0.16 : 0 }),
+    place: ({ at: now }, x) => ({ x, y: 0, cast: now < 2.9 ? 0.5 : 0, move: now < 2.9 ? 'skyShot' : undefined }),
     sky(ctx, { at: now, all, middle }) {
       const open = out(between(now, 0, 0.4)) * (1 - between(now, all - 0.25, all));
       glow(ctx, middle - 10, -196, 170 * open, 0.9, '190,255,170');
@@ -227,7 +227,7 @@ export const ULTS = {
   // ---------- witch: it rains frogs. The last one is the biggest ----------
   frogRain: {
     color: '#b4f25a', size: 28, night: ['16,30,20', 0.5], life: 0.55, shake: 0.3,
-    place: ({ at: now }, x) => ({ x, y: 0, cast: now < 2.6 ? 0.5 : 0 }),
+    place: ({ at: now }, x) => ({ x, y: 0, cast: now < 2.6 ? 0.5 : 0, move: now < 2.6 ? 'laugh' : undefined }),
     sky(ctx, { at: now, all, middle }) {
       const up = out(between(now, 0, 0.35)) * (1 - between(now, all - 0.3, all));
       glow(ctx, middle, -225, 200 * up, 0.8, '150,235,70');

@@ -156,7 +156,7 @@ const HAND_SIZE = 0.8; // their size next to the others
 for (const [look, heroes] of Object.entries(SETS)) for (const cls of Object.keys(heroes)) for (const pose of posesOf(cls)) {
   addPart(`${cls} ${look} ${pose}`, { paint: (c) => paintPose(c, cls, look, pose), room: 130 });
 }
-for (const cls of Object.keys(TRAILS)) for (const part of [1, 2]) addPart(`${cls} trail ${part}`, { paint: (c) => paintTrail(c, cls, part) });
+for (const cls of Object.keys(TRAILS)) for (const part of [1, 2, 3]) addPart(`${cls} trail ${part}`, { paint: (c) => paintTrail(c, cls, part) });
 function handHero(ctx, cls, look, pose, flash, trail = 0, sharp = sharpness(ctx, HAND_SIZE)) {
   ctx.save();
   ctx.scale(HAND_SIZE, HAND_SIZE);
@@ -177,10 +177,10 @@ export function drawHero(ctx, cls, { time = 0, walking = false, swing = 0, cast 
 }
 
 // The shadow of the rogue: the same drawing, dark and violet.
-export function drawTwin(ctx, cls, { time = 0, walking = false, swing = 0, look = 'simple' }) {
+export function drawTwin(ctx, cls, { time = 0, walking = false, swing = 0, hits, look = 'simple' }) {
   ctx.save();
   ctx.scale(HAND_SIZE, HAND_SIZE);
-  puppet(ctx, 0, sharpness(ctx) * 0.6, 'dusk').put(`${cls} ${look} ${poseAt({ time, walking, swing, cast: 0 })}`);
+  puppet(ctx, 0, sharpness(ctx) * 0.6, 'dusk').put(`${cls} ${look} ${poseAt({ time, walking, swing, cast: 0, cls, hits })}`);
   ctx.restore();
 }
 

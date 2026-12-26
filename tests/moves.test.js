@@ -25,6 +25,6 @@ test('every skill shows something at the hero when it is cast', () => {
 });
 
 test('a move goes from its first to its last drawing', () => {
-  const seen = [0.95, 0.7, 0.4, 0.2].map((cast) => poseAt({ cls: 'mage', skill: 'emberRain', cast }));
+  const seen = [0.95, 0.75, 0.5, 0.2].map((cast) => poseAt({ cls: 'mage', skill: 'emberRain', cast }));
   assert.deepEqual(seen, MOVES.mage.emberRain);
 });
