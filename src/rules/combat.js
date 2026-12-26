@@ -50,7 +50,7 @@ import { helperActs, makeRoom, newHelper, refit } from './helpers.js';
 import { copyKingdom, takeBundle } from './kingdom.js';
 import { heroStats, monsterExp, rageOf } from './levels.js';
 import { dueEchoes, fadePairs, letOut, noPairs, storeUp } from './pairs.js';
-import { addShield, bleed, fadeShield, holdBack, openWound, passive } from './passives.js';
+import { addShield, bleed, fadeShield, holdBack, lostTenth, openWound, passive, wholeWound } from './passives.js';
 import { addPoison, boil, jumping, poisonWorks } from './poison.js';
 import { copyRaids, helpersNow, hurryOf, isRaidOpen, newRaid, payRaid, raidLevel, runRewards, stopRinging, windUp } from './raid.js';
 import { fillByDamage, fillByHit, fillByRings, getsUp, goesDown, isDown, noStagger } from './stagger.js';
@@ -67,6 +67,7 @@ export const MAX_DT = 0.1;
 export const MAX_EVENTS = 200;
 const GAP = 55; // space between heroes while walking
 const BEHIND = 46; // close-up heroes stand this far behind each other, so nobody and no HP bar is hidden
+const APART = 36; // and so far behind each other stand the Chanter and whoever shoots
 const ROOM = 70; // from this near the one who comes back is let through
 const STEP_BACK = 110;
 const LEAD = 200; // where the front hero sits, measured from the left screen edge
@@ -508,7 +509,15 @@ function standUp(game, hero) {
 // Close-up heroes strike past the ones before them. row: who is on the road, front first. Somebody who is not in it stands in front.
 export function rangeIn(row, { cls }) {
   const { range, shot } = CLASSES[cls];
-  return shot ? range : range + BEHIND * Math.max(0, row.filter((h) => !CLASSES[h.cls].shot).findIndex((h) => h.cls === cls));
+  const close = row.filter((h) => !CLASSES[h.cls].shot);
+  if (!shot) return range + BEHIND * Math.max(0, close.findIndex((h) => h.cls === cls));
+  if (!row.some((h) => h.cls === 'chanter') || !row.some((h) => h.cls === cls)) return range;
+  // The Chanter stands in the middle, with room to both sides: behind everybody close-up, and whoever shoots from further away makes room.
+  let place = close.length ? CLASSES[close[0].cls].range + BEHIND * (close.length - 1) : 0;
+  for (const one of row.map((h) => CLASSES[h.cls]).filter((c) => c.shot).sort((x, y) => x.range - y.range)) {
+    place = Math.max(one.range, place + APART);
+    if (one === CLASSES[cls]) return place;
+  }
 }
 
 const rangeOf = (game, hero) => rangeIn(standing(game), hero);
@@ -973,7 +982,8 @@ function hitOf(game, hero, skill, id, ambush = 0) {
   hit.hexes = !!skill.hex;
   const opens = passive(hero, 'openWounds');
   hit.wounds = opens ? Math.max(skill.wounds ?? 0, crit ? Math.max(1, ambush) : 0) : crit && deeper ? 1 : 0; // how many
-  hit.deep = (opens ? 1 : 0) + deeper / (PASSIVES.openWounds.perSecond * PASSIVES.openWounds.time); // Bleed: a wound of its own, or a deeper one
+  hit.deep = (opens ? 1 : 0) + wholeWound(deeper); // Bleed: a wound of its own, or a deeper one
+  hit.cuts = wholeWound(skill.cuts ?? 0);
   hit.chills = frost > 0 && game.random() < frost;
   hit.boss = boss;
   hit.seeks = !!skill.seeks;
@@ -1069,6 +1079,7 @@ function land(game, targetId, x, hit) {
   if (skill && !hit.quiet && (radius || game.monsters.some((m) => m.id === targetId && m.hp > 0))) emit(game, { type: 'impact', skill, x, radius, monster: targetId });
   let hardest = 0; // the most that got through to one monster. A critical hit heals by it once, also when it hits a group
   let followed = false; // whether a bolt found the scent of the pet
+  let fed = false; // whether one of them was already bleeding, for Blood Thirst
   let dealt = 0; // only what the monsters still had, so hitting harder than needed heals nothing extra
   const reached = game.monsters.filter((m) => m.hp > 0 && (radius ? Math.abs(m.x - x) <= radius : m.id === targetId));
   if (hit.sticks) for (const m of reached) stickIn(game, m, hit);
@@ -1078,11 +1089,14 @@ function land(game, targetId, x, hit) {
     const through = getsThrough(m, own * (found ? follow(m) : 1) * (hit.onIce && onIce(m) ? 1 + hit.onIce : 1));
     followed ||= found;
     hardest = Math.max(hardest, through);
-    dealt += Math.min(m.hp, through);
+    const feeds = drain && m.wounds.length ? PASSIVES.bloodThirst.feeds : 1;
+    fed ||= feeds > 1;
+    dealt += Math.min(m.hp, through) * feeds;
     loses(m, through, !hit.sticks);
     if (crit && game.voice > 0) game.voices.push({ in: ECHO_AFTER, target: m.id, damage: through * SKILLS.secondVoice.share });
     daze(m, stun);
     for (let i = 0; i < wounds; i++) openWound(m, getsThrough(m, own, true), hit.deep);
+    if (hit.cuts) openWound(m, getsThrough(m, own, true), hit.cuts);
     emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, skill, crit, ...(found && { scent: true }), ...(hit.pair && { pair: hit.pair }), ...(hit.ult && { ult: hit.ult }) });
   }
   if (by && !hit.ult && reached.length) {
@@ -1096,7 +1110,7 @@ function land(game, targetId, x, hit) {
   if (reached.length && (critHeal || drain)) {
     const hero = game.heroes.find((h) => h.cls === by);
     const { critHealMost, healPerSecond } = heroStats(hero);
-    healWithin(game, hero, Math.min(hardest * critHeal, maxHp(hero) * critHealMost) + dealt * drain, hero.healed, healPerSecond);
+    healWithin(game, hero, Math.min(hardest * critHeal, maxHp(hero) * critHealMost) + dealt * drain, hero.healed, healPerSecond * (fed ? PASSIVES.bloodThirst.limit : 1));
   }
   if (followed) feedsBoth(game, by);
   return reached.length > 0;
@@ -1752,6 +1766,23 @@ function poisonJumps(game, fallen) {
   }
 }
 
+// Red Harvest: a bleeding monster bursts, hurts everybody close by and leaves a wound on them. On a boss it hurts the boss too. It heals nobody.
+// Whoever falls to it bursts in the next step, so this never runs in circles.
+function harvest(game, monster) {
+  const hero = monster.wounds.length ? standing(game).find((h) => passive(h, 'redHarvest')) : null;
+  if (!hero) return;
+  const { power, boss, reach, spread } = PASSIVES.redHarvest;
+  const { x, wounds: [deepest] } = monster;
+  const damage = heroStats(hero).atk * rageOf(hero).power * (1 + chantBonus(game).more) * (monster.boss ? boss : power);
+  emit(game, { type: 'harvest', hero: hero.cls, monster: monster.id, x, radius: reach });
+  for (const m of alive(game, x, reach)) {
+    const through = getsThrough(m, damage);
+    loses(m, through);
+    if (m !== monster) openWound(m, deepest.perSecond / PASSIVES.openWounds.perSecond, spread);
+    emit(game, { type: 'damage', monster: m.id, amount: Math.round(through), x: m.x, harvest: true });
+  }
+}
+
 // Tells the screen, and does what a trick does to others.
 function showTrick(game, monster, { type, pays, ...more }) {
   emit(game, { type, monster: monster.id, x: monster.x, ...more });
@@ -1869,6 +1900,7 @@ function roomAhead(game, monster) {
 }
 
 function clearDefeated(game) {
+  for (const m of game.monsters) if (m.boss && m.hp > 0 && lostTenth(m)) harvest(game, m);
   const beaten = game.monsters.filter((m) => m.hp <= 0);
   if (!beaten.length) return;
   game.monsters = game.monsters.filter((m) => m.hp > 0);
@@ -1879,6 +1911,7 @@ function clearDefeated(game) {
     emit(game, { type: 'defeat', monster: m.id, kind: m.kind, x: m.x, dir: m.dir });
     for (const hero of fillers(game)) earn(hero, 'kill');
     poisonJumps(game, m);
+    if (!m.boss) harvest(game, m);
     if (!raidWon) jumpsOn(game, m); // or everybody left goes with the boss
     if (game.raid || m.calledBy) continue; // no gold, EXP or finds, and nothing for the chest
     game.gold += Math.round(MONSTERS[m.kind].gold * (1 + (game.stage - 1) * STAGE_GROWTH.reward) * (1 + more.gold));

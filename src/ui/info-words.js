@@ -50,7 +50,8 @@ export const PASSIVE_WORDS = {
   huntingTogether: (p) => `Burr the badger is always there, with ${exact(BURR.hp)} of the hunter's HP and ${exact(BURR.atk)} of the attack. Every bite leaves a scent on the monster for ${p.time} seconds. The next bolt of a normal attack, Heavy Bolt or Barbed Bolts does ${exact(p.more)} more damage, gives ${exact(p.heal)} of max HP back to the hunter and ${exact(p.petHeal)} to Burr, and uses the scent up. When Burr falls, it comes back after ${BURR.back} seconds, but not while the hunter is down.`,
   offBalance: (p) => `Normal attacks are punch, punch, kick. The kick puts a ring under a normal monster, and so does every daze by a friend. With ${TOPPLE.rings} rings it topples: it lies there for ${TOPPLE.time} seconds, and the monk gets ${exact(p.heal)} of max HP back, but never more than ${exact(p.healPerSecond)} in a second. After that it stands firm for ${TOPPLE.rest} seconds: no ring, daze, ice, net or pin takes hold. On a boss every ring fills ${exact(p.boss)} of its stagger bar instead, less after every knockdown, and gives ${exact(p.bossHeal)} of max HP back.`,
   rhythm: (p) => `One chant always sounds for the four heroes while the Chanter stands. Wind: attacks are ${exact(CHANTS.wind.faster)} faster. Ember: ${exact(CHANTS.ember.more)} more damage. Stone: ${exact(CHANTS.stone.less)} less damage taken. With every new wave the Chanter begins Stone if the squad has less than ${exact(CHOICE.hurt)} of its HP, Ember for a boss, otherwise Wind. Change of Tune changes it in between, and on Manual only a tap on it does. Every skill of the squad is a beat. After ${p.beats} beats the chant is ${p.times} times as strong for ${p.time} seconds, and the count starts again.`,
-  bloodThirst(p, { drain, drainRage, healPerSecond }) { return `${exact(drain)} of all damage comes back as HP, and up to ${exact(drain + drainRage)} when badly hurt, but never more than ${exact(healPerSecond)} of max HP in a second.`; },
+  bloodThirst(p, { drain, drainRage, healPerSecond }) { return `${exact(drain)} of all damage comes back as HP, and up to ${exact(drain + drainRage)} when badly hurt, but never more than ${exact(healPerSecond)} of max HP in a second. Hits on a monster that already bleeds give ${exact(p.feeds - 1)} more back, and then the limit is ${exact(healPerSecond * p.limit)}. It does not matter who made it bleed.`; },
+  redHarvest: (p) => `A bleeding monster that falls bursts. That does ${exact(p.power)} of the berserker's attack to everybody close by, more with rage, and leaves a wound on them, ${exact(p.spread)} as deep as the deepest one it had. So one can set off the next. A bleeding boss bursts each time it has lost another ${exact(p.tenth)} of its HP, for ${exact(p.boss)} of the attack. It works for wounds by anybody, while the berserker stands.`,
 };
 
 
@@ -58,7 +59,7 @@ export const PASSIVE_WORDS = {
 // An item also has gives: its main number, and lines: the list of its bonus lines. ----------
 
 // The damage of one use against no armor, with the lines on the gear, without luck and rage. A skill that is always critical counts as such.
-function hitRows(hero, { power, hits = 1, crit, kind, every, turns, ram, bounces }) {
+function hitRows(hero, { power, hits = 1, crit, kind, every, turns, ram, bounces, cuts }) {
   const { atk, critPower, skills } = heroStats(hero);
   const one = (times) => number(atk * times * (crit ? critPower : 1) * (kind ? 1 + skills : 1)); // a strong hit has no kind
   const rows = [];
@@ -66,6 +67,7 @@ function hitRows(hero, { power, hits = 1, crit, kind, every, turns, ram, bounces
   if (kind === 'field') {
     if (power) rows.push(['Damage', `${one(power)} ${every && every !== 1 ? `every ${every}s` : 'every second'}`]);
   } else if (power) rows.push([kind === 'counter' ? 'Answer' : 'Damage', hits > 1 ? `${hits} × ${one(power)}` : bounces ? `${1 + bounces.count} × ${one(power)}` : one(power)]);
+  if (cuts) rows.push(['Bleeding', `${percent(cuts)} of it again in ${PASSIVES.openWounds.time}s`]);
   if (turns) rows.push(['More turns', `up to ${turns.most} × ${one(turns.power)}`]);
   return rows;
 }

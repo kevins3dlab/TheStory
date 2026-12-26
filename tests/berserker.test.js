@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { fakeCanvas } from './fake-canvas.js';
 import { fakePage } from './fake-page.js';
 import { CLASSES } from '../src/data/classes.js';
+import { PASSIVES } from '../src/data/passives.js';
 import { BAG_SIZE } from '../src/data/gear.js';
 import { SKILLS } from '../src/data/skills.js';
 import { changeGear, changeLineup, maxHp, newGame, progressOf, rangeIn, spawnFight, step, takeEvents, tapSkill } from '../src/rules/combat.js';
@@ -108,7 +109,7 @@ test('every monster that is hit counts, but only the HP it still had', () => {
 
 test('there is a limit within any second, also with many monsters', () => {
   const { game, hero } = alone(skillsOf('berserker').filter((id) => id !== 'bloodFeast' && id !== 'recklessBlow'), { monsters: 9 });
-  const most = maxHp(hero) * 0.035;
+  const most = maxHp(hero) * 0.035 * PASSIVES.bloodThirst.limit; // his skills make them bleed, and then the limit is higher
   const log = [];
   for (let t = 0; t < 12; t += DT) {
     hero.hp = 1;

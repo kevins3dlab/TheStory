@@ -45,6 +45,7 @@ const SHAKE_SIZE = 4;
 const isNumber = (t) => /^[+-]?[\d.,]+[kM]?$/.test(t.words);
 const RAGE = '255,84,40';
 const BLOOD = '#ff5a72';
+const HARVEST = '#ff8f6a';
 const STEEL = '#c3d3e2';
 const TARGET = '#ffa53d';
 const VENOM = '#b4f25a';
@@ -259,6 +260,11 @@ export function createFightView(canvas) {
           moving(e.monster).flash = 1;
           break;
         }
+        if (e.harvest) { // a bleeding monster burst beside it
+          text(`harvest ${e.monster}`, e.x + 8, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 : 0, 84), e.amount, HARVEST, 22, 0.9);
+          moving(e.monster).flash = 1;
+          break;
+        }
         if (e.echo || e.bell) { // Second Voice, and a ring of the bell: small numbers of their own beside the others
           text(`${e.echo ? 'echo' : 'rung'} ${e.monster}`, e.x + (e.echo ? 16 : -16), GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 40 - (suffers(monster) ? ROW : 0), e.amount, e.echo ? ECHO : RUNG, 17, 0.8);
           break;
@@ -353,6 +359,7 @@ export function createFightView(canvas) {
       case 'crack': add({ kind: 'crack', x: e.x, up: heartOf(monster), size: monster?.boss ? 1.6 : 1, life: 0.6 }); break;
       case 'mark': add({ kind: 'mark', x: e.x, up: heartOf(monster), life: 0.6 }); break;
       case 'shatter': add({ kind: 'shatter', x: e.x, up: heartOf(monster), radius: e.radius, life: 0.7 }); break;
+      case 'harvest': add({ kind: 'harvest', x: e.x, up: monster ? heartOf(monster) : 26, radius: e.radius, life: 0.7 }); break;
       case 'helperheal': if (e.amount) text(`heal ${e.helper}`, e.x, GROUND - 58, `+${e.amount}`, '#9bea94', 13); break;
       case 'heal': if (e.amount) text(`heal ${e.hero}`, e.x, GROUND - 78, `+${e.amount}`, '#9bea94', 15); break;
       case 'defeat': delete motion[e.monster]; add({ kind: 'puff', lay: lying.delete(e.monster), size: MONSTERS[e.kind].size, x: e.x, monster: e.kind, dir: e.dir, life: 0.6 }); break;
@@ -1143,6 +1150,26 @@ export function createFightView(canvas) {
     crack: (e, t) => at(e, t, () => {
       glow(ctx, 0, 0, 90, 0.9 * (1 - t), '255,214,120');
       splinters(18, 105, t, ['#8797a8', '#dbe8ee', '#b39a52'], 13);
+    }),
+    // Red Harvest: a crown of red blades bursts out of the monster, and drops fly to whoever stands close by.
+    harvest: (e, t) => at(e, t, () => {
+      const calm = lessMotion.matches;
+      const far = calm ? 0.7 : 1 - (1 - t) ** 3;
+      glow(ctx, 0, 0, e.radius * 0.85, 0.85 * (1 - t), '236,40,66');
+      ctx.beginPath(); ctx.ellipse(0, e.up * 0.8, e.radius * far, 14, 0, 0, 7);
+      ctx.lineWidth = 7 * (1 - t) + 1; ctx.strokeStyle = `rgba(255,120,120,${0.9 * (1 - t)})`; ctx.stroke();
+      for (let i = 0; i < 9; i++) {
+        const a = Math.PI + (i / 8) * Math.PI;
+        const long = (i % 2 ? 44 : 62) * (1 - t * 0.6);
+        ctx.save();
+        ctx.translate(Math.cos(a) * e.radius * 0.5 * far, Math.sin(a) * e.radius * 0.42 * far + 8);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.beginPath(); ctx.moveTo(0, -long * 0.6); ctx.quadraticCurveTo(9, 0, 0, long * 0.4); ctx.quadraticCurveTo(-5, 0, 0, -long * 0.6); ctx.closePath();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = '#3a0a18'; ctx.stroke(); ctx.fillStyle = i % 2 ? '#ff6f6a' : '#d81f3c'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, -long * 0.42); ctx.quadraticCurveTo(3, -4, 0.5, long * 0.15); ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffd2c4'; ctx.stroke();
+        ctx.restore();
+      }
+      splinters(14, e.radius * 0.95, t, ['#e0263f', '#ff8d80', '#8c1028'], 10);
     }),
     shatter: (e, t) => at(e, t, () => {
       glow(ctx, 0, 0, e.radius * 0.8, 0.8 * (1 - t), '150,225,255');

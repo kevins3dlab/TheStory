@@ -114,7 +114,7 @@ export const CAMPS = [
     buildings: [b('hall', 11, 10, 3), b('lumber', 6, 6, 2), b('quarry', 10, 5, 2), b('store', 6, 10, 2), b('barracks', 7, 15, 2), b('yard', 11, 15, 2), b('forge', 14, 6, 2), b('camp', 14, 13, 2), b('watchtower', 17, 5, 3), b('watchtower', 17, 8, 3), b('watchtower', 17, 11, 3), b('watchtower', 17, 14, 3), b('watchtower', 15, 17, 3)],
     walls: [...row(19, 4, 19, 18), ...row(14, 19, 19, 19)] },
   // Two small villages, each with a ring of its own.
-  { id: 'twinHollows', name: 'Twin Hollows', about: 'Two villages, each behind a wall of its own. Take half of the army to each, or one after the other.', level: 24, tough: 4.8, sharp: 0.85, reward: { wood: 280, stone: 280, gold: 35000 },
+  { id: 'twinHollows', name: 'Twin Hollows', about: 'Two villages, each behind a wall of its own. Take half of the army to each, or one after the other.', level: 24, tough: 5.4, sharp: 0.85, reward: { wood: 280, stone: 280, gold: 35000 },
     buildings: [b('hall', 4, 4, 4), b('lumber', 8, 4, 1), b('quarry', 4, 8, 1), b('store', 8, 8, 1), b('watchtower', 7, 7, 4), b('watchtower', 6, 9, 4), b('barracks', 14, 14, 1), b('yard', 18, 14, 1), b('lodge', 14, 18, 1), b('forge', 18, 18, 1), b('cannon', 16, 16, 4), b('watchtower', 16, 14, 4), b('watchtower', 14, 16, 4)],
     walls: [...row(3, 3, 10, 3), ...row(3, 10, 10, 10), ...row(3, 4, 3, 9), ...row(10, 4, 10, 9), ...row(13, 13, 20, 13), ...row(13, 20, 20, 20), ...row(13, 14, 13, 19), ...row(20, 14, 20, 19)] },
   // A lane with walls on both sides and two that stand across it. The way in is at the far end from the hall.
@@ -122,11 +122,11 @@ export const CAMPS = [
     buildings: [b('hall', 16, 11, 4), b('lumber', 4, 9, 1), b('quarry', 4, 14, 1), b('store', 8, 11, 1), b('barracks', 12, 9, 1), b('yard', 12, 14, 1), b('lodge', 16, 8, 1), b('forge', 16, 15, 1), b('cannon', 13, 11, 4), b('watchtower', 7, 9, 4), b('watchtower', 7, 15, 4), b('watchtower', 11, 13, 4), b('watchtower', 18, 10, 4), b('watchtower', 18, 14, 4)],
     walls: [...row(3, 7, 20, 7), ...row(3, 17, 20, 17), ...row(20, 8, 20, 16), ...row(10, 8, 10, 13), ...row(15, 11, 15, 16)] },
   // Four cannons in the middle and hardly any wall.
-  { id: 'powderRow', name: 'Powder Row', about: 'Four cannons, which love a crowd. Come from many sides.', level: 32, tough: 6.8, sharp: 0.78, reward: { wood: 340, stone: 340, gold: 75000 },
+  { id: 'powderRow', name: 'Powder Row', about: 'Four cannons, which love a crowd. Come from many sides.', level: 32, tough: 7.1, sharp: 0.78, reward: { wood: 340, stone: 340, gold: 75000 },
     buildings: [b('hall', 11, 11, 4), b('lumber', 5, 5, 1), b('quarry', 17, 5, 1), b('store', 5, 17, 1), b('barracks', 17, 17, 1), b('yard', 11, 5, 1), b('lodge', 5, 11, 1), b('forge', 17, 11, 1), b('camp', 11, 17, 1), b('cannon', 9, 9, 4), b('cannon', 14, 9, 4), b('cannon', 9, 14, 4), b('cannon', 14, 14, 4), b('watchtower', 12, 9, 4), b('watchtower', 12, 15, 4)],
     walls: [...row(8, 8, 10, 8), ...row(14, 8, 16, 8), ...row(8, 16, 10, 16), ...row(14, 16, 16, 16), [8, 9], [8, 15], [16, 9], [16, 15]] },
   // A ring in a ring.
-  { id: 'thornring', name: 'Thornring', about: 'A wall behind a wall. The Lantern Hall stands in the middle with four towers.', level: 36, tough: 4.7, sharp: 0.98, stone: 3, reward: { wood: 380, stone: 380, gold: 110000 },
+  { id: 'thornring', name: 'Thornring', about: 'A wall behind a wall. The Lantern Hall stands in the middle with four towers.', level: 36, tough: 5, sharp: 0.98, stone: 3, reward: { wood: 380, stone: 380, gold: 110000 },
     buildings: [b('hall', 10, 10, 5), b('lumber', 5, 5, 1), b('quarry', 10, 5, 1), b('store', 15, 6, 1), b('barracks', 16, 10, 1), b('yard', 15, 15, 1), b('lodge', 10, 16, 1), b('forge', 5, 15, 1), b('camp', 5, 10, 1), b('cannon', 13, 5, 5), b('cannon', 8, 16, 5), b('watchtower', 9, 9, 5), b('watchtower', 13, 9, 5), b('watchtower', 9, 13, 5), b('watchtower', 13, 13, 5)],
     walls: [...row(4, 4, 18, 4), ...row(4, 18, 18, 18), ...row(4, 5, 4, 17), ...row(18, 5, 18, 17), ...row(8, 8, 14, 8), ...row(8, 14, 14, 14), ...row(8, 9, 8, 13), ...row(14, 9, 14, 13)] },
   // Walls with gaps that never stand in one line.

@@ -30,7 +30,7 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 - Fighter, **Bodyguard**: catches a part of the hits on the friend who is most hurt.
 - Mage, **Warm and Cold**: after a heal the next attack skill is stronger, after an attack skill the next heal.
 - Archer, **Steady Eye**: every arrow on the same monster hits harder than the last. A new target starts again.
-- Berserker, **Red Harvest**: a monster that is beaten bursts and hurts the ones beside it, so one can set off the next. On a boss it happens each time the boss loses a tenth of its HP.
+- ~~Berserker, **Red Harvest**~~ Done (tasks/step32-berserker-bleeds.md), together with bleeding for whole groups. Asked for by the owner.
 - Witch, **Bad Luck**: a monster full of her poison sometimes misses.
 - Hunter, **Patience**: the longer a trap waits, the harder it snaps.
 - Monk, **Flowing Hands**: every skill that is not the same as the last one makes the next stronger. The same one twice starts again.

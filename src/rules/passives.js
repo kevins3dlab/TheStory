@@ -49,6 +49,19 @@ export function openWound(monster, damage, share = 1) {
   for (const wound of monster.wounds) wound.left = time;
 }
 
+// How strong a wound has to be to do this part of a hit again over its whole time, for openWound.
+export const wholeWound = (part) => part / (PASSIVES.openWounds.perSecond * PASSIVES.openWounds.time);
+
+// Red Harvest, for a boss: true once each time it has lost another tenth of its HP. A tenth that it got back does not count again.
+export function lostTenth(monster) {
+  const { tenth } = PASSIVES.redHarvest;
+  const now = Math.ceil(monster.hp / (monster.maxHp * tenth) - NEARLY);
+  const before = monster.tenths ?? Math.round(1 / tenth);
+  if (now >= before) return false;
+  monster.tenths = now;
+  return true;
+}
+
 // Gives back the HP lost right now: 0 between two ticks. The last tick has the rest, so nothing gets lost.
 export function bleed(monster, dt) {
   if (!monster.wounds.length) return 0;

@@ -235,8 +235,8 @@ function heal(siege, unit, part) {
 }
 
 // The damage of one hit. Rage, critical hits and healing by damage work as in the stages.
-// learned: it comes from a skill or an ultimate. A wound of a Bleed line hurts at once here. plain: a ring of the bell, which has nothing of all that.
-function strikeWith(siege, unit, power, { sure = false, learned = false, plain = false } = {}) {
+// learned: it comes from a skill or an ultimate. A wound hurts at once here, that of a Bleed line and that of a skill that cuts. plain: a ring of the bell, which has nothing of all that.
+function strikeWith(siege, unit, power, { sure = false, learned = false, plain = false, cuts = 0 } = {}) {
   if (plain) return { damage: unit.atk * power, crit: false };
   const song = 1 + chantFor(siege, unit).more;
   if (!unit.cls) return { damage: unit.atk * power * song, crit: false };
@@ -248,7 +248,7 @@ function strikeWith(siege, unit, power, { sure = false, learned = false, plain =
   const healed = unit.down ? 0 : Math.max(0, Math.min(back * (1 + unit.healed) * (1 + unit.healing), unit.room * unit.maxHp, unit.maxHp - unit.hp));
   unit.hp += healed;
   unit.room -= healed / unit.maxHp;
-  return { damage: damage * (crit ? 1 + unit.bleed : 1), crit };
+  return { damage: damage * (1 + cuts + (crit ? unit.bleed : 0)), crit };
 }
 // What the lines of a hero do to a building on top: more damage to the Lantern Hall, and Frost makes it slower for a while.
 function hitBuilding(siege, unit, one, damage, how) {
@@ -313,7 +313,7 @@ function land(siege, blow) {
   if (blow.plain) emit(siege, { type: 'bell', target: blow.to, x: blow.x, y: blow.y, radius: blow.radius });
   if (blow.beat && targets.length) beatIn(siege, (event) => emit(siege, event));
   for (const one of targets) {
-    const strike = strikeWith(siege, unit, blow.power, { sure: blow.crit, learned: blow.learned, plain: blow.plain });
+    const strike = strikeWith(siege, unit, blow.power, { sure: blow.crit, learned: blow.learned, plain: blow.plain, cuts: blow.cuts });
     if (blow.still) one.still = Math.max(one.still, blow.still);
     for (const what of ['more', 'less', 'slow']) if (blow[what] && !(one[what]?.part > blow[what].part)) one[what] = { ...blow[what] };
     strikeOn(siege, unit, one, strike, blow.radius, blow.plain);

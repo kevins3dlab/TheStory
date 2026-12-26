@@ -47,6 +47,7 @@
 // slow:   how much slower a monster is near a field. bossSlow: the same for a boss. Of several slows only the strongest counts
 // holds:  seconds a monster cannot walk. It still hits whoever is in reach. A boss is slower instead, see HOLD in effects.js
 // wounds: each hit opens this many wounds, also without being critical, see Open Wounds in passives.js
+// cuts:   each hit opens a wound in everybody it reaches, which does this part of the damage again until it closes. In a raid on a camp at once
 // leaps:  the hero jumps into the middle of the group, but never back, never past a boss and never off the screen
 // frog:   seconds. Aims at the strongest normal monster and turns it into a frog, or weakens a boss, see FROG in effects.js
 // gathers: pulls normal monsters together, onto a trap this close to where it lands, or to the middle of the group
@@ -108,13 +109,13 @@ export const SKILLS = {
   tradePlaces: { cls: 'rogue', name: 'Trade Places', level: 26, cd: 12, kind: 'area', power: 2, radius: 90, trades: 35, twin: 1, about: 'She and her shadow swap places. Both cut everything between them, the shadow as hard as she does.' },
   lightsOut: { cls: 'rogue', name: 'Lights Out', level: 30, cd: 16, kind: 'strike', power: 3.5, crit: true, about: 'One huge hit, always critical.' },
 
-  wildSwing: { cls: 'berserker', name: 'Wild Swing', level: 1, cd: 8, kind: 'area', power: 1.4, radius: 80, about: 'Hits a small group.' },
+  wildSwing: { cls: 'berserker', name: 'Wild Swing', level: 1, cd: 8, kind: 'area', power: 1.4, radius: 80, cuts: 0.8, about: 'Hits a small group and makes everybody in it bleed.' },
   bloodFeast: { cls: 'berserker', name: 'Blood Feast', level: 8, cd: 14, kind: 'strike', power: 1.8, feast: 0.25, below: 0.4, about: 'A heavy hit that gives back 25% of max HP. By itself only when badly hurt.' },
   roar: { cls: 'berserker', name: 'Roar', level: 12, cd: 12, kind: 'area', power: 1, radius: 100, stun: 1.2, pull: 60, about: 'Hurts and dazes a group for 1.2s and pulls it closer, together for the next swing. A boss does not move.' },
   leap: { cls: 'berserker', name: 'Leap', level: 16, cd: 11, kind: 'area', power: 1.6, radius: 90, far: 220, stun: 1, leaps: true, group: 2, about: 'Jumps into the middle of a group, hurts it and dazes it for 1s. Never past a boss.' },
   recklessBlow: { cls: 'berserker', name: 'Reckless Blow', level: 20, cd: 12, kind: 'strike', power: 4, cost: 0.12, above: 0.3, cracks: 2, shatters: true, about: 'A giant hit. Costs 12% of max HP, but never the last of it. 2 cracks: 10% armor gone for 10s. Bursts ice for 100% of the hit.' },
   bloodOath: { cls: 'berserker', name: 'Blood Oath', level: 26, cd: 16, kind: 'strike', power: 2.2, oath: { time: 6, faster: 0.5 }, above: 0.4, group: 3, radius: 100, worth: 25, about: 'Cuts a group, then 50% faster attacks for 6s. In that time only the own hits heal. By itself only above 40% HP.' },
-  redStorm: { cls: 'berserker', name: 'Red Storm', level: 30, cd: 16, kind: 'area', power: 3.6, radius: 120, turns: { most: 4, power: 0.7, every: 0.35 }, about: 'Spins through a whole group. The more HP is missing, the longer: up to 4 more turns with 0.7x each.' },
+  redStorm: { cls: 'berserker', name: 'Red Storm', level: 30, cd: 16, kind: 'area', power: 3.6, radius: 120, cuts: 0.6, turns: { most: 4, power: 0.7, every: 0.35 }, about: 'Spins through a group and makes it bleed. The more HP is missing, the longer: up to 4 more turns with 0.7x each.' },
 
   frostTrap: { cls: 'hunter', name: 'Frost Trap', level: 1, cd: 14, kind: 'trap', power: 0.8, radius: 90, time: 10, before: 40, step: 22, freeze: true, about: 'Waits on the ground for up to 10s. The first monster on it freezes for 3s, with everything close by. A boss is chilled.' },
   powderFlask: { cls: 'hunter', name: 'Powder Flask', level: 6, cd: 8, kind: 'area', power: 1.5, radius: 85, speed: 420, shatters: true, about: 'A small bomb hits a group. Bursts ice: 100% of the hit again for everything close by.' },

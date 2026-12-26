@@ -62,7 +62,7 @@ The chant and the Rhythm work on the four heroes, and half as much on warriors c
 - The strongest moment (The Last Verse, full Rhythm and Second Voice together): 1.53 times the damage of the squad without any chant, 1.64 at most.
 - The first chants of 15, 12 and 12% were too weak to make up for the low damage of the Chanter, so they went up.
 - Beats do not count during a full Rhythm, or it would be full most of the time.
-- The place is 83 in front of the enemy, between the close-up heroes and the mage, so nobody is hidden for long.
+- The place is 123 in front of the enemy (83 at first, but that looked like the front line; owner, 2026-12-25), behind the close-up heroes and in front of the mage, so nobody is hidden for long.
 
 ## Parts
 One go like the monk: rules, drawings, balance. Built beside the chat in a copy of its own, and it goes live after the chat by itself.

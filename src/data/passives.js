@@ -23,6 +23,9 @@
 // Off Balance: every: each so many normal attacks the kick of the combo adds a ring under a normal monster. How many topple it is in TOPPLE in effects.js.
 //   daze: rings for each daze by somebody else, while the monk stands. boss: what each ring adds to the stagger bar of a boss instead.
 //   heal: part of max HP the monk gets back for each monster that topples. bossHeal: for each ring on a boss. healPerSecond: the most of that within any second
+// Blood Thirst: feeds: how many times as much a hit on a bleeding monster gives back. limit: how many times as high the limit is then.
+// Red Harvest: power: of the burst, as a multiple of the attack, with the rage of that moment. boss: the same for a boss. reach: how far it goes.
+//   spread: how strong the wound is that it leaves, as a part of the deepest one of the monster that burst. tenth: a boss bursts after each such part of its HP
 // Rhythm: beats: so many beats make it full. Every skill of the squad is one. times: how many times as strong the chants are then, for time seconds
 export const PASSIVES = {
   shieldWall: { cls: 'fighter', name: 'Shield Wall', level: 10, chance: 0.35, block: 0.2, heal: 0.2, healPerSecond: 0.12, about: 'Some hits land on the shield. They hurt less and give HP back.' },
@@ -31,7 +34,8 @@ export const PASSIVES = {
   openWounds: { cls: 'rogue', name: 'Open Wounds', level: 10, perSecond: 0.15, time: 10, wounds: 5, about: 'Critical hits make a monster bleed.' },
   shadowTwin: { cls: 'rogue', name: 'Shadow Twin', level: 14, share: 0.2, after: 0.25, solidShare: 0.65, about: 'A shadow repeats every hit. Smoke Cloak makes it solid.' },
   // Its numbers are the drain and healPerSecond of the berserker in classes.js.
-  bloodThirst: { cls: 'berserker', name: 'Blood Thirst', level: 1, about: 'Dealing damage gives HP back.' },
+  bloodThirst: { cls: 'berserker', name: 'Blood Thirst', level: 1, feeds: 1.5, limit: 1.15, about: 'Dealing damage gives HP back, and more of it from bleeding monsters.' },
+  redHarvest: { cls: 'berserker', name: 'Red Harvest', level: 14, power: 2, boss: 5, reach: 120, spread: 0.5, tenth: 0.1, about: 'A bleeding monster that falls bursts and makes the ones beside it bleed. A boss bursts again and again.' },
   huntingTogether: { cls: 'hunter', name: 'Hunting Together', level: 1, more: 0.4, time: 6, heal: 0.03, petHeal: 0.06, about: 'Burr the badger is always there. A bolt on a monster that Burr has bitten does more damage and heals them both.' },
   slowVenom: { cls: 'witch', name: 'Slow Venom', level: 1, perSecond: 0.1, most: 10, time: 10, spread: 0.5, to: 2, reach: 150, faster: 1.5, sip: 0.008, about: 'Hits by the witch and her helpers add poison. It jumps on when a monster falls. Bites of her helpers heal her a little.' },
   offBalance: { cls: 'monk', name: 'Off Balance', level: 1, every: 3, daze: 1, boss: 0.04, heal: 0.05, bossHeal: 0.015, healPerSecond: 0.1, about: 'Every third blow is a kick that puts a ring under a monster. With 5 rings it topples, and the monk gets HP back.' },

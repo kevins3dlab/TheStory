@@ -55,6 +55,7 @@ const marksOf = (skill) => ({
   more: skill.mark ? { part: MARK.more, left: MARK.time } : skill.cracks ? { part: skill.cracks * CRACKS.each, left: CRACKS.time } : null,
   less: skill.hex ? { part: HEX.less, left: HEX.time } : null,
   slow: skill.slow ? { part: skill.slow, left: 1.5 } : null, // the next hit of the field starts it again
+  cuts: skill.cuts ?? 0,
 });
 
 function addBlow(siege, hero, after, blow) {
