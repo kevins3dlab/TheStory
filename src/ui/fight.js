@@ -22,6 +22,7 @@ import { drawKindLight, echoes, ULTS } from './hand/ultimates.js';
 import { drawEmber, drawEmberFront, forgetEmber } from './hand/ember.js';
 import { drawForest, drawForestFront, forgetForest } from './hand/forest.js';
 import { drawMeadow, drawMeadowFront, forgetMeadow } from './hand/meadow.js';
+import { listed } from './kingdom-words.js';
 import { drawPart, fromSky, partOf, visualOf } from './effects.js';
 import { drawChest, drawHero, drawFallen, drawHelper, drawMonster, drawOpenChest, drawShot, drawTwin, forgetPictures, glow, tidyPictures } from './sprites.js';
 
@@ -430,9 +431,10 @@ export function createFightView(canvas) {
   function draw(game, events, dt) {
     time += dt;
     for (const e of events) onEvent(game, e);
-    // Two can join at once, from an old save. They share the words.
+    // Several can join at once, from an old save. They share the words, and more than two names go in the small line, or they would not fit a phone.
     const joined = events.filter((e) => e.type === 'join').map((e) => CLASSES[e.hero].name);
-    if (joined.length) say(joined.length > 1 ? `${joined.join(' and ')} join!` : `The ${joined[0]} joins!`, 'Waiting on the bench', 2.6);
+    if (joined.length > 2) say(`${joined.length} new heroes join!`, listed(joined), 4);
+    else if (joined.length) say(joined.length > 1 ? `${joined.join(' and ')} join!` : `The ${joined[0]} joins!`, 'Waiting on the bench', 2.6);
     for (const key in motion) {
       motion[key].swing = Math.max(0, motion[key].swing - dt / swingTime(key));
       motion[key].flash = Math.max(0, motion[key].flash - dt / FLASH_TIME);

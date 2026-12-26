@@ -1,4 +1,4 @@
-// Rage, Blood Thirst, paying with HP, three close-up heroes, joining after 2-10, saves, and how it all looks.
+// Rage, Blood Thirst, paying with HP, three close-up heroes, joining after 2-3, saves, and how it all looks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeCanvas } from './fake-canvas.js';
@@ -296,8 +296,8 @@ test('with the front hero down the next one steps up, and whoever comes back doe
 
 // ---------- joining, EXP and gear ----------
 
-test('clearing 2-10 brings the berserker: one level under the weakest, in Rare gear of that area', () => {
-  const game = newGame(sanitise({ stage: 20, cleared: 19, fight: 9, lineup: START, heroes: heroes({ fighter: 22, mage: 20, archer: 23, rogue: 21, witch: 9, hunter: 9 }) }), seeded(1));
+test('clearing 2-3 brings the berserker: one level under the weakest, in Rare gear of that area', () => {
+  const game = newGame(sanitise({ stage: 13, cleared: 12, fight: 9, lineup: START, heroes: heroes({ fighter: 22, mage: 20, archer: 23, rogue: 21, witch: 9, hunter: 9 }) }), seeded(1));
   assert.deepEqual(classes(game.bench), ['witch', 'hunter']);
   spawnFight(game);
   game.waves = [];
@@ -306,29 +306,29 @@ test('clearing 2-10 brings the berserker: one level under the weakest, in Rare g
   assert.deepEqual(once(game).filter((e) => e.type === 'join'), [{ type: 'join', hero: 'berserker' }]);
   const one = find(game, 'berserker');
   assert.deepEqual([one.level, one.equipped, Object.values(one.gear).map((i) => [i.type, i.tier, i.rank])],
-    [19, ['wildSwing', 'bloodFeast', 'roar', 'leap'], [['axe', 5, 'rare'], ['gloves', 5, 'rare'], ['hat', 5, 'rare'], ['shoes', 5, 'rare']]]);
+    [19, ['wildSwing', 'bloodFeast', 'roar', 'leap'], [['axe', 4, 'rare'], ['gloves', 4, 'rare'], ['hat', 4, 'rare'], ['shoes', 4, 'rare']]]);
   assert.deepEqual(classes(game.heroes), START);
 });
 
 test('an old save far enough gets everybody at once, one time, with a number of its own for every item', () => {
   const old = { stage: 24, cleared: 23, lineup: ['fighter', 'mage', 'archer'], heroes: heroes({ fighter: 25, mage: 24, archer: 26 }), bag: [item(3)], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
-  assert.deepEqual(takeEvents(game).filter((e) => e.type === 'join').map((e) => e.hero), ['witch', 'hunter', 'berserker']);
-  assert.deepEqual([classes(game.heroes), find(game, 'rogue').level, game.bench.map((h) => h.level)], [START, 23, [22, 22, 22]]);
+  assert.deepEqual(takeEvents(game).filter((e) => e.type === 'join').map((e) => e.hero), ['witch', 'hunter', 'berserker', 'monk']);
+  assert.deepEqual([classes(game.heroes), find(game, 'rogue').level, game.bench.map((h) => h.level)], [START, 23, [22, 22, 22, 22]]);
   const ids = [...game.bag, ...everyone(game).flatMap((h) => Object.values(h.gear))].filter(Boolean).map((i) => i.id);
-  assert.deepEqual([ids.length, new Set(ids).size], [13, 13]);
+  assert.deepEqual([ids.length, new Set(ids).size], [17, 17]);
   assert.deepEqual(find(game, 'rogue').gear, noGear(), 'whoever had to be earned brings gear, the rogue does not');
   const again = newGame(sanitise(copy(progressOf(game))));
   assert.deepEqual([takeEvents(again), progressOf(again)], [[], progressOf(game)]);
 });
 
-test('a berserker without 2-10 cleared is taken out and the gear goes to the bag', () => {
+test('a berserker without 2-3 cleared is taken out and the gear goes to the bag', () => {
   const all = heroes({ fighter: 9, mage: 8, archer: 7, rogue: 9, witch: 9, hunter: 9, berserker: 50 });
   all.berserker.gear = { ...noGear(), weapon: item(5, 'axe', 8), hat: item(6) };
-  const clean = sanitise({ stage: 15, cleared: 19, lineup: ['berserker', 'rogue', 'mage', 'witch'], heroes: all, nextItem: 9 });
+  const clean = sanitise({ stage: 13, cleared: 12, lineup: ['berserker', 'rogue', 'mage', 'witch'], heroes: all, nextItem: 9 });
   assert.deepEqual([Object.keys(clean.heroes), clean.lineup, clean.bag.map((i) => i.id)], [[...START, 'witch', 'hunter'], START, [5, 6]]);
   assert.deepEqual(classes(newGame(clean).bench), ['witch', 'hunter']);
-  const allowed = sanitise({ stage: 15, cleared: 20, lineup: ['berserker', 'rogue', 'mage', 'witch'], heroes: all });
+  const allowed = sanitise({ stage: 13, cleared: 13, lineup: ['berserker', 'rogue', 'mage', 'witch'], heroes: all });
   assert.deepEqual([allowed.lineup, allowed.heroes.berserker.gear.weapon.id], [['berserker', 'rogue', 'mage', 'witch'], 5]);
 });
 
@@ -392,6 +392,8 @@ test('the price of Reckless Blow is shown, and two who join at once share the wo
   assert.ok(frame(true, 0.5, ({ heroes: [h] }) => [{ type: 'cost', hero: 'berserker', amount: 77, x: h.x }]).words.includes('-77 HP'));
   const { words } = frame(true, 1, () => [{ type: 'join', hero: 'rogue' }, { type: 'join', hero: 'berserker' }]);
   assert.ok(words.includes('Rogue and Berserker join!'));
+  const four = frame(true, 1, () => ['witch', 'hunter', 'berserker', 'monk'].map((hero) => ({ type: 'join', hero }))).words;
+  assert.ok(four.includes('4 new heroes join!') && four.includes('Witch, Hunter, Berserker and Monk'), 'everybody is named, in words that fit a phone');
 });
 
 test('the page: the news about two, and the light around the HP bar', (t) => {
@@ -402,6 +404,8 @@ test('the page: the news about two, and the light around the HP bar', (t) => {
   const set = [];
   hud.update(game, [{ type: 'join', hero: 'rogue' }, { type: 'join', hero: 'berserker' }]);
   assert.equal(part('news').textContent, 'The Rogue and the Berserker joined. Open Heroes to bring them into the squad.');
+  hud.update(game, ['witch', 'hunter', 'berserker', 'monk'].map((hero) => ({ type: 'join', hero })));
+  assert.equal(part('news').textContent, 'The Witch, Hunter, Berserker and Monk joined. Open Heroes to meet them.', 'two lines on a phone');
   const meters = part('plates').children.map((plate) => plate.querySelector('.meter'));
   meters.forEach((meter, i) => { meter.style.setProperty = (name, value) => set.push([i, name, value]); });
   for (const h of game.heroes) h.hp = maxHp(h) / 2;
@@ -425,7 +429,7 @@ test('the pages of heroes: the dark shape, the numbers, and the reach of whoever
     return part('hero-about').textContent;
   };
   list.update(game);
-  assert.match(part('bench').innerHTML, /Clear 2-10 to meet the Berserker/);
+  assert.match(part('bench').innerHTML, /Clear 2-3 to meet the Berserker/);
   game = squad(['fighter', 'rogue', 'berserker', 'mage']);
   assert.match(choose('berserker'), /range 152\..*up to 80% more damage/);
   assert.doesNotMatch(part('hero-about').textContent, /Blood Thirst/, 'that is on the Passives tab');

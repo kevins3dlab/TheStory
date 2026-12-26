@@ -4,7 +4,7 @@ import { RAIDS } from '../data/raids.js';
 import { buildingOf } from '../rules/kingdom.js';
 
 export const amount = (n) => Math.floor(n).toLocaleString('en');
-const listed = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words.join(''));
+export const listed = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words.join(''));
 export const nameOf = (id) => buildingOf(id).name;
 export const namesOf = (ids) => listed(ids.map(nameOf));
 // { wood: 120, stone: 0 } is "120 wood". Empty when there is nothing.

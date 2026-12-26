@@ -11,7 +11,7 @@ import { stageName, timeText } from '../rules/stages.js';
 import { SLOTS, goesByItself } from '../rules/team.js';
 import { inUltimate, isBig, isReady, ultimateOf, ultimateOfClass } from '../rules/ultimates.js';
 import { found, nameOf } from './gear-parts.js';
-import { builtWords, bundleWords } from './kingdom-words.js';
+import { builtWords, bundleWords, listed } from './kingdom-words.js';
 import { expOf } from './heroes-page.js';
 import { createRaidResult } from './raid-result.js';
 import { gainedWords, lostWords, raidTitle, tipWords, wonWords } from './raid-words.js';
@@ -336,8 +336,10 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     const built = events.find((e) => e.type === 'built');
     if (built) words.push(builtWords(built));
     // The biggest news there is, and long enough to fill the line alone.
-    const joined = events.filter((e) => e.type === 'join').map((e) => `the ${CLASSES[e.hero].name}`).join(' and ');
-    if (joined) words.splice(0, words.length, `${joined[0].toUpperCase()}${joined.slice(1)} joined. Open Heroes to bring them into the squad.`);
+    // With an old save up to four can join at once. Then it is said shorter, because a phone only shows two lines.
+    const joined = events.filter((e) => e.type === 'join').map((e) => CLASSES[e.hero].name);
+    if (joined.length > 2) words.splice(0, words.length, `The ${listed(joined)} joined. Open Heroes to meet them.`);
+    else if (joined.length) words.splice(0, words.length, `The ${joined.join(' and the ')} joined. Open Heroes to bring them into the squad.`);
     if (words.length) setText($('news'), words.join(' '));
   }
 

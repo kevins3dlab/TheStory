@@ -5,7 +5,8 @@ Goal: the first hero who is all about control: knocks monsters off balance until
 All names and numbers are first guesses. Measuring decides.
 
 ## Who this is
-- Joins after 3-5, so there is somebody new in the third area too. Whoever is past it gets the monk right away.
+- Joins after 2-5, about an hour and a half into the game. First it was 3-5, but that took about 11 hours, and nobody wants to wait that long (owner, 2026-12-25). Whoever is past it gets the monk right away.
+- Joining that early, the monk was the weakest on arrival at the bosses of 2-6 to 2-10 (63% won, squads without the monk 72%). So 10% more attack: 67%, and a few levels later as fast as the others, not faster.
 - **Fights with bare fists** (wish of the owner, 2026-12-25): fast punches and kicks, close up. The first look has wrapped fists, the Lantern gear two big gauntlets that glow.
 - Wide trousers, a long braid, a string of big wooden beads, deep teal and white.
 - **Not a second rogue.** The rogue lives from lucky hits on one monster. The monk hits many times and decides who may stand.
@@ -42,5 +43,5 @@ Strong hit: **Bead Strike**, a hard blow with a ring at once.
 - Bars that players chose stay as they are, and the bosses are measured again with all squads, now 70 instead of 35.
 
 ## Parts
-1. The rules, the drawings and the balance, in one go like the hunter. The monk joins after 3-5.
+1. The rules, the drawings and the balance, in one go like the hunter. The monk joins after 2-5.
 2. Then look at how testers use the skills, and adjust.

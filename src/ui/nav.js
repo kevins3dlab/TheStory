@@ -4,7 +4,7 @@ import { maxHp } from '../rules/combat.js';
 import { bagFull, isWeaker } from '../rules/gear.js';
 import { bagSize, readyToUpgrade } from '../rules/kingdom.js';
 import { stageName } from '../rules/stages.js';
-import { builtWords, namesOf } from './kingdom-words.js';
+import { builtWords, listed, namesOf } from './kingdom-words.js';
 import { PAGES } from './pages.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,7 +50,7 @@ export function createNav({ onGo }) {
   function update(game, events, open) {
     fresh = open === 'heroes' ? [] : [...fresh, ...events.filter((e) => e.type === 'join').map((e) => CLASSES[e.hero].name)];
     const better = game.bag.some((item) => !isWeaker(game, item));
-    mark('heroes', [fresh.length && `New: ${fresh.join(' and ')}.`, better && 'Better gear in the bag.'].filter(Boolean).join(' '));
+    mark('heroes', [fresh.length && `New: ${listed(fresh)}.`, better && 'Better gear in the bag.'].filter(Boolean).join(' '));
     const full = bagFull(game);
     setText($('bag-count'), `${game.bag.length}/${bagSize(game)}`);
     mark('bag', full ? 'Full: new finds are left behind.' : '');

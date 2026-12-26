@@ -6,10 +6,10 @@ export const GEAR = {
   staff: { name: 'Staff', many: 'Staffs', slot: 'weapon', cls: 'mage', weight: 1 },
   bow: { name: 'Bow', many: 'Bows', slot: 'weapon', cls: 'archer', weight: 1 },
   dagger: { name: 'Dagger', many: 'Daggers', slot: 'weapon', cls: 'rogue', weight: 1 }, // weapons of a class only drop once that hero is here: daggers from the start
-  axe: { name: 'Axe', many: 'Axes', slot: 'weapon', cls: 'berserker', weight: 1 }, // after 2-10
-  branch: { name: 'Branch', many: 'Branches', slot: 'weapon', cls: 'witch', weight: 1 }, // after 1-10
-  crossbow: { name: 'Crossbow', many: 'Crossbows', slot: 'weapon', cls: 'hunter', weight: 1 }, // after 2-5
-  fists: { name: 'Knuckles', many: 'Knuckles', slot: 'weapon', cls: 'monk', weight: 1 }, // after 3-5
+  axe: { name: 'Axe', many: 'Axes', slot: 'weapon', cls: 'berserker', weight: 1 }, // after 2-3
+  branch: { name: 'Branch', many: 'Branches', slot: 'weapon', cls: 'witch', weight: 1 }, // after 1-5
+  crossbow: { name: 'Crossbow', many: 'Crossbows', slot: 'weapon', cls: 'hunter', weight: 1 }, // after 1-10
+  fists: { name: 'Knuckles', many: 'Knuckles', slot: 'weapon', cls: 'monk', weight: 1 }, // after 2-5
   gloves: { name: 'Gloves', many: 'Gloves', slot: 'gloves', weight: 2 },
   hat: { name: 'Hat', many: 'Hats', slot: 'hat', weight: 2 },
   shoes: { name: 'Shoes', many: 'Shoes', slot: 'shoes', weight: 2 },
@@ -46,4 +46,7 @@ export const RANKS = {
 };
 
 export const DROP_CHANCE = 0.036; // for each normal monster. A boss always drops something.
+// The weapon of a hero on the bench drops this many times as often as one of the squad. All heroes join early, and without this
+// the squad would find a tenth less it can use around stage 2-10. Now it is as much as when they joined later.
+export const BENCH_WEAPON = 0.5;
 export const BAG_SIZE = 40; // at the start. The Storehouse adds more, see bagSize in rules/kingdom.js

@@ -1,8 +1,8 @@
 # Design notes
 
 ## Squad and combat
-- Classes: melee fighter, archer, mage (healer and damage), the rogue (all four from the start, and all of them fight), the witch, who joins after 1-10, the hunter, who joins after 2-5, the berserker, who joins after 2-10, and the monk, who joins after 3-5. Levels to 60; skills unlock by level.
-- Four fight, the others wait on the bench with half of the EXP. A squad hero 3 or more levels behind the best one there gets double EXP (step 3).
+- Classes: melee fighter, archer, mage (healer and damage), the rogue (all four from the start, and all of them fight), the witch, who joins after 1-5, the hunter, who joins after 1-10, the berserker, who joins after 2-3, and the monk, who joins after 2-5 (all four within about the first hour and a half of play; owner, 2026-12-25). Levels to 60; skills unlock by level.
+- Four fight, the others wait on the bench with half of the EXP. A weapon for the bench drops half as often as one for the squad, so early joiners do not make useful finds rarer (2026-12-25). A squad hero 3 or more levels behind the best one there gets double EXP (step 3).
 - Critical hits do double damage. The rogue's also heal, with a limit for each hit and for each second.
 - Rage: the less HP the berserker has, the harder the hits, up to 80% more. Blood Thirst gives a part of all damage back as HP, also with a limit for each second.
 - Every class has a passive, a talent that is always on (step 6): Shield Wall, Overflow, Piercing, Open Wounds, Slow Venom, Hunting Together, Blood Thirst and Off Balance. The rogue has a second one from level 14, Shadow Twin (step 14). Four are learned at level 10, Slow Venom, Hunting Together, Blood Thirst and Off Balance are there from the start. The level decides, so nothing is saved. Numbers: src/data/passives.js.

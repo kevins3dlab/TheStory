@@ -4,7 +4,7 @@
 //   { wait, owed, best, wins }. wait: seconds of play until the full reward is ready. owed: the level of a win whose item waits for room in the bag, or 0.
 //   best and wins: the best time and the number of wins, for each level that was won.
 import { HURRY, RAIDS, REWARD, RING } from '../data/raids.js';
-import { bagFull, joinedOf, putInBag, rollPrize } from './gear.js';
+import { bagFull, joinedOf, putInBag, rollPrize, squadOf } from './gear.js';
 import { takeGoods } from './kingdom.js';
 import { stopWind, wind } from './windup.js';
 
@@ -52,7 +52,7 @@ export function rewardOf(raids, id, level) {
 
 function giveItem(state, id, level) {
   const { tier, odds } = RAIDS[id].levels[level - 1];
-  return putInBag(state, rollPrize(tier, odds, state.random, joinedOf(state)));
+  return putInBag(state, rollPrize(tier, odds, state.random, joinedOf(state), squadOf(state)));
 }
 
 // A win. state: a running game. Gives back { newBest, reward }. reward: what rewardOf says, and

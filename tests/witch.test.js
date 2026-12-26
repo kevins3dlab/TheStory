@@ -61,8 +61,8 @@ const poison = (monster, count, power = 10) => addPoison(monster, Array(count).f
 
 // ---------- joining ----------
 
-test('clearing 1-10 brings the witch once: one level under the weakest, in Rare gear of that area, with a branch', () => {
-  const game = newGame(sanitise({ stage: 10, cleared: 9, fight: 9, heroes: heroes({ fighter: 14, mage: 12, archer: 13, rogue: 13 }) }), seeded(1));
+test('clearing 1-5 brings the witch once: one level under the weakest, in Rare gear of that area, with a branch', () => {
+  const game = newGame(sanitise({ stage: 5, cleared: 4, fight: 9, heroes: heroes({ fighter: 14, mage: 12, archer: 13, rogue: 13 }) }), seeded(1));
   const win = () => {
     spawnFight(game);
     game.waves = [];
@@ -74,15 +74,15 @@ test('clearing 1-10 brings the witch once: one level under the weakest, in Rare 
   assert.deepEqual(win(), ['witch']);
   const witch = game.bench.find((h) => h.cls === 'witch');
   assert.deepEqual([witch.level, witch.equipped], [11, ['callToadlings', 'bubblingBrew', null, null]]);
-  assert.deepEqual(Object.values(witch.gear).map((i) => [i.type, i.tier, i.rank]), [['branch', 3, 'rare'], ['gloves', 3, 'rare'], ['hat', 3, 'rare'], ['shoes', 3, 'rare']]);
-  enterStage(game, 10);
+  assert.deepEqual(Object.values(witch.gear).map((i) => [i.type, i.tier, i.rank]), [['branch', 2, 'rare'], ['gloves', 2, 'rare'], ['hat', 2, 'rare'], ['shoes', 2, 'rare']]);
+  enterStage(game, 5);
   game.fight = 9;
   assert.deepEqual(win(), []);
 });
 
-test('an old save that has cleared 1-10 gets her at the next start, and nobody loses anything', () => {
-  assert.equal(SAVE_VERSION, 21);
-  const old = { stage: 14, cleared: 13, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
+test('an old save that has cleared 1-5 gets her at the next start, and nobody loses anything', () => {
+  assert.equal(SAVE_VERSION, 22);
+  const old = { stage: 9, cleared: 8, gold: 9, lineup: ['rogue', 'mage', 'archer'], heroes: heroes({ fighter: 15, mage: 14, archer: 16, rogue: 13 }), bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 4 };
   const game = newGame(sanitise(copy(old)));
   assert.deepEqual(takeEvents(game), [{ type: 'join', hero: 'witch' }]);
   const { heroes: { witch, ...rest }, nextItem, ...now } = progressOf(game);
@@ -92,10 +92,10 @@ test('an old save that has cleared 1-10 gets her at the next start, and nobody l
   assert.deepEqual(takeEvents(newGame(sanitise(copy(progressOf(game))))), []);
 });
 
-test('before 1-10 she is taken out of a save, and her gear goes to the bag', () => {
+test('before 1-5 she is taken out of a save, and her gear goes to the bag', () => {
   const all = heroes({ fighter: 9, mage: 8, archer: 7, witch: 30 });
   all.witch.gear = { ...noGear(), weapon: { id: 5, type: 'branch', tier: 8, rank: 'rare' } };
-  const clean = sanitise({ stage: 10, cleared: 9, lineup: ['witch', 'mage', 'archer', 'fighter'], heroes: all });
+  const clean = sanitise({ stage: 5, cleared: 4, lineup: ['witch', 'mage', 'archer', 'fighter'], heroes: all });
   assert.deepEqual([clean.heroes.witch, clean.lineup, clean.bag.map((i) => i.type)], [undefined, ['fighter', 'rogue', 'mage', 'archer'], ['branch']]);
 });
 
@@ -436,8 +436,8 @@ test('the words have the real numbers and fit a phone', (t) => {
   assert.match(words, /Slow Venom.*10% of her attack every second\. Up to 10 add up, for 10 seconds.*the 2 closest ones.*50% faster.*Always on/s);
   const { part: el } = fakePage(t);
   const page = createHeroesPage({});
-  page.update(newGame(sanitise({ stage: 5, cleared: 4 })));
-  assert.match(el('bench').innerHTML, /Clear 1-10 to meet the Witch/);
+  page.update(newGame(sanitise({ stage: 3, cleared: 2 })));
+  assert.match(el('bench').innerHTML, /Clear 1-5 to meet the Witch/);
 });
 
 // ---------- squads without her ----------
