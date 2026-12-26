@@ -52,6 +52,7 @@ import { OIL } from '../data/kindle.js';
 import { addBeat, bestChant, changeChant, chantBonus, fadeChant, isHurt, newChant, nextChant, noChant, sounding } from './chant.js';
 import { chestState, fillChest, openChest, savedChest } from './chest.js';
 import { addRings, breaksShell, cannotWalk, crack, daze, fadeEffects, follow, forceOf, freeze, gearChill, getsThrough, hex, hold, iceTakes, isPinned, isToppled, makeFrog, mark, noEffects, onIce, openShell, paceOf, putOnShell, scent, shatter, slowDown, standsFirm, topple } from './effects.js';
+import { collectRewards, firstItem } from './stage-rewards.js';
 import { isUnwanted, joinedOf, melt, putInBag, rollAccessory, rollDrop, squadOf } from './gear.js';
 import { squadSums } from './gear-lines.js';
 import { everyone, joinHeroes, shareExp } from './heroes.js';
@@ -111,7 +112,7 @@ export function newGame(progress = freshProgress(), random = Math.random) {
   const game = {
     random, stage: progress.stage, fight: progress.fight, gold: progress.gold, dust: progress.dust, oil: progress.oil, repeat: progress.repeat,
     bag: [...progress.bag], nextItem: progress.nextItem, filter: { ...progress.filter },
-    cleared: progress.cleared, best: { ...progress.best },
+    cleared: progress.cleared, rewarded: progress.rewarded, best: { ...progress.best },
     // Seconds since fight 1 of this try, and what that was when the current fight began. null: not known.
     clock: progress.began, began: progress.began,
     auto: progress.auto,
@@ -139,7 +140,7 @@ function welcome(game) {
 export const progressOf = (game) => ({
   stage: game.stage, fight: game.fight, gold: game.gold, dust: game.dust, oil: game.oil, repeat: game.repeat,
   bag: [...game.bag], nextItem: game.nextItem, filter: { ...game.filter },
-  cleared: game.cleared, best: { ...game.best }, began: game.began,
+  cleared: game.cleared, rewarded: game.rewarded, best: { ...game.best }, began: game.began,
   auto: game.auto, chest: savedChest(game.chest), kingdom: copyKingdom(game.kingdom), raids: copyRaids(game.raids),
   lineup: game.heroes.map((h) => h.cls),
   heroes: Object.fromEntries(everyone(game).map((h) => {
@@ -2162,14 +2163,16 @@ function winStage(game) {
   const first = stage > game.cleared;
   game.cleared = Math.max(game.cleared, stage);
   // Only now, so it comes once, also if the squad falls to the helpers of the boss.
-  if (first) leave(game, rollAccessory(stage, game.random, joinedOf(game), squadOf(game), true), { x: Math.max(...game.heroes.map((h) => h.x)) + 60 }, true);
+  if (first) leave(game, firstItem(stage, game.random, squadOf(game)), { x: Math.max(...game.heroes.map((h) => h.x)) + 60 }, true);
+  // Older stages may still wait for their button on the map. Then this one waits with them.
+  const paid = first && game.rewarded === stage - 1 ? collectRewards(game) : { gold: 0, oil: 0 };
   game.wipes = 0;
   game.oil += OIL.boss;
   freshStart(game);
   sendAway(game, (helper) => !helper.stays, 'time');
   for (const hero of game.heroes) bringPet(game, hero, hero.x);
   game.clock = game.began = 0;
-  emit(game, { type: 'stageclear', stage, time, newBest, oil: OIL.boss });
+  emit(game, { type: 'stageclear', stage, time, newBest, gold: paid.gold, oil: OIL.boss + paid.oil, waits: first && game.rewarded < stage });
   emit(game, { type: 'bundle', ...takeBundle(game.kingdom, stage), x: Math.max(...game.heroes.map((h) => h.x)) });
   game.fight = 0;
   if (!game.repeat) game.stage = Math.min(MAX_STAGE, game.stage + 1);

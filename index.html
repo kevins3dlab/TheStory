@@ -143,6 +143,10 @@
           <button id="map-enter" type="button" class="primary" data-do="enter" aria-describedby="map-state">Enter</button>
           <p id="map-state" role="status"></p>
           <p id="map-fit" class="fit"></p>
+          <div id="map-unpaid" hidden>
+            <button id="map-collect" type="button" data-do="collect" aria-describedby="map-unpaid-words">Collect rewards</button>
+            <p id="map-unpaid-words" role="status"></p>
+          </div>
           <dl id="map-boss">
             <div><dt>Boss</dt><dd id="map-boss-name"></dd></div>
             <div><dt>Level</dt><dd id="map-boss-level"></dd></div>
@@ -151,10 +155,14 @@
           </dl>
           <dl>
             <div><dt>Best clear time</dt><dd id="map-best"></dd></div>
-            <div><dt>Gear found here</dt><dd id="map-gear"></dd></div>
             <div><dt>Highest stage cleared</dt><dd id="map-top"></dd></div>
           </dl>
         </div>
+        <section id="map-rewards" aria-labelledby="map-rewards-name">
+          <h4 id="map-rewards-name">Rewards</h4>
+          <div id="map-first"></div>
+          <div id="map-again"></div>
+        </section>
       </div>
     </section>
 

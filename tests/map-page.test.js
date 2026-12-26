@@ -31,7 +31,7 @@ test('it opens on the squad, and shows cleared, next, locked and boss', (t) => {
   assert.equal(part('map-2').attributes['aria-label'], 'Stage 2-2, cleared, the squad is here');
   assert.equal(part('map-10').attributes['aria-label'], 'Stage 2-10, boss stage, locked');
   assert.equal(new Set([2, 4, 5].map((n) => part(`map-mark-${n}`).attributes.d)).size, 3, 'a mark for each state');
-  assert.deepEqual(['map-stage', 'map-best', 'map-gear', 'map-top'].map(text), ['Stage 2-2, Sunken Meadow', '1:32.4', 'Tier 3, Copper', '2-3']);
+  assert.deepEqual(['map-stage', 'map-best', 'map-top'].map(text), ['Stage 2-2, Sunken Meadow', '1:32.4', '2-3']);
 });
 
 test('it says whether the squad is strong enough, and a new level changes that at once', (t) => {

@@ -240,7 +240,7 @@ test('the news: a new game names nobody, and clearing a stage that brings nobody
   const hud = createHud({ onRepeat() {}, onSkillMode() {}, onTap() {}, onChest() {} });
   hud.update(newGame(), takeEvents(newGame()));
   assert.doesNotMatch(part('news').textContent, /joined/);
-  const game = newGame(sanitise({ stage: 9, cleared: 8, fight: 9 }));
+  const game = newGame(sanitise({ stage: 9, cleared: 8, rewarded: 8, fight: 9 }));
   spawnFight(game);
   game.waves = [];
   game.monsters.length = 1;
@@ -248,7 +248,7 @@ test('the news: a new game names nobody, and clearing a stage that brings nobody
   takeEvents(game);
   step(game, DT);
   hud.update(game, takeEvents(game));
-  assert.match(part('news').textContent, /^Stage 1-9 cleared[^.]*\. \+1 lamp oil\. \+15 wood, \+15 stone\. Found (Rare|Epic|Unique|Legendary) \w+ \w+( with \w+)?(, .+| and .+|\. .+)?\.$/);
+  assert.match(part('news').textContent, /^Stage 1-9 cleared[^.]*\. First clear: \+20,000 gold, \+4 lamp oil\. \+15 wood, \+15 stone\. Found (Rare|Epic|Unique|Legendary) \w+ \w+( with \w+)?(, .+| and .+|\. .+)?\.$/);
 });
 
 // The list of heroes and the page of one hero, both on the stand-in page, so one test can look at both.

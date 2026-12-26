@@ -333,11 +333,11 @@ test('somebody who has not joined has no gear to change', () => {
 });
 
 test('daggers drop from the first stage, axes only once the berserker is here', () => {
-  const drops = (joined) => { const luck = seeded(4); return Array.from({ length: 3000 }, () => rollDrop(9, true, luck, joined).type); };
+  const drops = (joined) => { const luck = seeded(4); return Array.from({ length: 3000 }, () => rollDrop(10, true, luck, joined).type); }; // 10 is not good for weapons
   assert.ok(!drops(['fighter', 'mage', 'archer']).includes('dagger'));
   assert.deepEqual(drops(START), drops(undefined));
   const share = drops(START).filter((type) => type === 'dagger').length / 3000;
-  assert.ok(share > 0.08 && share < 0.12, String(share));
+  assert.ok(share > 0.055 && share < 0.09, String(share));
   const found = (make) => { // in the game itself, from a boss and from a chest
     const types = { boss: new Set(), chest: new Set() };
     for (let seed = 1; seed <= 60; seed++) {
@@ -366,10 +366,10 @@ test('a weapon for the bench drops half as often as one for the squad, from mons
   for (const roll of [(luck) => rollDrop(16, true, luck, all, squad)]) {
     const luck = seeded(6);
     const count = Object.fromEntries(Object.keys(GEAR).map((type) => [type, 0]));
-    for (let i = 0; i < 24000; i++) count[roll(luck).type]++;
-    // Of 12.5 parts the squad gets 4, the bench 5 halves, and gloves, hats and shoes 2 each.
-    for (const cls of all) assert.ok(Math.abs(count[weaponOf(cls)] / 1920 - (squad.includes(cls) ? 1 : BENCH_WEAPON)) < 0.08, `${cls}: ${count[weaponOf(cls)]}`);
-    for (const type of ['gloves', 'hat', 'shoes']) assert.ok(Math.abs(count[type] / 1920 - 2) < 0.12, `${type}: ${count[type]}`);
+    for (let i = 0; i < 33000; i++) count[roll(luck).type]++;
+    // Of 16.5 parts the squad gets 4, the bench 5 halves, gloves and hats 2 each, and shoes 6, because this stage is good for them.
+    for (const cls of all) assert.ok(Math.abs(count[weaponOf(cls)] / 2000 - (squad.includes(cls) ? 1 : BENCH_WEAPON)) < 0.08, `${cls}: ${count[weaponOf(cls)]}`);
+    for (const [type, parts] of [['gloves', 2], ['hat', 2], ['shoes', 6]]) assert.ok(Math.abs(count[type] / 2000 - parts) < 0.2, `${type}: ${count[type]}`);
   }
   // In the game itself it goes by who fights right now.
   const found = (lineup) => {

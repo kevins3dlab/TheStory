@@ -326,7 +326,7 @@ test('clearing 2-5 brings the monk once, one level under the weakest, with knuck
 });
 
 test('a save from before the monk keeps everything and gets the monk once if it is past 2-5. Before that the monk is taken out', () => {
-  assert.equal(SAVE_VERSION, 30, 'an older page would throw the monk away');
+  assert.equal(SAVE_VERSION, 31, 'an older page would throw the monk away');
   const { monk, ...others } = everybody(30);
   const raw = { stage: 28, cleared: 27, gold: 5, lineup: ['berserker', 'witch', 'hunter', 'mage'], heroes: others, bag: [{ id: 3, type: 'hat', tier: 2, rank: 'epic' }], nextItem: 40 };
   const clean = sanitise(copy(raw), NaN, 20);
@@ -342,7 +342,7 @@ test('a save from before the monk keeps everything and gets the monk once if it 
 });
 
 test('knuckles only drop once the monk is here', () => {
-  const drops = (joined) => { const luck = seeded(4); return Array.from({ length: 3000 }, () => rollDrop(28, true, luck, joined).type).filter((type) => type === 'fists').length; };
+  const drops = (joined) => { const luck = seeded(4); return Array.from({ length: 3000 }, () => rollDrop(25, true, luck, joined).type).filter((type) => type === 'fists').length; };
   const before = Object.keys(CLASSES).filter((cls) => cls !== 'monk');
   assert.equal(drops(before), 0);
   assert.ok(drops([...before, 'monk']) > 3000 * 0.05);

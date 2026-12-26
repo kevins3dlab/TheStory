@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { putInBag } from '../src/rules/gear.js';
 import { withLines } from '../src/rules/gear-lines.js';
 import { newGame, step, takeEvents } from '../src/rules/combat.js';
+import { sanitise } from '../src/save.js';
 import { createFindReveal, createFinds, lightAt, LIFE, MOST } from '../src/ui/find-reveal.js';
 import { fakePage } from './fake-page.js';
 
@@ -49,7 +50,7 @@ test('Unique finds never push out a Legendary', () => {
 });
 
 test('an item that did not fit in the bag is not shown, by the real rules', () => {
-  const game = newGame();
+  const game = newGame(sanitise({ stage: 21, cleared: 21, repeat: true })); // Legendary is found there, and without a first clear, whose item always gets a place
   game.random = () => 0.9999; // the last rank there is: Legendary
   const finds = createFinds();
   const beatBoss = () => {

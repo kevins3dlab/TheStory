@@ -9,6 +9,7 @@ import { mostExp } from '../src/rules/chest.js';
 import { goldFor, tierAt } from '../src/rules/gear.js';
 import { GEAR } from '../src/data/gear.js';
 import { OIL } from '../src/data/kindle.js';
+import { firstClear, goodsBetween } from '../src/rules/stage-rewards.js';
 import { packItem } from '../src/rules/gear-lines.js';
 import { costBetween, lightBack, litOf } from '../src/rules/kindle.js';
 import { KINDS, basePrice, dustFor, turnsOf } from '../src/rules/reroll.js';
@@ -156,6 +157,17 @@ function withoutGifts(was) {
   return { ...was, heroes, nextItem: was.nextItem - gifts };
 }
 
+// The items of the first clears since then. Everything there is one more find, and one Legendary for each may be among them if the kind and the tier are right.
+function firstItems(before, after, fresh) {
+  const left = fresh.filter(({ rank }) => rank === 'legendary');
+  for (let stage = before.cleared + 1; stage <= after.cleared; stage++) {
+    const { slot, tier, odds } = firstClear(stage);
+    const place = odds.legendary ? left.findIndex((item) => GEAR[item.type].slot === slot && item.tier === tier) : -1;
+    if (place >= 0) left.splice(place, 1);
+  }
+  return { count: after.cleared - before.cleared, legends: left.length };
+}
+
 // last (was) and after: progress that sanitise made. budget: from the save before, or null. since: when that was saved, now: the time, in milliseconds.
 // Gives back { budget, problem }. problem: null, or a few words for the owner about what cannot be true.
 // version: of the save before. Before 28 upgrades took less time, some only 0.3 of what they take now, and one of those may have been started
@@ -186,6 +198,11 @@ export function judge(last, after, budget, since, now, version = SAVE_VERSION, i
   spend('stages', after.cleared - before.cleared);
   if (after.cleared > before.cleared && topLevel(after) < lowest(after.cleared)) problems.push('a boss far too early');
 
+  // The first clears: every one is paid once.
+  if (after.rewarded < before.rewarded) problems.push('a reward was taken back');
+  if (after.rewarded > after.cleared) problems.push('a reward nobody won');
+  const rewards = goodsBetween(before.rewarded, Math.min(after.rewarded, after.cleared));
+
   const heroes = Object.entries(before.heroes);
   spend('exp', Math.max(0, ...heroes.map(([cls, hero]) => (after.heroes[cls] ? totalExp(after.heroes[cls]) - totalExp(hero) : 0))) / mostExp(1, open));
   const top = Math.max(...heroes.map(([cls]) => after.heroes[cls]?.level ?? 1));
@@ -206,8 +223,9 @@ export function judge(last, after, budget, since, now, version = SAVE_VERSION, i
   const prizes = fresh.filter(({ tier }) => tier > tierAt(open));
   if (prizes.length > raids.prizes || prizes.some(({ tier }) => tier > raids.tier)) problems.push('an item is too good');
   const finds = after.nextItem - before.nextItem;
-  spend('finds', finds - (version < 30 ? have.filter(({ type }) => GEAR[type].accessory).length : 0));
-  spend('legends', fresh.filter(({ rank }) => rank === 'legendary').length);
+  const firsts = firstItems(before, after, fresh);
+  spend('finds', finds - firsts.count - (version < 30 ? have.filter(({ type }) => GEAR[type].accessory).length : 0));
+  spend('legends', firsts.legends);
 
   const rolled = rerolls(have.map((is) => ({ is, was: old.get(is.id) })), older, isSigned);
   if (rolled.problem) problems.push(rolled.problem);
@@ -217,13 +235,13 @@ export function judge(last, after, budget, since, now, version = SAVE_VERSION, i
 
   const lights = lanterns(old, have);
   if (lights.problem) problems.push(lights.problem);
-  spend('oil', after.oil - before.oil + lights.oil - raids.prizes * OIL.raid);
+  spend('oil', after.oil - before.oil + lights.oil - raids.prizes * OIL.raid - rewards.oil);
 
   // Gold, wood and stone: what is more now, and what was paid.
   const kept = new Set(have.map(({ id }) => id));
   const sold = goldFor([...old.values()].filter(({ id }) => !kept.has(id))) + Math.max(0, finds - fresh.length) * goldFor([{ tier: tierAt(open) }])
     + (raids.tier ? Math.max(0, raids.prizes - prizes.length) * goldFor([{ tier: raids.tier }]) : 0); // also what was found and sold since
-  spend('gold', (after.gold - before.gold + built.cost.gold + rolled.gold + lights.gold - sold - raids.gold) / mostGold(open));
+  spend('gold', (after.gold - before.gold + built.cost.gold + rolled.gold + lights.gold - sold - raids.gold - rewards.gold) / mostGold(open));
   const goods = (kingdom, good) => kingdom.stock[good] + kingdom.camps[good];
   spend('goods', Math.max(...Object.keys(GOODS).map((good) => {
     const perSecond = 2 * (levelOf(GOODS[good], after.kingdom.levels[GOODS[good]]).perMinute / 60 + (BUNDLE.first + BUNDLE.each * open) / 45);

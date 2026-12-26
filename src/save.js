@@ -49,8 +49,9 @@ import { SLOTS, canUse, equip, freshHero, freshProgress, growLineup, isValidLine
 // 28: also workers in the kingdom, and a list of upgrades (works) instead of one (work). An older page would throw them away.
 // 29: also glow lines, rerolls and glow dust. An older page would throw them away.
 // 30: also lanterns on gear, lamp oil and accessories. An older page would throw them away.
+// 31: also up to which stage the first clears are paid. An older page would throw that away, and they would be paid twice.
 // An older save simply has none of the newer parts yet.
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 const CAME = { 16: 19, 26: 20 }; // the skills of this level came with this version
 const RENUMBER = 1e12; // far more items than anyone can find. Numbers this big can run out, so then counting starts again
 // Backups belong to one player, so one account never sees another account's backup in the same browser.
@@ -81,6 +82,7 @@ export function sanitise(raw, now = NaN, version = SAVE_VERSION) {
   out.repeat = raw.repeat === true;
   out.auto = raw.auto !== false;
   cleanTimes(raw, out);
+  out.rewarded = version < 31 ? 0 : whole(raw.rewarded, 0, out.cleared, 0);
   // Somebody whose stage is not cleared cannot be here. Whoever is missing joins when the game starts, see rules/heroes.js.
   for (const cls of Object.keys(CLASSES)) {
     const saved = isObject(raw.heroes) && Object.hasOwn(raw.heroes, cls) ? raw.heroes[cls] : null;

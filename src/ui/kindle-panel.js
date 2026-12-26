@@ -28,7 +28,7 @@ export function kindleNeed(game, item, words = '') {
   const price = kindlePrice(item), more = helpsToKindle(item);
   const missing = price ? [game.gold < price.gold && `${number(Math.ceil(price.gold - game.gold))} more gold`, game.oil < price.oil && `${number(price.oil - game.oil)} more lamp oil`].filter(Boolean) : [];
   const about = !price ? '' : !more ? 'This item is at its limit, so another lantern would do nothing.'
-    : missing.length ? `Needs ${missing.join(' and ')}.${game.oil < price.oil ? ` Lamp oil comes from clearing stages (${OIL.boss} each) and from boss raids (${OIL.raid}).` : ''}`
+    : missing.length ? `Needs ${missing.join(' and ')}.${game.oil < price.oil ? ` Lamp oil comes from clearing stages (${OIL.boss} each, more the first time) and from boss raids (${OIL.raid}).` : ''}`
       : `It always works. In ${percent(LANTERNS.two)} of all tries two light up at once.`;
   return { can: canKindle(game, item) && more, look: missing.length && more ? 'warning' : 'hint', html: `${words ? `<b class="better" aria-hidden="true">${words}</b> ` : ''}${about}` };
 }

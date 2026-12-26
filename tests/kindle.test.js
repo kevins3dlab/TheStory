@@ -106,10 +106,10 @@ test('twelve places: two different rings, and wear best fills both with the best
 
 test('accessories: from stage bosses and boss raids only, everybody can wear them, and their lines are weaker', () => {
   const luck = dice(5);
-  assert.equal(rollAccessory(ACCESSORIES.from - 1, luck, undefined, undefined, true), null);
-  for (let i = 0; i < 50; i++) assert.ok(rollAccessory(ACCESSORIES.from, luck, undefined, undefined, true), 'always with a first clear');
+  assert.equal(rollAccessory(ACCESSORIES.from - 1, () => 0), null);
   const seen = {};
-  for (let i = 0; i < 20000; i++) { const item = rollAccessory(12, luck); if (item) seen[item.type] = (seen[item.type] ?? 0) + 1; }
+  // Stage 9 is good for charms only, so the others are compared as they always are.
+  for (let i = 0; i < 20000; i++) { const item = rollAccessory(9, luck); if (item) seen[item.type] = (seen[item.type] ?? 0) + 1; }
   assert.equal(Object.keys(seen).length, 7);
   assert.ok(Math.abs(Object.values(seen).reduce((a, b) => a + b) / 20000 - ACCESSORIES.chance) < 0.015);
   assert.ok(Math.abs(seen.ring / seen.belt - 2) < 0.25);

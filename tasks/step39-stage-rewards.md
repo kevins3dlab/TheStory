@@ -18,6 +18,19 @@ Every stage gives a set reward once.
 Finds stay random, and there are not more of them. But every stage is good for something: those kinds come three times as often there.
 Always four stages share a tier, and together they cover everything: weapons and charms, gloves with rings and earrings, hats with masks and necklaces, shoes with belts and capes. The last tier has only two stages, so each covers two groups.
 
+## The best rank of each area (owner, 2026-12-26)
+Every new area should feel exciting, and nobody should have to farm an old one for the best items.
+
+| Area | Best rank that can be found |
+|---|---|
+| 1, Lantern Road | Epic |
+| 2, Sunken Meadow | Unique |
+| 3, Ember Wood, and later ones | Legendary |
+
+- It counts for monsters, bosses, accessories, first clears, chests and farming while away. The odds of better ranks go to the best one there is, so there are as many finds as before.
+- 1-10 gives an Epic accessory, 2-10 Epic or Unique.
+- Boss raids keep their own odds. Items that players have stay as they are, and a reroll of the glow lines works as before.
+
 ## On the map
 Choosing a stage shows: the first clear reward (with a tick when it is collected), what drops more often here, the tier, the chances of the ranks, the gold for each clear and EXP. Short, with icons, on a phone too. Also for stages that are still locked, so there is something to look forward to.
 Boss raids and camps say in the same way what they give.

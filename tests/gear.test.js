@@ -67,13 +67,13 @@ test('the same luck gives the same drops, a boss always drops, and bosses give b
   assert.deepEqual(plain(rollDrop(1, true, () => 1)), { type: 'sword', tier: 1, rank: 'rare' }, 'odd luck is still a real item');
 });
 
-test('about 3 items per cleared stage', () => {
+test('about 3 items per cleared stage, and the one of the first clear', () => {
   let drops = 0;
   let stages = 0;
   for (let seed = 1; seed <= 30; seed++) {
     for (const row of simulate({ minutes: 6, gear: true, seed }).rows.slice(0, 4)) { drops += row.drops; stages++; }
   }
-  assert.ok(drops / stages > 2.4 && drops / stages < 3.6, String(drops / stages));
+  assert.ok(drops / stages > 3.4 && drops / stages < 4.6, String(drops / stages));
 });
 
 test('a boss drop lands in the bag and nobody puts it on; a full bag leaves it behind', () => {
