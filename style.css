@@ -93,7 +93,7 @@ button[aria-pressed="true"], button.on, button.primary:not(:disabled) { backgrou
 #chest i { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--amber); transform: scaleX(0); transform-origin: left; }
 #chest[aria-disabled="true"] { color: var(--soft); border-style: dashed; cursor: default; }
 #chest[data-state="ready"] { background: var(--amber); border-color: var(--amber); color: var(--night); font-weight: bold; }
-#chest[data-state="coming"] { border-color: var(--amber); color: var(--cream); }
+#chest[data-state="coming"] { color: var(--cream); }
 #chest[data-state="bagfull"] { border-color: var(--red); color: var(--warn); }
 #view { display: block; width: 100%; }
 /* After a raid: over the sky, so it covers no button and moves nothing. */

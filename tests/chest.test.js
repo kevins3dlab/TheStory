@@ -367,6 +367,7 @@ test('the button: every state, and a reason for every press that does nothing', 
   show();
   press();
   assert.deepEqual(show(), ['Chest is coming', 'true', 'coming']);
+  assert.equal(part('chest-fill').style.transform, 'scaleX(0)', 'empty at once');
   assert.match(press(), /already on its way/);
   assert.equal(part('chest').disabled, false, 'the keyboard can always reach it');
   win(game);

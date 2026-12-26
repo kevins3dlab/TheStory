@@ -247,7 +247,7 @@ export function createHud({ onRepeat, onSkillMode, onTap, onUltimate, onChest, o
     chestShown = words;
     const button = $('chest');
     setText($('chest-words'), words);
-    $('chest-fill').style.transform = `scaleX(${chestPercent(game) / 100})`;
+    $('chest-fill').style.transform = `scaleX(${state === 'coming' ? 0 : chestPercent(game) / 100})`; // used, so empty until the next one fills
     if (button.dataset.state === state) return;
     button.dataset.state = state;
     button.setAttribute('aria-label', CHEST_LOOK[state].name);
