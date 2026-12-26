@@ -221,3 +221,11 @@ Sounds that fit each action, made by the browser itself. Short shouts for each h
 
 ## Damage meter (owner and testers, 2026-12-26)
 To compare builds and compete. A small tab with an arrow at the edge of the fight. Open: one thin row for each hero with the icon, a bar, damage per second and the share, the strongest on top, live. Choosing a hero lists the skills by damage, with bleeding, helpers and critical hits. The result of every boss fight stays, to compare. Every hit has to say who did it and with what, also bleeding and what two effects do together. Nothing in the save.
+
+## The game keeps growing (owner, 2026-12-26)
+The three areas of today are only the first three. Players want to go on and keep growing, so more comes all the time:
+- **New areas,** each a world of its own with ten stages, its own monsters, bosses, light and weather. The desert is next (tasks/step13-new-areas.md, part 2).
+- **More boss raids at the Boss Gate.** Each boss tests something else.
+- **New gear with every area:** higher tiers, later new ranks and new looks. The best rank that can be found depends on the area: Epic in area 1, Unique in area 2, Legendary in area 3.
+- **Nobody has to go back to an old area for gear.** Every new tier has all kinds of items.
+- Numbers, lists and tests may never count on exactly three areas or thirty stages.
