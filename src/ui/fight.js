@@ -274,7 +274,7 @@ export function createFightView(canvas) {
         break;
       case 'twin':
         Object.assign(moving('twin'), { dash: 1, at: e.radius ? e.x : e.toX, dir: Math.sign(e.toX - e.x) || 1 });
-        add({ kind: 'twin', x: e.radius ? e.x : e.toX, dir: Math.sign(e.toX - e.x) || 1, radius: e.radius, solid: e.solid, life: 0.35 });
+        add({ kind: 'twin', x: e.radius ? e.x : e.toX, dir: Math.sign(e.toX - e.x) || 1, radius: e.radius, solid: e.solid || e.trade, life: 0.35 });
         break;
       case 'push': if (monster) Object.assign(moving(e.monster), { shove: 1, by: e.x - e.toX }); break;
       case 'call': add({ kind: 'sprout', cold: e.kind === 'badger', x: e.x, up: 18, size: e.kind === 'croaker' ? 2 : 1, life: 0.5 }); break;
@@ -743,7 +743,7 @@ export function createFightView(canvas) {
   function onTop(game, helper) {
     const held = helper.holds && game.monsters.find((m) => m.id === helper.holds);
     if (!held) return helper;
-    const { size } = MONSTERS[held.kind];
+    const size = held.frogFor > 0 ? 40 : MONSTERS[held.kind].size;
     return { ...helper, x: held.x - (held.boss ? size * 0.42 : 4), moving: false, up: held.boss ? size * 0.3 : size * 0.62 + (lessMotion.matches ? 0 : Math.abs(Math.sin(time * 9)) * 4) };
   }
 
@@ -906,7 +906,7 @@ export function createFightView(canvas) {
       ctx.beginPath(); ctx.ellipse(0, 3, size * 0.56, 8, 0, 0, 7); ctx.stroke();
     }
     if (monster.heldFor > 0) { ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; const small = monster.frogFor > 0 ? 40 : size; netOver(ctx, Math.max(46, small * 1.05), small + 6); ctx.restore(); }
-    if (monster.arrow) round(() => { ctx.translate(0, -size * 0.72); paintStuck(ctx, monster.arrow.part, time, lessMotion.matches); });
+    if (monster.arrow) round(() => { ctx.translate(0, -(monster.frogFor > 0 ? 40 : size) * 0.72); paintStuck(ctx, monster.arrow.part, time, lessMotion.matches); });
     if (monster.poison?.stacks) drawPoison(size, monster.poison.stacks, monster.id);
     if (monster.frozenFor > 0) drawIce(size, monster.id);
     if (dazed && !(monster.frozenFor > 0)) {
