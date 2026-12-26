@@ -53,3 +53,27 @@ Then the next step: raids on friends, worked out on the server, with shields, a 
 - Own names, layouts and drawings, in the hand-drawn style.
 
 Done when: a new player wins the first camp without help, where you put your groups clearly changes the result, each of the four kinds is worth bringing, the last camps ask for a good army and good heroes, it runs well at 320 px, old saves lose nothing, all tests pass, and the checker passes it.
+
+## Part 2 in detail: the army grows
+Nobody may end up weaker than on the day before. All numbers are first guesses, measuring decides.
+
+**Three buildings start to work,** each with 5 levels, costs in line with the other buildings, never higher than the Lantern Hall:
+- **Barracks**: which kinds can come. Level 1: Militia and Slingers. 2: Shieldbearers. 3: Wallbreakers. 4 and 5: every group of Militia and of Slingers has one warrior more.
+- **Camp**: how many groups can come. Level 1: 6, as today. One more with each level.
+- **Training Yard**: each level above the first makes all warriors 15% stronger, on top of what the Lantern Hall does.
+
+**You choose your army**: any mix of the kinds you have, as many groups as the Camp holds. It is remembered. Without a choice, or if it does not fit any more: 4 Militia and 2 Slingers, and Militia fills what is left.
+
+| Warrior | One group | What is special |
+|---|---|---|
+| Shieldbearer | 2 | Slow, very tough. Goes for the closest tower first. Towers that can reach one shoot at it before the others |
+| Wallbreaker | 3 | Fast, weak. Runs to the wall that is in the way of the army and breaks it with one big blow each, then is gone. Without a wall it goes for the closest building |
+
+**Two raid items**, one of each for every raid, thrown on any place of the land, also into the camp:
+- **Healing Lantern**, won with the first lantern of The Toll Bend: for 8 seconds everybody in its light gets HP back.
+- **War Horn**, won with the first lantern of Crowhold: for 8 seconds everybody near it walks and hits faster.
+- Whoever has those lanterns already has the items at once.
+
+**Seven more camps**, up to ten, each with an idea of its own that asks for something else (many towers on one side, a ring in a ring, cannons that punish a crowd, a long way in, two villages, a wall maze, the fortress at the end). The last ones ask for a good army and good heroes. For heroes around level 21 to 45. Own names, a second band after Crowhold.
+
+Done when: each of the four kinds is worth bringing somewhere, a second item changes when you act, the ten camps rise evenly, today's players have the same army or a better one, old saves load.

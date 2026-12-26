@@ -12,15 +12,15 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
 
 **Where we are (2026-12-25):** done: 30 different bosses and the look of areas 2 and 3 (tasks/step13-new-areas.md, part 1), and four heroes in the squad (tasks/step16-four-heroes.md). Also done: the stagger bar and bosses with levels (tasks/step17-stagger.md), and seven heroes and all monsters in the new, more serious look (tasks/step18-serious-art.md). In work: the rest of step 18, where every boss gets something of its own.
 
-**The order from here** (agreed with the owner, 2026-12-25):
+**The order from here** (agreed with the owner, 2026-12-25, and confirmed again the same evening: the Chanter stays before the gear, and nothing on this list may be forgotten):
 1. ~~Stagger bar, with bosses balanced so that farming pays off~~ Done
 2. (Done and live since 2026-12-25) The whole game hand-drawn (tasks/step19-hand-drawn.md, style chosen by the owner on 2026-12-25): heroes, monsters, bosses, shots, skills and their icons, backgrounds, then the town and the menus. The skills of point 3 come after its part 2, so nothing is drawn twice
 3. Cooler skills with the shadow of the rogue (tasks/step14-cooler-skills.md), together with the practice mode (21)
    - Right after its part 1: **ultimates**, one for every hero, with a bar that fills by fighting (idea of a reviewer, OK of the owner 2026-12-25; plan: tasks/step23-ultimates.md). Every new hero gets one too
 4. ~~The monk~~ Done and live since 2026-12-25 (tasks/step15-monk.md)
-5. **The next piece of the kingdom** (tasks/step24-first-raids.md, OK of the owner 2026-12-25), because it is the main game. Part 1 first
+5. **The next piece of the kingdom** (tasks/step24-first-raids.md, OK of the owner 2026-12-25), because it is the main game. ~~Part 1, the first raids~~ is live since 2026-12-25. In work: part 2, the bigger army, with the first raid items (25). Then part 3, your own defence
 6. **The Chanter** (moved ahead of the gear, owner, 2026-12-25). A hero who makes everybody stronger and gear bonuses multiply each other, so the Chanter has to be there first
-7. **A second passive for every hero**, not only for the rogue (owner, 2026-12-25), all in one step, so the bosses are measured once. Ideas below, not decided yet
+7. **A second passive for every hero**, not only for the rogue (owner, 2026-12-25), all in one step, so the bosses are measured once. The eight skills that get more out of them (24) come with it. Ideas below, not decided yet
 8. **Gear worth hunting for:** bonus lines (sub stats) and armor families (6), with the Hunt (21) in the same step, so drop rates are set once. Then gear levels (8), rerolls (9), themed dungeons for the materials (10), and boss dungeons with accessories: rings, earrings, face (11)
 9. The Stormguard, then the chain fighter, one at a time, with a piece of the kingdom in between, up to raiding friends, shields and revenge (18 and 21)
 10. In between where they fit: the practice mode (21) and the desert (step 13, part 2)
