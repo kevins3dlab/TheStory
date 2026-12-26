@@ -207,7 +207,7 @@ test('the chest has no armor and takes no effects, and new monsters start withou
 // Everybody who can burst ice with one blow, and how hard that hit is before armor and mark.
 const bursters = [['mage', 'sparkRing'], ['mage', 'fallingStar'], ['archer', 'longShot'], ['rogue', 'weakSpot'], ['berserker', 'recklessBlow'], ['hunter', 'powderFlask']];
 const power = (hero, id) => heroStats(hero).atk * SKILLS[id].power * (SKILLS[id].crit ? 2 : 1);
-const bursts = (events) => of(events, 'damage').filter((e) => e.burst);
+const bursts = (events) => of(events, 'damage').filter((e) => e.burst).map(({ dealt, ...e }) => e);
 
 test('Frost Nap freezes normal monsters and only slows a boss, and never bursts its own ice', () => {
   const { game, hero, monsters: [moss, boss] } = alone('mage', { equipped: ['frostNap'], kinds: ['mossling', 'oldStump'], at: [40, 60] });

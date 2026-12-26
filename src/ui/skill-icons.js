@@ -13,7 +13,7 @@ const DARK_STEEL = '#93a5ba';
 const WOOD = '#a5683c';
 
 // The corner and the frame, one colour for each class.
-const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8', witch: '#5f8f3a', hunter: '#4a7fb0', monk: '#2a9c90', chanter: '#d8a02a' };
+export const BACK = { fighter: '#c8862f', mage: '#7a55cf', archer: '#3f9a62', rogue: '#c2467a', berserker: '#8c97a8', witch: '#5f8f3a', hunter: '#4a7fb0', monk: '#2a9c90', chanter: '#d8a02a' };
 const ownerOf = (id) => SKILLS[id]?.cls ?? Object.keys(CLASSES).find((cls) => CLASSES[cls].strong.id === id);
 
 // Pens. s: filled shape with a dark outline. n: the same without the outline, for details. l: a line with a dark outline. t: a line without it.

@@ -232,7 +232,8 @@ test('Boil Over: all poison goes off at once, half stays with its time, and the 
   poison(monster, 1, 20);
   monster.poison.left = 5;
   const [boil] = of(cast(game, hero, 0), 'boil');
-  assert.deepEqual(boil, { type: 'boil', monster: monster.id, x: monster.x, stacks: 7, amount: 80 * SKILLS.boilOver.seconds });
+  const amount = 80 * SKILLS.boilOver.seconds;
+  assert.deepEqual(boil, { type: 'boil', monster: monster.id, x: monster.x, stacks: 7, amount, dealt: [{ by: 'witch', from: 'boilOver', took: amount }] });
   assert.deepEqual(monster.poison.doses.map((dose) => dose.power), [20, 10, 10]);
   assert.equal(monster.poison.stacks, 3);
   assert.ok(monster.poison.left < 5);
@@ -471,7 +472,7 @@ test('squads without the witch play exactly as before: same luck, same fights', 
     const seen = [];
     for (let i = 0; i < 30 * 60 * 15; i++) {
       step(game, 1 / 30);
-      for (const { item, ...e } of takeEvents(game)) {
+      for (const { item, dealt, ...e } of takeEvents(game)) { // without dealt: who did it changes nothing in a fight
         if (e.type === 'attack') delete e.toX;
         if (e.type === 'stageclear') { delete e.gold; delete e.waits; } // from step 39 on. The rest is still the same
         if (e.type !== 'join') seen.push(e.type === 'boss' ? '{"type":"boss"}' : JSON.stringify(e, (key, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));

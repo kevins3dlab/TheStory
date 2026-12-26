@@ -24,6 +24,7 @@ import { createInfoCard } from './ui/info-card.js';
 import { createKingdomPage } from './ui/kingdom-page.js';
 import { createLanding, setUpForm } from './ui/landing.js';
 import { createMapPage } from './ui/map-page.js';
+import { createMeterPanel } from './ui/meter-panel.js';
 import { createNav } from './ui/nav.js';
 import { createPages } from './ui/pages.js';
 import { createRerollPage } from './ui/reroll-page.js';
@@ -74,6 +75,7 @@ const hud = createHud({
   onAgain(id, level) { if (game) startRaid(game, id, level); },
   onBack() { if (game) leaveRaid(game); },
 });
+const meter = createMeterPanel();
 const gearActions = createGearActions(() => game, save);
 const onLineup = (change) => { changeLineup(game, change(game.heroes.map((h) => h.cls))); save(); };
 const toReroll = (id, cls, ...from) => { rerollPage.choose(id, cls); openPage(...from, 'reroll'); };
@@ -186,7 +188,7 @@ function goOn(now) {
   last = Math.max(last, now);
   beat = Date.now();
   if (seconds > 1) view.reset(); // nothing old may be left in the picture
-  const events = playTime(game, seconds, () => ({ now: saves.now(), open: pages.now(), away: siegePage.isFighting(), view, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage, siegePage, rerollPage], seen: !document.hidden }));
+  const events = playTime(game, seconds, () => ({ now: saves.now(), open: pages.now(), away: siegePage.isFighting(), view, meter, hud, nav, pages: [heroesPage, heroPage, bagPage, mapPage, kingdomPage, siegePage, rerollPage], seen: !document.hidden }));
   energy.update(saves.energy());
   if (events.some((e) => ['levelup', 'stageclear', 'chestopen', 'join', 'built', 'raidwin', 'raiditem'].includes(e.type))) save();
 }
@@ -229,6 +231,7 @@ function notice(words) {
 function startScreen() {
   view.reset();
   hud.reset();
+  meter.reset();
   nav.reset();
   bagPage.open(); // item numbers may start again, so forget the old rows
   kingdomPage.reset();

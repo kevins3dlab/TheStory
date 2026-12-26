@@ -42,10 +42,10 @@ const TICK = 1; // seconds between two losses of HP, so the screen shows one num
 const NEARLY = 1e-9; // adding up many small steps is never exact
 
 // damage: what the critical hit did. share: how strong the wound is, 1 for that of the passive. With too many wounds the weakest one goes. The time starts again for all, also if that is the new one.
-export function openWound(monster, damage, share = 1) {
+export function openWound(monster, damage, share = 1, by) {
   const { perSecond, time, wounds } = PASSIVES.openWounds;
-  if (!monster.wounds.length) Object.assign(monster, { bled: 0, bleedIn: TICK });
-  monster.wounds = [...monster.wounds, { perSecond: damage * perSecond * share }].sort((a, b) => b.perSecond - a.perSecond).slice(0, wounds);
+  if (!monster.wounds.length) Object.assign(monster, { bled: 0, bledBy: {}, bleedIn: TICK });
+  monster.wounds = [...monster.wounds, { perSecond: damage * perSecond * share, ...(by && { by }) }].sort((a, b) => b.perSecond - a.perSecond).slice(0, wounds);
   for (const wound of monster.wounds) wound.left = time;
 }
 
@@ -72,10 +72,14 @@ export function lostTenth(monster) {
 }
 
 // Gives back the HP lost right now: 0 between two ticks. The last tick has the rest, so nothing gets lost.
+// monster.bledBy adds up how much of it comes from the wounds of which class. Whoever takes the tick empties it.
 export function bleed(monster, dt) {
   if (!monster.wounds.length) return 0;
+  monster.bledBy ??= {};
   for (const wound of monster.wounds) {
-    monster.bled += wound.perSecond * Math.min(dt, wound.left);
+    const more = wound.perSecond * Math.min(dt, wound.left);
+    monster.bled += more;
+    monster.bledBy[wound.by] = (monster.bledBy[wound.by] ?? 0) + more;
     wound.left -= dt;
   }
   monster.wounds = monster.wounds.filter((wound) => wound.left > NEARLY);
