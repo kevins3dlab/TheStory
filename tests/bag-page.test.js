@@ -6,6 +6,8 @@ import { createGearActions } from '../src/gear-actions.js';
 import { newGame, progressOf } from '../src/rules/combat.js';
 import { putInBag } from '../src/rules/gear.js';
 import { createBagPage } from '../src/ui/bag-page.js';
+import { infoOf } from '../src/ui/info-words.js';
+import { packItem, unpackItem, withLines } from '../src/rules/gear-lines.js';
 
 const hat = (tier) => ({ type: 'hat', tier, rank: 'rare' });
 
@@ -86,6 +88,15 @@ test('every change of gear is saved at once', (t) => {
   assert.equal(last().heroes.mage.gear.hat.id, 2);
   actions.onDismantle([3]);
   assert.deepEqual([last().gold, last().bag.map((item) => item.id), saved.length], [500, [1], 4]);
+});
+
+test('a rerolled weapon, as it comes back from the server, is drawn like any other', (t) => {
+  const { game, page, part } = setup(t, 1);
+  const sword = unpackItem(packItem(withLines({ id: 77, type: 'sword', tier: 2, rank: 'epic' })));
+  game.bag.push(sword);
+  page.update(game);
+  assert.match(part('bag-items').innerHTML, /id="item-77"/);
+  assert.match(infoOf(game, 'item fighter 77').sub, /weapon/);
 });
 
 test('gear with a special line has a question of its own, together and alone', (t) => {

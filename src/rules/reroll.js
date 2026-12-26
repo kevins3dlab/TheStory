@@ -52,6 +52,14 @@ function rollOnce(item, kind, locks, luck) {
 // How many of the lines are wanted ones.
 export const hits = (item, kind, want) => (kind === 'glow' ? item.glow : item.lines).filter(({ id }) => want.includes(id)).length;
 
+// The most wanted lines that can come at once: no bonus stat and no special line comes twice.
+export function mostHits(item, kind, locks, want) {
+  const can = chancesOf(item, kind, item.rank, locks).map(({ id }) => id).filter((id) => want.includes(id));
+  if (kind === 'bonus') return Math.min(can.length, item.lines.length);
+  const open = GLOW.lines - locks.length;
+  return locks.filter((at) => want.includes(item.glow[at].id)).length + (can.some((id) => Object.hasOwn(LINES, id)) ? open : Math.min(open, can.length));
+}
+
 // What somebody asks for, or null if it cannot be. want: ids of lines, and least: how many of them have to come. Without want it is one reroll.
 export function cleanWish({ kind, locks = [], count = 1, want = [], least = 1 } = {}) {
   if (!KINDS.includes(kind) || !isLocks(kind, locks) || !Number.isInteger(count) || count < 1 || count > MOST_TRIES) return null;
@@ -85,11 +93,15 @@ export function swapItem(state, item) {
 // The answer of the server is here: pays, and the old lines stay until the player chooses. before: the item as it was sent.
 export function takeReroll(state, before, keep) {
   if (itemOf(state, before.id) !== before) return false; // dismantled in the meantime
+  const cost = { gold: 0, dust: 0 };
   for (const [i, kind] of KINDS.entries()) {
     const paid = turnsOf(keep)[i] - turnsOf(before)[i], { gold, dust } = basePrice(before, kind);
-    state.gold -= paid * gold;
-    state.dust -= paid * dust;
+    cost.gold += paid * gold;
+    cost.dust += paid * dust;
   }
+  if (state.gold < cost.gold || state.dust < cost.dust) return false; // spent on something else in the meantime
+  state.gold -= cost.gold;
+  state.dust -= cost.dust;
   swapItem(state, keep);
   return true;
 }
@@ -97,7 +109,7 @@ export function takeReroll(state, before, keep) {
 // ---------- for the page ----------
 
 // How often each line comes, as parts of 1: [{ id, chance }]. For a bonus stat: the first of them.
-export function chancesOf(item, kind, rank = item.rank) {
-  if (kind === 'glow') return glowChances(item, rank);
+export function chancesOf(item, kind, rank = item.rank, locks = []) {
+  if (kind === 'glow') return glowChances(item, rank, locks.map((at) => item.glow[at]));
   return glowChances(item, 'rare').filter(({ id }) => Object.hasOwn(LINES, id));
 }

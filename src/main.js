@@ -71,13 +71,15 @@ const onLineup = (change) => { changeLineup(game, change(game.heroes.map((h) => 
 const toReroll = (id, cls, ...from) => { rerollPage.choose(id, cls); openPage(...from, 'reroll'); };
 const bagPage = createBagPage({ ...gearActions, onReroll: (id, cls) => toReroll(id, cls, 'bag') });
 const rerollPage = createRerollPage({
-  // The server says what comes out. It is paid at once, and the old lines stay on until onTake.
+  // The server says what comes out, for an item it has in the save. It is paid at once, and the current lines stay on until onTake.
   async onReroll(item, wish) {
     const now = game;
     let answer;
+    await saves.save(progressOf(game));
+    if (now !== game) return { error: '' };
     try { answer = await saves.reroll(packItem(item), wish); } catch (error) { return { error: error.message }; }
     const [keep, fresh] = [answer.item, answer.fresh].map((text) => text && unpackItem(text));
-    if (now !== game || !changeGear(game, () => takeReroll(game, item, keep))) return { error: 'This item is not here any more.' };
+    if (now !== game || !changeGear(game, () => takeReroll(game, item, keep))) return { error: 'Nothing was paid: the item or the gold for it is gone.' };
     save();
     return { fresh, up: answer.up, tries: answer.tries };
   },

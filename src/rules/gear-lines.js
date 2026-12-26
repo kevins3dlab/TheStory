@@ -78,9 +78,9 @@ function rollGlow(item, luck, had = []) {
   while (glow.length < GLOW.lines) glow.push(rollGlowLine(item, !glow.length, luck, glow));
   return glow;
 }
-// How often each line comes on a glow line of this rank: [{ id, chance }], as parts of 1.
-export function glowChances(item, rank) {
-  const pool = poolOf(item), all = Object.values(pool).reduce((a, b) => a + b, 0), special = GLOW.special[rank], ids = Object.keys(SPECIALS);
+// How often each line comes on a glow line of this rank: [{ id, chance }], as parts of 1. had: lines that stay, because no special one comes twice.
+export function glowChances(item, rank, had = []) {
+  const pool = poolOf(item), all = Object.values(pool).reduce((a, b) => a + b, 0), special = GLOW.special[rank], ids = Object.keys(SPECIALS).filter((id) => !had.some((line) => line.id === id));
   return [...Object.keys(pool).map((id) => ({ id, chance: (pool[id] / all) * (1 - special) })), ...(special ? ids.map((id) => ({ id, chance: special / ids.length })) : [])];
 }
 
@@ -140,7 +140,7 @@ export const packItem = ({ id, type, tier, rank, family, lines, glow, turns, sig
 export function unpackItem(text) {
   const [id, type, tier, rank, family, lines = '', glow = '', turns = '', sig = ''] = text.split(' ', 9);
   const parts = (all) => all.split(',', 20).map((line) => /^([a-zA-Z]+)(\d{1,3})$/.exec(line) ?? []);
-  return { id: Number(id), type, tier: Number(tier), rank, family, lines: parts(lines).map(([, name, roll]) => ({ id: name, roll: roll / 100 })),
+  return { id: Number(id), type, tier: Number(tier), rank, ...(family !== '-' && { family }), lines: parts(lines).map(([, name, roll]) => ({ id: name, roll: roll / 100 })),
     glow: parts(glow).map(([, name, at]) => ({ id: name, rank: RANK_ORDER[at] })), ...(turns && { turns: turns.split(',', 4).map(Number), sig }) };
 }
 

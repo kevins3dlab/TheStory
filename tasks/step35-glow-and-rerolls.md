@@ -24,4 +24,4 @@ Approved by the owner on 2026-12-25 (docs/BACKLOG.md, "Three layers on every ite
 
 ## How to check
 - tests/reroll.test.js: chances against 20,000 rolls, locks, certain rank up, prices, signatures, and what the cheat check refuses.
-- On the page: Bag, Reroll on any item. Lock a line, reroll, press Keep current and Take new. Reload: the choice is still there.
+- On the page: Bag, Reroll on any item. Lock a line, reroll, press Keep current and Take new. Reload: what was taken is still there. New lines that were not chosen yet stay while the page is open, also on another page of the game, but not after a reload.

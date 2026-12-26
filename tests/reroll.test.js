@@ -7,7 +7,7 @@ import { BONUS_TIERS, DUST_GIFT, GLOW, RANK_ORDER, RANK_UP, REROLL_DUST, REROLL_
 import { newGame, progressOf } from '../src/rules/combat.js';
 import { heroStats } from '../src/rules/levels.js';
 import { packItem, unpackItem, withLines } from '../src/rules/gear-lines.js';
-import { canPay, chancesOf, cleanWish, itemOf, priceOf, rankUpOf, reroll, swapItem, takeReroll, turnsOf } from '../src/rules/reroll.js';
+import { canPay, chancesOf, cleanWish, itemOf, mostHits, priceOf, rankUpOf, reroll, swapItem, takeReroll, turnsOf } from '../src/rules/reroll.js';
 import { SAVE_VERSION, packed, sanitise } from '../src/save.js';
 import { newClient, startWorld } from './helpers.js';
 import { seeded } from './simulate.js';
@@ -112,12 +112,30 @@ test('new lines on worn gear count at once', () => {
   assert.ok(heroStats(hero).atk > before * (1 + LINES.atk.max * 3));
 });
 
+test('a wish that can never come is known before it costs anything', () => {
+  const item = hat('legendary', { glow: [{ id: 'bleed', rank: 'legendary' }, { id: 'atk', rank: 'unique' }, { id: 'hp', rank: 'unique' }] });
+  const most = (...args) => mostHits(item, ...args);
+  assert.deepEqual([most('bonus', [], ['atk']), most('bonus', [], ['atk', 'hp']), most('glow', [], ['atk']), most('glow', [], ['bleed']), most('glow', [], ['bleed', 'echo'])], [1, 2, 3, 1, 2]);
+  assert.deepEqual([most('glow', [0], ['bleed']), most('glow', [0], ['bleed', 'echo']), most('glow', [1], ['atk']), most('glow', [1], ['hp']), most('glow', [], ['nothing'])], [1, 2, 3, 2, 0]);
+  const all = chancesOf(item, 'glow', 'legendary', [0]);
+  assert.ok(!all.some(({ id }) => id === 'bleed') && Math.abs(all.reduce((sum, one) => sum + one.chance, 0) - 1) < 1e-9, 'the page knows what is locked');
+});
+
+test('gold that was spent in the meantime: nothing is paid and nothing changes', () => {
+  const game = newGame(sanitise({ gold: 10, dust: 50, nextItem: 9, bag: [hat('epic')] }));
+  const [mine] = game.bag;
+  assert.equal(takeReroll(game, mine, reroll(mine, wish(), roller()).keep), false);
+  assert.deepEqual([game.gold, game.dust, game.bag[0]], [10, 50, mine]);
+});
+
 // ---------- the save ----------
 
 test('a rerolled item survives the save and the short form, and an older save gets glow lines and a gift of dust once', () => {
   const { fresh } = reroll(hat('epic'), wish(), roller(7));
   const item = { ...fresh, sig: '0123456789abcdef' };
   assert.deepEqual(unpackItem(packItem(item)), item);
+  const bow = withLines({ id: 6, type: 'bow', tier: 2, rank: 'unique' });
+  assert.deepEqual(unpackItem(packItem(bow)), bow, 'a weapon has no family');
   const save = sanitise({ nextItem: 9, bag: [item], dust: 4 });
   assert.deepEqual(save.bag, [item]);
   assert.deepEqual(sanitise(copy(packed(save))), save);
@@ -196,6 +214,13 @@ test('the cheat check refuses made up lines, unpaid rerolls and dust out of nowh
   // Going back to the lines from before a reroll.
   const paid = copy(start); paid.bag[0] = keep;
   assert.match(judge(sanitise(paid), sanitise(copy(start)), null, T, T + 10_000, SAVE_VERSION, isSigned).problem, /taken back|changed by itself/);
+});
+
+test('only what is in the save can be rerolled, so nothing invented gets a signature', async () => {
+  const { ask, start } = await player();
+  const made = withLines({ id: start.nextItem + 1, type: 'sword', tier: 1, rank: 'legendary' });
+  assert.equal((await ask(made, { kind: 'bonus' })).status, 400);
+  assert.equal((await ask(start.bag[0], { kind: 'bonus', count: 100, want: ['atk'], least: 2 })).status, 400, 'can never come');
 });
 
 test('the secret stays in the users folder and is never served', async () => {

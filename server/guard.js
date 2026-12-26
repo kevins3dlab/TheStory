@@ -118,7 +118,7 @@ function rerolls(every, older, isSigned) {
   const bare = ({ turns, sig, ...item }) => packItem(item);
   for (const { was, is } of every) {
     if (is.turns && !isSigned(is)) cost.problem = 'a reroll nobody made here';
-    if (was && !is.turns && !older && bare(was) !== bare(is)) cost.problem = 'an item changed by itself';
+    if (was && !is.turns && (older ? was.rank !== is.rank : bare(was) !== bare(is))) cost.problem = 'an item changed by itself';
     const [old, now] = [was ? turnsOf(was) : [0, 0], turnsOf(is)];
     KINDS.forEach((kind, i) => {
       if (now[i] < old[i]) cost.problem = 'a reroll was taken back';

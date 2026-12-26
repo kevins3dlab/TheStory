@@ -206,3 +206,7 @@ Simple shapes, fine detail inside. Our own designs, nothing copied.
   3. The monsters and bosses, helpers and pets.
   4. The worlds: backgrounds of every area, the kingdom and its buildings, the camps.
   5. The menus: frames, buttons, bag and gear pictures in the same look.
+
+## Side menu and finds (owner, 2026-12-26)
+- **Side menu:** same buttons and order, but a more modern look with sharper icons that fit the heroes and their skills.
+- **A short reveal for Unique and Legendary finds:** a glow and a small moment when they drop. No "unidentified" items that have to be opened one by one, because there are hundreds of finds.
