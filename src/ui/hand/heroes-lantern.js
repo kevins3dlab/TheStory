@@ -1,4 +1,4 @@
-import{R,limb}from'./pen.js';import{face}from'./body.js';
+import{R,limb}from'./pen.js';import{dot,grooves,shine}from'./fine.js';import{face}from'./body.js';
 const C={brown:['#1f0f14','#3f1f1e','#66321f','#96502a','#d0854a'],fire:['#1b3a0c','#4f8a16','#97d02a','#ddfb6e','#ffffff'],wrapd:['#3a1c34','#7a5a78','#b094a8','#e4d2d2','#ffffff'],plate:['#0e1128','#1f2547','#333d6b','#50619a','#a4bfe8'],glow:['#7a2408','#f0701e','#ffb02e','#ffe88a','#ffffff'],crim:['#4a0620','#a30f38','#f02c50','#ff7a78','#ffe0d0'],night:['#0c0a1e','#1a1633','#2b2550','#453c78','#8a7cc8'],cyan:['#063a4a','#0c8aa0','#2fd6d8','#a6fff0','#ffffff'],cloth:['#38081f','#5e0f2e','#8c1a36','#c22f3a','#f0684c'],plume:['#5c1f16','#a8391c','#d9591f','#fb8a34','#ffc468'],leather:['#23131c','#432430','#69393a','#96584a','#d09468'],
  robe:['#110a30','#221452','#382180','#5838ae','#9f7af2'],hair:['#4a3c6e','#8d80b4','#b9afd6','#e9e4f6','#ffffff'],trim:['#5e2c1c','#a0522a','#d98a34','#ffc84e','#fff2a8'],gem:['#3a1680','#7a3ce0','#a86cff','#d9b4ff','#ffffff'],
  hood:['#0a2628','#123f38','#1d6248','#35915a','#8fd87c'],ginger:['#64210f','#a63c1a','#d3601f','#f58c37','#ffc56e'],teal:['#0c3c4e','#14708a','#22a3ae','#53d6cc','#c4fff0'],wood:['#371c1c','#6a3a28','#96582f','#c98644','#f0bd70'],tan:['#5c3a36','#a5785c','#cfa37c','#f0d0a0','#fff0d0']};
@@ -7,12 +7,15 @@ const plateCuff=(p,x,y,t,L)=>p.at(x,y,t,()=>p.cel(`M-1.500 -4.200 L${L-1.500} -4
 const trims=(p,d,w=1.700)=>{p.line(d,C.trim[0],w+1.700);p.line(d,C.trim[3],w)};
 
 // ---------- Fighter
-const sword=(p,x,y,a)=>p.at(x,y,a,()=>{ // the Lantern Blade: dark core, bright edge, light in the middle
- p.cel('M8 -6.500 L15 -9.500 L19 -7 L25 -8.200 L29 -6.200 L44 -8 L60 1 L43 7.500 L30 5.800 L26 8 L20 6.500 L15 9 L8 6.500 Z',R.steel,{sh:'M7 1.500 L60 1 L43 9 H7 Z',hi:'M9 -5.800 L15 -8.500 L19 -6 L25 -7.200 L29 -5.200 L43.500 -7 L50 -4 L43 -5.400 L29 -3.800 L9 -4 Z'});
- p.cel('M9 -3.700 L41 -4 L51 .7 L41 4 L9 3.700 Z',C.plate,{w:.7,sh:'M8 1.500 H52 V6 H8 Z'});p.fill('M12 -1.700 L37 -1.900 L46 .6 L37 1.900 L12 1.700 Z',C.glow[1]);p.fill('M12 -.8 L36 -.9 L42 .4 L36 .9 L12 .8 Z',C.glow[3]);
- p.cel('M2.500 -4 L0 -10 L5 -8.500 L9 -12 L11 -6 L11.500 -3 V3 L11 6 L9 12 L5 8.500 L0 10 L2.500 4 Z',R.steel,{sh:'M1 1 H13 V18 H-4 Z M9 -12 L12 -6 V0 L9 -4 Z'});p.line('M9 -11 L10.300 -5.500 M9 11 L10.300 5.500',C.trim[3],1.300);
+const sword=(p,x,y,a)=>{p.at(x,y,a,()=>{ // the Lantern Blade: dark core, bright edge, light in the middle
+ p.cel('M8 -6.500 L15 -9.500 L19 -7 L25 -8.200 L29 -6.200 L36 -7.100 L37.500 -5.800 L39 -7.400 L44 -8 L60 1 L43 7.500 L34 6.300 L32.500 5 L30 5.800 L26 8 L20 6.500 L15 9 L8 6.500 Z',R.steel,{sh:'M7 1.500 L60 1 L43 9 H7 Z',hi:'M9 -5.800 L15 -8.500 L19 -6 L25 -7.200 L29 -5.200 L43.500 -7 L50 -4 L43 -5.400 L29 -3.800 L9 -4 Z',
+  inside(){grooves(p,[[13,-7.500,15,-6,17,-5,.5],[31,-5.400,34,-4.800,36,-4.900,.4],[24,6.500,26,5.300,28,4.900,.5],[41,5.800,45,4.800,49,3.800,.5]],R.steel[1]);p.line('M44 7 L59 1.200',R.steel[3],.6)}});
+ p.cel('M9 -3.700 L41 -4 L51 .7 L41 4 L9 3.700 Z',C.plate,{w:.7,sh:'M8 1.500 H52 V6 H8 Z'});p.line('M11 -2.900 L40.500 -3.100 L48.500 .6 L40.500 3.200 L11 2.900',C.trim[2],.6);
+ p.fill('M12 -1.700 L37 -1.900 L46 .6 L37 1.900 L12 1.700 Z',C.glow[1]);p.fill('M12 -.8 L36 -.9 L42 .4 L36 .9 L12 .8 Z',C.glow[3]);for(const x of[15,20.500,26,31.500])p.fill('M'+(x-1.900)+' 0 L'+x+' -2.500 L'+(x+1.900)+' 0 L'+x+' 2.500 Z M'+(x-.8)+' 0 L'+x+' 1.100 L'+(x+.8)+' 0 L'+x+' -1.100 Z',C.glow[0]); // signs along the light
+ p.cel('M2.500 -4 L0 -10 L5 -8.500 L9 -12 L11 -6 L11.500 -3 V3 L11 6 L9 12 L5 8.500 L0 10 L2.500 4 Z',R.steel,{sh:'M1 1 H13 V18 H-4 Z M9 -12 L12 -6 V0 L9 -4 Z',hi:'M1.500 -8.700 L5 -7.400 L8 -10 L7 -6 L4 -5.500 Z',inside(){grooves(p,[[3.500,-6.500,5.500,-6,8,-9,.6],[3.500,6.500,5.500,6,8,9,.6]],R.steel[1],R.steel[4])}});p.line('M9 -11 L10.300 -5.500 M9 11 L10.300 5.500',C.trim[3],1.300);
  p.cel('M6.500 -5 L10.500 0 L6.500 5 L2.500 0 Z',C.glow,{w:.8,sh:'M2 .5 H11 L6.500 6 Z',hi:'M5 -.6 L6.500 -3 L7.400 -.6 Z'});
- p.cel('M-9 -1.900 H2 V1.900 H-9 Z',C.leather,{inside:()=>p.line('M-7 -3 L-5.500 3 M-3.500 -3 L-2 3',C.leather[0],.8)});p.cel('M-9 -3.500 L-15 0 L-9 3.500 L-7.500 0 Z',C.trim,{sh:'M-16 .4 H-7 V4 H-16 Z'})});
+ p.cel('M-9 -2.100 H2 V2.100 H-9 Z',C.leather,{sh:'M-10 .5 H3 V3 H-10 Z',inside(){for(const q of[-8.500,-6,-3.500,-1]){p.line('M'+q+' -3 L'+(q+1.500)+' 3',C.leather[0],.8);p.line('M'+(q+.8)+' -1.800 L'+(q+1.200)+' -.4',C.leather[4],.5)}}});p.cel('M-9 -3.500 L-15 0 L-9 3.500 L-7.500 0 Z',C.trim,{sh:'M-16 .4 H-7 V4 H-16 Z',hi:'M-13 -.4 L-9.500 -2.500 L-9 -.6 Z'})});
+ p.at(x-Math.cos(a)*14,y-Math.sin(a)*14,0,()=>{p.line('M0 0 C1 2 -1 4 0 6',C.trim[1],1);p.cel('M-1.800 6 H1.800 L2.400 8 V11 L1.200 12.500 H-1.200 L-2.400 11 V8 Z',C.trim,{w:.7});p.fill('M-1.300 8 H1.300 V11 H-1.300 Z',C.glow[4])})}; // a tiny lantern on a cord
 const shield=(p,x,y,a)=>p.at(x,y,a,()=>{ // three layers: gold points, dark plate, a burning lantern
  p.cel('M-11 -12 L-15 -18 L-6 -15.500 L1 -20 L8 -15.500 L17 -18.500 L13.500 -11 L15 -2 L12.500 6 L15 9 L9 11 L1 20 L-7 11 L-13 8.500 L-11 5 L-13 -2 Z',R.steel,{sh:'M3 -22 H20 V22 H1 C8 10 8 -6 3 -22 Z',hi:'M-12 -16 L-6 -14 L1 -18 L1 -16 L-6 -12 L-9.500 -13 Z'});
  p.cel('M-8.500 -11 L1 -14.500 L11 -11.500 C13 -1 9.500 8 1 15 C-7 8 -10.500 -2 -8.500 -11 Z',C.plate,{w:.9,sh:'M4 -16 H15 V17 H0 C7 7 7.500 -5 4 -16 Z',hi:'M-7.500 -10 L-4.500 -11 C-6.500 -3 -5 3 -2.500 8 C-6.500 3 -8.500 -3 -7.500 -10 Z'});
@@ -37,17 +40,24 @@ export const fighter={trousers:C.plate,boot:C.plate,top:C.trim,farOver:true,
   p.cel('M-20 -40 C-25 -62 -11 -81 8 -81 C27.500 -81 36 -66 33 -47 C32 -51 30 -53.500 27.500 -55 C18 -58.500 3 -58.500 -6 -53 C-9 -47 -9.500 -41 -6.500 -32.500 L-13 -30 C-17.500 -32 -19.500 -36 -20 -40 Z',C.plate,{sh:'M-23 -44 C-22 -58 -16 -64 -10 -68 C-14 -58 -13.500 -44 -10 -28 L-22 -28 Z M22 -76 C27 -70 28.500 -62 27 -54 L36 -44 V-78 Z',deep:'M-22 -42 C-20 -40 -17 -39 -13 -39 L-10 -28 H-22 Z',hi:'M-9 -68 C-3 -75 3 -77 9 -77 L9 -72 C2 -72 -4 -68 -8 -62 Z',inside:()=>p.line('M-20 -58 C-10 -66 20 -68 34 -60',C.plate[1],1)});
   trims(p,'M32.500 -48.500 C31.500 -52 30 -54 27.500 -55.300 C18 -58.800 3 -58.800 -6 -53.300 C-9 -47 -9.500 -41 -6.700 -33');
   p.cel('M9 -59 L5 -72 L4 -80 L11 -74 L17 -95 L22.500 -74 L29.500 -79 L28.500 -71 L24 -58 L17 -52.500 Z',C.trim,{sh:'M17 -99 L25 -74 L35 -84 L31 -70 L25 -56 L17 -51 Z',hi:'M12 -71 L16 -86 L15 -68 L11 -63 Z'});p.cel('M16.500 -73 L20.500 -66 L16.500 -58.500 L12.500 -66 Z',C.glow,{w:.9,sh:'M17 -74 L22 -66 L16.500 -57 Z',hi:'M14.500 -66 L16.500 -70 V-64 Z'})},
- poses:{idle:{far:[[18,-22],[21,-19],0],near:[[-13,-20],[-15,-15],2.98]},idle2:{far:[[18,-21],[21,-18],0],near:[[-13,-19],[-15,-14.500],3]},
-  walk1:{far:[[18,-22],[22,-20],-.06],near:[[-14,-20],[-17,-16],3.08]},walk2:{far:[[18,-22],[21,-20],0],near:[[-13,-20],[-15,-16],3.02]},walk3:{far:[[18,-22],[20,-19],.05],near:[[-12,-19],[-13,-15],2.98]},walk4:{far:[[18,-22],[21,-20],0],near:[[-13,-20],[-15,-16],3.02]},
+ poses:{idle:{far:[[18,-22],[21,-19],0],near:[[-15,-19],[-18,-17],-1.82]},idle2:{far:[[18,-21],[21,-18],0],near:[[-15,-18],[-18,-16],-1.79]},
+  walk1:{far:[[18,-22],[22,-20],-.06],near:[[-15,-20],[-19,-18],-1.9]},walk2:{far:[[18,-22],[21,-20],0],near:[[-15,-20],[-18,-18],-1.84]},walk3:{far:[[18,-22],[20,-19],.05],near:[[-14,-19],[-17,-17],-1.76]},walk4:{far:[[18,-22],[21,-20],0],near:[[-15,-20],[-18,-18],-1.84]},
   ready:{far:[[14,-20],[19,-20],.1],near:[[-22,-32],[-26,-36],-2.75]},strike:{far:[[20,-20],[15,-23],.1],near:[[4,-10],[22,-14],.03]},hold:{far:[[20,-20],[13,-24],.1],near:[[2,-9],[19,-10],.2]},
   cast:{far:[[20,-23],[25,-23],-.1],near:[[-22,-32],[-26,-43],-1.92]},fallen:{far:[[18,-18],[24,-22],.25],near:[[-15,-14],[-18,-9],3.12]}}};
 
 // ---------- Mage
-const staff=(p,x,y,a)=>p.at(x,y,a,()=>{ // the Broken Moon: a torn ring, a big crystal and splinters that float
- p.cel('M-20 -1.600 L38 -2.100 L38 2.100 L-20 1.600 L-24 0 Z',C.night,{sh:'M-25 .3 H41 V3 H-25 Z',inside:()=>p.line('M-10 -3 L-8 3 M-6 -3 L-4 3 M22 -3 L24 3 M26 -3 L28 3',C.trim[3],1.200)});
- p.cel('M36 -4 L30 -9 L40 -7.500 L40 7.500 L30 9 L36 4 Z',C.trim,{sh:'M29 0 H42 V10 H29 Z'});
- p.cel('M38 0 C36 -13 45 -24 60 -23 L56 -20.500 L68 -17 C58 -16.500 50 -10 49.500 0 C50 10 58 16.500 68 17 L56 20.500 L60 23 C45 24 36 13 38 0 Z M41 -13 L33 -20 L46 -20 Z M41 13 L33 20 L46 20 Z',C.trim,{sh:'M36 1 L50 1 C50 9 58 16 70 18 V25 H36 Z M46 -20 L56 -21 L64 -17 L52 -14 Z',hi:'M42 -8 C44 -15 49 -19 55 -19.500 C50 -16 47 -12 45.500 -7 Z'});
- p.cel('M49 0 L57 -9 L73 0 L57 9 Z',C.gem,{sh:'M48 0 H74 L57 10 Z',deep:'M57 0 H74 L57 10 Z',hi:'M52.500 -.6 L57 -6 L59 -.6 Z'});p.cel('M69 -11 L74 -13 L78 -9 L73 -7.500 Z M69 11 L74 13 L78 9 L73 7.500 Z M80 -2 L85 0 L80 2 L78 0 Z',C.gem,{w:.8})});
+const staff=(p,x,y,a)=>{p.at(x,y,a,()=>{ // the Broken Moon: a torn ring, a big crystal and splinters that float
+ p.cel('M-20 -1.600 L38 -2.100 L38 2.100 L-20 1.600 L-24 0 Z',C.night,{sh:'M-25 .3 H41 V3 H-25 Z',inside(){p.line('M-18 -.9 L-11 -1 M13 -1.200 H29',C.night[4],.6)}});
+ p.line('M10 -2.200 C13 -2.200 13 2.200 16 2.200 C19 2.200 19 -2.200 22 -2.200 C25 -2.200 25 2.200 28 2.200',C.trim[0],1.900);p.line('M10 -2.200 C13 -2.200 13 2.200 16 2.200 C19 2.200 19 -2.200 22 -2.200 C25 -2.200 25 2.200 28 2.200',C.trim[3],.9); // a golden vine
+ p.cel('M-8 -2.500 H8 V2.500 H-8 Z',C.robe,{w:.8,sh:'M-9 .5 H9 V4 H-9 Z',inside(){for(let q=-7;q<8;q+=3){p.line('M'+q+' -3.300 L'+(q+2)+' 3.300',C.robe[0],.8);p.line('M'+(q+1)+' -2 L'+(q+1.500)+' -.5',C.robe[4],.5)}}});
+ p.cel('M-20 -3 L-26 0 L-20 3 L-18 0 Z',C.trim,{w:.8,sh:'M-27 .3 H-17 V4 H-27 Z'});
+ p.cel('M36 -4 L30 -9 L40 -7.500 L40 7.500 L30 9 L36 4 Z',C.trim,{sh:'M29 0 H42 V10 H29 Z',inside(){grooves(p,[[33,-7.500,36,-5.500,39,-6,.5],[33,7.500,36,5.500,39,6,.5]],C.trim[1],C.trim[4])}});
+ p.cel('M38 0 C36 -13 45 -24 60 -23 L56 -20.500 L68 -17 C58 -16.500 50 -10 49.500 0 C50 10 58 16.500 68 17 L56 20.500 L60 23 C45 24 36 13 38 0 Z M41 -13 L33 -20 L46 -20 Z M41 13 L33 20 L46 20 Z',C.trim,{sh:'M36 1 L50 1 C50 9 58 16 70 18 V25 H36 Z M46 -20 L56 -21 L64 -17 L52 -14 Z',hi:'M42 -8 C44 -15 49 -19 55 -19.500 C50 -16 47 -12 45.500 -7 Z',inside(){
+  p.line('M46.800 0 C46.800 -9 51 -15.500 59 -18 M46.800 0 C46.800 9 51 15.500 59 18',C.trim[1],.8);grooves(p,[[39.500,-6,43,-5,46,-6,.5],[41,-11,44,-9.500,47,-10,.5],[45,-16,47,-14,50,-14,.5],[39.500,6,43,5,46,6,.5],[41,11,44,9.500,47,10,.5],[45,16,47,14,50,14,.5]],C.trim[0],C.trim[4])}});
+ shine(p,60,0,17,'190,120,255',.45);
+ p.cel('M49 0 L57 -9 L73 0 L57 9 Z',C.gem,{sh:'M48 0 H74 L57 10 Z',deep:'M57 0 H74 L57 10 Z',hi:'M52.500 -.6 L57 -6 L59 -.6 Z',inside(){p.line('M57 -9 L61 0 L57 9 M49 0 H73 M61 0 L65 -4.500 M61 0 L65 4.500',C.gem[4],.5)}});p.line('M57 -9 L73 0',C.gem[4],.7);
+ p.cel('M69 -11 L74 -13 L78 -9 L73 -7.500 Z M69 11 L74 13 L78 9 L73 7.500 Z M80 -2 L85 0 L80 2 L78 0 Z',C.gem,{w:.8,hi:'M70 -11 L74 -12.500 L75 -10.500 Z M70 11 L73 9 L75 10.500 Z'})});
+ p.at(x+Math.cos(a)*35,y+Math.sin(a)*35,0,()=>{p.line('M0 0 C-1 3 1 5 0 8',C.trim[1],1);p.cel('M0 8 C3.500 9 3.500 14 0 15.500 C1.300 13 1.300 10.500 0 8 Z',C.trim,{w:.7});p.fill(dot(-.8,11.800,.9),C.gem[3])})}; // a little moon on a cord
 const bell=(p,x,y,t,L)=>p.at(x,y,t,()=>{p.cel(`M-2 -3.900 L${L-1} -6 C${L+1} -2 ${L+1} 3 ${L-1.5} 7.500 L-2 4 Z`,C.robe,{sh:`M-3 .8 L${L+2} 1 V9 H-3 Z`});p.line(`M${L-1.6} -5.400 C${L+.2} -2 ${L+.2} 3 ${L-2} 6.800`,C.trim[3],1.500)});
 export const mage={trousers:C.night,boot:C.night,top:C.trim,
  far:{sleeve:C.robe,hand:R.skin,cuff:bell,weapon:staff},near:{sleeve:C.robe,hand:R.skin,cuff:bell,shoulder:(p,x,y)=>p.at(x,y,0,()=>{p.cel('M-7 4 C-13 -2 -12 -10 -5 -14 C-7 -8 -4 -5 6 -4 L4 3 C0 1 -4 2 -7 4 Z',C.trim,{sh:'M-14 0 C-6 -3 0 -2 7 -1 V6 H-14 Z',hi:'M-9 -8 L-7 -11 L-7.500 -5 Z'});p.cel('M-2.500 -3.500 L.5 -1 L-2.500 2 L-5.500 -1 Z',C.gem,{w:.7})})},
@@ -72,14 +82,24 @@ export const mage={trousers:C.night,boot:C.night,top:C.trim,
 
 // ---------- Archer
 export const arrow=(p,x,y,a)=>p.at(x,y,a,()=>{p.cel('M0 -.9 H34 V.9 H0 Z',C.trim,{w:.8});p.cel('M30 -4.500 L36 -3 L46 0 L36 3 L30 4.500 L33 0 Z',C.fire,{w:.9,sh:'M29 0 H47 L30 6 Z'});p.cel('M-1 0 L-6 -5 L4 -4 L8 0 L4 4 L-6 5 Z',C.fire,{w:.9,sh:'M-7 0 H9 V6 H-7 Z'})});
-const bow=(p,x,y,a,pull=0)=>p.at(x,y,a,()=>{ // the Stag Bow: two antlers of dark wood, living light between them
- const S=.84,s=-13-(pull||0)/S;p.line(`M-13 -36 L${s} 0 L-13 36`,C.fire[1],2.400);p.line(`M-13 -36 L${s} 0 L-13 36`,C.fire[3],1.100);
+const bow=(p,x,y,a,pull=0)=>{p.at(x,y,a,()=>{ // the Stag Bow: antlers edged with gold, that grow out of one big green light
+ const S=.84,s=-13-(pull||0)/S;p.line(`M-13 -36 L${s} 0 L-13 36`,C.fire[1],2.200);p.line(`M-13 -36 L${s} 0 L-13 36`,C.fire[4],.8);
  for(const m of[-1,1])p.at(0,0,0,()=>{
-  p.cel('M7 13 C13 13 18 16 23 23 C17 21 13 21 7 21 Z M4 23 C10 24 14 29 16 36 C11 32 7 31 1 30 Z',C.night,{w:1.1,sh:'M7 17 C13 16 18 18 23 23 L7 24 Z M3 27 C9 27 13 30 16 36 L0 33 Z'});
-  p.cel('M-3 2 L6 2 C13 9 12 21 3 29 C-2 34 -8 36 -15 41 C-13 36 -14 35 -17 33 C-9 30 -2 25 0 18 C2 12 0 7 -3 5 Z',C.night,{sh:m>0?'M-4 8 C4 14 2 25 -10 33 L-18 42 L14 32 L16 6 Z':'M-18 34 C-6 29 1 22 1 12 L-4 4 V38 Z',hi:'M8 6 C11 12 9 20 4 25 C7 18 8 12 5.500 6 Z'});
-  p.fill('M4 7 C7 12 6 19 1 24 C-2 27 -6 30 -10 32 C-5 28 0 23 2 18 C3.500 13 4 10 4 7 Z',C.fire[2]);p.fill('M4 10 C5 14 4 19 0 23 C2 19 3 15 4 10 Z',C.fire[4]);
-  p.cel('M-3 3.500 L10 4.500 L9 9 L-1 8 Z',C.trim,{w:.9,sh:'M-4 6 H11 V10 H-4 Z'})},1,m);
- p.cel('M-3 -5 H5 V5 H-3 Z',C.leather,{w:.9,inside:()=>p.line('M-4 -3 L6 -1 M-4 1 L6 3',C.leather[0],.8)});p.cel('M7 -6 L14 0 L7 6 L4 0 Z',C.fire,{w:1,sh:'M4 0 H15 L7 7 Z',hi:'M6 -.6 L8 -3.500 L9 -.6 Z'})},.84);
+  // three points of the antler, each with a golden tip
+  for(const[d,t]of[['M8 12 C15 11 21 13 27 18 C21 17.500 15 19 9 21 Z','M21.500 14.600 L27 18 L20.500 17.700 Z'],['M7 20 C14 20 19 24 22 31 C16 27 11 26.500 5 27.500 Z','M18.800 26 L22 31 L16.500 27.400 Z'],['M1 27 C7 28 10 32 10.500 38.500 C6.500 34 2 32.500 -3 32.500 Z','M9.600 34 L10.500 38.500 L6.800 34.400 Z']]){p.cel(d,C.wood,{w:1,sh:m>0?'M0 17 L30 19 L24 34 L12 42 L-4 33 L6 24 Z':'M0 12 L30 10 L16 17 L20 24 L8 24 L10 32 L0 28 Z'});p.fill(t,C.trim[3])}
+  p.cel('M-3 2 L7 2 C14 9 13 21 4 29 C-1 34 -7 36 -13 40 C-17 43 -22 41 -21.500 36.500 C-21 33.500 -17.500 33.500 -17 36 C-12 33 -4 27 -1 18 C1 12 -1 7 -4 5 Z',C.wood,{sh:m>0?'M-4 10 C3 15 2 25 -10 33 L-24 44 L14 34 L17 6 Z':'M-18 34 C-6 29 1 22 1 12 L-4 4 V38 Z',hi:'M9 6 C12 12 10 20 5 25 C8 18 9 12 6.500 6 Z',
+   inside(){grooves(p,[[2,8,6,14,2,23,.7],[5,8,10,15,5,25,.7],[1,24,-4,30,-12,35,.7],[4,26,-2,32,-11,37.500,.6]],C.wood[0],C.wood[4])}});
+  p.line('M8 3 C15 10 14 21 4.800 29.300 C-.5 34 -6.500 36.500 -12.500 40.500',C.trim[0],2.300);p.line('M8 3 C15 10 14 21 4.800 29.300 C-.5 34 -6.500 36.500 -12.500 40.500',C.trim[3],1.200);p.line('M11 9 C13 14 12 20 8 25',C.trim[4],.6); // the golden edge
+  for(const[u,v,t,k]of[[9.500,9,-.9,.36],[7,27,-.2,.3],[-9,36.500,.5,.32]])p.at(u,v,t,()=>p.cel('M0 0 C-7 -5 -7 -14 0 -21 C7 -14 7 -5 0 0 Z',C.fire,{w:1.700,sh:'M0 0 V-22 H9 V1 Z',inside:()=>p.line('M0 0 V-16 M0 -5 L-4 -9 M0 -5 L4 -9',C.fire[1],1.300)}),k);
+  p.fill(dot(3.600,22.500,1.700),C.trim[0]);p.fill(dot(3.600,22.500,1.100),C.fire[3]);
+ },1,m);
+ // the heart of the bow: a round light in a golden ring with four leaves
+ shine(p,5,0,17,'170,240,70',.5);
+ for(const t of[0,.785,1.571,2.356,3.142,3.927,4.712,5.498])p.at(5,0,t,()=>p.cel('M6 -2 L11.500 0 L6 2 Z',C.trim,{w:.8,sh:'M5 .2 H12 V3 H5 Z'}));
+ p.cel(dot(5,0,7.300),C.trim,{w:1,sh:'M6 -8 C11 -3 10 5 2 8 H14 V-8 Z',hi:'M-1 -2 C0 -5 2 -6.500 5 -6.800 L4.500 -5.500 C2.500 -5 1 -4 .3 -1.500 Z',inside(){for(let q=0;q<8;q++)p.fill(dot(5+Math.cos(q*.785+.39)*6.200,Math.sin(q*.785+.39)*6.200,.6),C.trim[1])}});
+ p.cel(dot(5,0,4.700),C.fire,{w:.8,sh:'M5 -5 C9 -2 9 3 3 5.500 H11 V-6 Z',hi:'M2 -.5 C2 -2.500 3.500 -3.700 5 -3.700 L4 -2 L3 .2 Z',inside(){p.fill('M5 -3.500 C6.500 -1 6.800 1 5 3.200 C3.200 1 3.500 -1 5 -3.500 Z','rgba(255,255,255,.55)')}});
+ p.cel('M-5 -4.500 H-.5 V4.500 H-5 Z',C.leather,{w:.8,sh:'M-6 1 H1 V6 H-6 Z',inside:()=>{for(const q of[-3.500,-1,1.500])p.line('M-6 '+q+' L0 '+(q+1.500),C.leather[0],.8)}})},.84);
+ const lx=x+Math.cos(a)*-13*.84-Math.sin(a)*37*.84,ly=y+Math.sin(a)*-13*.84+Math.cos(a)*37*.84;p.at(lx,ly,0,()=>{p.line('M0 0 C1 2 -1 4 0 6',C.trim[1],1);p.at(0,5.500,2.900,()=>p.cel('M0 0 C-3 -2 -3 -6 0 -9 C3 -6 3 -2 0 0 Z',C.trim,{w:.7,sh:'M0 0 V-10 H4 V1 Z'}))})}; // a golden leaf on a cord
 export const archer={farOver:true,trousers:C.leather,boot:C.leather,top:C.tan,
  far:{sleeve:C.leather,hand:C.leather,cuff:strips(C.tan),weapon:bow,over:(p,x,y,a,pull)=>pull&&p.at(x,y,a,()=>arrow(p,-7-pull,-3.500,0))},
  near:{sleeve:C.leather,hand:C.leather,cuff:strips(C.tan),shoulder:(p,x,y)=>p.at(x,y,0,()=>{p.cel('M-3 -4 L-19 -5 L-12 0 L-17 4 L-8 5 L-9 9 L3 4 Z',C.fire,{sh:'M-20 -3 L-6 1 L-10 10 L4 5 V1 Z',hi:'M-14 -4 L-5 -3 L-9 -1.500 Z'});p.cel('M-6 4 C-8 -5 3 -7.500 5.500 -1 L2 5 C0 2.500 -3 2.500 -6 4 Z',C.hood,{sh:'M-8 0 L6 -.5 V7 H-8 Z',hi:'M-3 -3 C-1 -5 2 -4.500 3 -3 L0 -2 Z'})})},
