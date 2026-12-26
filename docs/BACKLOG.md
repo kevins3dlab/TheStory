@@ -230,7 +230,7 @@ The three areas of today are only the first three. Players want to go on and kee
 - **Nobody has to go back to an old area for gear.** Every new tier has all kinds of items.
 - Numbers, lists and tests may never count on exactly three areas or thirty stages.
 
-## The lobby of the Boss Gate (owner, 2026-12-26)
+## The lobby of the Boss Gate (owner, 2026-12-26) (first part: step 42)
 Today the raid takes the squad that is fighting on the stage, and nobody sees who goes in. The Boss Gate gets a page of its own.
 - **First:** choose the raid, the level and four heroes with their skills. The raid squad is saved on its own, so the squad on the stage stays as it is. The page shows what the boss does, who in the squad can stop the bell or break the shell, the reward, and a button for practice.
 - **Built with places for others in mind:** four places, each with a hero and an owner. Today all four are your own.
