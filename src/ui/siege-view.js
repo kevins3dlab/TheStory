@@ -13,7 +13,7 @@ import { blob, burst, flame, hoop, out, pick, puff } from './hand/brushes.js';
 import { DUST, FIRE, paintCracks, paintFlag, paintItem, paintRuin, SMOKE } from './hand/camp.js';
 import { drawBuilding, tallOf } from './hand/town.js';
 import { U } from './hand/town-kit.js';
-import { paintChant, paintTune, paintVerse } from './hand/skills-chanter.js';
+import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse } from './hand/skills-chanter.js';
 import { ULTS } from './hand/ultimates.js';
 import { paintLand, putLand } from './kingdom-paint.js';
 import { panned, toLand, toScreen, viewOf, zoomed } from './kingdom-view.js';
@@ -50,7 +50,7 @@ export function createSiegeView(canvas) {
   let view = null, camp = '', joins = [];
   let places = new Map(), motion = new Map(), looks = new Map(); // of each unit: where it is shown, how far through a swing it is, and to which side it looks
   let effects = [], numbers = [], shots = [], banner = null, dark = null;
-  let time = 0, shake = 0;
+  let time = 0, shake = 0, rung = 0; // rung: the bell of the Chanter still swings
   const lost = () => { kept = new Map(); landFor = ''; };
   for (const one of [canvas, land]) one.addEventListener('contextrestored', lost);
 
@@ -133,6 +133,10 @@ export function createSiegeView(canvas) {
         banner = { words: ITEM_NAMES[e.item], age: 0, life: 1.4, lantern: true };
       } else if (e.type === 'zoneheal') { if (unitOf(e.at)?.cls) say({ ...e, id: e.at }, `+${e.amount}`, '#8df08a', 13); else add({ kind: 'spark', x: e.x, y: e.y, life: 0.5 }); }
       else if (e.type === 'wallbreak') { add({ kind: 'blast', x: e.x, y: e.y, life: 0.6 }); add({ kind: 'dust', x: e.x, y: e.y, up: 0.3, life: 0.8, size: 1 }); shake = Math.max(shake, 0.4); }
+      else if (e.type === 'bell') { rung = 1; add({ kind: 'rung', x: e.x, y: e.y, life: 0.6, size: Math.max(50, (e.radius || 0) * SIEGE.place * 0.76) }); }
+      else if (e.type === 'echo') add({ kind: 'echo', x: e.x, y: e.y, up: 0.8, life: 0.45 });
+      else if (e.type === 'encore') add({ kind: 'encore', x: e.toX, y: e.toY, life: 0.9 });
+      else if (e.type === 'rhythm') add({ kind: 'light', x: e.x, y: e.y, life: 0.7 });
       else if (e.type === 'heal') say(e, `+${e.amount}`, '#8df08a', 15);
       else if (e.type === 'lantern') banner = { words: e.n === 1 ? 'First lantern!' : e.n === 2 ? 'Second lantern!' : 'All three lanterns!', age: 0, life: 1.8, lantern: true };
     }
@@ -167,6 +171,7 @@ export function createSiegeView(canvas) {
   function move(siege, dt) {
     time += dt;
     shake = Math.max(0, shake - dt * 2.6);
+    rung = Math.max(0, rung - dt * 2);
     for (const list of [effects, numbers, shots]) for (const one of list) one.age += dt;
     effects = effects.filter((one) => one.age < one.life);
     numbers = numbers.filter((one) => one.age < one.life);
@@ -237,6 +242,7 @@ export function createSiegeView(canvas) {
     if (singer) { const at = places.get(singer.id); put2(at.x, at.y, 0, view.half * HERO, () => { ctx.translate(0, -112); paintChant(ctx, siege.chant, calm() ? 0 : time); }); }
     for (const { kind, one, at } of all) bar(one, kind === 'unit' ? at : null);
     for (const zone of siege.zones ?? []) drawItem(zone);
+    if (siege.bell) { const { x, y, left, all } = siege.bell; put2(x, y, 2.6, view.half * 0.036, () => paintBell(ctx, calm() ? 0 : time, Math.max(0, Math.min(1, (all - left) * 4, left * 3)), calm() ? 0 : rung)); }
     for (const one of shots) drawFlying(one);
     drawEffects(false);
     for (const one of numbers) drawNumber(one);
@@ -349,6 +355,9 @@ export function createSiegeView(canvas) {
     }
   }
   const SMALL = {
+    rung: (e, t) => paintRung(ctx, t, 76, e.size),
+    echo: (e, t) => paintEcho(ctx, t),
+    encore: (e, t) => paintEncore(ctx, t),
     light: (e, t) => { glow(ctx, 0, -20, 130 * out(t), 0.8 * (1 - t), '255,220,110'); hoop(ctx, 0, 0, 80 * out(t), 40 * out(t), 7 * (1 - t) + 0.5, ['#8a4408', '#ffb42a', '#ffd76a', '#fff2b8', '#ffffff']); },
     call: (e, t) => { for (let i = 0; i < 3; i++) { const q = out(Math.max(0, Math.min(1, t * 1.4 - i * 0.2))); if (q) hoop(ctx, 0, -10, 90 * q, 45 * q, 8 * (1 - q) + 0.5, FIRE); } },
     spark: (e, t) => { ctx.globalAlpha = 1 - t; for (let i = 0; i < 3; i++) burst(ctx, (i - 1) * 11, -20 - t * 26 - pick(i) * 10, 5, 4, ['#1f6a2a', '#7ff08a', '#e4ffd8'], 0, 0.4, 0.5); ctx.globalAlpha = 1; },

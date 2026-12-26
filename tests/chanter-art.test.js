@@ -5,6 +5,8 @@ import { spawnSync } from 'node:child_process';
 import { fakeCanvas } from './fake-canvas.js';
 import { SKILL_VISUALS } from '../src/data/skill-visuals.js';
 import { drawPart, SHAPES } from '../src/ui/effects.js';
+import { CAMPS } from '../src/data/siege.js';
+import { deploy, newSiege } from '../src/rules/siege.js';
 import { createFightView } from '../src/ui/fight.js';
 import { GEAR_ICONS, paintGear } from '../src/ui/hand/gear.js';
 import { paintUltIcon } from '../src/ui/hand/icons.js';
@@ -12,6 +14,7 @@ import { MOVES, poseAt, posesOf } from '../src/ui/hand/poses.js';
 import { paintBell, paintChant, paintEcho, paintEncore, paintRung, paintTune, paintVerse, TUNES } from '../src/ui/hand/skills-chanter.js';
 import { ULTS } from '../src/ui/hand/ultimates.js';
 import { ICONS } from '../src/ui/skill-icons.js';
+import { createSiegeView } from '../src/ui/siege-view.js';
 import { drawShot } from '../src/ui/sprites.js';
 
 const SKILLS = ['fanSnap', 'fanWave', 'changeOfTune', 'encore', 'flyingFans', 'bellOfEchoes', 'secondVoice', 'danceOfSilk'];
@@ -68,11 +71,27 @@ test('the fight shows chant, beats, bell, echo and wings, and takes it when anyt
     const hero = (cls, x) => ({ cls, x, dir: 1, level: 20, hp: 90, moving: false });
     const monster = { id: 4, kind: 'mossling', x: 330, hp: 5, maxHp: 9, dir: -1 };
     const game = { camera: 0, stage: 1, cleared: 12, wipeIn: 0, shots: [], monsters: [monster], heroes: [hero('fighter', 250), hero('mage', 180)], chest: { here: null } };
-    const events = [{ type: 'chant', id: 'ember' }, { type: 'chant' }, { type: 'beat', beats: 3 }, { type: 'rhythm' }, { type: 'encore', from: 'chanter', to: 'mage', skill: 'emberToss' }, { type: 'encore' }, { type: 'bell', x: 330, target: 4 }, { type: 'bell', target: 99 }, { type: 'echo', target: 4, damage: 12 }, { type: 'echo', target: 99, damage: 12 }];
+    const events = [{ type: 'chant', id: 'ember' }, { type: 'chant' }, { type: 'beat', beats: 3 }, { type: 'rhythm' }, { type: 'encore', from: 'chanter', to: 'mage', skill: 'emberToss' }, { type: 'encore' }, { type: 'bell', x: 330, target: 4 }, { type: 'bell', target: 99 }, { type: 'echo', target: 4, damage: 12 }, { type: 'damage', monster: 4, amount: 12, x: 330, echo: true }, { type: 'damage', monster: 4, amount: 7, x: 330, bell: true }, { type: 'impact', skill: 'danceOfSilk', x: 330, radius: 90, monster: 4 }, { type: 'impact', skill: 'danceOfSilk', x: 330, radius: 90, monster: 4 }, { type: 'echo', target: 99, damage: 12 }];
     const states = [{}, { chant: null, verse: 0 }, { chant: { id: 'wind' } }, { chant: { id: 'stone', old: { id: 'ember', left: 2 }, beats: 5, full: 0 }, fields: [{ kind: 'bell', target: 4, x: 330, left: 3, all: 6 }] }, { chant: { id: 'ember', old: null, beats: 8, full: 4 }, verse: 6, traps: [{ kind: 'bell', target: 99, x: 200, left: 3 }] }];
     for (const state of states) for (let i = 0; i < 6; i++) view.draw({ ...game, ...state }, i ? [] : events, 0.1);
     assert.equal(count.open, 0);
   }
+});
+
+// The same for a raid. Whoever stands for the Chanter is only drawn as one, so this also runs before the rules know the class.
+test('a raid shows chant, wings, bell, echo and encore, and takes it when they are missing', () => {
+  const { ctx, count } = fakeCanvas();
+  const canvas = () => Object.assign(new EventTarget(), { width: 0, height: 0, style: {}, clientWidth: 390, clientHeight: 400, getContext: () => ctx });
+  globalThis.window = { devicePixelRatio: 1, matchMedia: () => ({ matches: false }) };
+  globalThis.document = { createElement: canvas };
+  const view = createSiegeView(canvas());
+  const siege = newSiege({ camp: CAMPS[0], heroes: ['fighter', 'mage'].map((cls) => ({ cls, level: 11, gear: {}, skills: [] })), army: { militia: 6, level: 1, yard: 1 }, seed: 1 });
+  deploy(siege, 'heroes', 3, 12);
+  siege.units.find(({ cls }) => cls === 'mage').cls = 'chanter';
+  const { x, y, id: target } = siege.buildings[0];
+  const events = [{ type: 'chant', id: 'wind', x, y }, { type: 'beat', beats: 2, x, y }, { type: 'rhythm', x, y }, { type: 'encore', from: 'chanter', to: 'fighter', skill: 'wideSweep', x, y, toX: 4, toY: 12 }, { type: 'bell', target, x, y, radius: 2 }, { type: 'echo', target, damage: 9, x, y }];
+  for (const state of [{}, { chant: null, verse: 0, bell: null }, { chant: { id: 'ember', old: null, beats: 8, full: 3 }, verse: 6, bell: { to: target, x, y, radius: 2, left: 5, all: 6 } }]) for (let i = 0; i < 6; i++) view.draw(Object.assign(siege, state), i ? [] : events, 0.1, { cleared: 12 });
+  assert.equal(count.open, 0);
 });
 
 test('the drawings load in whatever order a page asks for them', () => {

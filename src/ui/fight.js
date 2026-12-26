@@ -69,7 +69,7 @@ const ROW = 18; // room for the row of effects above an HP bar, so numbers do no
 const SHIELD_FADES = 1.5; // seconds
 const STILL = 0.4; // the moment at which dazed and beaten monsters are drawn
 const MUZZLE = { archer: [28, -17], mage: [27, -57], witch: [42, -34], hunter: [42, -20], chanter: [52, -30] }; // where shots leave the bow and the staff
-const ECHO = '#f4b8ff'; // Second Voice
+const ECHO = '#f4b8ff', RUNG = '#ffe28a'; // Second Voice, Bell of Echoes
 const TUNE_RING = { wind: '110,240,170', ember: '255,140,60', stone: '170,195,235' };
 const RING_TIME = 0.5; // the bell of the Chanter swings
 const LANE = 6; // a crowd stands a little nearer and further away, so everyone can be seen
@@ -188,6 +188,7 @@ export function createFightView(canvas) {
         }
         if (SKILLS[e.skill]?.both && e.targets?.length > 1) skillEffect(e.skill, 'hit', { x: e.toX, radius: 40, n: 0 }); // the friend gets it too
         if (SKILLS[e.skill]?.kind === 'field' && !SKILLS[e.skill].ram) skillEffect(e.skill, 'hit', { x: e.toX, radius: SKILLS[e.skill].radius });
+        if (SKILLS[e.skill]?.kind === 'bell') skillEffect(e.skill, 'hit', { x: e.toX, radius: SKILLS[e.skill].radius });
         break;
       case 'chant': { // the new chant shows on everybody at once
         const singer = game.heroes.find((h) => h.cls === 'chanter' && !h.fallen);
@@ -212,7 +213,6 @@ export function createFightView(canvas) {
         const heard = game.monsters.find((m) => m.id === e.target), x = heard?.x ?? e.x;
         if (!Number.isFinite(x)) break;
         add({ kind: 'echo', x, up: heartOf(heard), life: 0.45 });
-        if (e.damage) text(`echo ${e.target}`, x + 16, GROUND - (heard ? MONSTERS[heard.kind].size : 50) - 40 - (suffers(heard) ? ROW : 0), Math.round(e.damage), ECHO, 17, 0.8);
         break;
       }
       case 'heroleap': Object.assign(moving(e.hero), { leap: 1, from: e.x - e.toX }); break;
@@ -239,6 +239,7 @@ export function createFightView(canvas) {
       case 'weaken': text(`weak ${e.monster}`, e.x, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 30 : 0, 90), 'Weaker!', '#a8f07a', 20, 1.1); break;
       case 'impact':
         // Who leaps lands a moment later than the rules say, so the ground breaks when the feet touch it.
+        if (visualOf(e.skill).once && effects.some((one) => one.skill === e.skill && one.part === 'hit')) break;
         skillEffect(e.skill, 'hit', { x: e.x, lift: liftOf(monster, e.skill, e.radius), radius: e.radius, n: impacts++, ...(SKILLS[e.skill]?.leaps && !lessMotion.matches && { age: -LEAP_TIME }) });
         if (visualOf(e.skill).shake && !lessMotion.matches) shake = Math.max(shake, visualOf(e.skill).shake);
         break;
@@ -256,6 +257,10 @@ export function createFightView(canvas) {
         if (e.burst) { // the ice of a frozen monster: a number of its own, as big as a critical hit
           text(`burst ${e.monster}`, e.x - 8, GROUND - Math.max(monster ? MONSTERS[monster.kind].size + 38 : 0, 84), e.amount, ICE, 22, 0.9);
           moving(e.monster).flash = 1;
+          break;
+        }
+        if (e.echo || e.bell) { // Second Voice, and a ring of the bell: small numbers of their own beside the others
+          text(`${e.echo ? 'echo' : 'rung'} ${e.monster}`, e.x + (e.echo ? 16 : -16), GROUND - (monster ? MONSTERS[monster.kind].size : 50) - 40 - (suffers(monster) ? ROW : 0), e.amount, e.echo ? ECHO : RUNG, 17, 0.8);
           break;
         }
         if (e.pair) {

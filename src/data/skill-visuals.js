@@ -1,5 +1,5 @@
 // How each skill looks, and the strong hit of each class (see classes.js). The drawing for each shape is in ui/effects.js, the small icon in ui/skill-icons.js.
-// color, accent: red, green, blue. life: seconds the effect stays. shake: only for the biggest skills.
+// color, accent: red, green, blue. life: seconds the effect stays. shake: only for the biggest skills. once: many hits, but one picture.
 export const SKILL_VISUALS = {
   // Fighter: steel and gold, close to the ground
   heavySwing: { shape: 'chop', color: '255,222,140', accent: '255,255,240', life: 0.45, about: 'A tall blade arc from above.' },
@@ -89,5 +89,5 @@ export const SKILL_VISUALS = {
   flyingFans: { shape: 'flyingFans', color: '240,98,120', accent: '255,201,60', life: 0.75, about: 'Two spinning fans fly out and come back, with trails of silk.' },
   bellOfEchoes: { shape: 'bellOfEchoes', color: '232,164,40', accent: '255,246,200', life: 0.7, about: 'A golden bell hangs in the air, and rings of sound run out of it.' },
   secondVoice: { shape: 'secondVoice', color: '224,140,214', accent: '251,232,255', life: 0.9, about: 'Two waves of song, one strong and one pale.' },
-  danceOfSilk: { shape: 'danceOfSilk', color: '255,138,88', accent: '255,201,60', life: 1, shake: 0.7, about: 'A whirl of yellow and red cloth with two fans flying in it.' },
+  danceOfSilk: { shape: 'danceOfSilk', color: '255,138,88', accent: '255,201,60', life: 1.1, shake: 0.7, once: true, about: 'A whirl of yellow and red cloth with two fans flying in it.' },
 };

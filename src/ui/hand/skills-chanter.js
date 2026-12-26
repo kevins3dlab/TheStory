@@ -181,7 +181,6 @@ export const CHANTER_SHAPES = {
   encore: { // a short dance, and golden lights run over to the friend
     castUnder({ ctx, t }) { paintEncore(ctx, t); },
     cast({ ctx, t }) { for (let i = 0; i < 5; i++) { const q = clamp(t * 1.3 - i * 0.07), s = i % 2 ? 1 : -1; if (q > 0 && q < 1) note(ctx, s * (32 + pick(i) * 16), -12 - q * 62, 8 * Math.sin(q * Math.PI), i); } },
-    hit({ ctx, t }) { paintEncore(ctx, t); },
   },
   flyingFans: { // both fans fly out and come back: one over the heads of the friends and one at their feet, and together at the monsters
     cast({ ctx, t, far }) {
@@ -194,7 +193,6 @@ export const CHANTER_SHAPES = {
         for (let k = 1; k < 3; k++) { const [a, b] = at(q - k * 0.05); twinkle(ctx, a, b + (k % 2 ? 9 : -9), 5 - k, cols[0], cols[4]); }
       });
     },
-    shot({ ctx, time }) { glow(ctx, 0, 0, 36, 0.6, '255,206,90'); for (const [y, cols, way] of [[-13, SILK, 1], [11, WINE, -1]]) { slit(ctx, -28, y, 0, 34, 5, cols); lightFan(ctx, 0, y, 0.64, way * time * 26, 1.15, cols); } },
     hit({ ctx, t }) { const p = out(clamp(held(t, 10) * 2.6)); for (const [a, cols] of [[0.25, SILK], [-0.35, WINE]]) slit(ctx, 0, -28, a, 48 * p, 7 * (1 - t), cols); if (t < 0.45) burst(ctx, 0, -28, 26, 9, [WINE[1], SILK[2], '#ffffff'], 0.2, 0.36, 1); scatter(5, t, 48, 44, (x, y, a, i, s) => shard(ctx, x, y - 24, a, 6 * s, 3 * s, SILK)); },
   },
   bellOfEchoes: { // hung up with one beat of the fan. The bell itself stays, see paintBell

@@ -335,7 +335,7 @@ export const ULTS = {
     color: '#ffe28a', size: 28, night: ['46,14,40', 0.5], life: 0.8, shake: 0.6,
     place({ at: now }, x) { // sings, floating a little, and then goes on fighting with the wings
       if (now >= VERSE) return { x, y: 0 };
-      return { x, y: -20 * Math.sin(between(now, 0.2, VERSE) * Math.PI), move: now < 0.2 ? 'gather' : now < 1.35 ? 'sing' : 'cast', cast: 0.5 };
+      return { x, y: -20 * Math.sin(between(now, 0.2, VERSE) * Math.PI), move: now < 0.2 ? 'gather' : now < 1.2 ? 'sing' : 'cast', cast: 0.5 };
     },
     sky(ctx, { at: now }, { x }) {
       const up = out(between(now, 0.05, 0.5)), k = up * (1 - between(now, VERSE - 0.35, VERSE));
@@ -357,7 +357,7 @@ export const ULTS = {
     },
   },
 };
-const VERSE = 1.6; // seconds of the big show. The verse itself lasts longer
+const VERSE = 1.4; // seconds of the big show. The verse itself lasts longer
 
 // Where a shadow of the rogue stands for the cut with this number: from all sides, also from above.
 const SIDES = [[-34, 0], [36, -6], [-20, -52], [30, -40], [-42, -18], [24, 0]];
