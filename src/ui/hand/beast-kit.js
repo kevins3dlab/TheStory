@@ -53,14 +53,6 @@ export function mouth(p, x, y, w, m, { teeth = 2, tall = 1, fang = '#fff8e4' } =
   } });
 }
 export const rock = (p, x, y, s, turn, cols = STONE) => p.at(x, y, turn, () => p.cel('M-8 3 L-7 -5 L-1 -8 L7 -5 L8 3 L3 7 L-5 6.500 Z', cols, { sh: 'M1 -9 L9 -6 V9 H-3 L2 1 Z M-9 4 H9 V9 H-9 Z', hi: 'M-5.500 -4 L-1 -6.500 L0 -4 L-4.500 -1.500 Z', inside: () => p.line('M-3 3 L-1 0 L-2.500 -2', cols[1], 0.900) }), s);
-export const cap = (p, x, y, s, turn, cols) => p.at(x, y, turn, () => { // a mushroom
-  p.cel('M-2.500 1 L-2 -8 H2.200 L3 1 Z', BONE, { sh: 'M.5 -9 H4 V2 H0 Z' });
-  p.cel('M-9 -7 C-9 -15 9 -15.500 9.500 -7 C5 -5 -5 -5 -9 -7 Z', cols, { sh: 'M3 -15 C7 -10 5 -7 0 -5 H11 V-15 Z', hi: 'M-6 -9 C-5 -12 -3 -13 -1 -13 L-3 -9.500 Z', inside: () => { p.fill(oval(1, -10.500, 1.800, 1.400), BONE[3]); p.fill(oval(6, -8.200, 1.200, 1), BONE[3]); } });
-}, s);
-export const candle = (p, x, y, h, turn = 0) => p.at(x, y, turn, () => {
-  p.cel(`M-3 1 V${-h} C-2 ${-h - 1.500} 2 ${-h - 1.500} 3 ${-h} V1 Z`, BONE, { sh: `M.6 ${-h - 2} H4 V2 H.6 Z`, inside: () => p.fill(`M-3.500 ${-h - 1} H1 V${-h + 5} C0 ${-h + 7} -1 ${-h + 6} -1.200 ${-h + 3} C-2 ${-h + 4} -3.500 ${-h + 3} -3.500 ${-h} Z`, '#ffffff') });
-  p.cel(`M0 ${-h - 0.500} C-4 ${-h - 3} -2.500 ${-h - 7} .6 ${-h - 12} C3.500 ${-h - 7} 4 ${-h - 3} 0 ${-h - 0.500} Z`, EMBER, { w: 0.900, sh: '', hi: `M0 ${-h - 1} C-2 ${-h - 3} -1 ${-h - 5} .4 ${-h - 7} C2 ${-h - 5} 2 ${-h - 3} 0 ${-h - 1} Z` });
-});
 export const crown = (p, x, y, s, turn, gem = PETAL) => p.at(x, y, turn, () => {
   p.cel('M-12 0 L-14.500 -13 L-7 -7 L-5 -17 L0 -8.500 L5 -17 L7 -7 L14.500 -13 L12 0 C5 2.500 -5 2.500 -12 0 Z', GOLD, { sh: 'M1 -18 L16 -16 V4 H-2 L4 -4 Z M-13 -1.500 C-4 1 4 1 13 -1.500 V4 H-13 Z', hi: 'M-10.500 -8 L-7.500 -5.500 L-8 -2 L-10 -2.500 Z' });
   p.cel('M0 -6 L3 -2.700 L0 .6 L-3 -2.700 Z', gem, { w: 0.800, hi: 'M-1.500 -2.900 L0 -4.800 L.3 -2.900 Z' });
