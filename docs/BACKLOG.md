@@ -19,9 +19,21 @@ Accounts and saves, three areas with a look of their own and 30 stages, each wit
    - Right after its part 1: **ultimates**, one for every hero, with a bar that fills by fighting (idea of a reviewer, OK of the owner 2026-12-25; plan: tasks/step23-ultimates.md). Every new hero gets one too
 4. **The monk** (tasks/step15-monk.md)
 5. **The next piece of the kingdom** (18; plan still to write), because it is the main game
-6. **Gear worth hunting for:** bonus lines (sub stats) and armor families (6), with the Hunt (21) in the same step, so drop rates are set once. Then gear levels (8), rerolls (9), themed dungeons for the materials (10), and boss dungeons with accessories: rings, earrings, face (11)
-7. From here on in turns: one new class (Chanter, Stormguard, chain fighter), then a piece of the kingdom, up to raiding friends, shields and revenge (18 and 21)
-8. In between where they fit: the practice mode (21) and the desert (step 13, part 2)
+6. **The Chanter** (moved ahead of the gear, owner, 2026-12-25). A hero who makes everybody stronger and gear bonuses multiply each other, so the Chanter has to be there first
+7. **A second passive for every hero**, not only for the rogue (owner, 2026-12-25), all in one step, so the bosses are measured once. Ideas below, not decided yet
+8. **Gear worth hunting for:** bonus lines (sub stats) and armor families (6), with the Hunt (21) in the same step, so drop rates are set once. Then gear levels (8), rerolls (9), themed dungeons for the materials (10), and boss dungeons with accessories: rings, earrings, face (11)
+9. The Stormguard, then the chain fighter, one at a time, with a piece of the kingdom in between, up to raiding friends, shields and revenge (18 and 21)
+10. In between where they fit: the practice mode (21) and the desert (step 13, part 2)
+
+**Ideas for the second passives** (level 14, like Shadow Twin). Each one changes how a hero plays, none is just "more damage":
+- Fighter, **Bodyguard**: catches a part of the hits on the friend who is most hurt.
+- Mage, **Warm and Cold**: after a heal the next attack skill is stronger, after an attack skill the next heal.
+- Archer, **Steady Eye**: every arrow on the same monster hits harder than the last. A new target starts again.
+- Berserker, **Red Harvest**: every beaten monster makes the berserker faster for a while.
+- Witch, **Bad Luck**: a monster full of her poison sometimes misses.
+- Hunter, **Patience**: the longer a trap waits, the harder it snaps.
+- Monk, **Flowing Hands**: when a monster topples, the next skill is ready sooner.
+- Later more of them, and then a choice: which passives a hero uses (14).
 
 **Rules for skills** (agreed with the owner, 2026-12-25), so new players do not get lost:
 - 7 skills for each hero is the limit, 4 places on the bar. More choice comes from gear and passives.
