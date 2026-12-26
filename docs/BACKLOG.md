@@ -147,3 +147,12 @@ Leveling is the only way forward today, and that gets boring (owner, 2026-12-24)
 Details are in DESIGN.md, BUILDS.md and KINGDOM.md.
 
 **Four heroes fight from the start**: done 2026-12-25, see tasks/step16-four-heroes.md. The Heroes' Lodge was going to open the fourth place, so it needs another reward, for example who defends the kingdom. Fighter, berserker, rogue and archer together have no chance at 3-10, because nobody there cools the Cinder Stag. Idea for the cooler skills (step 14): a daze takes one step of its heat away too.
+
+## Fine detail in the art (wish of the owner, 2026-12-25, sample first)
+Simple shapes, fine detail inside. Our own designs, nothing copied.
+- **Monsters first:** they need it most. Real material (bark, fur, stone, metal), shadows with more steps, and a face of their own: today nearly all share the same eyes and smile.
+- **Weapons:** wrapped grips, engraving, worn edges, a charm that swings, and one clear idea for each weapon.
+- **Heroes:** strands and a shine in the hair, seams, folds, buckles, small shadows where one thing lies on another.
+- **Holding:** big axes and big swords in two hands, staffs upright in front, daggers one in each hand, sword and shield as now but with the sword in front.
+- It has to be seen at the size of a fight. Detail that turns to noise there is left out.
+- Order: sample (one hero, some weapons, two monsters), OK of the owner, then everything step by step.
