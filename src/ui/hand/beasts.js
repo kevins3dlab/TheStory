@@ -5,6 +5,7 @@ import { pen } from './pen.js';
 import { drownedBell } from './beast-bell.js';
 import { EMBERS } from './beasts-ember.js';
 import { MEADOW } from './beasts-meadow.js';
+import { mossling, oldStump } from './fine-beasts.js';
 import { MOSS, DEEP_MOSS, OLD_MOSS, STONE, SLATE, WATER, PLUM, TIDE, LEAF, PETAL, BAT, EMBER, NIGHT, SOOT, FUR, RED_FUR, GREY_FUR, THORN, BONE, GOLD, CLOTH, WOOD, BARK, PIG, MOUTH, oval, ball, eyes, mouth, rock, cap, candle, crown, link, claws, leaf, spines, press, wing } from './beast-kit.js';
 
 export const BEAST_POSES = {
@@ -23,25 +24,9 @@ export function beastPoseAt({ time = 0, swing = 0, dazed = false }) {
 }
 
 // ---------- The four small ones ----------
-function mossling(p, m) {
-  for (const x of [-10, 9]) p.cel(`M${x - 6} 0 C${x - 7} -7 ${x + 6} -8 ${x + 6} 0 Z`, STONE, { sh: `M${x - 1} -8 H${x + 8} V1 H${x - 3} Z` });
-  const hand = [-25 - Math.max(0, m.arm) * 13, -9 - Math.max(0, -m.arm) * 15 - Math.max(0, m.arm) * 4];
-  link(p, -12, -13, ...hand, 5, STONE, 26.2); rock(p, 25 - m.arm * 2, -11 - Math.max(0, -m.arm) * 8, 0.75, 0.3);
-  press(p, m, () => p.at(0, -2, 0, () => {
-    p.cel('M15 -24 L23 -30 L28 -23 L25 -12 L15 -10 Z', STONE, { sh: 'M20 -32 L30 -26 V-8 H16 L21 -18 Z', hi: 'M17 -24 L22 -28 L20 -21 Z' });
-    p.cel('M-22 -16 C-24 -4 -14 0 0 0 C15 0 24 -4 23 -16 C22 -32 -20 -34 -22 -16 Z', STONE, { sh: 'M6 2 C14 -4 16 -14 14 -26 H26 V2 Z M-24 -6 C-10 -1 6 -2 26 -8 V2 H-24 Z', inside: () => p.line('M13 -12 L16 -8 L14 -4', STONE[1], 1) });
-    eyes(p, -13.500, 0, -15, 0.88, m, { brow: MOSS[0] });
-    mouth(p, -6, -7.500, 7.500, m, { tall: 0.9 });
-    p.cel('M-26 -17 C-29 -34 -16 -45 1 -45 C19 -45 29 -34 27 -17 C27 -13 25 -10 23 -8 C22 -13 20 -16 17 -18 C16 -15 14 -13 11 -12 C11 -17 9 -21 6 -24 C4 -20 1 -18 -3 -19 C-2 -22 -4 -24 -6 -26 C-8 -22 -12 -20 -17 -20 C-17 -22 -17 -23 -18 -24 C-22 -21 -24 -20 -26 -17 Z', MOSS, { sh: 'M12 -44 C16 -34 15 -26 8 -23 L11 -10 L25 -5 L30 -30 Z M-6 -26 C-8 -24 -11 -22 -17 -22 V-17 H-2 Z M-28 -24 L-18 -27 L-20 -18 H-28 Z M6 -24 L2 -20 L-4 -21 V-16 H8 Z', deep: 'M21 -34 C22 -24 21 -18 17 -17 L24 -6 L30 -24 Z', hi: 'M-19 -33 C-14 -41 -5 -43 4 -42 L6 -38 L1 -39 L-2 -35 L-6 -39 L-10 -33 L-13 -36 Z', inside: () => p.line('M10 -33 C12 -30 12 -28 10.500 -26 M-15 -30 C-14 -28 -14 -27 -15 -25', MOSS[1], 1.100) });
-    p.line('M2 -43 C4 -54 -5 -58 -12 -55 C-15 -53 -16 -51 -16 -49', MOSS[0], 4); p.line('M2 -43 C4 -54 -5 -58 -12 -55 C-15 -53 -16 -51 -16 -49', MOSS[3], 1.800);
-    p.cel('M2 -50 C6 -59 14 -60 21 -57 C17 -50 9 -47 2 -50 Z', MOSS, { sh: 'M2 -50 C9 -53 15 -55 22 -58 V-46 H2 Z' });
-    p.cel('M-16 -51 C-11 -47 -11 -40 -16 -38.500 C-21 -40 -21 -47 -16 -51 Z', GOLD, { sh: 'M-15 -51 C-12 -46 -13 -42 -20 -39 L-10 -36 V-50 Z', hi: 'M-18.500 -45 C-18.500 -47 -17 -48 -16.500 -48.500 L-16.500 -43 Z' });
-  }));
-  rock(p, ...hand, 0.85, -0.2 - m.arm * 0.4);
-}
 function puddlekin(p, m) {
   const r = Math.max(0, m.arm); // an arm of water shoots out
-  p.at(-17, -14, 0.05, () => p.cel(`M4 -5 C-2 -8 -${6 + r * 9} -7 -${8 + r * 14} -8 L-${15 + r * 18} -9 L-${11 + r * 15} -4 L-${17 + r * 19} -1 L-${11 + r * 15} 2 L-${13 + r * 16} 7 C-${5 + r * 8} 6 0 6 4 4 Z`, WATER, { sh: 'M-60 1 H6 V9 H-60 Z', hi: `M-2 -4.500 H-${5 + r * 10} V-3 H-2 Z` }));
+  p.at(-17, -14, 0.05, () => p.cel(`M4 -5 C-2 -8 ${-(6 + r * 9)} -7 ${-(8 + r * 14)} -8 L${-(15 + r * 18)} -9 L${-(11 + r * 15)} -4 L${-(17 + r * 19)} -1 L${-(11 + r * 15)} 2 L${-(13 + r * 16)} 7 C${-(5 + r * 8)} 6 0 6 4 4 Z`, WATER, { sh: 'M-60 1 H6 V9 H-60 Z', hi: `M-2 -4.500 H${-(5 + r * 10)} V-3 H-2 Z` }));
   p.cel('M-29 0 C-33 -4 -27 -7 -23 -6 H22 C28 -8 33 -3 28 0 C10 3 -10 3 -29 0 Z', WATER, { sh: 'M-30 -1 H30 V4 H-30 Z', hi: 'M-24 -4 H-14 V-3 H-24 Z' });
   press(p, m, () => {
     p.cel('M21 -20 C28 -22 31 -17 29 -11 C33 -9 31 -4 25 -5 L19 -8 Z', WATER, { sh: 'M20 -12 L32 -14 V-2 H18 Z' });
@@ -76,7 +61,7 @@ const hog = (p, m, cols, spikes, { snout = PIG, tusk = 1, back, brow, more } = {
     p.cel('M-36 -20 C-41 -18 -41 -8 -36 -6 C-31 -5 -28 -8 -28 -13 C-28 -18 -31 -21 -36 -20 Z', snout, { sh: 'M-40 -8 C-34 -8 -31 -12 -31 -20 L-25 -20 V-4 H-40 Z', inside: () => { p.fill(oval(-37.500, -14, 1.200, 2), snout[0]); p.fill(oval(-33.500, -14, 1.200, 2), snout[0]); } });
     eyes(p, -25, -12.500, -19, 0.8, m, { brow: brow ?? cols[0], w: 2.800 });
     if (m.open) mouth(p, -23, -9, 6, m, { teeth: 2 });
-    p.cel(`M-27 -7 C-31 -8 -33 -12 -32 -${15 + tusk * 3} C-29 -13 -25 -12 -23 -8 Z`, BONE, { sh: 'M-28 -6 L-26 -14 H-20 V-5 Z' });
+    p.cel(`M-27 -7 C-31 -8 -33 -12 -32 ${-(15 + tusk * 3)} C-29 -13 -25 -12 -23 -8 Z`, BONE, { sh: 'M-28 -6 L-26 -14 H-20 V-5 Z' });
   });
 };
 function bramblehog(p, m) {
@@ -153,8 +138,8 @@ function grandfatherMoss(p, m) { // very old, with candles on his head and a lon
 function theOverflow(p, m) { // a wave that carries off everything
   const r = Math.max(0, m.arm), b = Math.max(0, -m.arm);
   press(p, m, () => {
-    p.cel(`M-37 0 C-42 -6 -34 -10 -30 -9 C-32 -22 -26 -34 -14 -40 C-${18 + r * 6} -50 -${28 + r * 9} -52 -${35 + r * 10} -${46 - r * 6} C-${33 + r * 6} -60 -10 -70 8 -60 C28 -50 36 -26 32 -9 C38 -9 42 -3 36 0 C14 4 -14 4 -37 0 Z`, TIDE, { sh: 'M8 -64 C26 -44 24 -14 6 4 H44 V-64 Z M-42 -4 C-14 1 14 0 42 -6 V6 H-42 Z', deep: 'M22 -50 C32 -30 28 -12 18 2 H44 V-50 Z', hi: 'M-23 -21 C-22 -30 -16 -36 -9 -39 C-6 -42 -6 -46 -8 -50 C-1 -46 -2 -38 -8 -35 C-14 -32 -18 -26 -19 -18 Z', inside: () => { p.line('M12 -52 C22 -42 26 -28 24 -14 M4 -48 C13 -40 17 -28 16 -16', TIDE[4], 1.800); } });
-    p.cel(`M-${34 + r * 10} -${47 - r * 6} C-31 -60 -10 -70 8 -60 C2 -61 -2 -59 -4 -56 C-8 -60 -13 -58 -14 -53 C-18 -56 -23 -54 -24 -49 C-28 -51 -32 -50 -${34 + r * 10} -${47 - r * 6} Z`, ['#0c3f4a', '#9ae0d0', '#c0f4e6', '#ffffff', '#fff'], { w: 1, sh: 'M-30 -48 C-18 -52 -6 -56 8 -58 V-50 H-36 Z' }); // foam
+    p.cel(`M-37 0 C-42 -6 -34 -10 -30 -9 C-32 -22 -26 -34 -14 -40 C${-(18 + r * 6)} -50 ${-(28 + r * 9)} -52 ${-(35 + r * 10)} ${-(46 - r * 6)} C${-(33 + r * 6)} -60 -10 -70 8 -60 C28 -50 36 -26 32 -9 C38 -9 42 -3 36 0 C14 4 -14 4 -37 0 Z`, TIDE, { sh: 'M8 -64 C26 -44 24 -14 6 4 H44 V-64 Z M-42 -4 C-14 1 14 0 42 -6 V6 H-42 Z', deep: 'M22 -50 C32 -30 28 -12 18 2 H44 V-50 Z', hi: 'M-23 -21 C-22 -30 -16 -36 -9 -39 C-6 -42 -6 -46 -8 -50 C-1 -46 -2 -38 -8 -35 C-14 -32 -18 -26 -19 -18 Z', inside: () => { p.line('M12 -52 C22 -42 26 -28 24 -14 M4 -48 C13 -40 17 -28 16 -16', TIDE[4], 1.800); } });
+    p.cel(`M${-(34 + r * 10)} ${-(47 - r * 6)} C-31 -60 -10 -70 8 -60 C2 -61 -2 -59 -4 -56 C-8 -60 -13 -58 -14 -53 C-18 -56 -23 -54 -24 -49 C-28 -51 -32 -50 ${-(34 + r * 10)} ${-(47 - r * 6)} Z`, ['#0c3f4a', '#9ae0d0', '#c0f4e6', '#ffffff', '#fff'], { w: 1, sh: 'M-30 -48 C-18 -52 -6 -56 8 -58 V-50 H-36 Z' }); // foam
     p.at(22, -46, 0.55, () => { p.cel('M-10 9 L-12 -8 H12 L10 9 Z', WOOD, { sh: 'M2 -9 H14 V10 H0 Z', inside: () => { p.line('M-4 -9 V10 M4 -9 V10', WOOD[1], 1.200); p.line('M-13 4 H13', SLATE[3], 2.400); } }); p.fill(oval(0, -8, 11, 2.600), WOOD[0]); }, 0.85); // somebody's bucket
     p.at(12, -5, 0.2, () => { p.cel('M-7 0 C-3 -5 4 -5 7 0 L12 -4 V4 L7 1 C4 5 -3 5 -7 0 Z', EMBER, { sh: 'M-8 1 H13 V6 H-8 Z' }); p.fill(oval(-3.500, -0.800, 1), EMBER[0]); }); // and a fish
     eyes(p, -17, 0, -24, 1.050, m, { iris: ['#128a78', '#a0ffe0'], brow: TIDE[0], w: 2.800 });
@@ -213,24 +198,6 @@ function stoneJaw(p, m) { // a stone head with a jaw like a gate
     });
   });
 }
-function oldStump(p, m) { // the old tree at the end of the road, with the lantern it stole
-  const r = Math.max(0, m.arm), b = Math.max(0, -m.arm);
-  const bough = (x, y, a, s, flip) => p.at(x, y, a, () => p.cel('M4 6 C-6 5 -14 2 -20 -4 L-31 -3 L-23 -8 L-32 -14 L-21 -12 L-24 -22 L-16 -12 C-10 -7 -3 -6 4 -7 Z', BARK, { sh: 'M6 0 C-8 0 -16 -3 -22 -7 L-34 -1 V8 H6 Z', hi: 'M-14 -7 C-9 -4 -4 -3 1 -3.500 V-2 C-5 -2 -11 -4 -14 -7 Z' }), s * flip, s);
-  bough(24, -28 - m.sq, -0.25, 0.95, -1);
-  const x = -19 - r * 13, y = -26 - b * 14 + r * 3; // the long arm, and the lantern at its end
-  bough(x + 4, y, 0.05 + b * 0.7 - r * 0.18, 1.080, 1);
-  press(p, m, () => {
-    p.cel('M-33 1 C-28 -3 -24 -8 -23 -16 C-26 -28 -25 -40 -23 -50 L-16 -45 L-12 -58 L-5 -47 L2 -61 L7 -48 L15 -55 L18 -45 L25 -50 C27 -38 27 -26 24 -15 C25 -8 29 -3 35 1 L24 0 L19 4 L12 -1 L3 4 L-6 -1 L-14 4 L-21 0 Z', BARK, { sh: 'M8 -62 C18 -44 16 -20 8 6 H38 V-62 Z M-36 -3 C-14 -1 14 -2 38 -6 V6 H-36 Z', deep: 'M20 -52 C24 -34 20 -14 18 4 H38 V-52 Z', hi: 'M-20 -40 L-17 -41 L-18 -28 L-20 -24 Z M-10 -48 L-7 -44 L-9 -40 Z', inside: () => p.line('M14 -42 C15 -34 13 -30 15 -24 M20 -36 C21 -28 19 -22 21 -14 M-4 -46 C-3 -42 -4 -40 -3 -37 M10 -12 C12 -8 11 -5 13 -2', BARK[1], 1.500) });
-    p.cel('M7 -49 C16 -56 28 -52 29 -44 C26 -45 24 -42 23 -38 C20 -41 17 -41 15 -37 C13 -42 9 -44 7 -49 Z', MOSS, { sh: 'M14 -52 C22 -48 20 -42 16 -36 H32 V-52 Z', hi: 'M12 -49 C15 -52 19 -52 22 -51 L18 -49 L14 -47 Z' });
-    leaf(p, -11, -56, 0.62, -0.5, LEAF); leaf(p, -11, -56, 0.55, 0.35, LEAF);
-    for (const x of [-16, 3]) { p.fill(oval(x, -28, 7.500, 7), BARK[0]); if (m.out) p.line(`M${x - 3} -31 L${x + 3} -25 M${x + 3} -31 L${x - 3} -25`, EMBER[3], 2.200); else { p.fill(oval(x - 0.500, -27.500, 4.200, 4.600), EMBER[2]); p.fill(oval(x - 0.800, -26.500, 2.600, 3), EMBER[4]); } }
-    p.cel('M-27 -36 L-8 -30 L-7 -35 L-24 -42 Z M15 -37 L-4 -30 L-5 -35 L11 -43 Z', BARK, { w: 1.100, sh: 'M-28 -35 L-8 -32 L16 -37 V-28 H-28 Z' });
-    mouth(p, -7, -16, 12, m, { teeth: 4, tall: 0.8, fang: '#ecc284' });
-    p.at(20, -16, 0.5, () => { p.cel('M-1.500 -2 L-2 -21 H2 L1.500 -2 Z', WOOD, {}); p.cel('M-8 2 C-9 -3 -5 -6 -2 -6 L6 -6 L8 1 C3 4 -4 5 -8 2 Z', SLATE, { sh: 'M-9 1 H9 V6 H-9 Z' }); }, 0.95); // an axe somebody left there
-  });
-  p.at(x - 27 + b * 9, y + 1 - b * 20, r * 0.5 - b * 0.3, () => { p.line('M0 -8 V-1', BARK[0], 2); p.cel('M-5 1 L-7 6 V15 L-4 19 H4 L7 15 V6 L5 1 C2 -2 -2 -2 -5 1 Z', GOLD, { sh: 'M1 -2 H9 V20 H2 Z' }); p.fill('M-4 6 H4 V14 L2 16 H-2 L-4 14 Z', '#fff6c0'); }, 1.050);
-}
-
 // scale: how much bigger it is shown. flies: it beats its wings and bobs up and down.
 // states: it also has other looks, each with all poses. hangs: it swings around a point this high up (before the scale).
 export const BEASTS = {

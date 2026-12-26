@@ -37,7 +37,7 @@ const SWING_TIME = { usual: 0.32, rogue: 0.24, monk: 0.28, berserker: 0.5 }; // 
 export const swingTime = (id) => SWING_TIME[id] ?? SWING_TIME.usual;
 const FLASH_TIME = 0.16;
 const SLIP_TIME = 0.35; // a quick step back and forward again
-const CAST_TIME = 0.35; // wind-up, then snap forward; over by the time the next attack can come
+const CAST_TIME = 0.5; // the last drawing comes after 0.3 s, so it is also seen when the next attack comes at once
 const MAX_EFFECTS = 24; // the oldest make room for new ones
 const MAX_TEXTS = 18;
 const SHAKE_TIME = 0.35;
@@ -718,7 +718,7 @@ export function createFightView(canvas) {
     ctx.translate(jumps ? place - dir * 30 : hero.x - hero.dir * 15, jumps ? 0 : -13);
     if (solid) glow(ctx, 0, -28, 48, 0.55, '154,98,244');
     ctx.scale((jumps ? dir : hero.dir) * 1.13, 1.13);
-    drawTwin(ctx, hero.cls, { time: calm ? 0 : time - 0.12 + hero.cls.length, walking: hero.moving && !jumps, swing: calm ? 0 : dash, look });
+    drawTwin(ctx, hero.cls, { time: calm ? 0 : time - 0.12 + hero.cls.length, walking: hero.moving && !jumps, swing: calm ? 0 : dash, hits: moving(hero.cls).hits, look });
     ctx.restore();
   }
 
@@ -781,7 +781,7 @@ export function createFightView(canvas) {
       ctx.rotate(-0.16 * slip);
     }
     if (!place) castGlow(pose);
-    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : hero.storm ? 0.4 : cast, flash: flash * 0.6, look, calm: lessMotion.matches, skill: pose.skill, hits: pose.hits, move: place?.move ?? (flight ? 'fly' : hero.counterFor > 0 && !(swing > 0 || cast > 0) ? 'shield' : undefined) });
+    drawHero(ctx, hero.cls, { time: time + hero.cls.length, walking: hero.moving, swing, cast: lessMotion.matches ? 0 : hero.storm ? 0.4 : cast, flash: flash * 0.6, look, calm: lessMotion.matches, skill: place ? '' : pose.skill, hits: pose.hits, move: place?.move ?? (flight ? 'fly' : hero.counterFor > 0 && !(swing > 0 || cast > 0) ? 'shield' : undefined) });
     if (hero.ambush) drawAmbush(ctx, lessMotion.matches ? 0 : time);
     ctx.restore();
     if (hero.guardFor > 0) drawPart(ctx, hero.guardBy, 'aura', { t: 0, time: lessMotion.matches ? 0 : time });

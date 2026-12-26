@@ -6,37 +6,19 @@ import * as witch from './witch.js';
 import * as hunter from './hunter.js';
 import * as monk from './monk.js';
 import * as chanter from './chanter.js';
+import { OWN } from './moves.js';
 import { figure, STANCE } from './body.js';
 import { pen, R } from './pen.js';
 
 const LATER = { berserker, witch, hunter, monk, chanter }; // the heroes who join later. Each has a file with both looks
 const wearing = (look, starters) => ({ ...starters, ...Object.fromEntries(Object.entries(LATER).map(([cls, looks]) => [cls, looks[look]])) });
 export const SETS = { simple: wearing('simple', simpleStarters), lantern: wearing('lantern', lanternStarters) };
-// Drawings that only some heroes have, the same in every outfit.
-const OWN = {
-  fighter: {
-    bash: { far: [[23, -18], [32, -20], 0], near: [[-17, -18], [-20, -13], 2.7] }, // the shield first
-    fling: { far: [[24, -22], [35, -24], 0], near: [[-17, -18], [-20, -13], 2.7], empty: true },
-    slam: { far: [[20, -18], [13, -18], 0.1], near: [[6, -12], [24, -13], 1.15] }, // the sword goes into the ground
-  },
-  berserker: { slam: { far: [[25, -15], [27.6, -13.8]], near: [[3, -14], [19, -17], 0.35], both: true } },
-  hunter: { fling: { far: [[17, -10], [19, -6], 0.6], near: [[6, -14], [26, -17]] } }, // the crossbow hangs low, the other hand throws or points
-};
-for (const set of Object.values(SETS)) for (const [cls, poses] of Object.entries(OWN)) set[cls] = { ...set[cls], poses: { ...set[cls].poses, ...poses } };
+for (const set of Object.values(SETS)) for (const [cls, { poses, stance }] of Object.entries(OWN)) set[cls] = { ...set[cls], poses: { ...set[cls].poses, ...poses }, stance: { ...set[cls].stance, ...stance } };
 const SPECIAL = ['bash', 'fling', 'slam'];
 export const POSES = [...Object.keys(STANCE).filter((pose) => !SPECIAL.includes(pose)), 'blink'];
 // Which drawings follow each other for a skill, so the body does what the effect shows: 4 of them, from the first to the last moment.
-// A skill that is not here lifts the staff or the weapon (cast). The monk also has moves for one normal attack after the other.
-const BLOW = ['ready', 'strike', 'hold', 'hold'], SLAM = ['ready', 'slam', 'slam', 'slam'], AIM = ['ready', 'strike', 'strike', 'hold'], TOSS = ['cast', 'fling', 'fling', 'fling'];
-export const MOVES = {
-  monk: monk.MOVES,
-  chanter: chanter.MOVES,
-  fighter: { heavySwing: BLOW, wideSweep: BLOW, shieldBump: ['ready', 'bash', 'bash', 'bash'], shieldThrow: ['ready', 'fling', 'fling', 'fling'], lanternBanner: SLAM, groundShaker: SLAM },
-  rogue: { quickCuts: BLOW, weakSpot: BLOW, bladeSpin: ['ready', 'strike', 'hold', 'ready'], fanOfKnives: BLOW, flurry: ['strike', 'hold', 'strike', 'hold'], tradePlaces: BLOW, lightsOut: BLOW },
-  berserker: { bigChop: BLOW, wildSwing: BLOW, bloodFeast: BLOW, bloodOath: BLOW, recklessBlow: SLAM, leap: ['ready', 'cast', 'cast', 'slam'], redStorm: ['ready', 'strike', 'hold', 'strike'] },
-  archer: Object.fromEntries(['twinArrows', 'longShot', 'pinningShot', 'netArrow', 'fireflyVolley', 'whistlingArrow', 'moonArrow'].map((id) => [id, AIM])),
-  hunter: { heavyBolt: AIM, barbedBolts: AIM, frostTrap: TOSS, powderFlask: TOSS, netSnare: TOSS, getThemBurr: TOSS, goodBadger: TOSS },
-};
+// combo: moves for one normal attack after the other. Every hero has both, so nobody looks older than the others.
+export const MOVES = { ...Object.fromEntries(Object.entries(OWN).map(([cls, { moves }]) => [cls, moves])), berserker: berserker.MOVES, monk: monk.MOVES, chanter: chanter.MOVES };
 export const posesOf = (cls) => [...POSES, ...new Set(Object.values(MOVES[cls] ?? {}).flat(2).filter((pose) => !POSES.includes(pose)))];
 
 const WALK = ['walk1', 'walk2', 'walk3', 'walk4'];
@@ -45,7 +27,7 @@ export function poseAt({ time = 0, walking = false, swing = 0, cast = 0, cls = '
   if (move) return move;
   const p = 1 - swing, own = MOVES[cls];
   if (own?.combo && swing > 0 && p < 0.72) return own.combo[hits % own.combo.length][p < 0.1 ? 0 : p < 0.42 ? 1 : 2];
-  if (own?.[skill] && swing <= 0 && cast > 0.1) return own[skill][Math.min(own[skill].length - 1, cast > 0.86 ? 0 : cast > 0.55 ? 1 : cast > 0.28 ? 2 : 3)];
+  if (own?.[skill] && swing <= 0 && cast > 0.1) return own[skill][Math.min(own[skill].length - 1, cast > 0.86 ? 0 : cast > 0.62 ? 1 : cast > 0.4 ? 2 : 3)];
   if (swing > 0 && p < 0.1) return 'ready';
   if (swing > 0 && p < 0.42) return 'strike';
   if (swing > 0 && p < 0.72) return 'hold';
@@ -65,13 +47,18 @@ export function paintPose(ctx, cls, look, pose) {
 
 // The trail of a blade: a big one, then a thin rest of it. Only for heroes who hit close by.
 export const TRAILS = { fighter: ['#a24a12', '#ffb03c', '#ffe58a', '#ffffff'], rogue: [R.rose[1], '#f0406e', '#ff9ab0', '#ffffff'], berserker: ['#24406c', '#6fb4e0', '#d4efff', '#ffffff'], monk: ['#0f5560', '#2ab4ae', '#a4ffe4', '#ffffff'] };
-export const trailAt = (cls, swing, hits = 0) => { const p = 1 - swing; return !(cls in TRAILS) || !swing || p < 0.1 || p > 0.42 ? 0 : p < 0.27 ? 1 : 2; };
+export const trailAt = (cls, swing, hits = 0) => { const p = 1 - swing; return !(cls in TRAILS) || !swing || p < 0.1 || p > 0.42 ? 0 : cls === 'fighter' && hits % 3 === 1 ? 3 : p < 0.27 ? 1 : 2; }; // 3: straight ahead
 export function paintTrail(ctx, cls, part) {
   const p = pen(ctx), [line, base, light, white] = TRAILS[cls];
   if (cls === 'monk') { // fists go straight ahead, two in a row
     const y = part === 1 ? 0 : 5;
     p.cel(`M28 ${y - 42} L62 ${y - 38} L58 ${y - 33} L88 ${y - 25} L58 ${y - 17} L62 ${y - 12} L30 ${y - 10} L42 ${y - 18} L26 ${y - 25} L42 ${y - 33} Z`, [line, base, base, light, white], { w: 0.9, sh: `M22 ${y - 24} H92 V${y - 6} H22 Z` });
     p.fill(`M44 ${y - 30} L80 ${y - 25} L44 ${y - 20} L54 ${y - 25} Z`, white);
+    return;
+  }
+  if (part === 3) {
+    p.cel('M34 -31 L66 -34 L98 -24 L66 -13 L36 -16 L52 -20 L30 -24 L52 -28 Z', [line, base, base, light, white], { w: 0.9, sh: 'M28 -23 H100 V-10 H30 Z' });
+    p.fill('M50 -27 L92 -24 L50 -20 L60 -24 Z', white);
     return;
   }
   if (part === 2) {

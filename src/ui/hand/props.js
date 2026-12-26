@@ -18,7 +18,7 @@ export function paintChestBox(ctx) {
 export function paintChestLid(ctx) { // the middle of its lower edge is at (0, 0)
   const p = pen(ctx, { lw: 1.3 });
   p.cel('M-29 0 V-7 C-26 -21 26 -21 29 -7 V0 Z', WOOD, { sh: 'M12 -22 C18 -14 16 -6 10 1 H32 V-22 Z M-30 -3 H30 V2 H-30 Z', hi: 'M-23 -11 C-18 -16 -8 -17 2 -17 L0 -14.500 C-8 -14.500 -16 -13 -21 -9 Z', inside: () => p.line('M-28 -7 C-14 -12 14 -12 28 -7', WOOD[1], 1.2) });
-  for (const x of [-23, 16]) p.cel(`M${x} 0 V-${x < 0 ? 14 : 16} L${x + 7} -${x < 0 ? 16.500 : 13.500} V0 Z`, IRON, { w: 0.9, sh: `M${x + 4} -20 h5 v22 h-5 Z`, inside: () => p.fill(`M${x + 2.400} -5 h2.200 v2.200 h-2.200 Z`, IRON[4]) });
+  for (const x of [-23, 16]) p.cel(`M${x} 0 V${-(x < 0 ? 14 : 16)} L${x + 7} ${-(x < 0 ? 16.500 : 13.500)} V0 Z`, IRON, { w: 0.9, sh: `M${x + 4} -20 h5 v22 h-5 Z`, inside: () => p.fill(`M${x + 2.400} -5 h2.200 v2.200 h-2.200 Z`, IRON[4]) });
 }
 
 const star = (r, thin = 0.42) => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5; const far = k % 2 ? r * thin : r; d += `${k ? 'L' : 'M'}${(Math.cos(a) * far).toFixed(2)} ${(Math.sin(a) * far).toFixed(2)} `; } return `${d}Z`; };

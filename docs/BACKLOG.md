@@ -155,4 +155,9 @@ Simple shapes, fine detail inside. Our own designs, nothing copied.
 - **Heroes:** strands and a shine in the hair, seams, folds, buckles, small shadows where one thing lies on another.
 - **Holding:** big axes and big swords in two hands, staffs upright in front, daggers one in each hand, sword and shield as now but with the sword in front.
 - It has to be seen at the size of a fight. Detail that turns to noise there is left out.
-- Order: sample (one hero, some weapons, two monsters), OK of the owner, then everything step by step.
+- Order: sample (built), OK of the owner (2026-12-25, "in love with this level of detail"), then everything step by step:
+  1. All nine heroes, both outfits. The berserker has an axe in each hand now (wish of the owner). The big two-handed axe is kept for a later class, a "butcher" (working title, idea of the owner).
+  2. **No class may feel older than another** (owner, 2026-12-25): every class gets its own body moves for casting, attacks and each skill, and effects and icons on the same level. Rule for every new hero too.
+  3. The monsters and bosses, helpers and pets.
+  4. The worlds: backgrounds of every area, the kingdom and its buildings, the camps.
+  5. The menus: frames, buttons, bag and gear pictures in the same look.
